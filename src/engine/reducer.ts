@@ -1,0 +1,258 @@
+import type { Command, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
+import { Rng } from './rng';
+import { applyEffects, checkAll, otherSide } from './paths';
+import { billVote, clamp, clotureVote, isControversial } from './rules';
+import { billById, canUse, log, performAction } from './actions';
+import { aiPickChoice, oppositionAiTurn, rulingAiTurn } from './ai';
+import { finalize } from './endings';
+
+const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
+
+export function createGame(sc: Scenario, playerSide: Side, seed: number): GameState {
+  const parties = {} as Record<PartyRole, PartyState>;
+  for (const p of sc.parties) parties[p.role] = { ...p, gauges: { ...(p.gauges ?? DEFAULT_GAUGES) } };
+  const s: GameState = {
+    scenarioId: sc.id,
+    playerSide,
+    day: 1,
+    phase: 'morning',
+    ap: 0,
+    parties,
+    world: structuredClone(sc.world),
+    bills: Object.fromEntries(sc.bills.map((b) => [b.id, { status: 'pending', amended: false }])),
+    agenda: [],
+    filibusterTargets: [],
+    usedToday: [],
+    flags: {},
+    seenEvents: [],
+    log: [],
+    headlines: [],
+    votes: [],
+    rngState: seed | 0,
+  };
+  const rng = new Rng(s.rngState);
+  startMorning(sc, s, rng);
+  s.rngState = rng.state;
+  return s;
+}
+
+function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
+  return sc.events.filter(
+    (e) =>
+      !s.seenEvents.includes(e.id) &&
+      (!e.dayRange || (s.day >= e.dayRange[0] && s.day <= e.dayRange[1])) &&
+      checkAll(s, e.trigger, s.playerSide) &&
+      (e.choices[s.playerSide]?.length ?? 0) > 0,
+  );
+}
+
+function startMorning(sc: Scenario, s: GameState, rng: Rng) {
+  s.phase = 'morning';
+  const ev = rng.pickWeighted(eligibleEvents(sc, s), (e) => e.weight ?? 1);
+  if (ev) {
+    s.currentEventId = ev.id;
+    s.seenEvents.push(ev.id);
+  } else {
+    s.currentEventId = undefined;
+    beginStrategy(sc, s, rng);
+  }
+}
+
+function snapshot(s: GameState): Record<Side, Gauges> {
+  return { ruling: { ...s.parties.ruling.gauges }, opposition: { ...s.parties.opposition.gauges } };
+}
+
+function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
+  s.phase = 'strategy';
+  s.ap = sc.apPerDay;
+  s.usedToday = [];
+  s.agenda = [];
+  s.filibusterTargets = [];
+  s.dayStart = s.dayStart ?? snapshot(s);
+  if (s.playerSide === 'opposition') rulingAiTurn(sc, s, rng);
+}
+
+function passBill(sc: Scenario, s: GameState, id: string) {
+  const bill = billById(sc, id);
+  const st = s.bills[id];
+  st.status = 'passed';
+  st.passedDay = s.day;
+  const r = s.parties.ruling.gauges;
+  const o = s.parties.opposition.gauges;
+  r.base = clamp(r.base + (bill.weight.ruling >= 2 ? 3 : 1));
+  r.centrist = clamp(r.centrist + (st.amended ? 2 : bill.centristStance * 2));
+  if (!st.amended && isControversial(bill)) {
+    s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling - 3);
+    s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition + 1);
+    o.base = clamp(o.base - 2);
+  }
+  applyEffects(s, bill.onPass, 'ruling');
+}
+
+function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
+  const bill = billById(sc, id);
+  const st = s.bills[id];
+  const v = billVote(s, bill, sc.totalSeats, st.amended, rng);
+  s.votes.push({ day: s.day, billId: id, kind: 'bill', yes: v.yes, needed: v.needed, passed: v.passed, breakdown: v.breakdown });
+  if (v.passed) {
+    passBill(sc, s, id);
+    log(s, `「${bill.title}」${st.amended ? '(수정안)' : ''} 가결 — 찬성 ${v.yes} / 반대 ${v.no}`, 'ruling', 'good');
+  } else {
+    st.status = 'pending';
+    s.parties.ruling.gauges.unity = clamp(s.parties.ruling.gauges.unity - 5);
+    log(s, `「${bill.title}」 부결 — 찬성 ${v.yes}, 과반 ${v.needed}에 못 미쳐`, 'opposition', 'good');
+  }
+}
+
+/** 필버 종결 표결 후 통과 시 법안 표결까지 */
+function clotureAndVote(sc: Scenario, s: GameState, id: string, rng: Rng): boolean {
+  const bill = billById(sc, id);
+  const c = clotureVote(s, sc.totalSeats, rng);
+  s.votes.push({ day: s.day, billId: id, kind: 'cloture', yes: c.yes, needed: c.needed, passed: c.passed, breakdown: c.breakdown });
+  if (c.passed) {
+    log(s, `「${bill.title}」 필리버스터 종결 — 찬성 ${c.yes} (기준 ${c.needed})`, 'ruling');
+    s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling - 2);
+    voteOn(sc, s, id, rng);
+    return true;
+  }
+  s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist + 2);
+  log(s, `「${bill.title}」 필리버스터 종결 실패 — 찬성 ${c.yes}, 기준 ${c.needed}에 ${c.needed - c.yes}표 부족`, 'opposition', 'good');
+  return false;
+}
+
+function startFilibuster(sc: Scenario, s: GameState, id: string) {
+  const bill = billById(sc, id);
+  const o = s.parties.opposition.gauges;
+  s.bills[id].status = 'filibuster';
+  o.base = clamp(o.base + 3);
+  if (bill.centristStance < 0) o.centrist = clamp(o.centrist + 3);
+  if (bill.centristStance > 0) {
+    o.centrist = clamp(o.centrist - 4);
+    s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition - 3);
+  }
+  log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition');
+}
+
+export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
+  if (s.flags.occupyToday) {
+    s.flags.occupyToday = false;
+    for (const id of s.agenda) if (s.bills[id].status === 'scheduled') s.bills[id].status = 'pending';
+    log(s, '의장석 점거로 오늘 본회의 표결 무산', 'opposition', 'bad');
+    return;
+  }
+  let slots = sc.floorSlotsPerDay;
+  const carried = sc.bills.map((b) => b.id).filter((id) => s.bills[id].status === 'filibuster');
+  const queue = [...carried, ...s.agenda];
+  for (const id of queue) {
+    const st = s.bills[id];
+    if (slots <= 0) {
+      if (st.status === 'scheduled') {
+        st.status = 'pending';
+        log(s, `「${billById(sc, id).title}」 상정 다음으로 연기`);
+      }
+      continue;
+    }
+    if (st.status === 'filibuster') {
+      slots--;
+      if (!clotureAndVote(sc, s, id, rng)) slots = 0;
+      continue;
+    }
+    if (st.status !== 'scheduled') continue;
+    slots--;
+    if (s.filibusterTargets.includes(id) && !st.amended) {
+      startFilibuster(sc, s, id);
+      if (s.flags.filibusterWeakened) {
+        log(s, '강화된 국회법에 따라 당일 종결 표결 진행', 'ruling');
+        clotureAndVote(sc, s, id, rng);
+      }
+      slots = 0;
+    } else {
+      voteOn(sc, s, id, rng);
+    }
+  }
+}
+
+function evening(sc: Scenario, s: GameState) {
+  const start = s.dayStart ?? snapshot(s);
+  for (const side of ['ruling', 'opposition'] as Side[]) {
+    const g = s.parties[side].gauges;
+    const d = 0.5 * (g.centrist - start[side].centrist) + 0.3 * (g.base - start[side].base);
+    g.approval = clamp(Math.round(g.approval + d));
+  }
+  s.dayStart = undefined;
+  const today = s.log.filter((l) => l.day === s.day);
+  s.headlines = today.filter((l) => l.tone !== 'neutral').concat(today.filter((l) => l.tone === 'neutral')).slice(0, 3).map((l) => l.text);
+  s.agenda = [];
+  s.filibusterTargets = [];
+  s.phase = 'evening';
+}
+
+export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
+  const s = structuredClone(prev);
+  const rng = new Rng(s.rngState);
+  const player = s.playerSide;
+
+  switch (cmd.type) {
+    case 'chooseEvent': {
+      if (s.phase !== 'morning' || !s.currentEventId) return prev;
+      const ev = sc.events.find((e) => e.id === s.currentEventId)!;
+      const mine = ev.choices[player] ?? [];
+      const choice = mine[cmd.index];
+      if (!choice) return prev;
+      s.dayStart = snapshot(s);
+      applyEffects(s, choice.effects, player);
+      log(s, `[${ev.title}] ${choice.label}`, player);
+      const ai = otherSide(player);
+      const theirs = ev.choices[ai];
+      if (theirs?.length) {
+        const pick = theirs[aiPickChoice(theirs)];
+        applyEffects(s, pick.effects, ai);
+        log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
+      }
+      s.currentEventId = undefined;
+      beginStrategy(sc, s, rng);
+      break;
+    }
+    case 'act': {
+      if (s.phase !== 'strategy') return prev;
+      const action = sc.actions.find((a) => a.id === cmd.actionId);
+      if (!action || action.apCost > s.ap || !canUse(sc, s, action, player, cmd.billId)) return prev;
+      s.ap -= action.apCost;
+      performAction(sc, s, action, player, cmd.billId, rng);
+      break;
+    }
+    case 'endStrategy': {
+      if (s.phase !== 'strategy') return prev;
+      if (player === 'ruling') oppositionAiTurn(sc, s, rng);
+      resolveFloor(sc, s, rng);
+      evening(sc, s);
+      break;
+    }
+    case 'nextDay': {
+      if (s.phase !== 'evening') return prev;
+      if (s.day >= sc.days) {
+        for (const id of Object.keys(s.bills)) {
+          if (s.bills[id].status === 'filibuster' || s.bills[id].status === 'scheduled') {
+            s.bills[id].status = 'pending';
+            log(s, `회기 종료로 「${billById(sc, id).title}」 처리 무산`, 'opposition', 'good');
+          }
+        }
+        s.ending = finalize(sc, s, rng);
+        s.phase = 'ended';
+      } else {
+        s.day += 1;
+        startMorning(sc, s, rng);
+      }
+      break;
+    }
+  }
+  s.rngState = rng.state;
+  return s;
+}
+
+/** UI용: 플레이어가 지금 쓸 수 있는지 */
+export function playerCanUse(sc: Scenario, s: GameState, actionId: string, billId?: string): boolean {
+  const a = sc.actions.find((x) => x.id === actionId);
+  if (!a || s.phase !== 'strategy' || a.apCost > s.ap) return false;
+  return canUse(sc, s, a, s.playerSide, billId);
+}

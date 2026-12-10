@@ -1,0 +1,31 @@
+{
+  "id": "s01-majority",
+  "title": "다수의 힘인가, 다수의 횡포인가",
+  "era": "2026 · 22대 국회",
+  "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 여당은 임시회 4일 안에 사법·국회 제도 개편과 민생 법안을 처리하려 하고, 야당은 이를 '입법 독재'로 규정하며 필리버스터로 맞선다.",
+  "motif": "22대 국회 2026년 2월 임시회 '7박8일' 필리버스터 정국",
+  "totalSeats": 300,
+  "days": 4,
+  "apPerDay": 3,
+  "floorSlotsPerDay": 2,
+  "playableSides": ["ruling", "opposition"],
+  "parties": [
+    { "role": "ruling", "name": "한결당", "color": "#1F8A8A", "seats": 168, "gauges": { "approval": 48, "centrist": 45, "base": 72, "unity": 75 } },
+    { "role": "ally", "name": "바른길당", "color": "#7B5EA7", "seats": 14 },
+    { "role": "opposition", "name": "새솔당", "color": "#D98E04", "seats": 107, "gauges": { "approval": 34, "centrist": 42, "base": 66, "unity": 55 } },
+    { "role": "independent", "name": "무소속·기타", "color": "#8A8A8A", "seats": 11 }
+  ],
+  "world": { "allyRelation": 55, "legitimacy": { "ruling": 60, "opposition": 60 }, "filibusterTokens": 4 },
+  "sideIntro": {
+    "ruling": {
+      "goal": "회기 4일 안에 공약 법안을 최대한 처리하되, '독주' 프레임에 갇히지 않기",
+      "strengths": ["단독 과반 168석", "협력정당과 합치면 182석 — 필리버스터 종결선(180) 확보", "법안 상정 주도권"],
+      "risks": ["협력정당 2명만 이탈해도 종결 실패", "일방 처리가 쌓이면 중도층 이탈", "통과시킨 법안이 헌법재판소에서 뒤집힐 수 있음"]
+    },
+    "opposition": {
+      "goal": "쟁점 법안을 막거나 고치게 만들고, 견제 세력으로서 신뢰를 지키기",
+      "strengths": ["필리버스터 토큰 4개 — 법안마다 하루씩 지연", "협력정당·무소속을 흔들면 종결선 붕괴", "회기 종료 후 헌법재판소 카드"],
+      "risks": ["107석으로는 표결로 이길 수 없음", "민생 법안까지 막으면 '발목잡기' 역풍", "강경 투쟁은 지지층만 결집시킬 수 있음"]
+    }
+  }
+}

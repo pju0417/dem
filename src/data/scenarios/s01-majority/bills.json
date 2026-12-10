@@ -1,0 +1,113 @@
+[
+  {
+    "id": "B1",
+    "title": "대법관 증원법",
+    "summary": "대법관 정원을 14명에서 26명으로 늘린다.",
+    "category": "judicial",
+    "weight": { "ruling": 3, "opposition": 3 },
+    "centristStance": -2,
+    "amendment": { "title": "단계적 증원안", "summary": "증원 폭을 줄이고 임기 중 순차 임명" },
+    "constitutionalRisk": 0.2,
+    "argumentsFor": [
+      "대법관 1인당 처리 사건이 연간 수천 건 — 충실한 심리가 불가능한 구조",
+      "국민이 제대로 재판받을 권리를 보장하려면 최고법원 인력부터 늘려야 한다"
+    ],
+    "argumentsAgainst": [
+      "현 대통령이 대법관 대다수를 임명하게 돼 사법부 독립이 흔들린다",
+      "사건 적체는 하급심 강화와 상고 제한으로 푸는 것이 정공법이다"
+    ]
+  },
+  {
+    "id": "B2",
+    "title": "재판소원 도입법",
+    "summary": "법원의 확정 판결도 헌법소원 대상에 포함한다.",
+    "category": "judicial",
+    "weight": { "ruling": 2, "opposition": 3 },
+    "centristStance": -1,
+    "amendment": { "title": "적용 범위 제한안", "summary": "기본권 침해가 명백한 경우로 대상을 좁힘" },
+    "constitutionalRisk": 0.25,
+    "argumentsFor": [
+      "법원 판결로 기본권이 침해돼도 구제받을 길이 없는 사각지대를 없앤다",
+      "독일 등 여러 나라가 이미 운영하는 기본권 보호 장치다"
+    ],
+    "argumentsAgainst": [
+      "사실상 4심제가 돼 분쟁이 끝없이 길어진다",
+      "진행 중인 특정 재판에 영향을 주려는 '방탄' 의도라는 의심을 산다"
+    ]
+  },
+  {
+    "id": "B3",
+    "title": "필리버스터 요건 강화법",
+    "summary": "무제한 토론 요건을 강화하고 종결 절차를 단축한다.",
+    "category": "procedural",
+    "weight": { "ruling": 2, "opposition": 3 },
+    "centristStance": -2,
+    "constitutionalRisk": 0.15,
+    "argumentsFor": [
+      "합의된 민생 법안까지 볼모로 잡는 무제한 토론 남용을 막는다",
+      "다수결로 확인된 민의가 절차 지연에 가로막히지 않게 한다"
+    ],
+    "argumentsAgainst": [
+      "소수당에 남은 거의 유일한 합법적 저항 수단을 빼앗는다",
+      "다수당이 게임의 규칙을 자기에게 유리하게 바꾸는 선례가 된다"
+    ],
+    "onPass": [
+      { "path": "flags.filibusterWeakened", "set": true },
+      { "path": "world.legitimacy.ruling", "delta": -15 },
+      { "path": "ruling.gauges.centrist", "delta": -8 }
+    ]
+  },
+  {
+    "id": "B4",
+    "title": "자사주 소각 의무화법",
+    "summary": "회사가 취득한 자기주식을 1년 안에 소각하도록 한다.",
+    "category": "economic",
+    "weight": { "ruling": 2, "opposition": 2 },
+    "centristStance": 0,
+    "amendment": { "title": "예외 확대안", "summary": "임직원 보상·경영권 방어 목적 보유 예외를 넓힘" },
+    "constitutionalRisk": 0.05,
+    "argumentsFor": [
+      "자사주를 대주주 지배력 강화에 쓰는 관행을 끊어 소액주주를 보호한다",
+      "주주 환원이 늘어 자본시장 저평가 해소에 도움이 된다"
+    ],
+    "argumentsAgainst": [
+      "경영권 방어 수단이 부족한 상황에서 적대적 인수합병에 무방비가 된다",
+      "기업의 자율적 재무 판단을 법으로 지나치게 제약한다"
+    ]
+  },
+  {
+    "id": "B5",
+    "title": "주택공급 특별법",
+    "summary": "도심 공공 정비사업의 용적률 상한을 높여 공급을 늘린다.",
+    "category": "economic",
+    "weight": { "ruling": 2, "opposition": 1 },
+    "centristStance": 1,
+    "amendment": { "title": "민간 포함안", "summary": "민간 재개발·재건축에도 용적률 상향 적용" },
+    "constitutionalRisk": 0.05,
+    "argumentsFor": [
+      "공공 주도로 빠르게 도심 공급을 늘려 집값 불안을 잡는다",
+      "개발 이익 일부를 공공이 환수해 형평성을 지킨다"
+    ],
+    "argumentsAgainst": [
+      "민간 정비사업을 빼면 실제 공급 효과가 제한적이다",
+      "공공 주도 방식은 속도가 느리고 주민 동의를 얻기 어렵다"
+    ]
+  },
+  {
+    "id": "B6",
+    "title": "아동수당 확대법",
+    "summary": "아동수당 지급 연령을 높인다.",
+    "category": "welfare",
+    "weight": { "ruling": 1, "opposition": 0 },
+    "centristStance": 2,
+    "constitutionalRisk": 0,
+    "argumentsFor": [
+      "저출생 대응을 위해 양육 부담을 직접 덜어준다",
+      "여야 모두 공약한 내용이라 처리 명분이 분명하다"
+    ],
+    "argumentsAgainst": [
+      "재원 대책 없이 지출만 늘리면 재정 부담이 커진다",
+      "현금 지원보다 돌봄 인프라 확충이 효과적이라는 지적이 있다"
+    ]
+  }
+]

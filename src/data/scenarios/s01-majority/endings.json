@@ -1,0 +1,54 @@
+[
+  {
+    "id": "R_FORCE", "side": "ruling", "priority": 100,
+    "when": [{ "path": "flags.forcePassUsed", "op": "==", "value": true }],
+    "title": "무효가 된 승리",
+    "body": "의결정족수 확인 없이 선포한 가결은 헌법재판소에서 권한침해로 판단됐다. 법안은 되살아났지만 당의 신뢰는 돌아오지 않았다. 숫자가 있어도 절차를 건너뛰면 다수결은 정당성을 잃는다."
+  },
+  {
+    "id": "R_HH", "side": "ruling", "quadrant": "HH", "priority": 10,
+    "title": "설득의 정치",
+    "body": "핵심 법안을 처리하면서도 협상과 설명의 흔적을 남겼다. 지지층 일부는 '왜 더 밀어붙이지 않았냐'고 묻지만, 중도층은 다수당이 책임 있게 힘을 썼다고 평가한다."
+  },
+  {
+    "id": "R_HL", "side": "ruling", "quadrant": "HL", "priority": 10,
+    "title": "이기고도 진 다수",
+    "body": "숫자로는 이겼다. 그러나 '입법 독주' 프레임이 굳어졌고 중도층이 돌아섰다. 통과시킨 법안들은 다음 선거의 쟁점이 되어 돌아올 것이다."
+  },
+  {
+    "id": "R_LH", "side": "ruling", "quadrant": "LH", "priority": 10,
+    "title": "명분은 남았다",
+    "body": "무리하지 않고 협상을 택했지만 처리한 법안은 많지 않다. 지지층은 '의석을 주었는데 왜 쓰지 않느냐'고 불만이다. 신중함과 무기력 사이, 평가는 다음 회기에 달렸다."
+  },
+  {
+    "id": "R_LL", "side": "ruling", "quadrant": "LL", "priority": 10,
+    "title": "아무것도 남지 않았다",
+    "body": "법안도 처리하지 못했고 여론도 잃었다. 거대 여당이라는 이름만 남았다."
+  },
+  {
+    "id": "O_OCCUPY", "side": "opposition", "priority": 100,
+    "when": [{ "path": "flags.occupyUsed", "op": "==", "value": true }],
+    "title": "법정에 선 의원들",
+    "body": "의장석 점거로 표결을 하루 막았지만, 국회선진화법 위반 고발이 이어졌다. 회의장 폭력을 막으려 만든 법이 우리를 향했다. 막으려던 법안보다 점거 장면이 더 오래 기억된다."
+  },
+  {
+    "id": "O_HH", "side": "opposition", "quadrant": "HH", "priority": 10,
+    "title": "견제의 품격",
+    "body": "막을 것은 막고, 고칠 것은 고쳤다. 107석으로도 견제가 가능하다는 것을 보여줬고, 중도층은 대안 세력으로서의 가능성을 보기 시작했다."
+  },
+  {
+    "id": "O_HL", "side": "opposition", "quadrant": "HL", "priority": 10,
+    "title": "발목은 잡았으나",
+    "body": "법안 처리를 늦추는 데는 성공했다. 그러나 '반대만 하는 야당' 이미지가 굳었다. 지지층은 환호하지만 그 바깥으로는 한 걸음도 나가지 못했다."
+  },
+  {
+    "id": "O_LH", "side": "opposition", "quadrant": "LH", "priority": 10,
+    "title": "숫자의 벽, 남은 명분",
+    "body": "법안은 대부분 통과됐다. 하지만 절제된 대응으로 신뢰를 잃지 않았다. 이번 회기의 기록은 다음 선거에서 증거가 될 것이다."
+  },
+  {
+    "id": "O_LL", "side": "opposition", "quadrant": "LL", "priority": 10,
+    "title": "아무것도 남지 않았다",
+    "body": "막지도 못했고 설득하지도 못했다. 투쟁의 피로만 쌓였다."
+  }
+]

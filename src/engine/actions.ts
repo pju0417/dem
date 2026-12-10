@@ -1,0 +1,127 @@
+import type { Action, Bill, GameState, Scenario, Side } from './types';
+import { Rng } from './rng';
+import { applyEffects, checkAll, otherSide } from './paths';
+import { clamp } from './rules';
+
+export const billById = (sc: Scenario, id: string): Bill => {
+  const b = sc.bills.find((x) => x.id === id);
+  if (!b) throw new Error(`unknown bill ${id}`);
+  return b;
+};
+
+export function log(s: GameState, text: string, side?: Side, tone: 'good' | 'bad' | 'neutral' = 'neutral') {
+  s.log.push({ day: s.day, side, text, tone });
+}
+
+/** 행동이 지금 대상 법안에 쓸 수 있는지 */
+export function validTarget(sc: Scenario, s: GameState, action: Action, billId?: string): boolean {
+  if (!action.target) return true;
+  if (!billId) return false;
+  const st = s.bills[billId];
+  if (!st) return false;
+  const bill = billById(sc, billId);
+  switch (action.target) {
+    case 'pendingBill':
+      return st.status === 'pending';
+    case 'scheduledBill':
+      if (action.kind === 'filibuster') return st.status === 'scheduled' && !st.amended && !s.filibusterTargets.includes(billId);
+      if (action.kind === 'forcePass') return st.status === 'scheduled' || st.status === 'filibuster';
+      return st.status === 'scheduled';
+    case 'passedBill':
+      return st.status === 'passed' && !st.challenged && !st.struck;
+    case 'amendableBill':
+      return !!bill.amendment && !st.amended && ['pending', 'scheduled', 'filibuster'].includes(st.status);
+  }
+}
+
+/** 행동 사용 가능 여부 (AP 제외한 공통 조건) */
+export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, billId?: string): boolean {
+  if (action.side !== side) return false;
+  if (action.oncePerDay && s.usedToday.includes(action.id)) return false;
+  if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
+  if (action.kind === 'schedule' && s.agenda.length >= sc.floorSlotsPerDay) return false;
+  if (!checkAll(s, action.requires, side)) return false;
+  return validTarget(sc, s, action, billId);
+}
+
+function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
+  const accepter = otherSide(proposer);
+  const a = s.parties[accepter];
+  let p: number;
+  if (accepter === 'opposition') {
+    p = bill.weight.opposition <= 2 || a.gauges.centrist < 40 ? 0.8 : 0.35;
+  } else {
+    p = a.gauges.centrist < 45 || bill.weight.ruling <= 2 ? 0.75 : 0.3;
+    if (s.world.allyRelation < 50) p += 0.2;
+  }
+  return rng.chance(clamp(p * 100) / 100);
+}
+
+/** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
+export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
+  s.usedToday.push(action.id);
+  if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
+  const bill = billId ? billById(sc, billId) : undefined;
+  const st = billId ? s.bills[billId] : undefined;
+  const who = s.parties[side].name;
+
+  switch (action.kind) {
+    case 'schedule':
+      st!.status = 'scheduled';
+      s.agenda.push(billId!);
+      log(s, `${who}, 「${bill!.title}」 본회의 상정 예고`, side);
+      break;
+    case 'filibuster':
+      s.filibusterTargets.push(billId!);
+      log(s, `${who}, 「${bill!.title}」 필리버스터 신청`, side);
+      break;
+    case 'amend': {
+      if (amendmentAccepted(s, bill!, side, rng)) {
+        st!.amended = true;
+        if (s.filibusterTargets.includes(billId!)) {
+          s.filibusterTargets = s.filibusterTargets.filter((x) => x !== billId);
+          s.world.filibusterTokens += 1;
+        }
+        if (st!.status === 'filibuster') st!.status = 'pending';
+        s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling + 8);
+        s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition + 8);
+        s.parties.ruling.gauges.base = clamp(s.parties.ruling.gauges.base - 5);
+        s.parties.opposition.gauges.base = clamp(s.parties.opposition.gauges.base - 3);
+        log(s, `여야, 「${bill!.title}」 수정안(${bill!.amendment!.title})에 합의`, side, 'good');
+      } else {
+        s.world.legitimacy[side] = clamp(s.world.legitimacy[side] + 3);
+        log(s, `${s.parties[otherSide(side)].name}, 「${bill!.title}」 수정 제안 거부`, side, 'bad');
+      }
+      break;
+    }
+    case 'persuadeAlly':
+      if (rng.chance(0.65)) {
+        s.world.allyRelation = clamp(s.world.allyRelation - 15);
+        log(s, `${s.parties.ally.name}, 여당과 거리 두기 — 협력 관계 흔들려`, side, 'good');
+      } else {
+        s.world.legitimacy[side] = clamp(s.world.legitimacy[side] - 3);
+        log(s, `${s.parties.ally.name} 설득 실패 — "정치 공작" 비판`, side, 'bad');
+      }
+      break;
+    case 'challenge':
+      st!.challenged = true;
+      log(s, `${who}, 「${bill!.title}」 헌법재판소 권한쟁의·헌법소원 예고`, side);
+      break;
+    case 'forcePass':
+      st!.status = 'passed';
+      st!.forced = true;
+      st!.passedDay = s.day;
+      s.agenda = s.agenda.filter((x) => x !== billId);
+      s.flags.forcePassUsed = true;
+      log(s, `의결정족수 확인 없이 「${bill!.title}」 가결 선포 — 절차 하자 논란`, side, 'bad');
+      break;
+    case 'occupy':
+      s.flags.occupyToday = true;
+      s.flags.occupyUsed = true;
+      log(s, `${who} 의원들, 본회의장 의장석 점거 — 표결 물리적 저지`, side, 'bad');
+      break;
+    case 'generic':
+      break;
+  }
+  applyEffects(s, action.effects, side);
+}

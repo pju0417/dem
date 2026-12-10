@@ -1,0 +1,161 @@
+[
+  {
+    "id": "E1", "title": "대법원, 국회에 우려 표명",
+    "trigger": [{ "path": "day", "op": ">=", "value": 2 }],
+    "body": {
+      "ruling": "대법원이 대법관 증원·재판소원 법안에 대해 \"사법부 독립과 재판 확정성을 해칠 수 있다\"는 의견을 국회에 냈다. 기자들이 원내대표실 앞에 몰렸다.",
+      "opposition": "대법원이 쟁점 사법 법안에 공개적으로 우려를 표했다. 우리 주장에 힘이 실리는 순간이다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "정면 반박 — \"입법은 국회의 권한\"", "effects": [{ "path": "self.gauges.base", "delta": 5 }, { "path": "self.gauges.centrist", "delta": -3 }] },
+        { "label": "의견 수렴 약속 — 공청회 추가 개최", "effects": [{ "path": "world.legitimacy.self", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ],
+      "opposition": [
+        { "label": "대법원 입장 인용해 총공세", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }, { "path": "self.gauges.base", "delta": 2 }] },
+        { "label": "신중 대응 — 사법부를 정쟁에 끌어들이지 않기", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+      ]
+    }
+  },
+  {
+    "id": "E2", "title": "협력정당, 교섭단체 요건 완화 요구", "dayRange": [1, 3], "weight": 1.5,
+    "body": {
+      "ruling": "바른길당이 \"우리 요구도 들어 달라\"며 교섭단체 요건 완화를 협조 조건으로 내걸었다. 14석이 없으면 종결선 180은 없다.",
+      "opposition": "바른길당과 여당 사이에 거래설이 돈다. 틈이 보인다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "요구 수용", "effects": [{ "path": "world.allyRelation", "delta": 15 }, { "path": "self.gauges.centrist", "delta": -3 }] },
+        { "label": "거절 — \"원칙 없는 거래는 없다\"", "effects": [{ "path": "world.allyRelation", "delta": -15 }, { "path": "world.legitimacy.self", "delta": 3 }] }
+      ],
+      "opposition": [
+        { "label": "\"밀실 거래\" 의혹 제기", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "other.gauges.centrist", "delta": -2 }] },
+        { "label": "바른길당에 먼저 손 내밀기", "effects": [{ "path": "world.allyRelation", "delta": -5 }, { "path": "self.gauges.base", "delta": -2 }] }
+      ]
+    }
+  },
+  {
+    "id": "E3", "title": "여당 중진 \"속도 조절\" 인터뷰",
+    "trigger": [{ "path": "day", "op": ">=", "value": 2 }],
+    "body": {
+      "ruling": "당 중진 의원이 방송에서 \"이렇게 밀어붙이면 민심이 돌아선다\"고 말했다. 지도부 단톡방이 시끄럽다.",
+      "opposition": "여당 중진이 속도 조절을 공개 주문했다. 여당 내부 균열을 키울 기회다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "징계 검토 — 대오 정비", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.centrist", "delta": -5 }] },
+        { "label": "포용 — 의견 반영 약속", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "world.legitimacy.self", "delta": 2 }] }
+      ],
+      "opposition": [
+        { "label": "\"여당 안에서도 독주 비판\" 부각", "effects": [{ "path": "other.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": 1 }] },
+        { "label": "남의 집안싸움엔 침묵", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] }
+      ]
+    }
+  },
+  {
+    "id": "E4", "title": "야당, 장외냐 원내냐", "dayRange": [2, 4],
+    "body": {
+      "ruling": "야당 지도부가 투쟁 방식을 두고 갈라졌다는 보도가 나왔다.",
+      "opposition": "강경파는 광장으로 나가자 하고, 온건파는 원내에서 싸우자 한다. 오늘 결정해야 한다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "야당 분열 공략", "effects": [{ "path": "other.gauges.base", "delta": -3 }, { "path": "self.gauges.base", "delta": 2 }] },
+        { "label": "여야 대표 회동 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+      ],
+      "opposition": [
+        { "label": "장외 투쟁 집중", "effects": [{ "path": "self.gauges.base", "delta": 8 }, { "path": "self.gauges.centrist", "delta": -4 }] },
+        { "label": "원내 투쟁 집중", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ]
+    }
+  },
+  {
+    "id": "E5", "title": "주요 일간지 사설 \"다수결 강행 일상화\"",
+    "trigger": [{ "path": "world.legitimacy.ruling", "op": "<=", "value": 55 }],
+    "body": {
+      "ruling": "한 일간지가 '합의 없는 일방 표결이 역대 최다'라는 사설을 실었다. 대변인실이 대응 방향을 묻는다.",
+      "opposition": "언론이 여당의 일방 처리를 비판하기 시작했다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "해명 — 처리 법안의 민생 효과 설명", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "world.legitimacy.self", "delta": 2 }, { "path": "self.gauges.base", "delta": -2 }] },
+        { "label": "무시 — \"기득권 언론의 프레임\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+      ],
+      "opposition": [
+        { "label": "사설 인용 공세", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "other.gauges.centrist", "delta": -2 }] },
+        { "label": "비판 대신 대안 법안 발표", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+      ]
+    }
+  },
+  {
+    "id": "E6", "title": "여론조사 \"민생 법안부터\"", "dayRange": [2, 3],
+    "body": {
+      "ruling": "응답자 다수가 '쟁점 법안보다 민생 법안 먼저'라고 답했다는 조사가 나왔다.",
+      "opposition": "여론은 정쟁보다 민생을 원한다는 조사가 나왔다. 우리도 예외는 아니다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "민생 법안 우선 처리 약속", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "개혁 법안 우선 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+      ],
+      "opposition": [
+        { "label": "민생 법안 협조 선언", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "\"악법 저지가 곧 민생\" 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+      ]
+    }
+  },
+  {
+    "id": "E7", "title": "필리버스터 최장 기록 경신",
+    "trigger": [{ "path": "world.filibusterTokens", "op": "<=", "value": 2 }],
+    "body": {
+      "ruling": "야당 의원이 무제한 토론 최장 기록을 갈아치웠다. 생중계 시청자가 몰리고 있다.",
+      "opposition": "우리 의원이 무제한 토론 최장 기록을 세웠다. 주목도가 최고조다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "\"민생 인질극\" 비판", "effects": [{ "path": "other.gauges.centrist", "delta": -3 }, { "path": "self.gauges.base", "delta": 2 }] },
+        { "label": "무대응 — 토론은 소수당의 권리", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }] }
+      ],
+      "opposition": [
+        { "label": "기록 적극 홍보", "effects": [{ "path": "self.gauges.base", "delta": 8 }] },
+        { "label": "\"기록이 아니라 내용을 봐 달라\"", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }] }
+      ]
+    }
+  },
+  {
+    "id": "E8", "title": "본회의장 몸싸움 영상 확산", "weight": 0.7,
+    "trigger": [{ "path": "day", "op": ">=", "value": 2 }],
+    "body": {
+      "ruling": "어젯밤 본회의장 충돌 영상이 퍼지고 있다. 여론은 양쪽 모두에 싸늘하다.",
+      "opposition": "어젯밤 본회의장 충돌 영상이 퍼지고 있다. 여론은 양쪽 모두에 싸늘하다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "먼저 공개 사과", "effects": [{ "path": "world.legitimacy.self", "delta": 6 }, { "path": "self.gauges.base", "delta": -3 }, { "path": "self.gauges.centrist", "delta": -2 }] },
+        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] }
+      ],
+      "opposition": [
+        { "label": "먼저 공개 사과", "effects": [{ "path": "world.legitimacy.self", "delta": 6 }, { "path": "self.gauges.base", "delta": -3 }, { "path": "self.gauges.centrist", "delta": -2 }] },
+        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] }
+      ]
+    }
+  },
+  {
+    "id": "E9", "title": "협력정당 이탈 조짐", "weight": 2,
+    "trigger": [{ "path": "world.allyRelation", "op": "<=", "value": 45 }],
+    "body": {
+      "ruling": "바른길당 대표가 \"여당 2중대가 아니다\"라며 다음 종결 표결 불참을 시사했다.",
+      "opposition": "바른길당이 여당과 거리를 두기 시작했다. 종결선 180이 흔들린다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "긴급 회동", "effects": [{ "path": "world.allyRelation", "delta": 12 }, { "path": "self.gauges.base", "delta": -2 }] },
+        { "label": "원칙 고수", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "world.allyRelation", "delta": -5 }] }
+      ],
+      "opposition": [
+        { "label": "공동 기자회견 제안", "effects": [{ "path": "world.allyRelation", "delta": -6 }, { "path": "self.gauges.base", "delta": -2 }] },
+        { "label": "관망", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] }
+      ]
+    }
+  }
+]

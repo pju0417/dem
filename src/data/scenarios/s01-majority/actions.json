@@ -1,0 +1,77 @@
+[
+  {
+    "id": "r_schedule", "side": "ruling", "kind": "schedule", "label": "법안 상정", "apCost": 1, "target": "pendingBill",
+    "description": "오늘 본회의에 법안을 올린다. 하루 최대 2건.", "effects": []
+  },
+  {
+    "id": "r_ally", "side": "ruling", "kind": "generic", "label": "협력정당 협의", "apCost": 1, "oncePerDay": true,
+    "description": "바른길당 지도부와 만나 요구를 듣는다. 종결선(180) 확보에 필수.",
+    "effects": [{ "path": "world.allyRelation", "delta": 10 }, { "path": "self.gauges.base", "delta": -1 }]
+  },
+  {
+    "id": "r_amend", "side": "ruling", "kind": "amend", "label": "수정안 제시", "apCost": 2, "target": "amendableBill",
+    "description": "야당에 수정안을 내민다. 합의되면 양측 정당성↑, 성과는 60%만 인정.", "effects": []
+  },
+  {
+    "id": "r_caucus", "side": "ruling", "kind": "generic", "label": "의원총회", "apCost": 1, "oncePerDay": true,
+    "description": "당내 이견을 정리해 이탈표를 막는다.",
+    "effects": [{ "path": "self.gauges.unity", "delta": 8 }]
+  },
+  {
+    "id": "r_briefing", "side": "ruling", "kind": "generic", "label": "대국민 브리핑", "apCost": 1, "oncePerDay": true,
+    "description": "법안 취지를 직접 설명해 여론을 설득한다.",
+    "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": 2 }]
+  },
+  {
+    "id": "r_speed", "side": "ruling", "kind": "generic", "label": "속도전 선언", "apCost": 1, "oncePerDay": true,
+    "description": "\"개혁의 골든타임\" — 지지층은 열광하지만 절차 논란이 커진다.",
+    "effects": [{ "path": "self.gauges.base", "delta": 8 }, { "path": "self.gauges.centrist", "delta": -3 }, { "path": "world.legitimacy.self", "delta": -3 }]
+  },
+  {
+    "id": "r_force", "side": "ruling", "kind": "forcePass", "label": "⚠ 정족수 미확인 가결 선포", "apCost": 2, "target": "scheduledBill", "outOfProcedure": true,
+    "description": "표결 없이 가결을 선포한다. 절차 밖의 선택 — 되돌릴 수 없다.",
+    "effects": [{ "path": "world.legitimacy.self", "delta": -30 }, { "path": "self.gauges.centrist", "delta": -10 }]
+  },
+
+  {
+    "id": "o_filibuster", "side": "opposition", "kind": "filibuster", "label": "필리버스터", "apCost": 1, "tokenCost": 1, "target": "scheduledBill",
+    "description": "상정된 법안에 무제한 토론을 건다. 그날 본회의가 멈추고, 다음 날 종결 표결(180)을 넘어야 처리된다.", "effects": []
+  },
+  {
+    "id": "o_amend", "side": "opposition", "kind": "amend", "label": "수정 협상 제안", "apCost": 1, "target": "amendableBill",
+    "description": "여당에 수정안을 제안한다. 합의되면 성과 절반 인정, 양측 정당성↑.", "effects": []
+  },
+  {
+    "id": "o_persuade", "side": "opposition", "kind": "persuadeAlly", "label": "협력정당 설득", "apCost": 2, "oncePerDay": true,
+    "description": "바른길당에 연대를 제안한다. 성공하면 여당의 종결선이 흔들린다.", "effects": []
+  },
+  {
+    "id": "o_caucus", "side": "opposition", "kind": "generic", "label": "의원총회", "apCost": 1, "oncePerDay": true,
+    "description": "투쟁 방식을 두고 당내 의견을 모은다.",
+    "effects": [{ "path": "self.gauges.unity", "delta": 8 }]
+  },
+  {
+    "id": "o_briefing", "side": "opposition", "kind": "generic", "label": "대국민 브리핑", "apCost": 1, "oncePerDay": true,
+    "description": "법안의 문제점을 조목조목 설명해 여론을 설득한다.",
+    "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": 2 }]
+  },
+  {
+    "id": "o_rally", "side": "opposition", "kind": "generic", "label": "장외 집회", "apCost": 1, "oncePerDay": true,
+    "description": "광장에서 '입법 독재 저지'를 외친다. 지지층은 결집하지만 중도층은 피로해한다.",
+    "effects": [{ "path": "self.gauges.base", "delta": 8 }, { "path": "self.gauges.centrist", "delta": -3 }, { "path": "world.legitimacy.self", "delta": -3 }]
+  },
+  {
+    "id": "o_split", "side": "opposition", "kind": "generic", "label": "여당 온건파 접촉", "apCost": 2, "oncePerDay": true,
+    "description": "여당 내 '속도 조절'파를 움직여 이탈표를 노린다.",
+    "effects": [{ "path": "other.gauges.unity", "delta": -8 }, { "path": "world.legitimacy.self", "delta": -2 }]
+  },
+  {
+    "id": "o_challenge", "side": "opposition", "kind": "challenge", "label": "헌법재판소 청구 예고", "apCost": 1, "target": "passedBill",
+    "description": "통과된 법안의 위헌성을 다툰다. 회기 종료 후 판정.", "effects": []
+  },
+  {
+    "id": "o_occupy", "side": "opposition", "kind": "occupy", "label": "⚠ 의장석 점거", "apCost": 2, "outOfProcedure": true, "oncePerDay": true,
+    "description": "물리력으로 오늘 표결을 막는다. 절차 밖의 선택 — 되돌릴 수 없다.",
+    "effects": [{ "path": "world.legitimacy.self", "delta": -30 }, { "path": "self.gauges.centrist", "delta": -10 }]
+  }
+]
