@@ -9,7 +9,8 @@
     "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run",
-    "simulate": "tsx scripts/simulate.ts"
+    "simulate": "tsx scripts/simulate.ts",
+    "art:slots": "tsx scripts/art-slots.ts"
   },
   "dependencies": {
     "framer-motion": "^15.0.2",

@@ -6,6 +6,7 @@
 - `npm run dev` 개발 서버
 - `npm test` 엔진·데이터 테스트 (커밋 전 필수 통과)
 - `npm run simulate` 밸런스 시뮬레이션
+- `npm run art:slots` 이미지 슬롯 목록(`docs/ART_SLOTS.md`) 갱신
 - `npm run build` 배포 빌드 / `npm run build:single` 단일 HTML
 
 ## 구조 규칙
@@ -26,3 +27,5 @@
 - 한국어 UI. 반응형(PC 3단, 아이패드 세로는 탭 구조), 터치 타깃 최소 44px.
 - 정당 색: 한결당 `#1F8A8A`, 바른길당 `#7B5EA7`, 새솔당 `#D98E04`, 무소속 `#8A8A8A`. 실제 정당 색(파랑·빨강) 사용 금지.
 - 의석도(Hemicycle)는 순수 SVG 컴포넌트.
+- 테마: 다크 「밤의 본회의장」. 색·패널·버튼 토큰은 `src/index.css`(`ink-*`, `lamp`, `.panel`, `.btn-game`). 새 화면도 이 토큰만 사용.
+- 이미지는 `<Art id>` 슬롯으로만 넣는다. 파일은 `src/assets/art/<id>.webp`에 두면 자동 적용, 없으면 플레이스홀더. 새 슬롯은 `src/ui/art/slots.ts`에 브리프와 함께 등록하고 `npm run art:slots`로 `docs/ART_SLOTS.md` 갱신.

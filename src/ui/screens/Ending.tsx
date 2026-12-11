@@ -1,33 +1,45 @@
+import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
 import { otherSide } from '../../engine';
 import { useGame } from '../../store/gameStore';
+import { Art } from '../art/Art';
 import { Hemicycle } from '../components/Hemicycle';
-import { Button, SIDE_LABEL, thresholds } from '../components/common';
+import { Button, Panel, SIDE_LABEL, SectionTitle, thresholds } from '../components/common';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
   const x = 20 + (perf / 100) * 260;
   const y = 280 - (legit / 100) * 260;
   const q = [
-    { x: 150, y: 20, w: 130, h: 130, label: '성과↑ 정당성↑' },
-    { x: 20, y: 20, w: 130, h: 130, label: '성과↓ 정당성↑' },
-    { x: 20, y: 150, w: 130, h: 130, label: '성과↓ 정당성↓' },
-    { x: 150, y: 150, w: 130, h: 130, label: '성과↑ 정당성↓' },
+    { x: 150, y: 20, label: '성과↑ 정당성↑', fill: 'rgb(79 191 143 / 0.14)' },
+    { x: 20, y: 20, label: '성과↓ 정당성↑', fill: 'rgb(255 255 255 / 0.04)' },
+    { x: 20, y: 150, label: '성과↓ 정당성↓', fill: 'rgb(224 87 107 / 0.12)' },
+    { x: 150, y: 150, label: '성과↑ 정당성↓', fill: 'rgb(255 255 255 / 0.04)' },
   ];
   return (
     <svg viewBox="0 0 300 300" className="w-full max-w-xs">
       {q.map((r, i) => (
         <g key={i}>
-          <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={i === 0 ? '#ECFDF5' : i === 2 ? '#FFF1F2' : '#F5F5F4'} stroke="#D6D3D1" />
-          <text x={r.x + r.w / 2} y={r.y + 16} fontSize="10" textAnchor="middle" fill="#78716C">{r.label}</text>
+          <rect x={r.x} y={r.y} width={130} height={130} fill={r.fill} stroke="rgb(255 255 255 / 0.12)" />
+          <text x={r.x + 65} y={r.y + 16} fontSize="10" textAnchor="middle" fill="#7c8494">{r.label}</text>
         </g>
       ))}
-      <text x="150" y="296" fontSize="10" textAnchor="middle" fill="#44403C">성과 →</text>
-      <text x="10" y="150" fontSize="10" textAnchor="middle" fill="#44403C" transform="rotate(-90 10 150)">정당성 →</text>
-      <circle cx={x} cy={y} r="14" fill={color} opacity="0.2" />
-      <circle cx={x} cy={y} r="7" fill={color} stroke="white" strokeWidth="2" />
+      <text x="150" y="296" fontSize="10" textAnchor="middle" fill="#a3aab7">성과 →</text>
+      <text x="10" y="150" fontSize="10" textAnchor="middle" fill="#a3aab7" transform="rotate(-90 10 150)">정당성 →</text>
+      <motion.circle cx={x} cy={y} r="18" fill={color} initial={{ opacity: 0 }} animate={{ opacity: [0.15, 0.35, 0.15] }} transition={{ repeat: Infinity, duration: 2 }} />
+      <motion.circle
+        cx={x} cy={y} r="7" fill={color} stroke="white" strokeWidth="2"
+        initial={{ cx: 150, cy: 150, opacity: 0 }} animate={{ cx: x, cy: y, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 60 }}
+      />
     </svg>
   );
 }
+
+const GRADE: Record<string, { label: string; color: string }> = {
+  HH: { label: '명예로운 결말', color: '#4fbf8f' },
+  HL: { label: '상처뿐인 승리', color: '#f0a35e' },
+  LH: { label: '명분의 결말', color: '#a3aab7' },
+  LL: { label: '최악의 결말', color: '#E0576B' },
+};
 
 export function Ending() {
   const { game: s, scenarioId, start, goTitle } = useGame();
@@ -39,68 +51,100 @@ export function Ending() {
   const other = otherSide(s.playerSide);
   const seats = e.projectedSeats;
   const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|헌법재판소/.test(l.text));
+  const special = !!ending.when;
+  const grade = special ? { label: '특수 엔딩', color: '#E0576B' } : GRADE[e.quadrant] ?? GRADE.LH;
 
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10">
-      <p className="text-xs font-bold tracking-widest text-stone-500">{sc.title} · {me.name}({SIDE_LABEL[s.playerSide]})</p>
-      <h1 className="mt-2 text-4xl font-black text-stone-900 sm:text-5xl" style={{ color: ending.when ? '#9F1239' : undefined }}>{ending.title}</h1>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-stone-700">{ending.body}</p>
+    <div className="relative min-h-screen">
+      <Art id={`${sc.id}/ending-${ending.id}`} tint={special ? '#8a2f3d' : me.color} size="1600×900" className="h-[62vh] min-h-96 w-full">
+        <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
+        <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
+            {sc.title} · {me.name}({SIDE_LABEL[s.playerSide]})
+          </motion.p>
+          <motion.span
+            className="stamp mt-3 text-sm"
+            style={{ color: grade.color }}
+            initial={{ scale: 2.4, opacity: 0, rotate: -18 }}
+            animate={{ scale: 1, opacity: 1, rotate: -4 }}
+            transition={{ delay: 0.9, type: 'spring', stiffness: 260, damping: 14 }}
+          >
+            {grade.label}
+          </motion.span>
+          <motion.h1
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.2, duration: 0.6 }}
+            className="mt-2 text-4xl font-black sm:text-6xl"
+            style={{ color: special ? '#F08090' : '#ece6d8', textShadow: '0 4px 20px rgb(0 0 0 / 0.8)' }}
+          >
+            {ending.title}
+          </motion.h1>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-300">
+            {ending.body}
+          </motion.p>
+        </div>
+      </Art>
 
-      <div className="mt-8 grid items-center gap-6 md:grid-cols-2">
-        <div className="flex flex-col items-center">
-          <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
-          <div className="mt-2 flex gap-6 text-center">
-            <div><div className="text-xs text-stone-500">성과</div><div className="text-2xl font-black tabular-nums">{e.performance}</div></div>
-            <div><div className="text-xs text-stone-500">정당성</div><div className="text-2xl font-black tabular-nums">{e.legitimacy}</div></div>
+      <div className="mx-auto max-w-4xl px-5 pb-12">
+        <div className="mt-6 grid items-center gap-4 md:grid-cols-2">
+          <Panel ornate className="flex flex-col items-center p-4">
+            <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
+            <div className="mt-2 flex gap-8 text-center">
+              <div><div className="text-[11px] font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
+              <div><div className="text-[11px] font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
+            </div>
+          </Panel>
+          <Panel ornate className="p-4">
+            <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
+            <Hemicycle
+              groups={[
+                { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
+                { key: 'x', color: '#5d6472', seats: seats.others },
+                { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
+              ]}
+              thresholds={thresholds(300)}
+            />
+            <p className="text-center text-sm text-ink-300">
+              <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
+              <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
+            </p>
+          </Panel>
+        </div>
+
+        <section className="mt-10">
+          <SectionTitle>나의 결정과 결과</SectionTitle>
+          <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
+            {timeline.map((l, i) => (
+              <li key={i} className={`relative ${l.tone === 'bad' ? 'text-bad' : 'text-ink-300'}`}>
+                <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
+                <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mt-10">
+          <SectionTitle>실제 역사에서는…</SectionTitle>
+          <p className="mt-2 text-sm text-ink-400">게임 속 정당·인물은 가상입니다. 아래는 이 시나리오의 바탕이 된 실제 기록입니다.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {sc.realityCards.map((r) => (
+              <Panel key={r.title} className="p-4">
+                <div className="text-[10px] font-black tracking-[0.25em] text-lamp-dim">📁 실제 기록</div>
+                <h3 className="mt-1 font-black text-paper">{r.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-300">{r.body}</p>
+                <p className="mt-3 text-[11px] text-ink-400">출처: {r.source} · {r.date}{r.asOf ? ` · ${r.asOf}` : ''}</p>
+              </Panel>
+            ))}
           </div>
-        </div>
-        <div>
-          <h2 className="text-sm font-bold text-stone-500">에필로그 — 다음 총선 의석 예측</h2>
-          <Hemicycle
-            groups={[
-              { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
-              { key: 'x', color: '#A8A29E', seats: seats.others },
-              { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
-            ]}
-            thresholds={thresholds(300)}
-          />
-          <p className="text-center text-sm">
-            <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
-            <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
-          </p>
-        </div>
-      </div>
+        </section>
 
-      <section className="mt-10">
-        <h2 className="text-xl font-black">나의 결정과 결과</h2>
-        <ol className="mt-3 space-y-1 border-l-2 border-stone-300 pl-4 text-sm">
-          {timeline.map((l, i) => (
-            <li key={i} className={l.tone === 'bad' ? 'text-rose-800' : 'text-stone-700'}>
-              <span className="mr-2 text-xs font-bold text-stone-400">D{l.day}</span>{l.text}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-xl font-black">실제 역사에서는…</h2>
-        <p className="mt-1 text-sm text-stone-500">게임 속 정당·인물은 가상입니다. 아래는 이 시나리오의 바탕이 된 실제 기록입니다.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {sc.realityCards.map((r) => (
-            <article key={r.title} className="rounded-xl border border-stone-200 bg-white p-4">
-              <h3 className="font-bold text-stone-900">{r.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-stone-700">{r.body}</p>
-              <p className="mt-3 text-[11px] text-stone-500">출처: {r.source} · {r.date}{r.asOf ? ` · ${r.asOf}` : ''}</p>
-            </article>
-          ))}
+        <div className="mt-10 grid gap-3 sm:grid-cols-2">
+          <Button shine color={s.parties[other].color} className="text-base" onClick={() => start(other)}>
+            반대 진영({s.parties[other].name})으로 다시 하기
+          </Button>
+          <Button variant="ghost" onClick={goTitle}>연대기로 돌아가기</Button>
         </div>
-      </section>
-
-      <div className="mt-10 grid gap-3 sm:grid-cols-2">
-        <Button color={s.parties[other].color} onClick={() => start(other)}>
-          반대 진영({s.parties[other].name})으로 다시 하기
-        </Button>
-        <Button variant="ghost" onClick={goTitle}>연대기로 돌아가기</Button>
       </div>
     </div>
   );

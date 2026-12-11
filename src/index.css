@@ -1,7 +1,225 @@
 @import 'tailwindcss';
 
+/* ── 「정족수」 게임 테마: 밤의 본회의장 ──────────────────────────
+   먹색 패널 + 따뜻한 조명(램프) 포인트. 진영 색은 각 컴포넌트가 --party로 주입.
+   실제 정당 색(파랑·빨강)은 쓰지 않는다. 위험 표시는 로즈(#E0576B) 한 가지로만. */
+@theme {
+  --color-ink-950: #0b0d11;
+  --color-ink-900: #12151b;
+  --color-ink-850: #171b22;
+  --color-ink-800: #1d222b;
+  --color-ink-700: #2a303b;
+  --color-ink-600: #3a414e;
+  --color-ink-400: #7c8494;
+  --color-ink-300: #a3aab7;
+  --color-paper: #ece6d8;
+  --color-lamp: #f2dfa7;
+  --color-lamp-dim: #b9a572;
+  --color-good: #4fbf8f;
+  --color-bad: #e0576b;
+}
+
 :root {
   font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   -webkit-tap-highlight-color: transparent;
   word-break: keep-all;
+  color-scheme: dark;
+  background: var(--color-ink-950);
+  color: var(--color-paper);
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+/* 화면 전체에 깔리는 비네팅 + 미세한 필름 노이즈 */
+.game-vignette {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(242 223 167 / 0.08), transparent 60%),
+    radial-gradient(ellipse at center, transparent 40%, rgb(0 0 0 / 0.65) 100%);
+}
+
+/* 패널: 반투명 먹색 + 위쪽 하이라이트 선 */
+.panel {
+  position: relative;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(29 34 43 / 0.92), rgb(18 21 27 / 0.94));
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 10px 30px -12px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(6px);
+}
+/* 모서리 장식(브래킷) */
+.panel-ornate::before,
+.panel-ornate::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgb(242 223 167 / 0.45);
+  pointer-events: none;
+}
+.panel-ornate::before {
+  top: 6px;
+  left: 6px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: 4px;
+}
+.panel-ornate::after {
+  right: 6px;
+  bottom: 6px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  border-bottom-right-radius: 4px;
+}
+
+/* 섹션 머리표 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--color-lamp-dim);
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(242 223 167 / 0.35), transparent);
+}
+
+/* ── 게임 버튼: 눌리는 3D 버튼 ── */
+.btn-game {
+  --party: #3a414e;
+  position: relative;
+  min-height: 2.75rem;
+  border-radius: 12px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%),
+    var(--party);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 4px 0 color-mix(in srgb, var(--party) 55%, black),
+    0 8px 18px -6px color-mix(in srgb, var(--party) 70%, transparent);
+  transform: translateY(0);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 150ms ease;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+}
+.btn-game:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.btn-game:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 1px 0 color-mix(in srgb, var(--party) 55%, black);
+}
+.btn-game:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.8) brightness(0.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 2px 0 rgb(0 0 0 / 0.4);
+}
+.btn-ghost {
+  min-height: 2.75rem;
+  border-radius: 12px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 700;
+  color: var(--color-paper);
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  transition: background 150ms, border-color 150ms, transform 90ms;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(242 223 167 / 0.5);
+}
+.btn-ghost:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 반짝임: 주요 버튼 위를 지나가는 빛 */
+.btn-shine {
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.btn-shine:disabled::after {
+  display: none;
+}
+@keyframes shine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+/* ── 이미지 슬롯 플레이스홀더 ── */
+.art-placeholder {
+  --tint: #3a3f4b;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 10px, transparent 10px 20px),
+    radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--tint) 55%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tint) 35%, #12151b), #0e1015);
+}
+
+/* 도장(가결·보류 등) */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  padding: 0.05rem 0.45rem;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+/* 뉴스 티커 */
+.ticker-track {
+  display: inline-flex;
+  gap: 3rem;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* 위험 행동: 경고 줄무늬 */
+.hazard {
+  background-image: repeating-linear-gradient(135deg, rgb(224 87 107 / 0.18) 0 8px, transparent 8px 16px);
+}
+
+/* 스크롤바 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-shine::after,
+  .ticker-track {
+    animation: none;
+  }
 }

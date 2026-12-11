@@ -50,6 +50,13 @@ export function Hemicycle({ groups, thresholds = [], highlightYes, className }: 
 
   return (
     <svg viewBox="-1.1 -1.2 2.2 1.28" className={className} role="img" aria-label={`의석 ${total}석`}>
+      <defs>
+        <radialGradient id="hemi-glow" cx="0.5" cy="1" r="0.75">
+          <stop offset="0%" stopColor="#f2dfa7" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#f2dfa7" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx={0} cy={0} rx={1.08} ry={1.08} fill="url(#hemi-glow)" />
       {seats.map((s, i) => (
         <circle
           key={i}
@@ -57,7 +64,9 @@ export function Hemicycle({ groups, thresholds = [], highlightYes, className }: 
           cy={-s.y}
           r={seatR}
           fill={colors[i]}
-          opacity={highlightYes === undefined ? 1 : i < highlightYes ? 1 : 0.18}
+          opacity={highlightYes === undefined ? 1 : i < highlightYes ? 1 : 0.16}
+          stroke="rgb(0 0 0 / 0.35)"
+          strokeWidth={0.004}
           style={{ transition: `opacity 300ms ${Math.min(i, 220) * 3}ms` }}
         />
       ))}
@@ -71,17 +80,17 @@ export function Hemicycle({ groups, thresholds = [], highlightYes, className }: 
         const ly = -(R_OUTER + 0.1) * Math.sin(angle);
         return (
           <g key={t.label}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#1c1917" strokeWidth={0.008} strokeDasharray="0.02 0.015" />
-            <text x={lx} y={ly} fontSize={0.055} textAnchor="middle" fill="#1c1917" fontWeight={700}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#f2dfa7" strokeOpacity={0.8} strokeWidth={0.008} strokeDasharray="0.02 0.015" />
+            <text x={lx} y={ly} fontSize={0.055} textAnchor="middle" fill="#f2dfa7" fontWeight={800}>
               {t.label}
             </text>
           </g>
         );
       })}
-      <text x={0} y={-0.08} fontSize={0.16} textAnchor="middle" fill="#1c1917" fontWeight={800}>
+      <text x={0} y={-0.08} fontSize={0.16} textAnchor="middle" fill="#ece6d8" fontWeight={900}>
         {highlightYes ?? total}
       </text>
-      <text x={0} y={-0.0} fontSize={0.055} textAnchor="middle" fill="#57534e">
+      <text x={0} y={-0.0} fontSize={0.055} textAnchor="middle" fill="#a3aab7">
         {highlightYes === undefined ? `재적 의원` : `찬성 / 재적 ${total}`}
       </text>
     </svg>

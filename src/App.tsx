@@ -7,7 +7,7 @@ import { Ending } from './ui/screens/Ending';
 export default function App() {
   const screen = useGame((s) => s.screen);
   return (
-    <div className="min-h-screen bg-[#F5F3EE] text-stone-900">
+    <div className="min-h-screen text-paper">
       {screen === 'title' && <Title />}
       {screen === 'side' && <SideSelect />}
       {screen === 'game' && <Main />}

@@ -1,0 +1,74 @@
+/**
+ * 이미지 슬롯 정의 — UI의 모든 '그림 자리'를 한 곳에서 관리한다.
+ *
+ * 규칙: `src/assets/art/<slot id>.(webp|png|jpg|jpeg|avif|svg)` 파일을 두면 자동으로 쓰인다.
+ * 파일이 없으면 Art 컴포넌트가 플레이스홀더를 그린다. 슬롯 목록 문서는 `npm run art:slots`로 갱신.
+ * (순수 데이터 모듈 — Vite 의존성 없음. scripts/art-slots.ts에서도 import 한다.)
+ */
+import type { Scenario } from '../../engine/types';
+
+export interface ArtSlot {
+  id: string;
+  /** 권장 크기(px) */
+  w: number;
+  h: number;
+  /** 어디에 쓰이는지 */
+  where: string;
+  /** 그림 내용 가이드 (이미지 생성용 브리프) */
+  brief: string;
+}
+
+/** 공통 그림 규칙 — 모든 슬롯에 적용 */
+export const ART_RULES = [
+  '실존 인물의 얼굴·실명·실제 정당 로고·실제 정당 색(파랑·빨강 계열 상징색)을 쓰지 않는다. 인물은 뒷모습·실루엣·얼굴이 드러나지 않는 구도.',
+  '실제 국회의사당을 그대로 묘사하지 않고, 돔 지붕의 가상 의사당으로 각색한다.',
+  '정당 색은 한결당 #1F8A8A(청록), 바른길당 #7B5EA7(보라), 새솔당 #D98E04(호박색), 무소속 #8A8A8A(회색)만 사용.',
+  '톤: 밤의 본회의장 — 짙은 먹색 배경, 따뜻한 조명, 절제된 회화풍 2D 일러스트. 글자(텍스트)는 그림에 넣지 않는다(UI가 얹힘).',
+  '포맷: WebP 권장(품질 80 내외). 배경은 1920px 이하, 카드·아이콘은 권장 크기의 2배 이하.',
+];
+
+export const GLOBAL_SLOTS: ArtSlot[] = [
+  { id: 'bg-title', w: 1920, h: 1080, where: '타이틀 화면 전체 배경', brief: '밤, 조명이 켜진 돔 지붕의 가상 의사당 외경. 앞마당에 빈 광장, 하늘은 짙은 먹색. 화면 중앙 상단은 로고가 얹히므로 비교적 단순하게.' },
+  { id: 'bg-chamber', w: 1920, h: 1080, where: '메인(전략 회의) 화면 배경 — 어둡게 깔림', brief: '위에서 내려다본 반원형 본회의장 내부, 빈 의석과 의장석, 낮은 조도. UI가 덮으므로 디테일은 가장자리 위주.' },
+  { id: 'bg-newsroom', w: 1600, h: 900, where: '저녁 뉴스 모달 상단', brief: '방송국 뉴스 스튜디오 화면 — 앵커 책상(인물 없음 또는 뒷모습), 뒤 스크린에 의사당 실루엣. 하단 1/3은 자막 띠가 얹힘.' },
+  { id: 'bg-plenary', w: 1600, h: 900, where: '본회의 표결 결과 패널 배경', brief: '본회의장 전광판과 표결 버튼을 누르는 손들(얼굴 없음). 차가운 조명.' },
+  { id: 'aide-ruling', w: 512, h: 512, where: '아침 브리핑 — 여당 진영 보좌관 초상', brief: '정장 차림의 가상 보좌관 상반신, 서류철을 든 모습. 청록 계열 소품. 실존 인물 닮지 않게.' },
+  { id: 'aide-opposition', w: 512, h: 512, where: '아침 브리핑 — 야당 진영 보좌관 초상', brief: '정장 차림의 가상 보좌관 상반신, 태블릿을 든 모습. 호박색 계열 소품. 실존 인물 닮지 않게.' },
+  { id: 'bill-judicial', w: 256, h: 256, where: '법안 카드 엠블럼 — 사법', brief: '저울과 법봉을 단순화한 엠블럼 아이콘. 투명 배경.' },
+  { id: 'bill-procedural', w: 256, h: 256, where: '법안 카드 엠블럼 — 국회 절차', brief: '의사봉과 시계(토론 시간)를 단순화한 엠블럼 아이콘. 투명 배경.' },
+  { id: 'bill-economic', w: 256, h: 256, where: '법안 카드 엠블럼 — 경제', brief: '주식 차트·건물을 단순화한 엠블럼 아이콘. 투명 배경.' },
+  { id: 'bill-welfare', w: 256, h: 256, where: '법안 카드 엠블럼 — 복지', brief: '손을 맞잡은 아이와 어른, 집 모양의 엠블럼 아이콘. 투명 배경.' },
+];
+
+/** 연대기(타이틀) 카드 표지 — 아직 구현되지 않은 시나리오 포함 */
+export const coverSlot = (key: string, title: string): ArtSlot => ({
+  id: `cover-${key}`, w: 1200, h: 675, where: `연대기 카드·진영 선택 상단 — ${title}`,
+  brief: `「${title}」 시기를 상징하는 장면. 인물은 실루엣·군중으로만.`,
+});
+
+export function scenarioSlots(sc: Scenario): ArtSlot[] {
+  const p = (side: 'ruling' | 'opposition') => sc.parties.find((x) => x.role === side)!;
+  return [
+    coverSlot(sc.id, sc.title),
+    ...(['ruling', 'opposition'] as const).map((side) => ({
+      id: `${sc.id}/side-${side}`, w: 900, h: 1200,
+      where: `진영 선택 카드 — ${p(side).name}`,
+      brief: `${p(side).name}(${p(side).color}) 당사 상황실 혹은 원내대표실. 깃발·현수막 색만 정당 색, 로고·글자 없음. 인물은 뒷모습.`,
+    })),
+    ...sc.events.map((e) => ({
+      id: `${sc.id}/event-${e.id}`, w: 1200, h: 675,
+      where: `아침 브리핑 이벤트 카드 — ${e.title}`,
+      brief: `「${e.title}」 상황을 보여주는 장면. ${(e.body.ruling ?? e.body.opposition ?? '').slice(0, 80)}…`,
+    })),
+    ...sc.actions.map((a) => ({
+      id: `${sc.id}/action-${a.id}`, w: 480, h: 320,
+      where: `행동 카드 — ${a.label.replace('⚠ ', '')} (${a.side === 'ruling' ? '여당' : '야당'})`,
+      brief: `${a.description}${a.outOfProcedure ? ' (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자)' : ''}`,
+    })),
+    ...sc.endings.map((e) => ({
+      id: `${sc.id}/ending-${e.id}`, w: 1600, h: 900,
+      where: `엔딩 화면 상단 — ${e.title}`,
+      brief: `${e.body.slice(0, 90)}…`,
+    })),
+  ];
+}

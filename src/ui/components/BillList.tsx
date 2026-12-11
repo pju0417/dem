@@ -1,55 +1,87 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import type { GameState, Scenario } from '../../engine';
-import { STATUS_LABEL } from './common';
+import { Art } from '../art/Art';
+import { Stamp } from './common';
 
 const STANCE = ['중도층 매우 부정적', '중도층 부정적', '중도층 중립', '중도층 긍정적', '중도층 매우 긍정적'];
+const STANCE_COLOR = ['#E0576B', '#e88a7a', '#a3aab7', '#7fd0a8', '#4fbf8f'];
+const CATEGORY: Record<string, { label: string; glyph: string; tint: string }> = {
+  judicial: { label: '사법', glyph: '⚖', tint: '#5b6a8a' },
+  procedural: { label: '국회 절차', glyph: '🔨', tint: '#6a5b8a' },
+  economic: { label: '경제', glyph: '📈', tint: '#5b8a72' },
+  welfare: { label: '복지', glyph: '🏠', tint: '#8a7a5b' },
+};
 
 export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
   const [open, setOpen] = useState<string | null>(null);
   const side = s.playerSide;
+  const myColor = s.parties[side].color;
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {sc.bills.map((b) => {
         const st = s.bills[b.id];
-        const status = STATUS_LABEL[st.status];
+        const cat = CATEGORY[b.category] ?? CATEGORY.procedural;
         const isOpen = open === b.id;
+        const live = st.status === 'scheduled' || st.status === 'filibuster';
         return (
-          <div key={b.id} className={`rounded-xl border bg-white ${st.status === 'passed' ? 'border-emerald-300' : 'border-stone-200'}`}>
-            <button className="w-full p-3 text-left" onClick={() => setOpen(isOpen ? null : b.id)}>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-bold text-stone-900">
-                    {b.title}
-                    {st.amended && <span className="ml-1 text-xs font-semibold text-violet-700">(수정 합의)</span>}
-                    {st.challenged && <span className="ml-1 text-xs font-semibold text-rose-700">(헌재 청구)</span>}
+          <div
+            key={b.id}
+            className={`panel overflow-hidden transition ${st.status === 'passed' ? 'ring-1 ring-good/50' : ''} ${st.status === 'withheld' ? 'opacity-60' : ''}`}
+            style={live ? { boxShadow: `0 0 0 1px ${myColor}, 0 0 22px -6px ${myColor}` } : undefined}
+          >
+            <button className="flex w-full gap-3 p-3 text-left" onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen}>
+              <Art id={`bill-${b.category}`} tint={cat.tint} glyph={cat.glyph} size="256²" className="h-14 w-14 shrink-0 rounded-lg ring-1 ring-white/10" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold tracking-widest text-lamp-dim">{cat.label}</div>
+                    <div className="font-black leading-tight text-paper">
+                      {b.title}
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-xs text-stone-500">{b.summary}</div>
+                  <Stamp status={st.status} />
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${status.cls}`}>{status.text}</span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-stone-500">
-                <span>우리 진영 중요도 {'★'.repeat(b.weight[side])}{'☆'.repeat(3 - b.weight[side])}</span>
-                <span>{STANCE[b.centristStance + 2]}</span>
-                {b.amendment && <span>수정안 있음</span>}
+                <div className="mt-1 text-xs leading-snug text-ink-300">{b.summary}</div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-400">
+                  <span className="inline-flex items-center gap-1" title="우리 진영 중요도">
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} style={{ color: i < b.weight[side] ? '#f2dfa7' : 'rgb(255 255 255 / 0.15)' }}>★</span>
+                    ))}
+                  </span>
+                  <span style={{ color: STANCE_COLOR[b.centristStance + 2] }}>● {STANCE[b.centristStance + 2]}</span>
+                  {b.amendment && <span className="rounded bg-white/5 px-1.5 text-violet-300">수정안</span>}
+                  {st.amended && <span className="rounded bg-violet-500/20 px-1.5 font-bold text-violet-200">수정 합의</span>}
+                  {st.challenged && <span className="rounded bg-bad/20 px-1.5 font-bold text-bad">헌재 청구</span>}
+                </div>
               </div>
             </button>
-            {isOpen && (
-              <div className="grid gap-3 border-t border-stone-100 p-3 text-xs sm:grid-cols-2">
-                <div>
-                  <div className="mb-1 font-bold text-emerald-800">찬성 논거</div>
-                  <ul className="space-y-1 text-stone-700">{b.argumentsFor.map((t) => <li key={t}>· {t}</li>)}</ul>
-                </div>
-                <div>
-                  <div className="mb-1 font-bold text-rose-800">반대 논거</div>
-                  <ul className="space-y-1 text-stone-700">{b.argumentsAgainst.map((t) => <li key={t}>· {t}</li>)}</ul>
-                </div>
-                {b.amendment && (
-                  <div className="sm:col-span-2 rounded-lg bg-violet-50 p-2 text-violet-900">
-                    <b>수정안 — {b.amendment.title}</b>: {b.amendment.summary}
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="grid gap-3 border-t border-white/5 bg-black/20 p-3 text-xs sm:grid-cols-2">
+                    <div>
+                      <div className="mb-1 font-black text-good">찬성 논거</div>
+                      <ul className="space-y-1 text-ink-300">{b.argumentsFor.map((t) => <li key={t}>· {t}</li>)}</ul>
+                    </div>
+                    <div>
+                      <div className="mb-1 font-black text-bad">반대 논거</div>
+                      <ul className="space-y-1 text-ink-300">{b.argumentsAgainst.map((t) => <li key={t}>· {t}</li>)}</ul>
+                    </div>
+                    {b.amendment && (
+                      <div className="rounded-lg border border-violet-400/20 bg-violet-500/10 p-2 text-violet-100 sm:col-span-2">
+                        <b>수정안 — {b.amendment.title}</b>: {b.amendment.summary}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })}

@@ -1,16 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { BillStatus, GameState, Scenario, Side } from '../../engine';
 import type { SeatGroup } from './Hemicycle';
 
 export const SIDE_LABEL: Record<Side, string> = { ruling: '여당', opposition: '야당' };
 
-export const STATUS_LABEL: Record<BillStatus, { text: string; cls: string }> = {
-  pending: { text: '대기', cls: 'bg-stone-200 text-stone-700' },
-  scheduled: { text: '오늘 상정', cls: 'bg-sky-100 text-sky-800' },
-  filibuster: { text: '무제한 토론 중', cls: 'bg-amber-100 text-amber-900' },
-  passed: { text: '가결', cls: 'bg-emerald-100 text-emerald-800' },
-  withheld: { text: '보류', cls: 'bg-stone-200 text-stone-500' },
+/** 법안 상태 — 도장(stamp) 색 */
+export const STATUS_LABEL: Record<BillStatus, { text: string; color: string }> = {
+  pending: { text: '대기', color: '#a3aab7' },
+  scheduled: { text: '오늘 상정', color: '#f2dfa7' },
+  filibuster: { text: '무제한 토론', color: '#f0a35e' },
+  passed: { text: '가결', color: '#4fbf8f' },
+  withheld: { text: '보류', color: '#7c8494' },
 };
 
 export function seatGroups(sc: Scenario, s?: GameState): SeatGroup[] {
@@ -30,46 +31,58 @@ export function thresholds(total: number) {
 }
 
 export function Button({
-  children, onClick, disabled, variant = 'primary', className = '', color,
+  children, onClick, disabled, variant = 'primary', className = '', color, shine, ...rest
 }: {
   children: ReactNode; onClick?: () => void; disabled?: boolean;
-  variant?: 'primary' | 'ghost' | 'danger'; className?: string; color?: string;
+  variant?: 'primary' | 'ghost' | 'danger'; className?: string; color?: string; shine?: boolean;
+  'data-testid'?: string;
 }) {
-  const base = 'min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40';
-  const styles = {
-    primary: 'text-white shadow-sm hover:brightness-110',
-    ghost: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50',
-    danger: 'border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100',
-  }[variant];
+  const cls =
+    variant === 'ghost'
+      ? 'btn-ghost'
+      : `btn-game ${shine ? 'btn-shine' : ''}`;
+  const party = variant === 'danger' ? '#B83A4E' : color ?? '#4a5262';
   return (
     <button
-      className={`${base} ${styles} ${className}`}
-      style={variant === 'primary' ? { backgroundColor: color ?? '#1c1917' } : undefined}
+      className={`${cls} text-sm ${className}`}
+      style={variant !== 'ghost' ? ({ '--party': party } as CSSProperties) : undefined}
       onClick={onClick}
       disabled={disabled}
+      {...rest}
     >
       {children}
     </button>
   );
 }
 
-export function Modal({ open, children, wide }: { open: boolean; children: ReactNode; wide?: boolean }) {
+export function Panel({ children, className = '', ornate, style }: { children: ReactNode; className?: string; ornate?: boolean; style?: CSSProperties }) {
+  return <div className={`panel ${ornate ? 'panel-ornate' : ''} ${className}`} style={style}>{children}</div>;
+}
+
+export function SectionTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <h2 className={`section-title ${className}`}>{children}</h2>;
+}
+
+export function Modal({ open, children, wide, flush }: { open: boolean; children: ReactNode; wide?: boolean; flush?: boolean }) {
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
+          {/* 카드 뒤집기 연출 */}
           <motion.div
-            className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-[#FBFAF7] p-5 shadow-2xl sm:p-7 ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
-            initial={{ rotateX: -70, y: 40, opacity: 0 }}
-            animate={{ rotateX: 0, y: 0, opacity: 1 }}
+            role="dialog"
+            aria-modal="true"
+            className={`panel panel-ornate max-h-[92vh] w-full overflow-y-auto ${flush ? '' : 'p-5 sm:p-7'} ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
+            style={{ background: 'linear-gradient(180deg, #1d222b, #12151b)', transformPerspective: 1000 }}
+            initial={{ rotateY: -80, scale: 0.9, opacity: 0 }}
+            animate={{ rotateY: 0, scale: 1, opacity: 1 }}
             exit={{ y: 30, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 20 }}
-            style={{ transformPerspective: 900 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 18 }}
           >
             {children}
           </motion.div>
@@ -79,11 +92,53 @@ export function Modal({ open, children, wide }: { open: boolean; children: React
   );
 }
 
+/** 게임 내 확인창 (window.confirm 대체) */
+export function ConfirmModal({
+  open, title, body, confirmLabel, danger, onConfirm, onCancel,
+}: {
+  open: boolean; title: string; body: ReactNode; confirmLabel: string; danger?: boolean;
+  onConfirm: () => void; onCancel: () => void;
+}) {
+  return (
+    <Modal open={open}>
+      <p className={`text-xs font-black tracking-[0.2em] ${danger ? 'text-bad' : 'text-lamp-dim'}`}>{danger ? '⚠ 경고' : '확인'}</p>
+      <h2 className="mt-1 text-2xl font-black">{title}</h2>
+      <div className="mt-3 leading-relaxed text-ink-300">{body}</div>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <Button variant="ghost" onClick={onCancel}>취소</Button>
+        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
+      </div>
+    </Modal>
+  );
+}
+
 export function PartyChip({ name, color }: { name: string; color: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm font-bold" style={{ color }}>
-      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+    <span className="inline-flex items-center gap-1.5 text-sm font-black" style={{ color }}>
+      <span className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px]" style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}` }} />
       {name}
     </span>
   );
+}
+
+/** 행동력(AP) 보석 */
+export function ApGem({ filled, color, size = 14, danger }: { filled: boolean; color: string; size?: number; danger?: boolean }) {
+  const c = danger ? '#E0576B' : color;
+  return (
+    <span
+      className="inline-block rotate-45 rounded-[3px] transition-all duration-300"
+      style={{
+        width: size,
+        height: size,
+        background: filled ? `linear-gradient(135deg, color-mix(in srgb, ${c} 50%, white), ${c} 60%)` : 'transparent',
+        border: `2px solid ${filled ? c : 'rgb(255 255 255 / 0.22)'}`,
+        boxShadow: filled ? `0 0 10px ${c}` : 'none',
+      }}
+    />
+  );
+}
+
+export function Stamp({ status }: { status: BillStatus }) {
+  const s = STATUS_LABEL[status];
+  return <span className="stamp shrink-0" style={{ color: s.color }}>{s.text}</span>;
 }

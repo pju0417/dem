@@ -1,34 +1,85 @@
-import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useState, type CSSProperties } from 'react';
 import { getScenario } from '../../data/scenarios';
-import { otherSide, type GameState, type Scenario, type Side } from '../../engine';
+import { otherSide, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
+import { Art } from '../art/Art';
 import { ActionPanel } from '../components/ActionPanel';
 import { BillList } from '../components/BillList';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
-import { Button, Modal, PartyChip, SIDE_LABEL, seatGroups, thresholds } from '../components/common';
+import { ApGem, Button, ConfirmModal, Modal, Panel, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 
 const GAUGES = [
-  { key: 'approval', label: '지지율', hint: '전체 여론' },
-  { key: 'centrist', label: '중도 신뢰', hint: '무당층·중도층의 평가 — 엔딩 정당성 축' },
-  { key: 'base', label: '지지층 결집', hint: '핵심 지지층의 열기' },
-  { key: 'unity', label: '당내 결속', hint: '60 미만이면 쟁점 법안에서 이탈표 발생' },
+  { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
+  { key: 'centrist', label: '중도 신뢰', icon: '⚖', hint: '무당층·중도층의 평가 — 엔딩 정당성 축' },
+  { key: 'base', label: '지지층 결집', icon: '🔥', hint: '핵심 지지층의 열기' },
+  { key: 'unity', label: '당내 결속', icon: '🔗', hint: '60 미만이면 쟁점 법안에서 이탈표 발생' },
 ] as const;
+
+const PHASES: { key: Phase; label: string }[] = [
+  { key: 'morning', label: '아침 브리핑' },
+  { key: 'strategy', label: '전략 회의' },
+  { key: 'evening', label: '본회의 · 뉴스' },
+];
+
+function PhaseTrack({ phase, color }: { phase: Phase; color: string }) {
+  const idx = PHASES.findIndex((p) => p.key === phase);
+  return (
+    <ol className="flex items-center gap-1 text-[11px] font-bold">
+      {PHASES.map((p, i) => (
+        <li key={p.key} className="flex items-center gap-1">
+          <span
+            className={`rounded-full px-2.5 py-1 transition ${i === idx ? 'text-white' : i < idx ? 'text-ink-300' : 'text-ink-400'}`}
+            style={i === idx ? { background: color, boxShadow: `0 0 14px -2px ${color}` } : { background: 'rgb(255 255 255 / 0.05)' }}
+          >
+            {p.label}
+          </span>
+          {i < PHASES.length - 1 && <span className="text-ink-600">›</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function DayTiles({ day, days, color }: { day: number; days: number; color: string }) {
+  return (
+    <div className="flex items-center gap-1" aria-label={`DAY ${day}/${days}`}>
+      {Array.from({ length: days }).map((_, i) => {
+        const d = i + 1;
+        const cur = d === day;
+        return (
+          <span
+            key={d}
+            className={`flex h-8 w-7 flex-col items-center justify-center rounded-md border text-[9px] font-black leading-none transition ${cur ? 'scale-110 text-white' : d < day ? 'border-white/10 text-ink-400 line-through' : 'border-white/10 text-ink-300'}`}
+            style={cur ? { background: color, borderColor: color, boxShadow: `0 0 12px ${color}` } : undefined}
+          >
+            <span className="opacity-70">DAY</span>
+            <span className="text-sm">{d}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean }) {
   const p = s.parties[side];
+  const mine = side === s.playerSide;
   return (
-    <div className="rounded-xl bg-white p-3">
-      <div className="mb-2 flex items-center justify-between">
+    <Panel className="p-3" style={mine ? { borderColor: `color-mix(in srgb, ${p.color} 45%, transparent)` } : undefined}>
+      <div className="mb-2.5 flex items-center justify-between">
         <PartyChip name={p.name} color={p.color} />
-        <span className="text-[11px] text-stone-500">{SIDE_LABEL[side]}{side === s.playerSide ? ' · 나' : ''}</span>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${mine ? 'bg-lamp text-ink-950' : 'bg-white/5 text-ink-400'}`}>
+          {SIDE_LABEL[side]}{mine ? ' · 나' : ' · 상대'}
+        </span>
       </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         {GAUGES.map((g) => (
-          <GaugeBar key={g.key} label={g.label} hint={g.hint} value={p.gauges[g.key]} color={p.color} dim={dim} />
+          <GaugeBar key={g.key} label={g.label} icon={g.icon} hint={g.hint} value={p.gauges[g.key]} color={p.color} dim={dim} />
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -40,13 +91,17 @@ function VoteBoard({ sc, s }: { sc: Scenario; s: GameState }) {
       {today.map((v, i) => {
         const bill = sc.bills.find((b) => b.id === v.billId)!;
         return (
-          <div key={i} className="flex items-center gap-2 text-xs">
-            <span className={`w-12 shrink-0 rounded px-1 py-0.5 text-center font-bold ${v.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-              {v.passed ? '통과' : '실패'}
-            </span>
-            <span className="flex-1 truncate text-stone-700">{v.kind === 'cloture' ? '종결 표결' : '법안 표결'} · {bill.title}</span>
-            <span className="tabular-nums font-bold">{v.yes}<span className="font-normal text-stone-400">/{v.needed}</span></span>
-          </div>
+          <motion.div
+            key={i}
+            initial={{ x: -12, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.4 + i * 0.15 }}
+            className="flex items-center gap-2 rounded-lg bg-black/25 px-2 py-1.5 text-xs"
+          >
+            <span className="stamp w-12 justify-center" style={{ color: v.passed ? '#4fbf8f' : '#E0576B' }}>{v.passed ? '통과' : '실패'}</span>
+            <span className="flex-1 truncate text-ink-300">{v.kind === 'cloture' ? '종결 표결' : '법안 표결'} · <b className="text-paper">{bill.title}</b></span>
+            <span className="font-black tabular-nums">{v.yes}<span className="font-normal text-ink-400">/{v.needed}</span></span>
+          </motion.div>
         );
       })}
     </div>
@@ -57,23 +112,55 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const ev = sc.events.find((e) => e.id === s.currentEventId);
   const side = s.playerSide;
+  const color = s.parties[side].color;
   return (
-    <Modal open={s.phase === 'morning' && !!ev}>
+    <Modal open={s.phase === 'morning' && !!ev} flush>
       {ev && (
         <>
-          <p className="text-xs font-bold tracking-widest text-stone-500">DAY {s.day} · 아침 브리핑</p>
-          <h2 className="mt-1 text-2xl font-black text-stone-900">{ev.title}</h2>
-          <p className="mt-3 leading-relaxed text-stone-700">{ev.body[side]}</p>
-          <div className="mt-5 space-y-2">
-            {(ev.choices[side] ?? []).map((c, i) => (
-              <button
-                key={i}
-                onClick={() => dispatch({ type: 'chooseEvent', index: i })}
-                className="min-h-11 w-full rounded-xl border-2 border-stone-200 bg-white p-3 text-left font-semibold text-stone-800 transition hover:border-stone-900"
-              >
-                {c.label}
-              </button>
-            ))}
+          <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
+            <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-[11px] font-black tracking-[0.2em] text-lamp backdrop-blur">
+              DAY {s.day} · 아침 브리핑
+            </div>
+            <h2 className="absolute inset-x-5 bottom-3 text-2xl font-black leading-tight text-white drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)] sm:text-3xl">{ev.title}</h2>
+          </Art>
+          <div className="p-5 pt-3 sm:p-7 sm:pt-4">
+            <div className="flex gap-3">
+              <Art
+                id={`aide-${side}`}
+                tint={color}
+                glyph="🕴"
+                size="512²"
+                className="h-14 w-14 shrink-0 rounded-full ring-2"
+                style={{ '--tw-ring-color': color } as CSSProperties}
+              />
+              <div className="relative flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
+                <div className="mb-0.5 text-[10px] font-black tracking-widest" style={{ color }}>{s.parties[side].name} 보좌관</div>
+                {ev.body[side]}
+              </div>
+            </div>
+            <div className="mt-5 space-y-2.5">
+              {(ev.choices[side] ?? []).map((c, i) => (
+                <motion.button
+                  key={i}
+                  data-choice={i}
+                  initial={{ y: 10, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.35 + i * 0.1 }}
+                  onClick={() => dispatch({ type: 'chooseEvent', index: i })}
+                  className="group flex min-h-12 w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left font-bold text-paper transition hover:translate-x-1 hover:border-lamp/60 hover:bg-white/[0.07]"
+                >
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black text-white"
+                    style={{ background: color }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="flex-1">{c.label}</span>
+                  <span className="text-lamp opacity-0 transition group-hover:opacity-100">▶</span>
+                </motion.button>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -86,32 +173,69 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const last = s.day >= sc.days;
   const lastVote = [...s.votes].reverse().find((v) => v.day === s.day);
   return (
-    <Modal open={s.phase === 'evening'} wide>
-      <p className="text-xs font-bold tracking-widest text-stone-500">DAY {s.day} · 저녁 뉴스</p>
-      <h2 className="mt-1 text-2xl font-black text-stone-900">{s.headlines[0] ?? '조용한 하루'}</h2>
-      <ul className="mt-2 space-y-1 text-sm text-stone-700">
-        {s.headlines.slice(1).map((h) => <li key={h}>· {h}</li>)}
-      </ul>
-      {lastVote && (
-        <div className="mx-auto mt-4 max-w-xs">
-          <Hemicycle groups={seatGroups(sc, s)} thresholds={thresholds(sc.totalSeats)} highlightYes={lastVote.yes} />
-          <p className="text-center text-xs text-stone-500">
-            마지막 표결: {sc.bills.find((b) => b.id === lastVote.billId)!.title} {lastVote.kind === 'cloture' ? '종결' : ''} —
-            찬성 {lastVote.yes} (기준 {lastVote.needed}){lastVote.breakdown.defectors > 0 ? ` · 여당 이탈 ${lastVote.breakdown.defectors}` : ''}
-          </p>
+    <Modal open={s.phase === 'evening'} wide flush>
+      <Art id="bg-newsroom" tint="#4a5262" glyph="📺" size="1600×900" className="aspect-[16/7] w-full">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-transparent to-transparent" />
+        <div className="absolute left-4 top-4 flex items-center gap-2">
+          <span className="flex items-center gap-1.5 rounded bg-bad px-2 py-0.5 text-[11px] font-black text-white">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE
+          </span>
+          <span className="rounded bg-black/60 px-2 py-0.5 text-[11px] font-black tracking-widest text-lamp">DAY {s.day} · 저녁 뉴스</span>
         </div>
-      )}
-      <div className="mt-4"><VoteBoard sc={sc} s={s} /></div>
-      <Button className="mt-6 w-full" onClick={() => dispatch({ type: 'nextDay' })}>
-        {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로`}
-      </Button>
+        <div className="absolute inset-x-0 bottom-0 border-l-4 border-lamp bg-black/70 px-5 py-3 backdrop-blur">
+          <h2 className="text-xl font-black leading-snug text-white sm:text-2xl">{s.headlines[0] ?? '조용한 하루'}</h2>
+        </div>
+      </Art>
+      <div className="p-5 sm:p-7">
+        {s.headlines.length > 1 && (
+          <ul className="space-y-1 text-sm text-ink-300">
+            {s.headlines.slice(1).map((h) => <li key={h}>▸ {h}</li>)}
+          </ul>
+        )}
+        {lastVote && (
+          <Art id="bg-plenary" tint="#2a303b" size="1600×900" className="mt-4 rounded-xl">
+            <div className="relative bg-ink-900/80 p-3">
+              <div className="mx-auto max-w-sm">
+                <Hemicycle groups={seatGroups(sc, s)} thresholds={thresholds(sc.totalSeats)} highlightYes={lastVote.yes} />
+              </div>
+              <p className="text-center text-xs text-ink-300">
+                마지막 표결: <b className="text-paper">{sc.bills.find((b) => b.id === lastVote.billId)!.title}</b> {lastVote.kind === 'cloture' ? '종결' : ''} —
+                찬성 {lastVote.yes} (기준 {lastVote.needed}){lastVote.breakdown.defectors > 0 ? ` · 여당 이탈 ${lastVote.breakdown.defectors}` : ''}
+              </p>
+            </div>
+          </Art>
+        )}
+        <div className="mt-4"><VoteBoard sc={sc} s={s} /></div>
+        <Button className="mt-6 w-full text-base" shine color={s.parties[s.playerSide].color} onClick={() => dispatch({ type: 'nextDay' })}>
+          {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로 ▶`}
+        </Button>
+      </div>
     </Modal>
+  );
+}
+
+function NewsTicker({ s }: { s: GameState }) {
+  const items = [...s.headlines, ...s.log.slice(-6).map((l) => l.text)].filter(Boolean);
+  if (items.length === 0) items.push('국회 본회의장 — 쟁점 법안을 둘러싼 긴장이 이어지고 있습니다');
+  const row = items.map((t, i) => (
+    <span key={i} className="inline-flex items-center gap-3">
+      <span className="text-lamp">◆</span>{t}
+    </span>
+  ));
+  return (
+    <div className="flex h-9 items-center overflow-hidden border-t border-white/10 bg-black/70 text-xs text-ink-300 backdrop-blur">
+      <span className="z-10 flex h-full shrink-0 items-center bg-bad px-3 text-[11px] font-black tracking-widest text-white">속보</span>
+      <div className="relative flex-1 overflow-hidden">
+        <div className="ticker-track pl-6">{row}{row}</div>
+      </div>
+    </div>
   );
 }
 
 export function Main() {
   const { game: s, scenarioId, dispatch, goTitle } = useGame();
   const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('situation');
+  const [leaving, setLeaving] = useState(false);
   if (!s) return null;
   const sc = getScenario(scenarioId);
   const me = s.parties[s.playerSide];
@@ -119,62 +243,67 @@ export function Main() {
 
   const situation = (
     <div className="space-y-3">
-      <div className="rounded-xl bg-white p-3">
+      <Panel ornate className="p-3">
         <Hemicycle className="mx-auto block max-w-md" groups={seatGroups(sc, s)} thresholds={thresholds(sc.totalSeats)} />
-        <div className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-stone-600">
+        <div className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-ink-300">
           {(['ruling', 'ally', 'independent', 'opposition'] as const).map((r) => (
             <span key={r} className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.parties[r].color }} />
-              {s.parties[r].name} {s.parties[r].seats}
+              {s.parties[r].name} <b className="text-paper">{s.parties[r].seats}</b>
             </span>
           ))}
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-          <div className="rounded-lg bg-stone-100 p-2">
-            <div className="text-stone-500">협력정당 관계</div>
-            <div className={`text-lg font-black tabular-nums ${s.world.allyRelation < 50 ? 'text-rose-700' : ''}`}>{s.world.allyRelation}</div>
-          </div>
-          <div className="rounded-lg bg-stone-100 p-2">
-            <div className="text-stone-500">필버 토큰</div>
-            <div className="text-lg font-black tabular-nums">{s.world.filibusterTokens}</div>
-          </div>
-          <div className="rounded-lg bg-stone-100 p-2">
-            <div className="text-stone-500">오늘 상정</div>
-            <div className="text-lg font-black tabular-nums">{s.agenda.length}/{sc.floorSlotsPerDay}</div>
-          </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {[
+            { label: '협력정당 관계', icon: '🤝', value: s.world.allyRelation, warn: s.world.allyRelation < 50 },
+            { label: '필버 토큰', icon: '🎙', value: s.world.filibusterTokens },
+            { label: '오늘 상정', icon: '📜', value: `${s.agenda.length}/${sc.floorSlotsPerDay}` },
+          ].map((t) => (
+            <div key={t.label} className="rounded-lg border border-white/5 bg-black/30 p-2">
+              <div className="text-[10px] font-bold text-ink-400">{t.icon} {t.label}</div>
+              <div className={`text-xl font-black tabular-nums ${t.warn ? 'text-bad' : 'text-paper'}`}>{t.value}</div>
+            </div>
+          ))}
         </div>
-      </div>
+      </Panel>
       <PartyGauges s={s} side={s.playerSide} />
       <PartyGauges s={s} side={otherSide(s.playerSide)} dim />
-      <div className="rounded-xl bg-white p-3">
-        <div className="mb-1 text-xs font-bold text-stone-500">오늘의 기록</div>
-        <ul className="space-y-1 text-xs text-stone-700">
-          {today.length === 0 && <li className="text-stone-400">아직 없음</li>}
-          {today.map((l, i) => <li key={i}>· {l.text}</li>)}
+      <Panel className="p-3">
+        <SectionTitle className="mb-2">오늘의 기록</SectionTitle>
+        <ul className="space-y-1 text-xs text-ink-300">
+          {today.length === 0 && <li className="text-ink-400">아직 없음</li>}
+          {today.map((l, i) => (
+            <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : ''}>▸ {l.text}</li>
+          ))}
         </ul>
-      </div>
+      </Panel>
     </div>
   );
 
   const endTurn = (
-    <Button className="w-full" color={me.color} disabled={s.phase !== 'strategy'} onClick={() => dispatch({ type: 'endStrategy' })}>
-      전략 회의 마치고 본회의 열기 →
+    <Button className="w-full text-base" shine color={me.color} disabled={s.phase !== 'strategy'} onClick={() => dispatch({ type: 'endStrategy' })}>
+      전략 회의 마치고 본회의 열기 ▶
     </Button>
   );
 
   return (
-    <div className="min-h-screen pb-24 lg:pb-6">
-      <header className="sticky top-0 z-40 border-b border-stone-200 bg-[#F5F3EE]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
-          <button className="min-h-11 text-sm font-black text-stone-900" onClick={() => window.confirm('처음 화면으로 갈까요? (진행 상황은 저장됩니다)') && goTitle()}>정족수</button>
-          <span className="hidden truncate text-sm text-stone-500 sm:inline">{sc.title}</span>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="rounded-full bg-stone-900 px-3 py-1 text-xs font-bold text-white">DAY {s.day}/{sc.days}</span>
-            <span className="flex items-center gap-1 text-xs font-semibold text-stone-600">
-              AP
-              {Array.from({ length: sc.apPerDay }).map((_, i) => (
-                <span key={i} className="h-3 w-3 rounded-full border-2" style={{ borderColor: me.color, backgroundColor: i < s.ap ? me.color : 'transparent' }} />
-              ))}
+    <div className="relative min-h-screen pb-32 lg:pb-14">
+      {/* 배경: 본회의장 */}
+      <div className="pointer-events-none fixed inset-0 -z-10">
+        <Art id="bg-chamber" tint={me.color} size="1920×1080" className="h-full w-full opacity-35" />
+        <div className="game-vignette absolute inset-0" />
+      </div>
+
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+          <button className="min-h-11 text-lg font-black tracking-tight text-lamp" onClick={() => setLeaving(true)}>정족수</button>
+          <span className="hidden truncate text-sm text-ink-400 xl:inline">{sc.title}</span>
+          <div className="hidden md:block"><PhaseTrack phase={s.phase} color={me.color} /></div>
+          <div className="ml-auto flex items-center gap-4">
+            <DayTiles day={s.day} days={sc.days} color={me.color} />
+            <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
+              <span className="text-[10px] font-black tracking-widest text-ink-300">AP</span>
+              {Array.from({ length: sc.apPerDay }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={me.color} size={12} />)}
             </span>
           </div>
         </div>
@@ -182,10 +311,17 @@ export function Main() {
 
       {/* 모바일·아이패드 세로: 탭 */}
       <div className="mx-auto max-w-7xl px-4 pt-3 lg:hidden">
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-stone-200 p-1">
-          {([['situation', '상황'], ['bills', '법안'], ['actions', '행동']] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} className={`min-h-11 rounded-lg text-sm font-bold ${tab === k ? 'bg-white shadow' : 'text-stone-600'}`}>
+        <div className="mb-3 md:hidden"><PhaseTrack phase={s.phase} color={me.color} /></div>
+        <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+          {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', '🃏 행동']] as const).map(([k, label]) => (
+            <button
+              key={k}
+              onClick={() => setTab(k)}
+              className={`min-h-11 rounded-lg text-sm font-black transition ${tab === k ? 'text-white' : 'text-ink-400'}`}
+              style={tab === k ? { background: me.color, boxShadow: `0 0 14px -4px ${me.color}` } : undefined}
+            >
               {label}
+              {k === 'actions' && s.phase === 'strategy' && s.ap > 0 && <span className="ml-1 rounded-full bg-lamp px-1.5 text-[10px] text-ink-950">{s.ap}</span>}
             </button>
           ))}
         </div>
@@ -194,25 +330,37 @@ export function Main() {
           {tab === 'bills' && <BillList sc={sc} s={s} />}
           {tab === 'actions' && <ActionPanel sc={sc} s={s} />}
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#F5F3EE]/95 p-3 backdrop-blur">{endTurn}</div>
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/90 backdrop-blur">
+          <div className="p-3">{endTurn}</div>
+          <NewsTicker s={s} />
+        </div>
       </div>
 
       {/* PC: 3단 */}
-      <div className="mx-auto hidden max-w-7xl grid-cols-[1fr_1.25fr_1fr] gap-4 px-4 pt-4 lg:grid">
+      <div className="mx-auto hidden max-w-7xl grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 pt-4 lg:grid">
         <section>
-          <h2 className="mb-2 text-sm font-bold text-stone-500">법안</h2>
+          <SectionTitle className="mb-2">법안 서류철</SectionTitle>
           <BillList sc={sc} s={s} />
         </section>
         <section>{situation}</section>
         <section className="space-y-3">
-          <h2 className="mb-2 text-sm font-bold text-stone-500">전략 회의 — {me.name}</h2>
+          <SectionTitle className="mb-2">전략 회의 — {me.name}</SectionTitle>
           <ActionPanel sc={sc} s={s} />
-          {endTurn}
+          <div className="sticky bottom-12 pt-1">{endTurn}</div>
         </section>
       </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 hidden lg:block"><NewsTicker s={s} /></div>
 
       <EventModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
+      <ConfirmModal
+        open={leaving}
+        title="처음 화면으로 갈까요?"
+        body="진행 상황은 자동 저장됩니다. 타이틀에서 「이어하기」로 돌아올 수 있습니다."
+        confirmLabel="나가기"
+        onCancel={() => setLeaving(false)}
+        onConfirm={() => { setLeaving(false); goTitle(); }}
+      />
     </div>
   );
 }
