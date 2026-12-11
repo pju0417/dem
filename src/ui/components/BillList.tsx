@@ -6,7 +6,7 @@ import { Stamp } from './common';
 
 const STANCE = ['중도층 매우 부정적', '중도층 부정적', '중도층 중립', '중도층 긍정적', '중도층 매우 긍정적'];
 const STANCE_COLOR = ['#E0576B', '#e88a7a', '#a3aab7', '#7fd0a8', '#4fbf8f'];
-const CATEGORY: Record<string, { label: string; glyph: string; tint: string }> = {
+export const CATEGORY: Record<string, { label: string; glyph: string; tint: string }> = {
   judicial: { label: '사법', glyph: '⚖', tint: '#5b6a8a' },
   procedural: { label: '국회 절차', glyph: '🔨', tint: '#6a5b8a' },
   economic: { label: '경제', glyph: '📈', tint: '#5b8a72' },

@@ -1,10 +1,10 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { issueById, playerCanUse, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { ApGem, ConfirmModal } from './common';
+import { ApGem, Button, ConfirmModal, Modal, Stamp } from './common';
 import { IssueBoard } from './IssueBoard';
+import { CATEGORY } from './BillList';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
   { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
@@ -40,7 +40,10 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const usable = (a: Action) => (a.target ? targets(a).length > 0 : playerCanUse(sc, s, a.id));
 
   const run = (a: Action, billId?: string) => {
-    if (a.outOfProcedure || a.covert) return setConfirm({ a, billId });
+    if (a.outOfProcedure || a.covert) {
+      setPicking(null);
+      return setConfirm({ a, billId });
+    }
     dispatch({ type: 'act', actionId: a.id, billId });
     setPicking(null);
   };
@@ -95,19 +98,16 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
       <div className={`grid grid-cols-2 gap-2.5 ${media ? 'mt-2.5' : ''}`}>
         {mine.map((a) => {
           const ok = s.phase === 'strategy' && usable(a);
-          const isPicking = picking === a.id && ok;
           const used = s.usedToday.includes(a.id);
           const oop = !!a.outOfProcedure;
           const covert = !!a.covert;
           const accent = oop ? '#E0576B' : covert ? COVERT : color;
           return (
-            <motion.div
+            <div
               key={a.id}
-              layout
-              className={`panel group overflow-hidden ${isPicking || oop ? 'col-span-2' : ''} ${oop ? 'hazard' : ''} ${covert ? 'border-dashed' : ''}`}
+              className={`panel group flex flex-col overflow-hidden ${oop ? 'col-span-2' : ''} ${oop ? 'hazard' : ''} ${covert ? 'border-dashed' : ''}`}
               style={
-                isPicking ? { boxShadow: `0 0 0 2px ${accent}, 0 12px 30px -10px ${accent}` }
-                  : oop ? { borderColor: 'rgb(224 87 107 / 0.45)' }
+                oop ? { borderColor: 'rgb(224 87 107 / 0.45)' }
                   : covert ? { borderColor: `color-mix(in srgb, ${COVERT} 60%, transparent)`, background: 'linear-gradient(180deg, #17141d, #0e0c12)' }
                   : undefined
               }
@@ -115,8 +115,8 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <button
                 disabled={!ok}
                 data-action={a.id}
-                onClick={() => (a.target ? setPicking(isPicking ? null : a.id) : run(a))}
-                className={`flex h-full w-full text-left transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${oop ? 'flex-row' : 'flex-col'}`}
+                onClick={() => (a.target ? setPicking(a.id) : run(a))}
+                className={`flex w-full flex-1 text-left transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${oop ? 'flex-row' : 'flex-col'}`}
               >
                 <Art
                   id={`${sc.id}/action-${a.id}`}
@@ -142,28 +142,24 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <span className="mt-1 block text-[11px] leading-snug text-ink-300">{a.description}</span>
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[10px] font-bold" style={{ color: accent }}>
-                      {isPicking ? '▲ 대상 법안 선택' : '▼ 대상 법안 고르기'}
+                      ▶ 대상 법안 고르기 ({targets(a).length})
                     </span>
                   )}
                 </span>
               </button>
-              {isPicking && (
-                <div className="flex flex-wrap gap-2 border-t border-white/5 bg-black/25 p-2.5">
-                  {targets(a).map((b) => (
-                    <button
-                      key={b.id}
-                      className="btn-ghost min-h-11 px-3 text-xs"
-                      onClick={() => run(a, b.id)}
-                    >
-                      {b.title}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </motion.div>
+            </div>
           );
         })}
       </div>
+      <BillPicker
+        sc={sc}
+        s={s}
+        action={picking ? sc.actions.find((a) => a.id === picking) : undefined}
+        bills={picking ? targets(sc.actions.find((a) => a.id === picking)!) : []}
+        color={color}
+        onPick={(a, billId) => run(a, billId)}
+        onClose={() => setPicking(null)}
+      />
       <ConfirmModal
         open={!!confirm}
         danger
@@ -188,5 +184,49 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         }}
       />
     </>
+  );
+}
+
+/** 대상 법안 고르기 — 화면 가운데 창으로 띄워 어떤 화면 크기에서도 바로 보이게 */
+function BillPicker({
+  sc, s, action, bills, color, onPick, onClose,
+}: {
+  sc: Scenario; s: GameState; action?: Action; bills: Scenario['bills']; color: string;
+  onPick: (a: Action, billId: string) => void; onClose: () => void;
+}) {
+  const side = s.playerSide;
+  return (
+    <Modal open={!!action}>
+      {action && (
+        <>
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">대상 법안 선택</p>
+          <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
+          <p className="mt-1 text-sm text-ink-300">{action.description}</p>
+          <div className="mt-4 space-y-2">
+            {bills.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">지금 고를 수 있는 법안이 없습니다.</p>}
+            {bills.map((b) => (
+              <button
+                key={b.id}
+                data-pick-bill={b.id}
+                onClick={() => onPick(action, b.id)}
+                className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:translate-x-1 hover:border-lamp/60 hover:bg-white/[0.07]"
+              >
+                <Art id={`bill-${b.category}`} tint={CATEGORY[b.category]?.tint ?? color} glyph={CATEGORY[b.category]?.glyph} size="256²" className="h-11 w-11 shrink-0 rounded-lg ring-1 ring-white/10" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-black text-paper">{b.title}</span>
+                  <span className="block truncate text-xs text-ink-300">{b.summary}</span>
+                  <span className="mt-0.5 block text-[11px] text-lamp-dim">
+                    {'★'.repeat(b.weight[side])}<span className="opacity-30">{'★'.repeat(3 - b.weight[side])}</span>
+                    {action.kind === 'amend' && b.amendment ? ` · 수정안: ${b.amendment.title}` : ''}
+                  </span>
+                </span>
+                <Stamp status={s.bills[b.id].status} />
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" className="mt-5 w-full" onClick={onClose}>취소</Button>
+        </>
+      )}
+    </Modal>
   );
 }
