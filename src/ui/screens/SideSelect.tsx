@@ -59,7 +59,7 @@ export function SideSelect() {
                   className="flex h-full flex-col overflow-hidden"
                   style={{ borderColor: `color-mix(in srgb, ${party.color} 55%, transparent)`, boxShadow: `0 20px 50px -24px color-mix(in srgb, ${party.color} 60%, transparent)` }}
                 >
-                  <Art id={`${sc.id}/side-${side}`} tint={party.color} size="900×1200" className="aspect-[16/9] w-full" position="center 30%">
+                  <Art id={`${sc.id}/side-${side}`} tint={party.color} size="1200×675" className="aspect-[16/9] w-full">
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/20 to-transparent" />
                     <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: party.color }} />
                     <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between">

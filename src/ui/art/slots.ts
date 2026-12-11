@@ -59,7 +59,7 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
   return [
     coverSlot(sc.id, sc.title),
     ...(['ruling', 'opposition'] as const).map((side) => ({
-      id: `${sc.id}/side-${side}`, w: 900, h: 1200,
+      id: `${sc.id}/side-${side}`, w: 1200, h: 675,
       where: `진영 선택 카드 — ${p(side).name}`,
       brief: `${p(side).name}(${p(side).color}) 당사 상황실 혹은 원내대표실. 깃발·현수막 색만 정당 색, 로고·글자 없음. 인물은 뒷모습.`,
     })),
