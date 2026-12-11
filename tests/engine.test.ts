@@ -134,3 +134,85 @@ describe('턴 진행', () => {
     }
   });
 });
+
+describe('미디어·장외', () => {
+  it('아침마다 이슈가 보드에 오르고, 사이클이 지나면 사라짐', () => {
+    let s = createGame(sc, 'ruling', 4);
+    expect(s.issues.length).toBe(1);
+    const id = s.issues[0].id;
+    s = toStrategy(s);
+    s = reduce(sc, s, { type: 'endStrategy' });
+    for (let d = 0; d < sc.media!.lifetime + 1 && s.phase !== 'ended'; d++) {
+      s = reduce(sc, s, { type: 'nextDay' });
+      s = toStrategy(s);
+      if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
+    }
+    expect(s.issues.some((i) => i.id === id)).toBe(false);
+  });
+
+  it('해명으로 이슈를 진화하면 보드에서 사라지고 AP를 쓴다', () => {
+    let s = toStrategy(createGame(sc, 'ruling', 4));
+    s.issues = [{ id: 'I1', heat: 2, age: 0 }];
+    const ap = s.ap;
+    s = reduce(sc, s, { type: 'respondIssue', issueId: 'I1', index: 0 });
+    expect(s.issues.length).toBe(0);
+    expect(s.ap).toBe(ap - 1);
+    // 같은 이슈에 하루 한 번만
+    s.issues = [{ id: 'I1', heat: 2, age: 0 }];
+    expect(reduce(sc, s, { type: 'respondIssue', issueId: 'I1', index: 1 })).toBe(s);
+  });
+
+  it('방치한 이슈는 저녁에 겨냥한 진영의 중도 신뢰를 깎는다', () => {
+    let s = toStrategy(createGame(sc, 'ruling', 4));
+    s.issues = [{ id: 'I1', heat: 3, age: 0 }]; // 여당 겨냥
+    s.world.media = { ruling: 50, opposition: 50 };
+    const noIssue = reduce(sc, { ...s, issues: [] }, { type: 'endStrategy' });
+    const withIssue = reduce(sc, s, { type: 'endStrategy' });
+    expect(withIssue.parties.ruling.gauges.centrist).toBeLessThan(noIssue.parties.ruling.gauges.centrist);
+  });
+
+  it('언론 주도권 차이만큼 저녁에 중도 신뢰가 움직이고, 50으로 돌아간다', () => {
+    let s = toStrategy(createGame(sc, 'ruling', 4));
+    s.issues = [];
+    s.world.media = { ruling: 80, opposition: 50 };
+    const r0 = s.parties.ruling.gauges.centrist;
+    s = reduce(sc, s, { type: 'endStrategy' });
+    expect(s.parties.ruling.gauges.centrist).toBeGreaterThanOrEqual(r0 + 1);
+    expect(s.world.media!.ruling).toBeLessThan(80);
+  });
+
+  it('가짜뉴스는 상대에게 이슈를 띄우고, 발각되면 스캔들 + 특수 엔딩', () => {
+    let s = toStrategy(createGame(sc, 'opposition', 4));
+    s.issues = [];
+    s = reduce(sc, s, { type: 'act', actionId: 'o_fake' });
+    expect(s.issues.some((i) => i.id === 'F_vs_R')).toBe(true);
+    const mine = (x: typeof s) => x.covertOps.filter((o) => o.side === 'opposition');
+    expect(mine(s).length).toBe(1);
+    // 반드시 발각되도록 위험 100%로 바꾼 시나리오
+    const risky = { ...sc, actions: sc.actions.map((a) => (a.id === 'o_fake' ? { ...a, covert: { ...a.covert!, risk: 1 } } : a)) };
+    s = reduce(risky, s, { type: 'endStrategy' });
+    expect(s.flags.scandal_opposition).toBe(1);
+    expect(mine(s).length).toBe(0);
+    expect(s.issues.some((i) => i.id === 'S_FAKE_O')).toBe(true);
+    for (let i = 0; i < 20 && s.phase !== 'ended'; i++) {
+      if (s.phase === 'evening') s = reduce(risky, s, { type: 'nextDay' });
+      if (s.phase === 'morning') s = reduce(risky, s, { type: 'chooseEvent', index: 0 });
+      if (s.phase === 'strategy') s = reduce(risky, s, { type: 'endStrategy' });
+    }
+    expect(s.ending?.endingId).toBe('O_SCANDAL');
+  });
+
+  it('뒷돈 후원금은 오늘 AP를 늘린다', () => {
+    let s = toStrategy(createGame(sc, 'ruling', 4));
+    const ap = s.ap;
+    s = reduce(sc, s, { type: 'act', actionId: 'r_fund' });
+    expect(s.ap).toBe(ap - 1 + 3);
+  });
+
+  it('물타기는 나를 겨냥한 이슈 열기를 낮춘다', () => {
+    let s = toStrategy(createGame(sc, 'ruling', 4));
+    s.issues = [{ id: 'I1', heat: 1, age: 0 }, { id: 'I5', heat: 2, age: 0 }];
+    s = reduce(sc, s, { type: 'act', actionId: 'r_smoke' });
+    expect(s.issues.map((i) => i.id)).toEqual(['I5']);
+  });
+});

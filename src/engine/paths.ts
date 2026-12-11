@@ -23,7 +23,7 @@ export function getAt(state: GameState, path: string, side: Side): unknown {
 }
 
 const isGaugeLike = (keys: string[]) =>
-  keys.includes('gauges') || keys[0] === 'world' && (keys[1] === 'allyRelation' || keys[1] === 'legitimacy');
+  keys.includes('gauges') || keys[0] === 'world' && (keys[1] === 'allyRelation' || keys[1] === 'legitimacy' || keys[1] === 'media');
 
 /** 상태를 직접 변경(호출 측에서 복사본을 넘김). 게이지류는 0–100 클램프 */
 export function applyEffect(state: GameState, effect: Effect, side: Side): void {

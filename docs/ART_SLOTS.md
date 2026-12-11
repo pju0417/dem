@@ -2,7 +2,7 @@
 
 > 자동 생성 파일 — `npm run art:slots`로 갱신. 직접 고치지 말 것 (브리프 수정은 `src/ui/art/slots.ts`).
 
-**채움 현황: 0 / 54**
+**채움 현황: 0 / 100**
 
 ## 넣는 방법
 
@@ -35,6 +35,14 @@
 | ⬜ | `src/assets/art/bill-procedural.webp` | 256×256 | 법안 카드 엠블럼 — 국회 절차 | 의사봉과 시계(토론 시간)를 단순화한 엠블럼 아이콘. 투명 배경. |
 | ⬜ | `src/assets/art/bill-economic.webp` | 256×256 | 법안 카드 엠블럼 — 경제 | 주식 차트·건물을 단순화한 엠블럼 아이콘. 투명 배경. |
 | ⬜ | `src/assets/art/bill-welfare.webp` | 256×256 | 법안 카드 엠블럼 — 복지 | 손을 맞잡은 아이와 어른, 집 모양의 엠블럼 아이콘. 투명 배경. |
+| ⬜ | `src/assets/art/venue-assembly.webp` | 1200×300 | 행동 패널 무대 배너 — 국회 | 본회의장 의석 줄과 의장석을 옆에서 본 가로로 긴 장면. 왼쪽 1/2은 글자가 얹히므로 어둡게. |
+| ⬜ | `src/assets/art/venue-media.webp` | 1200×300 | 행동 패널 무대 배너 — 언론 | 국회 기자회견장 — 마이크가 꽂힌 연단과 카메라 플래시, 기자들 뒷모습. 왼쪽 1/2은 어둡게. |
+| ⬜ | `src/assets/art/venue-street.webp` | 1200×300 | 행동 패널 무대 배너 — 광장 | 밤의 광장과 시장 골목, 피켓과 확성기(글자 없음). 왼쪽 1/2은 어둡게. |
+| ⬜ | `src/assets/art/venue-backroom.webp` | 1200×300 | 행동 패널 무대 배너 — 회동·밀실 | 한정식집 별실 혹은 호텔 라운지 — 낮은 조명, 찻잔 두 개, 테이블 위 서류봉투. 인물은 손·실루엣만. 왼쪽 1/2은 어둡게. |
+| ⬜ | `src/assets/art/outlet-broadcast.webp` | 480×270 | 이슈 카드 기본 썸네일 — 방송 (이슈 전용 그림이 없을 때) | 방송 카메라와 스튜디오 조명. |
+| ⬜ | `src/assets/art/outlet-paper.webp` | 480×270 | 이슈 카드 기본 썸네일 — 신문 | 접힌 신문 더미와 윤전기(글자는 판독 불가하게). |
+| ⬜ | `src/assets/art/outlet-online.webp` | 480×270 | 이슈 카드 기본 썸네일 — 인터넷 매체 | 어두운 방의 노트북 화면 빛, 커뮤니티 게시판 느낌(글자 판독 불가). |
+| ⬜ | `src/assets/art/outlet-sns.webp` | 480×270 | 이슈 카드 기본 썸네일 — SNS | 스마트폰 화면들이 겹친 모습, 재생 아이콘과 알림 점(글자 없음). |
 
 ## 연대기 표지 (준비 중 시나리오)
 
@@ -69,7 +77,6 @@
 | ⬜ | `src/assets/art/s01-majority/action-r_caucus.webp` | 480×320 | 행동 카드 — 의원총회 (여당) | 당내 이견을 정리해 이탈표를 막는다. |
 | ⬜ | `src/assets/art/s01-majority/action-r_briefing.webp` | 480×320 | 행동 카드 — 대국민 브리핑 (여당) | 법안 취지를 직접 설명해 여론을 설득한다. |
 | ⬜ | `src/assets/art/s01-majority/action-r_speed.webp` | 480×320 | 행동 카드 — 속도전 선언 (여당) | "개혁의 골든타임" — 지지층은 열광하지만 절차 논란이 커진다. |
-| ⬜ | `src/assets/art/s01-majority/action-r_force.webp` | 480×320 | 행동 카드 — 정족수 미확인 가결 선포 (여당) | 표결 없이 가결을 선포한다. 절차 밖의 선택 — 되돌릴 수 없다. (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자) |
 | ⬜ | `src/assets/art/s01-majority/action-o_filibuster.webp` | 480×320 | 행동 카드 — 필리버스터 (야당) | 상정된 법안에 무제한 토론을 건다. 그날 본회의가 멈추고, 다음 날 종결 표결(180)을 넘어야 처리된다. |
 | ⬜ | `src/assets/art/s01-majority/action-o_amend.webp` | 480×320 | 행동 카드 — 수정 협상 제안 (야당) | 여당에 수정안을 제안한다. 합의되면 성과 절반 인정, 양측 정당성↑. |
 | ⬜ | `src/assets/art/s01-majority/action-o_persuade.webp` | 480×320 | 행동 카드 — 협력정당 설득 (야당) | 바른길당에 연대를 제안한다. 성공하면 여당의 종결선이 흔들린다. |
@@ -78,13 +85,52 @@
 | ⬜ | `src/assets/art/s01-majority/action-o_rally.webp` | 480×320 | 행동 카드 — 장외 집회 (야당) | 광장에서 '입법 독재 저지'를 외친다. 지지층은 결집하지만 중도층은 피로해한다. |
 | ⬜ | `src/assets/art/s01-majority/action-o_split.webp` | 480×320 | 행동 카드 — 여당 온건파 접촉 (야당) | 여당 내 '속도 조절'파를 움직여 이탈표를 노린다. |
 | ⬜ | `src/assets/art/s01-majority/action-o_challenge.webp` | 480×320 | 행동 카드 — 헌법재판소 청구 예고 (야당) | 통과된 법안의 위헌성을 다툰다. 회기 종료 후 판정. |
+| ⬜ | `src/assets/art/s01-majority/action-r_tv.webp` | 480×320 | 행동 카드 — 방송 토론 출연 (여당) | 저녁 시사 토론에 나가 우리 쪽 논리를 펼친다. 언론 주도권을 잡는 정공법. |
+| ⬜ | `src/assets/art/s01-majority/action-r_sns.webp` | 480×320 | 행동 카드 — 지지층 유튜브 라이브 (여당) | 지지층 채널에서 생방송. 결집은 빠르지만 중도층에겐 '끼리끼리'로 보인다. |
+| ⬜ | `src/assets/art/s01-majority/action-r_smoke.webp` | 480×320 | 행동 카드 — 물타기 뉴스 흘리기 (여당) | 다른 화젯거리를 기자들에게 흘려 불리한 이슈를 덮는다. 우리를 겨냥한 이슈의 열기 −1. |
+| ⬜ | `src/assets/art/s01-majority/action-r_fake.webp` | 480×320 | 행동 카드 — 가짜뉴스 유포 (여당) | 출처를 숨긴 채 상대 진영 '지라시'를 퍼뜨린다. 상대에게 이슈가 터지지만, 진원지가 드러나면 역풍. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-r_field.webp` | 480×320 | 행동 카드 — 민생 현장 방문 (여당) | 시장·공단을 돌며 법안 밖의 민생을 챙긴다. 느리지만 확실한 중도 공략. |
+| ⬜ | `src/assets/art/s01-majority/action-r_fund.webp` | 480×320 | 행동 카드 — 뒷돈 후원금 받기 (여당) | 기업 로비 창구에서 들어온 돈으로 오늘 움직일 여력을 늘린다. 오늘 행동력 +3. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-o_tv.webp` | 480×320 | 행동 카드 — 방송 토론 출연 (야당) | 저녁 시사 토론에 나가 우리 쪽 논리를 펼친다. 언론 주도권을 잡는 정공법. |
+| ⬜ | `src/assets/art/s01-majority/action-o_sns.webp` | 480×320 | 행동 카드 — 지지층 유튜브 라이브 (야당) | 지지층 채널에서 생방송. 결집은 빠르지만 중도층에겐 '끼리끼리'로 보인다. |
+| ⬜ | `src/assets/art/s01-majority/action-o_smoke.webp` | 480×320 | 행동 카드 — 물타기 뉴스 흘리기 (야당) | 다른 화젯거리를 기자들에게 흘려 불리한 이슈를 덮는다. 우리를 겨냥한 이슈의 열기 −1. |
+| ⬜ | `src/assets/art/s01-majority/action-o_fake.webp` | 480×320 | 행동 카드 — 가짜뉴스 유포 (야당) | 출처를 숨긴 채 상대 진영 '지라시'를 퍼뜨린다. 상대에게 이슈가 터지지만, 진원지가 드러나면 역풍. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-o_field.webp` | 480×320 | 행동 카드 — 민생 현장 방문 (야당) | 시장·공단을 돌며 법안 밖의 민생을 챙긴다. 느리지만 확실한 중도 공략. |
+| ⬜ | `src/assets/art/s01-majority/action-o_fund.webp` | 480×320 | 행동 카드 — 뒷돈 후원금 받기 (야당) | 기업 로비 창구에서 들어온 돈으로 오늘 움직일 여력을 늘린다. 오늘 행동력 +3. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-r_rally.webp` | 480×320 | 행동 카드 — 지지자 보고대회 (여당) | 광장에서 '개혁 완수'를 외친다. 지지층은 결집하지만 중도층은 피로해한다. |
+| ⬜ | `src/assets/art/s01-majority/action-r_split.webp` | 480×320 | 행동 카드 — 야당 온건파 회동 (여당) | 야당 내 협상파와 비공개로 만나 '필리버스터 자제'를 설득한다. 성공하면 상대 필버 토큰 −1. |
+| ⬜ | `src/assets/art/s01-majority/action-r_deal.webp` | 480×320 | 행동 카드 — 이면 거래 — 자리 약속 (여당) | 협력정당에 상임위원장 자리를 비공개로 약속한다. 협력정당 관계 +18. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-o_deal.webp` | 480×320 | 행동 카드 — 이면 거래 — 공천 약속 (야당) | 협력정당 의원들에게 다음 선거 연대·공천을 비공개로 약속한다. 협력정당 관계 −18. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-r_bribe.webp` | 480×320 | 행동 카드 — 금품 회유 (여당) | 협력정당 의원들에게 돈봉투를 건넨다. 협력정당 관계 +15. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-o_bribe.webp` | 480×320 | 행동 카드 — 금품 회유 (야당) | 여당 흔들리는 의원들에게 돈봉투를 건넨다. 여당 당내 결속 −15. (비공개 행동) (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣) |
+| ⬜ | `src/assets/art/s01-majority/action-r_force.webp` | 480×320 | 행동 카드 — 정족수 미확인 가결 선포 (여당) | 표결 없이 가결을 선포한다. 절차 밖의 선택 — 되돌릴 수 없다. (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자) |
 | ⬜ | `src/assets/art/s01-majority/action-o_occupy.webp` | 480×320 | 행동 카드 — 의장석 점거 (야당) | 물리력으로 오늘 표결을 막는다. 절차 밖의 선택 — 되돌릴 수 없다. (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자) |
+| ⬜ | `src/assets/art/s01-majority/issue-I1.webp` | 480×270 | 이슈 보드 카드 — "법안 졸속 심사" 탐사보도 · 없으면 outlet-broadcast 사용 | 공영방송이 상임위 회의록을 분석해 쟁점 법안 심사가 평균 40분에 그쳤다고 보도했다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I2.webp` | 480×270 | 이슈 보드 카드 — "사법부 코드 인사" 우려 사설 · 없으면 outlet-paper 사용 | 주요 일간지 사설이 대법관 증원을 두고 "법원 장악 시도"라는 우려를 제기했다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I3.webp` | 480×270 | 이슈 보드 카드 — 여당 의원 막말 영상 확산 · 없으면 outlet-sns 사용 | 상임위에서 여당 의원이 야당 의원에게 막말하는 영상이 SNS에서 수백만 회 재생됐다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I4.webp` | 480×270 | 이슈 보드 카드 — 지역구 예산 "쪽지" 의혹 · 없으면 outlet-online 사용 | 여당 중진들이 예산 심사 때 지역구 사업을 끼워 넣었다는 온라인 매체 보도가 나왔다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I5.webp` | 480×270 | 이슈 보드 카드 — "필리버스터 시간 끌기" 비판 보도 · 없으면 outlet-broadcast 사용 | 방송사가 필리버스터 발언 상당수가 법안과 무관한 낭독이었다고 보도했다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I6.webp` | 480×270 | 이슈 보드 카드 — "대안 없는 반대" 사설 · 없으면 outlet-paper 사용 | 주요 일간지 사설이 야당이 반대만 할 뿐 대안 법안을 내놓지 않는다고 비판했다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I7.webp` | 480×270 | 이슈 보드 카드 — 장외 집회 폭언 영상 확산 · 없으면 outlet-sns 사용 | 장외 집회 연단에서 나온 원색적 폭언 영상이 SNS에서 수백만 회 재생됐다. |
+| ⬜ | `src/assets/art/s01-majority/issue-I8.webp` | 480×270 | 이슈 보드 카드 — 야당 의원 "외유성 출장" 의혹 · 없으면 outlet-online 사용 | 야당 의원들이 회기 직전 외유성 해외 출장을 다녀왔다는 온라인 매체 보도가 나왔다. |
+| ⬜ | `src/assets/art/s01-majority/issue-F_vs_R.webp` | 480×270 | 이슈 보드 카드 — "여당 지도부 비리" 지라시 확산 (가짜뉴스) · 없으면 outlet-online 사용 | 출처를 알 수 없는 "여당 지도부 비리 연루" 지라시가 메신저와 커뮤니티를 타고 번지고 있다. |
+| ⬜ | `src/assets/art/s01-majority/issue-F_vs_O.webp` | 480×270 | 이슈 보드 카드 — "야당 지도부 비리" 지라시 확산 (가짜뉴스) · 없으면 outlet-online 사용 | 출처를 알 수 없는 "야당 지도부 비리 연루" 지라시가 메신저와 커뮤니티를 타고 번지고 있다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_FAKE_R.webp` | 480×270 | 이슈 보드 카드 — 가짜뉴스 진원지는 한결당 캠프 (스캔들) · 없으면 outlet-broadcast 사용 | 수사기관이 지라시 최초 유포자를 추적한 결과 한결당 관계자 계정이 드러났다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_FAKE_O.webp` | 480×270 | 이슈 보드 카드 — 가짜뉴스 진원지는 새솔당 캠프 (스캔들) · 없으면 outlet-broadcast 사용 | 수사기관이 지라시 최초 유포자를 추적한 결과 새솔당 관계자 계정이 드러났다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_DEAL_R.webp` | 480×270 | 이슈 보드 카드 — 한결당 "이면 합의" 문건 유출 (스캔들) · 없으면 outlet-broadcast 사용 | 한결당이 협력정당과 비공개로 자리·공천을 약속한 합의 문건이 언론에 넘어갔다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_DEAL_O.webp` | 480×270 | 이슈 보드 카드 — 새솔당 "이면 합의" 문건 유출 (스캔들) · 없으면 outlet-broadcast 사용 | 새솔당이 협력정당과 비공개로 자리·공천을 약속한 합의 문건이 언론에 넘어갔다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_BRIBE_R.webp` | 480×270 | 이슈 보드 카드 — 한결당 의원 매수 의혹 — "돈봉투" 진술 확보 (스캔들) · 없으면 outlet-broadcast 사용 | 돈봉투를 받았다는 의원의 진술이 나오면서 한결당 지도부를 향한 수사가 시작됐다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_BRIBE_O.webp` | 480×270 | 이슈 보드 카드 — 새솔당 의원 매수 의혹 — "돈봉투" 진술 확보 (스캔들) · 없으면 outlet-broadcast 사용 | 돈봉투를 받았다는 의원의 진술이 나오면서 새솔당 지도부를 향한 수사가 시작됐다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_FUND_R.webp` | 480×270 | 이슈 보드 카드 — 한결당 불법 정치자금 수수 정황 (스캔들) · 없으면 outlet-broadcast 사용 | 기업 로비 창구를 통한 한결당의 불법 후원금 흐름이 장부로 확인됐다. |
+| ⬜ | `src/assets/art/s01-majority/issue-S_FUND_O.webp` | 480×270 | 이슈 보드 카드 — 새솔당 불법 정치자금 수수 정황 (스캔들) · 없으면 outlet-broadcast 사용 | 기업 로비 창구를 통한 새솔당의 불법 후원금 흐름이 장부로 확인됐다. |
 | ⬜ | `src/assets/art/s01-majority/ending-R_FORCE.webp` | 1600×900 | 엔딩 화면 상단 — 무효가 된 승리 | 의결정족수 확인 없이 선포한 가결은 헌법재판소에서 권한침해로 판단됐다. 법안은 되살아났지만 당의 신뢰는 돌아오지 않았다. 숫자가 있어도 절차를 건너뛰면 다수결은 … |
+| ⬜ | `src/assets/art/s01-majority/ending-R_SCANDAL.webp` | 1600×900 | 엔딩 화면 상단 — 검은 거래의 대가 | 회기는 끝났지만 밀실에서 오간 약속과 돈이 드러났다. 통과시킨 법안보다 수사 속보가 더 오래 뉴스를 채웠다. 숫자를 사서 이긴 다수는 다음 선거에서 그 값을 치른… |
 | ⬜ | `src/assets/art/s01-majority/ending-R_HH.webp` | 1600×900 | 엔딩 화면 상단 — 설득의 정치 | 핵심 법안을 처리하면서도 협상과 설명의 흔적을 남겼다. 지지층 일부는 '왜 더 밀어붙이지 않았냐'고 묻지만, 중도층은 다수당이 책임 있게 힘을 썼다고 평가한다.… |
 | ⬜ | `src/assets/art/s01-majority/ending-R_HL.webp` | 1600×900 | 엔딩 화면 상단 — 이기고도 진 다수 | 숫자로는 이겼다. 그러나 '입법 독주' 프레임이 굳어졌고 중도층이 돌아섰다. 통과시킨 법안들은 다음 선거의 쟁점이 되어 돌아올 것이다.… |
 | ⬜ | `src/assets/art/s01-majority/ending-R_LH.webp` | 1600×900 | 엔딩 화면 상단 — 명분은 남았다 | 무리하지 않고 협상을 택했지만 처리한 법안은 많지 않다. 지지층은 '의석을 주었는데 왜 쓰지 않느냐'고 불만이다. 신중함과 무기력 사이, 평가는 다음 회기에 달렸… |
 | ⬜ | `src/assets/art/s01-majority/ending-R_LL.webp` | 1600×900 | 엔딩 화면 상단 — 아무것도 남지 않았다 | 법안도 처리하지 못했고 여론도 잃었다. 거대 여당이라는 이름만 남았다.… |
 | ⬜ | `src/assets/art/s01-majority/ending-O_OCCUPY.webp` | 1600×900 | 엔딩 화면 상단 — 법정에 선 의원들 | 의장석 점거로 표결을 하루 막았지만, 국회선진화법 위반 고발이 이어졌다. 회의장 폭력을 막으려 만든 법이 우리를 향했다. 막으려던 법안보다 점거 장면이 더 오래 … |
+| ⬜ | `src/assets/art/s01-majority/ending-O_SCANDAL.webp` | 1600×900 | 엔딩 화면 상단 — 견제 대신 수사 | 회기는 끝났지만 밀실에서 오간 약속과 돈이 드러났다. 막아낸 법안보다 수사 속보가 더 오래 뉴스를 채웠다. 견제를 명분으로 선을 넘은 야당은 다음 선거에서 그 값… |
 | ⬜ | `src/assets/art/s01-majority/ending-O_HH.webp` | 1600×900 | 엔딩 화면 상단 — 견제의 품격 | 막을 것은 막고, 고칠 것은 고쳤다. 107석으로도 견제가 가능하다는 것을 보여줬고, 중도층은 대안 세력으로서의 가능성을 보기 시작했다.… |
 | ⬜ | `src/assets/art/s01-majority/ending-O_HL.webp` | 1600×900 | 엔딩 화면 상단 — 발목은 잡았으나 | 법안 처리를 늦추는 데는 성공했다. 그러나 '반대만 하는 야당' 이미지가 굳었다. 지지층은 환호하지만 그 바깥으로는 한 걸음도 나가지 못했다.… |
 | ⬜ | `src/assets/art/s01-majority/ending-O_LH.webp` | 1600×900 | 엔딩 화면 상단 — 숫자의 벽, 남은 명분 | 법안은 대부분 통과됐다. 하지만 절제된 대응으로 신뢰를 잃지 않았다. 이번 회기의 기록은 다음 선거에서 증거가 될 것이다.… |

@@ -2,6 +2,7 @@ import type { Action, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { canUse, performAction } from './actions';
 import { getAt } from './paths';
+import { canRespond, issueById, respondIssue } from './media';
 
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
 function scoreGeneric(s: GameState, a: Action, side: Side): number {
@@ -11,7 +12,7 @@ function scoreGeneric(s: GameState, a: Action, side: Side): number {
     const cur = getAt(s, e.path, side);
     if (typeof cur !== 'number') continue;
     const need = Math.max(0, 70 - cur) / 20; // 70 미만일 때만, 낮을수록 가중
-    const sign = e.path.startsWith('other') ? -1 : 1;
+    const sign = e.path.startsWith('other') || e.path.endsWith('.other') ? -1 : 1;
     const isOppSide = side === 'opposition' && e.path === 'world.allyRelation' ? -1 : 1;
     score += e.delta * need * sign * isOppSide;
   }
@@ -19,7 +20,7 @@ function scoreGeneric(s: GameState, a: Action, side: Side): number {
 }
 
 function bestGeneric(sc: Scenario, s: GameState, side: Side): Action | undefined {
-  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && canUse(sc, s, a, side));
+  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && canUse(sc, s, a, side));
   let best: Action | undefined;
   let bestScore = 4;
   for (const a of cands) {
@@ -32,9 +33,34 @@ function bestGeneric(sc: Scenario, s: GameState, side: Side): Action | undefined
 const findKind = (sc: Scenario, side: Side, kind: Action['kind']) =>
   sc.actions.find((a) => a.side === side && a.kind === kind);
 
+/** 미디어 AI: 나를 겨냥한 이슈는 진화, 상대 이슈는 키우기. 가끔 비공개 행동도 쓴다 */
+export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng) {
+  if (!sc.media) return;
+  for (const live of [...s.issues]) {
+    const card = issueById(sc, live.id);
+    if (!card) continue;
+    const mine = card.against === side;
+    if (!rng.chance(mine ? 0.65 : 0.3)) continue;
+    const opts = card.responses[side] ?? [];
+    const idx = mine
+      ? Math.max(0, opts.findIndex((r) => r.resolve))
+      : opts.findIndex((r) => (r.heat ?? 0) > 0);
+    if (idx >= 0 && canRespond(sc, s, live.id, idx, side)) respondIssue(sc, s, live.id, idx, side);
+  }
+  // 비공개 행동: 상대 AP(플레이어 AP)를 건드리는 행동은 제외
+  const covert = sc.actions.filter(
+    (a) => a.side === side && a.covert && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
+  );
+  if (covert.length && rng.chance(0.1)) {
+    const a = covert[Math.floor(rng.next() * covert.length)];
+    performAction(sc, s, a, side, undefined, rng);
+  }
+}
+
 /** 여당 AI — 전략 단계 시작 시 먼저 움직임 */
 export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng) {
   const side: Side = 'ruling';
+  mediaAiTurn(sc, s, side, rng);
   const g = bestGeneric(sc, s, side);
   if (g) performAction(sc, s, g, side, undefined, rng);
 
@@ -60,6 +86,7 @@ export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng) {
 /** 야당 AI — 여당 상정을 보고 대응 */
 export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng) {
   const side: Side = 'opposition';
+  mediaAiTurn(sc, s, side, rng);
   const fil = findKind(sc, side, 'filibuster');
   if (fil) {
     for (const id of s.agenda) {

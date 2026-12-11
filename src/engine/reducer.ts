@@ -5,6 +5,7 @@ import { billVote, clamp, clotureVote, isControversial } from './rules';
 import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, oppositionAiTurn, rulingAiTurn } from './ai';
 import { finalize } from './endings';
+import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
 
@@ -28,8 +29,11 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number): GameSt
     log: [],
     headlines: [],
     votes: [],
+    issues: [],
+    covertOps: [],
     rngState: seed | 0,
   };
+  if (sc.media) s.world.media = { ...sc.media.start };
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -48,6 +52,7 @@ function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
 
 function startMorning(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'morning';
+  drawIssues(sc, s, rng);
   const ev = rng.pickWeighted(eligibleEvents(sc, s), (e) => e.weight ?? 1);
   if (ev) {
     s.currentEventId = ev.id;
@@ -172,7 +177,8 @@ export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
   }
 }
 
-function evening(sc: Scenario, s: GameState) {
+function evening(sc: Scenario, s: GameState, rng: Rng) {
+  eveningMedia(sc, s, rng);
   const start = s.dayStart ?? snapshot(s);
   for (const side of ['ruling', 'opposition'] as Side[]) {
     const g = s.parties[side].gauges;
@@ -181,7 +187,9 @@ function evening(sc: Scenario, s: GameState) {
   }
   s.dayStart = undefined;
   const today = s.log.filter((l) => l.day === s.day);
-  s.headlines = today.filter((l) => l.tone !== 'neutral').concat(today.filter((l) => l.tone === 'neutral')).slice(0, 3).map((l) => l.text);
+  // 우선순위: 오늘의 결과(가결·발각 등) → 그 밖의 기록 → 아침에 터진 속보
+  const rank = (l: (typeof today)[number]) => (l.text.startsWith('[속보]') ? 2 : l.tone !== 'neutral' ? 0 : 1);
+  s.headlines = [...today].sort((a, b) => rank(a) - rank(b)).slice(0, 3).map((l) => l.text);
   s.agenda = [];
   s.filibusterTargets = [];
   s.phase = 'evening';
@@ -221,11 +229,19 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       performAction(sc, s, action, player, cmd.billId, rng);
       break;
     }
+    case 'respondIssue': {
+      if (s.phase !== 'strategy' || !canRespond(sc, s, cmd.issueId, cmd.index, player)) return prev;
+      const cost = sc.issues!.find((i) => i.id === cmd.issueId)!.responses[player][cmd.index].apCost;
+      if (cost > s.ap) return prev;
+      s.ap -= cost;
+      respondIssue(sc, s, cmd.issueId, cmd.index, player);
+      break;
+    }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       resolveFloor(sc, s, rng);
-      evening(sc, s);
+      evening(sc, s, rng);
       break;
     }
     case 'nextDay': {
@@ -248,6 +264,12 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
   }
   s.rngState = rng.state;
   return s;
+}
+
+/** UI용: 플레이어가 지금 이 이슈 대응을 쓸 수 있는지 */
+export function playerCanRespond(sc: Scenario, s: GameState, issueId: string, index: number): boolean {
+  if (s.phase !== 'strategy' || !canRespond(sc, s, issueId, index, s.playerSide)) return false;
+  return sc.issues!.find((i) => i.id === issueId)!.responses[s.playerSide][index].apCost <= s.ap;
 }
 
 /** UI용: 플레이어가 지금 쓸 수 있는지 */

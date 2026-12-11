@@ -1,15 +1,25 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { playerCanUse, type Action, type GameState, type Scenario } from '../../engine';
+import { issueById, playerCanUse, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ApGem, ConfirmModal } from './common';
+import { IssueBoard } from './IssueBoard';
+
+export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
+  { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
+  { key: 'media', label: '언론', glyph: '📺', blurb: '방송·신문·SNS — 이슈 대응과 여론전', tint: '#4a5a7a' },
+  { key: 'street', label: '광장', glyph: '📢', blurb: '거리·지역 현장 — 지지층과 민심', tint: '#5a6a4a' },
+  { key: 'backroom', label: '회동·밀실', glyph: '🚪', blurb: '다른 정당 인사와의 만남, 그리고 기록되지 않는 거래', tint: '#4a3a4e' },
+];
+const COVERT = '#8B7FA8';
 
 const KIND_GLYPH: Record<string, string> = {
   schedule: '📜', amend: '✍', filibuster: '🎙', persuadeAlly: '🤝', challenge: '⚖', forcePass: '🔨', occupy: '🚫',
 };
 const LABEL_GLYPH: [RegExp, string][] = [
-  [/협력정당|협의/, '🤝'], [/의원총회/, '👥'], [/브리핑/, '📣'], [/속도전/, '⏩'], [/집회/, '🪧'], [/온건파|접촉/, '🕴'],
+  [/협력정당|협의/, '🤝'], [/의원총회/, '👥'], [/브리핑/, '📣'], [/속도전/, '⏩'], [/집회|보고대회/, '🪧'], [/온건파|접촉/, '🕴'],
+  [/방송/, '🎥'], [/유튜브/, '📱'], [/물타기/, '🌫'], [/가짜뉴스/, '🗞'], [/현장/, '👟'], [/후원금/, '💴'], [/이면 거래/, '📝'], [/금품/, '💰'],
 ];
 const glyphOf = (a: Action) => KIND_GLYPH[a.kind] ?? LABEL_GLYPH.find(([re]) => re.test(a.label))?.[1] ?? '◆';
 
@@ -17,33 +27,90 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [picking, setPicking] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ a: Action; billId?: string } | null>(null);
-  const mine = sc.actions.filter((a) => a.side === s.playerSide);
+  const [venue, setVenue] = useState<Venue>('assembly');
+  const media = !!sc.media;
+  const all = sc.actions.filter((a) => a.side === s.playerSide);
+  const mine = media ? all.filter((a) => (a.venue ?? 'assembly') === venue) : all;
+  const v = VENUES.find((x) => x.key === venue)!;
+  const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
+  const myOps = s.covertOps.filter((o) => o.side === s.playerSide);
   const color = s.parties[s.playerSide].color;
 
   const targets = (a: Action) => sc.bills.filter((b) => playerCanUse(sc, s, a.id, b.id));
   const usable = (a: Action) => (a.target ? targets(a).length > 0 : playerCanUse(sc, s, a.id));
 
   const run = (a: Action, billId?: string) => {
-    if (a.outOfProcedure) return setConfirm({ a, billId });
+    if (a.outOfProcedure || a.covert) return setConfirm({ a, billId });
     dispatch({ type: 'act', actionId: a.id, billId });
     setPicking(null);
   };
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2.5">
+      {media && (
+        <>
+          {/* 무대 선택 */}
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/40 p-1" role="tablist">
+            {VENUES.map((x) => {
+              const n = all.filter((a) => (a.venue ?? 'assembly') === x.key && s.phase === 'strategy' && usable(a)).length;
+              const alert = x.key === 'media' && issuesAgainstMe > 0;
+              return (
+                <button
+                  key={x.key}
+                  role="tab"
+                  aria-selected={venue === x.key}
+                  data-venue={x.key}
+                  onClick={() => { setVenue(x.key); setPicking(null); }}
+                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-[11px] font-black leading-tight transition ${venue === x.key ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
+                >
+                  <span className="text-base">{x.glyph}</span>
+                  {x.label}
+                  {n > 0 && venue !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
+                  {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[9px] text-white">{issuesAgainstMe}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <Art id={`venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
+            <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/40 to-transparent" />
+            <div className="absolute inset-y-0 left-4 flex flex-col justify-center">
+              <div className="text-lg font-black text-paper">{v.glyph} {v.label}</div>
+              <div className="text-[11px] text-ink-300">{v.blurb}</div>
+            </div>
+          </Art>
+          {venue === 'media' && (
+            <div className="mt-2.5">
+              <div className="mb-1.5 text-[11px] font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
+              <IssueBoard sc={sc} s={s} />
+              <div className="mb-1.5 mt-3 text-[11px] font-black tracking-widest text-lamp-dim">🎬 언론 행동</div>
+            </div>
+          )}
+          {venue === 'backroom' && myOps.length > 0 && (
+            <div className="mt-2.5 rounded-xl border border-dashed p-2.5 text-[11px] text-ink-300" style={{ borderColor: COVERT }}>
+              <b style={{ color: COVERT }}>🕶 아직 드러나지 않은 일 {myOps.length}건</b> — 저녁마다, 그리고 회기가 끝난 뒤에도 발각될 수 있습니다.
+            </div>
+          )}
+        </>
+      )}
+      <div className={`grid grid-cols-2 gap-2.5 ${media ? 'mt-2.5' : ''}`}>
         {mine.map((a) => {
           const ok = s.phase === 'strategy' && usable(a);
           const isPicking = picking === a.id && ok;
           const used = s.usedToday.includes(a.id);
           const oop = !!a.outOfProcedure;
-          const accent = oop ? '#E0576B' : color;
+          const covert = !!a.covert;
+          const accent = oop ? '#E0576B' : covert ? COVERT : color;
           return (
             <motion.div
               key={a.id}
               layout
-              className={`panel group overflow-hidden ${isPicking || oop ? 'col-span-2' : ''} ${oop ? 'hazard' : ''}`}
-              style={isPicking ? { boxShadow: `0 0 0 2px ${accent}, 0 12px 30px -10px ${accent}` } : oop ? { borderColor: 'rgb(224 87 107 / 0.45)' } : undefined}
+              className={`panel group overflow-hidden ${isPicking || oop ? 'col-span-2' : ''} ${oop ? 'hazard' : ''} ${covert ? 'border-dashed' : ''}`}
+              style={
+                isPicking ? { boxShadow: `0 0 0 2px ${accent}, 0 12px 30px -10px ${accent}` }
+                  : oop ? { borderColor: 'rgb(224 87 107 / 0.45)' }
+                  : covert ? { borderColor: `color-mix(in srgb, ${COVERT} 60%, transparent)`, background: 'linear-gradient(180deg, #17141d, #0e0c12)' }
+                  : undefined
+              }
             >
               <button
                 disabled={!ok}
@@ -63,6 +130,11 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                     {Array.from({ length: a.apCost }).map((_, i) => <ApGem key={i} filled color={accent} size={9} />)}
                     {a.tokenCost ? <span className="ml-0.5 text-[10px] font-black leading-none text-lamp">+🎙</span> : null}
                   </div>
+                  {covert && (
+                    <span className="absolute bottom-1.5 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-black" style={{ color: COVERT }}>
+                      🕶 비공개 · 발각 {Math.round(a.covert!.risk * 100)}%/일
+                    </span>
+                  )}
                   {used && <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-ink-300">오늘 사용</span>}
                 </Art>
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
@@ -96,8 +168,18 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         open={!!confirm}
         danger
         title={confirm?.a.label.replace('⚠ ', '') ?? ''}
-        body={<>이 행동은 <b className="text-bad">절차 밖의 선택</b>입니다. 되돌릴 수 없고 특수 엔딩으로 이어집니다. 정말 실행할까요?</>}
-        confirmLabel="실행한다"
+        body={
+          confirm?.a.covert ? (
+            <>
+              기록에 남지 않는 <b style={{ color: COVERT }}>비공개 행동</b>입니다. 효과는 바로 나타나지만,
+              저녁마다 <b className="text-bad">{Math.round(confirm.a.covert.risk * 100)}%</b> 확률로 발각되고 회기가 끝난 뒤에도 수사가 이어집니다.
+              발각되면 스캔들 보도와 함께 정당성·중도 신뢰가 크게 깎이고, 특수 엔딩으로 이어집니다.
+            </>
+          ) : (
+            <>이 행동은 <b className="text-bad">절차 밖의 선택</b>입니다. 되돌릴 수 없고 특수 엔딩으로 이어집니다. 정말 실행할까요?</>
+          )
+        }
+        confirmLabel={confirm?.a.covert ? '은밀히 진행한다' : '실행한다'}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           if (confirm) dispatch({ type: 'act', actionId: confirm.a.id, billId: confirm.billId });

@@ -38,6 +38,14 @@ export const GLOBAL_SLOTS: ArtSlot[] = [
   { id: 'bill-procedural', w: 256, h: 256, where: '법안 카드 엠블럼 — 국회 절차', brief: '의사봉과 시계(토론 시간)를 단순화한 엠블럼 아이콘. 투명 배경.' },
   { id: 'bill-economic', w: 256, h: 256, where: '법안 카드 엠블럼 — 경제', brief: '주식 차트·건물을 단순화한 엠블럼 아이콘. 투명 배경.' },
   { id: 'bill-welfare', w: 256, h: 256, where: '법안 카드 엠블럼 — 복지', brief: '손을 맞잡은 아이와 어른, 집 모양의 엠블럼 아이콘. 투명 배경.' },
+  { id: 'venue-assembly', w: 1200, h: 300, where: '행동 패널 무대 배너 — 국회', brief: '본회의장 의석 줄과 의장석을 옆에서 본 가로로 긴 장면. 왼쪽 1/2은 글자가 얹히므로 어둡게.' },
+  { id: 'venue-media', w: 1200, h: 300, where: '행동 패널 무대 배너 — 언론', brief: '국회 기자회견장 — 마이크가 꽂힌 연단과 카메라 플래시, 기자들 뒷모습. 왼쪽 1/2은 어둡게.' },
+  { id: 'venue-street', w: 1200, h: 300, where: '행동 패널 무대 배너 — 광장', brief: '밤의 광장과 시장 골목, 피켓과 확성기(글자 없음). 왼쪽 1/2은 어둡게.' },
+  { id: 'venue-backroom', w: 1200, h: 300, where: '행동 패널 무대 배너 — 회동·밀실', brief: '한정식집 별실 혹은 호텔 라운지 — 낮은 조명, 찻잔 두 개, 테이블 위 서류봉투. 인물은 손·실루엣만. 왼쪽 1/2은 어둡게.' },
+  { id: 'outlet-broadcast', w: 480, h: 270, where: '이슈 카드 기본 썸네일 — 방송 (이슈 전용 그림이 없을 때)', brief: '방송 카메라와 스튜디오 조명.' },
+  { id: 'outlet-paper', w: 480, h: 270, where: '이슈 카드 기본 썸네일 — 신문', brief: '접힌 신문 더미와 윤전기(글자는 판독 불가하게).' },
+  { id: 'outlet-online', w: 480, h: 270, where: '이슈 카드 기본 썸네일 — 인터넷 매체', brief: '어두운 방의 노트북 화면 빛, 커뮤니티 게시판 느낌(글자 판독 불가).' },
+  { id: 'outlet-sns', w: 480, h: 270, where: '이슈 카드 기본 썸네일 — SNS', brief: '스마트폰 화면들이 겹친 모습, 재생 아이콘과 알림 점(글자 없음).' },
 ];
 
 /** 연대기(타이틀) 카드 표지 — 아직 구현되지 않은 시나리오 포함 */
@@ -63,7 +71,12 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
     ...sc.actions.map((a) => ({
       id: `${sc.id}/action-${a.id}`, w: 480, h: 320,
       where: `행동 카드 — ${a.label.replace('⚠ ', '')} (${a.side === 'ruling' ? '여당' : '야당'})`,
-      brief: `${a.description}${a.outOfProcedure ? ' (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자)' : ''}`,
+      brief: `${a.description}${a.outOfProcedure ? ' (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자)' : ''}${a.covert ? ' (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣)' : ''}`,
+    })),
+    ...(sc.issues ?? []).map((i) => ({
+      id: `${sc.id}/issue-${i.id}`, w: 480, h: 270,
+      where: `이슈 보드 카드 — ${i.title}${i.spawnOnly ? (i.id.startsWith('S_') ? ' (스캔들)' : ' (가짜뉴스)') : ''} · 없으면 outlet-${i.outlet} 사용`,
+      brief: `${i.summary}`,
     })),
     ...sc.endings.map((e) => ({
       id: `${sc.id}/ending-${e.id}`, w: 1600, h: 900,

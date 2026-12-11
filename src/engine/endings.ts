@@ -2,6 +2,7 @@ import type { Ending, EndingResult, GameState, Quadrant, Scenario, Side } from '
 import { Rng } from './rng';
 import { checkAll } from './paths';
 import { log } from './actions';
+import { rollExposure } from './media';
 
 /** 회기 종료 후 헌법재판소 판단 */
 export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
@@ -66,6 +67,7 @@ export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Q
 
 export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   resolveChallenges(sc, s, rng);
+  rollExposure(sc, s, rng, true);
   const side = s.playerSide;
   const performance = performanceOf(sc, s, side);
   const legitimacy = legitimacyOf(s, side);

@@ -50,7 +50,7 @@ export function Ending() {
   const me = s.parties[s.playerSide];
   const other = otherSide(s.playerSide);
   const seats = e.projectedSeats;
-  const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|헌법재판소/.test(l.text));
+  const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|헌법재판소|발각|수사/.test(l.text));
   const special = !!ending.when;
   const grade = special ? { label: '특수 엔딩', color: '#E0576B' } : GRADE[e.quadrant] ?? GRADE.LH;
 

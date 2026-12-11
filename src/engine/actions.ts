@@ -2,6 +2,7 @@ import type { Action, Bill, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { clamp } from './rules';
+import { applyActionMedia } from './media';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -124,4 +125,5 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       break;
   }
   applyEffects(s, action.effects, side);
+  applyActionMedia(sc, s, action, side);
 }

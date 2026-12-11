@@ -2,17 +2,26 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { createGame, playerCanUse, reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { createGame, playerCanRespond, playerCanUse, reduce, type Command, type GameState, type Scenario, type Side } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { scenarios } from '../src/data/scenarios';
 
 type Policy = 'random' | 'greedy';
 const N = Number(process.argv[2] ?? 1000);
 
-function legalMoves(sc: Scenario, s: GameState): { actionId: string; billId?: string }[] {
-  const moves: { actionId: string; billId?: string }[] = [];
+type Move = { actionId: string; billId?: string } | { issueId: string; index: number };
+
+function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
+  const moves: Move[] = [];
+  for (const live of s.issues) {
+    const card = sc.issues!.find((i) => i.id === live.id)!;
+    card.responses[s.playerSide].forEach((_, index) => {
+      if (playerCanRespond(sc, s, live.id, index)) moves.push({ issueId: live.id, index });
+    });
+  }
   for (const a of sc.actions) {
     if (a.side !== s.playerSide || a.outOfProcedure) continue;
+    if (policy === 'greedy' && a.covert) continue; // greedy = 깨끗한 정공법
     if (a.target) {
       for (const b of sc.bills) if (playerCanUse(sc, s, a.id, b.id)) moves.push({ actionId: a.id, billId: b.id });
     } else if (playerCanUse(sc, s, a.id)) moves.push({ actionId: a.id });
@@ -20,12 +29,23 @@ function legalMoves(sc: Scenario, s: GameState): { actionId: string; billId?: st
   return moves;
 }
 
-function greedyPick(sc: Scenario, s: GameState, moves: { actionId: string; billId?: string }[], rng: Rng) {
+function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   const side = s.playerSide;
-  const score = (m: { actionId: string; billId?: string }) => {
+  const live = (id: string) => s.issues.find((i) => i.id === id)?.heat ?? 0;
+  const score = (m: Move) => {
+    if ('issueId' in m) {
+      const card = sc.issues!.find((i) => i.id === m.issueId)!;
+      const r = card.responses[side][m.index];
+      // 나를 겨냥한 이슈는 진화, 상대 이슈는 열기가 높을 때만 키움
+      return rng.next() + (card.against === side ? (r.resolve ? 3 + live(m.issueId) * 1.5 : 1) : (r.heat ?? 0) > 0 ? 1 : 0);
+    }
     const a = sc.actions.find((x) => x.id === m.actionId)!;
     const bill = m.billId ? sc.bills.find((b) => b.id === m.billId) : undefined;
     let v = rng.next();
+    // 양 진영 공통: 언론 주도권에서 밀리면 방송 토론, 중도 신뢰가 낮으면 현장 방문
+    const media = s.world.media;
+    if (media && a.id.endsWith('_tv') && media[side] < media[side === 'ruling' ? 'opposition' : 'ruling']) v += 4;
+    if (a.id.endsWith('_field') && s.parties[side].gauges.centrist < 45) v += 3;
     if (side === 'ruling') {
       if (a.kind === 'schedule') v += 5 + (bill?.weight.ruling ?? 0) + (bill?.centristStance ?? 0) - (bill?.id === 'B3' ? 6 : 0);
       if (a.id === 'r_ally' && s.world.allyRelation < 60) v += 7;
@@ -52,13 +72,14 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number) {
       const n = ev.choices[side]!.length;
       s = reduce(sc, s, { type: 'chooseEvent', index: Math.floor(rng.next() * n) });
     } else if (s.phase === 'strategy') {
-      const moves = legalMoves(sc, s);
+      const moves = legalMoves(sc, s, policy);
       if (moves.length === 0 || (policy === 'random' && rng.chance(0.15))) {
         s = reduce(sc, s, { type: 'endStrategy' });
         continue;
       }
       const m = policy === 'random' ? moves[Math.floor(rng.next() * moves.length)] : greedyPick(sc, s, moves, rng);
-      s = reduce(sc, s, { type: 'act', ...m });
+      const cmd: Command = 'issueId' in m ? { type: 'respondIssue', ...m } : { type: 'act', ...m };
+      s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
       s = reduce(sc, s, { type: 'nextDay' });
     }

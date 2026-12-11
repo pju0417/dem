@@ -3,7 +3,7 @@ import { createGame, reduce, type Command, type GameState, type Side } from '../
 import { getScenario } from '../data/scenarios';
 
 type Screen = 'title' | 'side' | 'game' | 'ending';
-const SAVE_KEY = 'jeongjoksu-save-v1';
+const SAVE_KEY = 'jeongjoksu-save-v2';
 
 interface Store {
   screen: Screen;

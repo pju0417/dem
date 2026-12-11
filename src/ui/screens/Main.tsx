@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { getScenario } from '../../data/scenarios';
-import { otherSide, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { issueById, otherSide, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ActionPanel } from '../components/ActionPanel';
+import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
@@ -206,6 +207,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>
         )}
         <div className="mt-4"><VoteBoard sc={sc} s={s} /></div>
+        {s.world.media && <div className="mt-4 rounded-xl bg-black/25 p-3"><MediaMeter s={s} /></div>}
         <Button className="mt-6 w-full text-base" shine color={s.parties[s.playerSide].color} onClick={() => dispatch({ type: 'nextDay' })}>
           {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로 ▶`}
         </Button>
@@ -240,6 +242,7 @@ export function Main() {
   const sc = getScenario(scenarioId);
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
+  const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
 
   const situation = (
     <div className="space-y-3">
@@ -253,6 +256,7 @@ export function Main() {
             </span>
           ))}
         </div>
+        {s.world.media && <div className="mt-3 rounded-lg border border-white/5 bg-black/30 p-2.5"><MediaMeter s={s} /></div>}
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
             { label: '협력정당 관계', icon: '🤝', value: s.world.allyRelation, warn: s.world.allyRelation < 50 },
@@ -303,7 +307,7 @@ export function Main() {
             <DayTiles day={s.day} days={sc.days} color={me.color} />
             <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
               <span className="text-[10px] font-black tracking-widest text-ink-300">AP</span>
-              {Array.from({ length: sc.apPerDay }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={me.color} size={12} />)}
+              {Array.from({ length: Math.max(sc.apPerDay, s.ap) }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={i >= sc.apPerDay ? '#8B7FA8' : me.color} size={12} />)}
             </span>
           </div>
         </div>
@@ -322,6 +326,7 @@ export function Main() {
             >
               {label}
               {k === 'actions' && s.phase === 'strategy' && s.ap > 0 && <span className="ml-1 rounded-full bg-lamp px-1.5 text-[10px] text-ink-950">{s.ap}</span>}
+              {k === 'actions' && issuesAgainstMe > 0 && <span className="ml-1 rounded-full bg-bad px-1.5 text-[10px] text-white">📰{issuesAgainstMe}</span>}
             </button>
           ))}
         </div>

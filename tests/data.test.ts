@@ -46,6 +46,39 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
     }
   });
 
+  it('무대(국회·언론·광장·밀실)마다 양 진영 모두 행동이 있음', () => {
+    if (!sc.media) return;
+    for (const venue of ['assembly', 'media', 'street', 'backroom']) {
+      for (const side of SIDES) {
+        expect(sc.actions.some((a) => a.side === side && (a.venue ?? 'assembly') === venue), `${side} ${venue}`).toBe(true);
+      }
+    }
+  });
+
+  it('비공개 행동은 양 진영이 짝을 이루고 발각 위험·처벌이 같음', () => {
+    const covert = (side: Side) => sc.actions.filter((a) => a.side === side && a.covert).map((a) => ({ key: a.id.slice(2), apCost: a.apCost, covert: { ...a.covert!, scandal: undefined } }));
+    const sort = (x: ReturnType<typeof covert>) => JSON.stringify(x.sort((a, b) => a.key.localeCompare(b.key)));
+    expect(sort(covert('ruling'))).toBe(sort(covert('opposition')));
+    for (const a of sc.actions.filter((x) => x.covert)) {
+      const scandal = sc.issues?.find((i) => i.id === a.covert!.scandal);
+      expect(scandal, `${a.id} 스캔들 이슈`).toBeDefined();
+      expect(scandal!.against, `${a.id} 스캔들은 행동한 진영을 겨냥`).toBe(a.side);
+    }
+    for (const a of sc.actions.filter((x) => x.spawnIssue)) {
+      expect(sc.issues?.find((i) => i.id === a.spawnIssue)?.against, a.id).toBe(a.side === 'ruling' ? 'opposition' : 'ruling');
+    }
+  });
+
+  it('뉴스 이슈는 양 진영 대응을 모두 갖고, 진영별로 같은 수·같은 열기', () => {
+    if (!sc.issues) return;
+    for (const i of sc.issues) {
+      for (const side of SIDES) expect(i.responses[side]?.length, `${i.id} ${side}`).toBeGreaterThan(0);
+    }
+    const profile = (side: Side, spawnOnly: boolean) =>
+      sc.issues!.filter((i) => i.against === side && !!i.spawnOnly === spawnOnly).map((i) => i.heat).sort().join(',');
+    for (const so of [false, true]) expect(profile('ruling', so), `spawnOnly=${so}`).toBe(profile('opposition', so));
+  });
+
   it('실제 기록 카드에는 출처와 날짜', () => {
     for (const r of sc.realityCards) {
       expect(r.source).toBeTruthy();
@@ -55,7 +88,7 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
 
   it('게임 콘텐츠에 실제 정당명이 없음 (실제 기록 카드 제외)', () => {
     const banned = ['더불어민주당', '민주당', '국민의힘', '조국혁신당', '진보당', '개혁신당'];
-    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary]);
+    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary, sc.issues ?? []]);
     for (const w of banned) expect(text.includes(w), w).toBe(false);
   });
 });
