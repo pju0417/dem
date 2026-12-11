@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { getScenario } from '../../data/scenarios';
-import { issueById, otherSide, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, issueById, otherSide, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ActionPanel } from '../components/ActionPanel';
@@ -9,8 +9,8 @@ import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
-import { AdvisorBar, EffectChips, HelpModal, ObjectivePanel, Toasts } from '../components/Guide';
-import { diffChips, effectChips, metrics } from '../feedback';
+import { AdvisorBar, ApprovalBoard, ChangeRows, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
+import { diffRows, effectChips, metrics } from '../feedback';
 import { ApGem, Button, ConfirmModal, Modal, Panel, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 
 const GAUGES = [
@@ -69,6 +69,9 @@ function DayTiles({ day, days, color }: { day: number; days: number; color: stri
 function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean }) {
   const p = s.parties[side];
   const mine = side === s.playerSide;
+  const base = useGame((x) => x.dayBaseline);
+  const pre = mine ? 'me.' : 'op.';
+  const baseOf = (k: string) => (k === 'approval' ? base?.[mine ? 'approval' : 'opApproval']?.value : base?.[pre + k]?.value);
   return (
     <Panel className="p-3" style={mine ? { borderColor: `color-mix(in srgb, ${p.color} 45%, transparent)` } : undefined}>
       <div className="mb-2.5 flex items-center justify-between">
@@ -79,7 +82,17 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         {GAUGES.map((g) => (
-          <GaugeBar key={g.key} label={g.label} icon={g.icon} hint={g.hint} value={p.gauges[g.key]} color={p.color} dim={dim} />
+          <GaugeBar
+            key={g.key}
+            label={g.label}
+            icon={g.icon}
+            hint={g.key === 'approval' ? '오늘 밤 예상 지지율 — 중도 신뢰·지지층 결집이 오르면 함께 오르고, 저녁 뉴스에서 확정' : g.hint}
+            tag={g.key === 'approval' && s.phase !== 'evening' ? '오늘 밤 예상' : undefined}
+            value={g.key === 'approval' ? approvalPreview(s, side) : p.gauges[g.key]}
+            base={baseOf(g.key)}
+            color={p.color}
+            dim={dim}
+          />
         ))}
       </div>
     </Panel>
@@ -192,9 +205,16 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const last = s.day >= sc.days;
   const lastVote = [...s.votes].reverse().find((v) => v.day === s.day);
   const baseline = useGame((x) => x.dayBaseline);
-  const summary = baseline ? diffChips(baseline, metrics(sc, s)) : [];
+  const summary = baseline ? diffRows(baseline, metrics(sc, s)) : [];
+  const [reportDay, setReportDay] = useState(0);
+  const report = reportDay === s.day;
+  const color = s.parties[s.playerSide].color;
   return (
     <Modal open={s.phase === 'evening'} wide flush>
+      {report ? (
+        <DayReport sc={sc} s={s} rows={summary} color={color} onBack={() => setReportDay(0)} onNext={() => dispatch({ type: 'nextDay' })} last={last} />
+      ) : (
+      <>
       <Art id="bg-newsroom" tint="#4a5262" glyph="📺" size="1600×900" className="aspect-[16/7] w-full">
         <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-transparent to-transparent" />
         <div className="absolute left-4 top-4 flex items-center gap-2">
@@ -227,17 +247,67 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>
         )}
         <div className="mt-4"><VoteBoard sc={sc} s={s} /></div>
-        <div className="mt-4 rounded-xl border border-lamp/25 bg-black/30 p-3" data-testid="day-summary">
-          <div className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">📋 오늘의 결산 — 아침과 비교</div>
-          {summary.length > 0 ? <EffectChips chips={summary} className="mt-2" size="md" /> : <p className="mt-1 text-xs text-ink-400">큰 변화 없는 하루였습니다.</p>}
-          <ObjectiveLine sc={sc} s={s} />
-        </div>
         {s.world.media && <div className="mt-4 rounded-xl bg-black/25 p-3"><MediaMeter s={s} /></div>}
-        <Button className="mt-6 w-full text-base" shine color={s.parties[s.playerSide].color} onClick={() => dispatch({ type: 'nextDay' })}>
+        <Button className="mt-6 w-full text-base" shine color={color} data-testid="to-report" onClick={() => setReportDay(s.day)}>
+          📋 DAY {s.day} 결산 보기 ▶
+        </Button>
+      </div>
+      </>
+      )}
+    </Modal>
+  );
+}
+
+/** 하루가 끝나면: 아침과 비교한 결과 보고서 */
+function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
+  sc: Scenario; s: GameState; rows: ReturnType<typeof diffRows>; color: string; onBack: () => void; onNext: () => void; last: boolean;
+}) {
+  const good = rows.filter((r) => r.good).length;
+  const bad = rows.length - good;
+  const verdict = good > bad * 1.5 ? { t: '좋은 하루', c: '#4fbf8f' } : bad > good * 1.5 ? { t: '힘든 하루', c: '#e0576b' } : { t: '팽팽한 하루', c: '#f2dfa7' };
+  const votes = s.votes.filter((v) => v.day === s.day);
+  // 상대 행동까지 포함한 오늘의 굵직한 기록 — 수치가 왜 바뀌었는지
+  const events = s.log.filter((l) => l.day === s.day && !l.text.startsWith('[속보]')).slice(-7);
+  return (
+    <div className="p-5 sm:p-7" data-testid="day-summary">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">📋 DAY {s.day} 결산 — 아침과 비교</span>
+        <span className="text-[11px] font-bold"><span className="text-good">이득 {good}</span> · <span className="text-bad">손해 {bad}</span></span>
+      </div>
+      <motion.div initial={{ scale: 1.4, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="stamp mt-3 inline-flex px-3 py-1" style={{ color: verdict.c, fontSize: '1.5rem' }}>
+        {verdict.t}
+      </motion.div>
+      {votes.length > 0 && (
+        <p className="mt-3 text-sm text-ink-300">
+          🏛 {votes.map((v) => `${sc.bills.find((b) => b.id === v.billId)!.title} ${v.kind === 'cloture' ? '종결 ' : ''}${v.passed ? '통과' : '부결'}`).join(' · ')}
+        </p>
+      )}
+      {events.length > 0 && (
+        <div className="mt-3">
+          <div className="text-[11px] font-black text-ink-400">오늘 무슨 일이 있었나</div>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {events.map((l, i) => (
+              <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
+                {l.side && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.parties[l.side].color }} />}
+                {l.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-4">
+        {rows.length > 0 ? <ChangeRows rows={rows} color={color} /> : <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
+      </div>
+      <div className="mt-4 rounded-xl border border-lamp/25 bg-black/30 p-3">
+        <ObjectiveLine sc={sc} s={s} />
+      </div>
+      <div className="mt-6 flex gap-2">
+        <Button variant="ghost" className="flex-1" onClick={onBack}>◀ 뉴스</Button>
+        <Button className="flex-[2] text-base" shine color={color} data-testid="next-day" onClick={onNext}>
           {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로 ▶`}
         </Button>
       </div>
-    </Modal>
+    </div>
   );
 }
 
@@ -338,7 +408,7 @@ export function Main() {
           <button className="min-h-11 text-lg font-black tracking-tight text-lamp" onClick={() => setLeaving(true)}>정족수</button>
           <span className="hidden truncate text-sm text-ink-400 xl:inline">{sc.title}</span>
           <div className="hidden md:block"><PhaseTrack phase={s.phase} color={me.color} /></div>
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <button
               onClick={openTutorial}
               aria-label="도움말"
@@ -347,8 +417,10 @@ export function Main() {
             >
               ?
             </button>
-            <DayTiles day={s.day} days={sc.days} color={me.color} />
-            <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
+            <ApprovalBoard sc={sc} s={s} />
+            <span className="hidden sm:block"><DayTiles day={s.day} days={sc.days} color={me.color} /></span>
+            <span className="rounded-md px-2 py-1 text-xs font-black text-white sm:hidden" style={{ background: me.color }}>DAY {s.day}/{sc.days}</span>
+            <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 sm:gap-2 sm:px-3" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
               <span className="text-[10px] font-black tracking-widest text-ink-300">AP</span>
               {Array.from({ length: Math.max(sc.apPerDay, s.ap) }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={i >= sc.apPerDay ? '#8B7FA8' : me.color} size={12} />)}
             </span>
@@ -404,7 +476,7 @@ export function Main() {
       <EventModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} />
-      <Toasts />
+      <ResultModal s={s} />
       <ConfirmModal
         open={leaving}
         title="처음 화면으로 갈까요?"

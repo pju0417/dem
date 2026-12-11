@@ -3,10 +3,10 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { previewEnding, type GameState, type Scenario } from '../../engine';
-import { useGame, type Toast } from '../../store/gameStore';
+import { otherSide, previewEnding, type GameState, type Scenario } from '../../engine';
+import { useGame, type DecisionResult } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { advise, QUADRANT_LABEL, type Chip } from '../feedback';
+import { advise, metrics, QUADRANT_LABEL, type Change, type Chip } from '../feedback';
 import { Button, Modal, Panel, SIDE_LABEL, thresholds } from './common';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
@@ -96,51 +96,170 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
   );
 }
 
-function ToastCard({ t }: { t: Toast }) {
-  const dismiss = useGame((x) => x.dismissToast);
+/** 숫자가 from → to 로 굴러가는 효과 */
+export function CountUp({ from, to, ms = 700, delay = 0 }: { from: number; to: number; ms?: number; delay?: number }) {
+  const [v, setV] = useState(from);
   useEffect(() => {
-    const id = setTimeout(() => dismiss(t.id), 6500);
-    return () => clearTimeout(id);
-  }, [t.id, dismiss]);
-  const net = t.lines.some((l) => l.tone === 'bad') ? 'bad' : t.lines.some((l) => l.tone === 'good') ? 'good' : 'neutral';
+    let raf = 0;
+    const t0 = performance.now() + delay;
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / ms));
+      setV(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [from, to, ms, delay]);
+  return <>{v}</>;
+}
+
+function Delta({ d, good, className = '' }: { d: number; good: boolean; className?: string }) {
+  return (
+    <span className={`font-black tabular-nums ${good ? 'text-good' : 'text-bad'} ${className}`}>
+      {d > 0 ? '▲' : '▼'}{Math.abs(d)}
+    </span>
+  );
+}
+
+/** 지지율처럼 가장 중요한 수치 — 크게 */
+function BigChange({ c, color, i }: { c: Change; color: string; i: number }) {
+  const d = c.to - c.from;
   return (
     <motion.div
-      layout
-      initial={{ x: 60, opacity: 0, scale: 0.95 }}
-      animate={{ x: 0, opacity: 1, scale: 1 }}
-      exit={{ x: 60, opacity: 0 }}
-      className="pointer-events-auto panel w-full overflow-hidden"
-      style={{ background: 'linear-gradient(180deg, #1d222b, #12151b)', borderColor: net === 'bad' ? 'rgb(224 87 107 / 0.55)' : net === 'good' ? 'rgb(79 191 143 / 0.5)' : 'rgb(242 223 167 / 0.35)' }}
-      data-testid="toast"
+      initial={{ scale: 0.9, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ delay: 0.15 + i * 0.12 }}
+      className={`flex-1 rounded-xl border p-3 text-center ${c.good ? 'border-good/40 bg-good/10' : 'border-bad/40 bg-bad/10'}`}
     >
-      <button className="block w-full p-3 text-left" onClick={() => dismiss(t.id)} aria-label="결과 닫기">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-black tracking-widest text-lamp-dim">결과</span>
-          <span className="min-w-0 flex-1 truncate text-sm font-black text-paper">{t.title}</span>
-          <span className="text-ink-400">✕</span>
-        </div>
-        {t.lines.length > 0 && (
-          <ul className="mt-1 space-y-0.5 text-xs">
-            {t.lines.slice(0, 3).map((l, i) => (
-              <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>▸ {l.text}</li>
-            ))}
-          </ul>
-        )}
-        {t.chips.length > 0 ? <EffectChips chips={t.chips} className="mt-2" size="md" /> : <p className="mt-1.5 text-[11px] text-ink-400">수치 변화는 없음 — 효과는 저녁 본회의·뉴스에서 나타납니다.</p>}
-      </button>
+      <div className="text-[11px] font-black text-ink-300">{c.label}</div>
+      <div className="mt-0.5 flex items-baseline justify-center gap-2">
+        <span className="text-sm text-ink-400 tabular-nums">{c.from}</span>
+        <span className="text-ink-400">→</span>
+        <span className="text-4xl font-black tabular-nums text-paper" style={c.key === 'approval' ? { color } : undefined}>
+          <CountUp from={c.from} to={c.to} delay={250 + i * 120} />
+        </span>
+      </div>
+      <Delta d={d} good={c.good} className="text-lg" />
     </motion.div>
   );
 }
 
-/** 결과 카드 스택 — PC 오른쪽 위, 모바일은 위쪽 */
-export function Toasts() {
-  const toasts = useGame((x) => x.toasts);
+/** 바뀐 수치를 막대로: 회색 = 이전, 색 = 지금 */
+export function ChangeRows({ rows, color, limit }: { rows: Change[]; color: string; limit?: number }) {
+  const big = rows.filter((r) => r.big);
+  const rest = rows.filter((r) => !r.big).slice(0, limit);
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-32 z-[45] flex flex-col items-end justify-end gap-2 sm:left-auto sm:right-4 sm:w-96 lg:bottom-12 lg:left-4 lg:right-auto" aria-live="polite">
-      <AnimatePresence initial={false}>
-        {toasts.map((t) => <ToastCard key={t.id} t={t} />)}
-      </AnimatePresence>
+    <div className="space-y-3">
+      {big.length > 0 && (
+        <div className="flex gap-2">
+          {big.map((c, i) => <BigChange key={c.key} c={c} color={color} i={i} />)}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <ul className="space-y-2">
+          {rest.map((c, i) => {
+            const d = c.to - c.from;
+            const pct = (v: number) => `${Math.max(0, Math.min(100, (v / c.max) * 100))}%`;
+            const tone = c.good ? '#4fbf8f' : '#e0576b';
+            return (
+              <li key={c.key} className="grid grid-cols-[7.5rem_1fr_4.5rem] items-center gap-2 text-xs">
+                <span className="truncate font-bold text-ink-300">{c.label}</span>
+                <span className="relative h-2.5 overflow-hidden rounded-full bg-white/5">
+                  <span className="absolute inset-y-0 left-0 rounded-full bg-white/15" style={{ width: pct(c.from) }} />
+                  <motion.span
+                    className="absolute inset-y-0 left-0 rounded-full"
+                    style={{ background: tone }}
+                    initial={{ width: pct(c.from) }}
+                    animate={{ width: pct(c.to) }}
+                    transition={{ delay: 0.35 + i * 0.07, duration: 0.6, ease: 'easeOut' }}
+                  />
+                </span>
+                <span className="text-right tabular-nums">
+                  <b className="text-paper">{c.to}</b> <Delta d={d} good={c.good} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
+  );
+}
+
+const RESULT_HEAD: Record<DecisionResult['kind'], string> = { event: '아침 결정의 결과', act: '행동의 결과', issue: '이슈 대응의 결과' };
+
+/** 결정 하나하나의 결과 — 가운데 창 */
+export function ResultModal({ s }: { s: GameState }) {
+  const r = useGame((x) => x.result);
+  const dismiss = useGame((x) => x.dismissResult);
+  const color = s.parties[s.playerSide].color;
+  const good = r ? r.rows.filter((x) => x.good).length : 0;
+  const bad = r ? r.rows.length - good : 0;
+  return (
+    <Modal open={!!r}>
+      {r && (
+        <div data-testid="result">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">{RESULT_HEAD[r.kind]}</span>
+            {r.rows.length > 0 && (
+              <span className="text-[11px] font-bold">
+                <span className="text-good">이득 {good}</span> · <span className="text-bad">손해 {bad}</span>
+              </span>
+            )}
+          </div>
+          <h2 className="mt-1 text-2xl font-black leading-tight">{r.title}</h2>
+          {r.lines.length > 0 && (
+            <ul className="mt-2 space-y-1 rounded-xl bg-black/30 p-3 text-sm">
+              {r.lines.slice(0, 4).map((l, i) => (
+                <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
+                  ▸ {l.text}
+                </motion.li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-4">
+            {r.rows.length > 0 ? (
+              <ChangeRows rows={r.rows} color={color} />
+            ) : (
+              <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">당장 바뀐 수치는 없습니다.</p>
+            )}
+          </div>
+          {r.rows.some((x) => x.big) && <p className="mt-2 text-[11px] text-ink-400">지지율은 오늘 밤 예상치 — 저녁 뉴스에서 확정됩니다.</p>}
+          {r.later && <p className="mt-3 rounded-lg border border-lamp/30 bg-lamp/5 px-3 py-2 text-sm text-lamp">⏳ {r.later}</p>}
+          <Button className="mt-5 w-full" shine color={color} data-testid="result-ok" onClick={dismiss}>확인 ▶</Button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** 헤더 점수판 — 지지율(오늘 밤 예상)과 오늘 아침 대비 변화 */
+export function ApprovalBoard({ sc, s }: { sc: Scenario; s: GameState }) {
+  const base = useGame((x) => x.dayBaseline);
+  const m = metrics(sc, s);
+  const me = s.parties[s.playerSide];
+  const op = s.parties[otherSide(s.playerSide)];
+  const cell = (key: 'approval' | 'opApproval', p: typeof me) => {
+    const v = m[key].value;
+    const d = base?.[key] ? v - base[key].value : 0;
+    return (
+      <span className="flex items-baseline gap-1">
+        <span className="h-2 w-2 self-center rounded-full" style={{ background: p.color }} />
+        <motion.b key={v} initial={{ scale: 1.6, color: '#f2dfa7' }} animate={{ scale: 1, color: '#f4efe4' }} transition={{ duration: 0.6 }} className="text-lg tabular-nums leading-none">
+          {v}
+        </motion.b>
+        <span className="text-[10px] text-ink-400">%</span>
+        {d !== 0 && <Delta d={d} good={key === 'approval' ? d > 0 : d < 0} className="text-[11px]" />}
+      </span>
+    );
+  };
+  return (
+    <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1" aria-label="지지율" data-testid="approval-board" title="지지율 — 오늘 밤 예상치, ▲▼는 오늘 아침 대비">
+      <span className="hidden text-[10px] font-black tracking-widest text-ink-300 sm:inline">지지율</span>
+      {cell('approval', me)}
+      <span className="text-[10px] text-ink-400">vs</span>
+      {cell('opApproval', op)}
+    </span>
   );
 }
 

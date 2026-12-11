@@ -63,6 +63,19 @@ function startMorning(sc: Scenario, s: GameState, rng: Rng) {
   }
 }
 
+/** 오늘 저녁 지지율 변동: 아침 대비 중도 신뢰·지지층 결집 변화로 결정 */
+export function approvalShift(s: GameState, side: Side): number {
+  const start = s.dayStart?.[side];
+  if (!start) return 0;
+  const g = s.parties[side].gauges;
+  return 0.5 * (g.centrist - start.centrist) + 0.3 * (g.base - start.base);
+}
+
+/** UI용: 오늘 밤 예상 지지율 (본회의 전 기준 — 저녁 여론전 변동은 제외) */
+export function approvalPreview(s: GameState, side: Side): number {
+  return clamp(Math.round(s.parties[side].gauges.approval + approvalShift(s, side)));
+}
+
 function snapshot(s: GameState): Record<Side, Gauges> {
   return { ruling: { ...s.parties.ruling.gauges }, opposition: { ...s.parties.opposition.gauges } };
 }
@@ -179,11 +192,9 @@ export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
 
 function evening(sc: Scenario, s: GameState, rng: Rng, floor: GameState['log'] = []) {
   eveningMedia(sc, s, rng);
-  const start = s.dayStart ?? snapshot(s);
   for (const side of ['ruling', 'opposition'] as Side[]) {
     const g = s.parties[side].gauges;
-    const d = 0.5 * (g.centrist - start[side].centrist) + 0.3 * (g.base - start[side].base);
-    g.approval = clamp(Math.round(g.approval + d));
+    g.approval = clamp(Math.round(g.approval + approvalShift(s, side)));
   }
   s.dayStart = undefined;
   const today = s.log.filter((l) => l.day === s.day);

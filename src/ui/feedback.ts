@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { issueById, otherSide, previewEnding, type Action, type Effect, type GameState, type Scenario, type Side } from '../engine';
+import { approvalPreview, issueById, otherSide, previewEnding, type Action, type Effect, type GameState, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -63,37 +63,57 @@ export function actionChips(sc: Scenario, a: Action, player: Side): Chip[] {
   return chips;
 }
 
-/** 플레이어 관점의 핵심 수치 스냅샷 */
-export type Metrics = Record<string, { label: string; value: number; sign: 1 | -1 }>;
+/** 플레이어 관점의 핵심 수치 스냅샷 (중요한 순서대로) */
+export type Metrics = Record<string, { label: string; value: number; sign: 1 | -1; max: number; big?: boolean }>;
 
 export function metrics(sc: Scenario, s: GameState): Metrics {
   const me = s.playerSide;
   const op = otherSide(me);
   const m: Metrics = {};
   const pv = previewEnding(sc, s);
-  m.perf = { label: '예상 성과', value: pv.performance, sign: 1 };
-  m.legit = { label: '예상 정당성', value: pv.legitimacy, sign: 1 };
-  for (const k of Object.keys(GAUGE)) {
-    m[`me.${k}`] = { label: GAUGE[k], value: s.parties[me].gauges[k as keyof typeof s.parties.ruling.gauges], sign: 1 };
-    m[`op.${k}`] = { label: `상대 ${GAUGE[k]}`, value: s.parties[op].gauges[k as keyof typeof s.parties.ruling.gauges], sign: -1 };
+  // 지지율은 저녁에 반영되지만, 결정마다 '오늘 밤 예상치'로 바로 보여 준다
+  m.approval = { label: '지지율', value: approvalPreview(s, me), sign: 1, max: 100, big: true };
+  m.opApproval = { label: '상대 지지율', value: approvalPreview(s, op), sign: -1, max: 100, big: true };
+  m.perf = { label: '예상 성과', value: pv.performance, sign: 1, max: 100 };
+  m.legit = { label: '예상 정당성', value: pv.legitimacy, sign: 1, max: 100 };
+  for (const k of ['centrist', 'base', 'unity']) {
+    m[`me.${k}`] = { label: GAUGE[k], value: s.parties[me].gauges[k as 'base'], sign: 1, max: 100 };
   }
-  m.ally = { label: '협력정당 관계', value: s.world.allyRelation, sign: me === 'ruling' ? 1 : -1 };
-  m.tokens = { label: '필버 토큰', value: s.world.filibusterTokens, sign: me === 'opposition' ? 1 : -1 };
+  for (const k of ['centrist', 'base', 'unity']) {
+    m[`op.${k}`] = { label: `상대 ${GAUGE[k]}`, value: s.parties[op].gauges[k as 'base'], sign: -1, max: 100 };
+  }
+  m.ally = { label: '협력정당 관계', value: s.world.allyRelation, sign: me === 'ruling' ? 1 : -1, max: 100 };
+  m.tokens = { label: '필버 토큰', value: s.world.filibusterTokens, sign: me === 'opposition' ? 1 : -1, max: Math.max(5, s.world.filibusterTokens) };
   if (s.world.media) {
-    m.media = { label: '언론 주도권', value: s.world.media[me], sign: 1 };
-    m.opMedia = { label: '상대 언론 주도권', value: s.world.media[op], sign: -1 };
+    m.media = { label: '언론 주도권', value: s.world.media[me], sign: 1, max: 100 };
+    m.opMedia = { label: '상대 언론 주도권', value: s.world.media[op], sign: -1, max: 100 };
   }
   return m;
 }
 
-export function diffChips(a: Metrics, b: Metrics): Chip[] {
-  const out: Chip[] = [];
+export interface Change {
+  key: string;
+  label: string;
+  from: number;
+  to: number;
+  max: number;
+  good: boolean;
+  big?: boolean;
+}
+
+/** 두 스냅샷 사이에서 바뀐 수치 (metrics 순서 유지) */
+export function diffRows(a: Metrics, b: Metrics): Change[] {
+  const out: Change[] = [];
   for (const k of Object.keys(b)) {
-    const d = b[k].value - (a[k]?.value ?? b[k].value);
-    if (d !== 0) out.push({ label: b[k].label, delta: d, good: d * b[k].sign > 0 });
+    const from = a[k]?.value ?? b[k].value;
+    const d = b[k].value - from;
+    if (d !== 0) out.push({ key: k, label: b[k].label, from, to: b[k].value, max: b[k].max, good: d * b[k].sign > 0, big: b[k].big });
   }
-  // 엔딩 축(성과·정당성)을 맨 앞에
-  return out.sort((x, y) => Number(y.label.startsWith('예상')) - Number(x.label.startsWith('예상')));
+  return out;
+}
+
+export function diffChips(a: Metrics, b: Metrics): Chip[] {
+  return diffRows(a, b).map((r) => ({ label: r.label, delta: r.to - r.from, good: r.good }));
 }
 
 export const QUADRANT_LABEL: Record<string, string> = {
