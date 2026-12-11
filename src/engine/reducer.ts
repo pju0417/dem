@@ -177,7 +177,7 @@ export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
   }
 }
 
-function evening(sc: Scenario, s: GameState, rng: Rng) {
+function evening(sc: Scenario, s: GameState, rng: Rng, floor: GameState['log'] = []) {
   eveningMedia(sc, s, rng);
   const start = s.dayStart ?? snapshot(s);
   for (const side of ['ruling', 'opposition'] as Side[]) {
@@ -187,8 +187,9 @@ function evening(sc: Scenario, s: GameState, rng: Rng) {
   }
   s.dayStart = undefined;
   const today = s.log.filter((l) => l.day === s.day);
-  // 우선순위: 오늘의 결과(가결·발각 등) → 그 밖의 기록 → 아침에 터진 속보
-  const rank = (l: (typeof today)[number]) => (l.text.startsWith('[속보]') ? 2 : l.tone !== 'neutral' ? 0 : 1);
+  // 우선순위: 본회의 결과 → 그 밖의 결과(발각 등) → 그 밖의 기록 → 아침에 터진 속보
+  const rank = (l: (typeof today)[number]) =>
+    l.text.startsWith('[속보]') ? 3 : floor.includes(l) ? 0 : l.tone && l.tone !== 'neutral' ? 1 : 2;
   s.headlines = [...today].sort((a, b) => rank(a) - rank(b)).slice(0, 3).map((l) => l.text);
   s.agenda = [];
   s.filibusterTargets = [];
@@ -240,8 +241,9 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
+      const floorFrom = s.log.length;
       resolveFloor(sc, s, rng);
-      evening(sc, s, rng);
+      evening(sc, s, rng, s.log.slice(floorFrom));
       break;
     }
     case 'nextDay': {

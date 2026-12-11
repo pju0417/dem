@@ -75,3 +75,12 @@ export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   const ending = selectEnding(sc, s, side, quadrant);
   return { endingId: ending.id, performance, legitimacy, quadrant, projectedSeats: projectSeats(s) };
 }
+
+/** UI용: 지금 회기가 끝난다면 — 헌재 판정·회기 후 수사는 반영하지 않은 현재 추정치 */
+export function previewEnding(sc: Scenario, s: GameState, side: Side = s.playerSide) {
+  const performance = performanceOf(sc, s, side);
+  const legitimacy = legitimacyOf(s, side);
+  const quadrant = quadrantOf(performance, legitimacy);
+  const ending = selectEnding(sc, s, side, quadrant);
+  return { performance, legitimacy, quadrant, ending };
+}

@@ -3,5 +3,5 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond } from
 export { issueById, mediaOn } from './media';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial } from './rules';
 export { canUse, validTarget } from './actions';
-export { performanceOf, legitimacyOf, quadrantOf, projectSeats } from './endings';
+export { performanceOf, legitimacyOf, quadrantOf, projectSeats, previewEnding } from './endings';
 export { otherSide } from './paths';

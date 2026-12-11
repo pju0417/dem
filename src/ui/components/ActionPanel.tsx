@@ -5,6 +5,8 @@ import { Art } from '../art/Art';
 import { ApGem, Button, ConfirmModal, Modal, Stamp } from './common';
 import { IssueBoard } from './IssueBoard';
 import { CATEGORY } from './BillList';
+import { EffectChips } from './Guide';
+import { actionChips } from '../feedback';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
   { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
@@ -140,6 +142,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
                   <span className="mt-1 block text-[11px] leading-snug text-ink-300">{a.description}</span>
+                  <EffectChips chips={actionChips(sc, a, s.playerSide)} className="mt-1.5" />
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[10px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})
@@ -202,6 +205,7 @@ function BillPicker({
           <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">대상 법안 선택</p>
           <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
           <p className="mt-1 text-sm text-ink-300">{action.description}</p>
+          <EffectChips chips={actionChips(sc, action, side)} className="mt-2" size="md" />
           <div className="mt-4 space-y-2">
             {bills.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">지금 고를 수 있는 법안이 없습니다.</p>}
             {bills.map((b) => (

@@ -1,0 +1,138 @@
+/**
+ * 플레이어에게 '내 선택이 무엇을 바꾸는지' 보여주기 위한 표시용 계산.
+ * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
+ * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
+ */
+import { issueById, otherSide, previewEnding, type Action, type Effect, type GameState, type Scenario, type Side } from '../engine';
+
+export interface Chip {
+  label: string;
+  /** 숫자 변화 (없으면 text만 표시) */
+  delta?: number;
+  /** 플레이어에게 좋은 변화인지 */
+  good: boolean;
+  text?: string;
+}
+
+const GAUGE: Record<string, string> = { approval: '지지율', centrist: '중도 신뢰', base: '지지층 결집', unity: '당내 결속' };
+
+/** 효과 경로 → (이름, 플레이어 기준 +가 좋은가) */
+export function describePath(path: string, actor: Side, player: Side): { label: string; sign: 1 | -1 } | null {
+  const abs = path.split('.').map((p) => (p === 'self' ? actor : p === 'other' ? otherSide(actor) : p));
+  const whose = (side: string) => (side === player ? '' : '상대 ');
+  const mine = (side: string): 1 | -1 => (side === player ? 1 : -1);
+  if ((abs[0] === 'ruling' || abs[0] === 'opposition') && abs[1] === 'gauges') return { label: `${whose(abs[0])}${GAUGE[abs[2]] ?? abs[2]}`, sign: mine(abs[0]) };
+  if (abs[0] === 'parties' && abs[2] === 'gauges') return { label: `${whose(abs[1])}${GAUGE[abs[3]] ?? abs[3]}`, sign: mine(abs[1]) };
+  if (abs[0] === 'world') {
+    if (abs[1] === 'allyRelation') return { label: '협력정당 관계', sign: player === 'ruling' ? 1 : -1 };
+    if (abs[1] === 'legitimacy') return { label: `${whose(abs[2])}정당성`, sign: mine(abs[2]) };
+    if (abs[1] === 'media') return { label: `${whose(abs[2])}언론 주도권`, sign: mine(abs[2]) };
+    if (abs[1] === 'filibusterTokens') return { label: '필버 토큰', sign: player === 'opposition' ? 1 : -1 };
+  }
+  if (abs[0] === 'ap') return { label: '행동력', sign: 1 };
+  return null;
+}
+
+export function effectChips(effects: Effect[] | undefined, actor: Side, player: Side): Chip[] {
+  const out: Chip[] = [];
+  for (const e of effects ?? []) {
+    if (e.delta === undefined || e.delta === 0) continue;
+    const d = describePath(e.path, actor, player);
+    if (!d) continue;
+    out.push({ label: d.label, delta: e.delta, good: e.delta * d.sign > 0 });
+  }
+  return out;
+}
+
+/** 엔진이 따로 처리하는 행동 종류의 결과 설명 */
+export function actionChips(sc: Scenario, a: Action, player: Side): Chip[] {
+  const special: Record<string, Chip[]> = {
+    schedule: [{ label: '오늘 저녁 본회의 표결에 올림', good: true }],
+    filibuster: [{ label: '오늘 표결 저지 · 내일 종결 180표 넘으면 처리됨', good: true }],
+    amend: [{ label: '상대 수용 시 양측 정당성 +8', good: true }, { label: '거부돼도 내 정당성 +3', good: true }],
+    persuadeAlly: [{ label: '65%: 협력정당 관계 −15', good: true }, { label: '실패 시 정당성 −3', good: false }],
+    challenge: [{ label: '회기 끝에 헌재 판단 → 무효 가능', good: true }],
+    forcePass: [{ label: '즉시 가결 선포', good: true }, { label: '절차 하자 — 정당성 큰 타격', good: false }],
+    occupy: [{ label: '오늘 표결 물리적 저지', good: true }, { label: '절차 위반 — 정당성 큰 타격', good: false }],
+  };
+  const chips = [...(special[a.kind] ?? []), ...effectChips(a.effects, a.side, player)];
+  if (a.tokenCost) chips.push({ label: '필버 토큰', delta: -a.tokenCost, good: false });
+  if (a.smokescreen) chips.push({ label: `우리 겨냥 이슈 열기 −${a.smokescreen}`, good: true });
+  if (a.spawnIssue) chips.push({ label: `상대에게 이슈: ${issueById(sc, a.spawnIssue)?.title ?? ''}`, good: true });
+  if (a.covert) chips.push({ label: `발각 위험 ${Math.round(a.covert.risk * 100)}%/일`, good: false });
+  return chips;
+}
+
+/** 플레이어 관점의 핵심 수치 스냅샷 */
+export type Metrics = Record<string, { label: string; value: number; sign: 1 | -1 }>;
+
+export function metrics(sc: Scenario, s: GameState): Metrics {
+  const me = s.playerSide;
+  const op = otherSide(me);
+  const m: Metrics = {};
+  const pv = previewEnding(sc, s);
+  m.perf = { label: '예상 성과', value: pv.performance, sign: 1 };
+  m.legit = { label: '예상 정당성', value: pv.legitimacy, sign: 1 };
+  for (const k of Object.keys(GAUGE)) {
+    m[`me.${k}`] = { label: GAUGE[k], value: s.parties[me].gauges[k as keyof typeof s.parties.ruling.gauges], sign: 1 };
+    m[`op.${k}`] = { label: `상대 ${GAUGE[k]}`, value: s.parties[op].gauges[k as keyof typeof s.parties.ruling.gauges], sign: -1 };
+  }
+  m.ally = { label: '협력정당 관계', value: s.world.allyRelation, sign: me === 'ruling' ? 1 : -1 };
+  m.tokens = { label: '필버 토큰', value: s.world.filibusterTokens, sign: me === 'opposition' ? 1 : -1 };
+  if (s.world.media) {
+    m.media = { label: '언론 주도권', value: s.world.media[me], sign: 1 };
+    m.opMedia = { label: '상대 언론 주도권', value: s.world.media[op], sign: -1 };
+  }
+  return m;
+}
+
+export function diffChips(a: Metrics, b: Metrics): Chip[] {
+  const out: Chip[] = [];
+  for (const k of Object.keys(b)) {
+    const d = b[k].value - (a[k]?.value ?? b[k].value);
+    if (d !== 0) out.push({ label: b[k].label, delta: d, good: d * b[k].sign > 0 });
+  }
+  // 엔딩 축(성과·정당성)을 맨 앞에
+  return out.sort((x, y) => Number(y.label.startsWith('예상')) - Number(x.label.startsWith('예상')));
+}
+
+export const QUADRANT_LABEL: Record<string, string> = {
+  HH: '성과↑ 정당성↑',
+  HL: '성과↑ 정당성↓',
+  LH: '성과↓ 정당성↑',
+  LL: '성과↓ 정당성↓',
+};
+
+export interface Advice {
+  text: string;
+  tone: 'urgent' | 'tip' | 'done';
+}
+
+/** 보좌관 조언 — 지금 가장 급한 것 1–2개 */
+export function advise(sc: Scenario, s: GameState): Advice[] {
+  if (s.phase !== 'strategy') return [];
+  const me = s.playerSide;
+  const g = s.parties[me].gauges;
+  const out: Advice[] = [];
+  const against = s.issues.filter((i) => issueById(sc, i.id)?.against === me);
+  if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
+  if (me === 'ruling') {
+    const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending');
+    const carried = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster').length;
+    if (s.agenda.length === 0 && pending.length > 0 && carried < sc.floorSlotsPerDay)
+      out.push({ text: '아직 상정한 법안이 없습니다. 국회 › 「법안 상정」으로 올려야 오늘 표결합니다. (성과는 법안 통과로 쌓여요)', tone: 'urgent' });
+    if (s.world.allyRelation < 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래면 바른길당 표가 절반만 옵니다. 필리버스터 종결(180)이 위험해요.`, tone: 'urgent' });
+    if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 법안에서 우리 쪽 이탈표가 나옵니다. 「의원총회」로 다잡으세요.`, tone: 'urgent' });
+  } else {
+    const hot = s.agenda.filter((id) => !s.filibusterTargets.includes(id) && !s.bills[id].amended);
+    if (hot.length && s.world.filibusterTokens > 0) {
+      const t = sc.bills.find((b) => b.id === hot[0])!;
+      out.push({ text: `여당이 「${t.title}」을 상정했습니다. 국회 › 「필리버스터」로 오늘 표결을 막을 수 있어요. (통과되면 우리 성과가 깎여요)`, tone: 'urgent' });
+    }
+    if (s.world.allyRelation >= 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래로 떨어뜨리면 여당의 종결선(180)이 무너집니다.`, tone: 'tip' });
+  }
+  if (against.length) out.push({ text: `우리를 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.`, tone: 'urgent' });
+  if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요. 대국민 브리핑·방송 토론·현장 방문이 도움이 됩니다.`, tone: 'tip' });
+  if (out.length === 0) out.push({ text: `남은 행동력 ${s.ap}. 게이지가 낮은 곳을 보강하거나, 준비가 됐으면 본회의를 여세요.`, tone: 'tip' });
+  return out.slice(0, 2);
+}

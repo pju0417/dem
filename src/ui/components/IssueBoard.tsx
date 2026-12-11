@@ -3,6 +3,8 @@ import { issueById, playerCanRespond, type GameState, type Outlet, type Scenario
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ApGem } from './common';
+import { EffectChips } from './Guide';
+import { effectChips } from '../feedback';
 
 export const OUTLET: Record<Outlet, { label: string; glyph: string; tint: string }> = {
   broadcast: { label: '방송', glyph: '📺', tint: '#4a5a7a' },
@@ -70,17 +72,25 @@ export function IssueBoard({ sc, s }: { sc: Scenario; s: GameState }) {
                       disabled={!ok}
                       data-respond={`${live.id}:${i}`}
                       onClick={() => dispatch({ type: 'respondIssue', issueId: live.id, index: i })}
-                      className="btn-ghost flex min-h-11 items-center gap-2 px-3 text-xs"
+                      className="btn-ghost flex min-h-11 flex-col items-start justify-center gap-1 px-3 py-1.5 text-left text-xs"
                     >
-                      <span className="flex gap-1">{Array.from({ length: r.apCost }).map((_, k) => <ApGem key={k} filled color={color} size={8} />)}</span>
-                      {r.label}
-                      <span className="text-[10px] font-bold text-ink-400">
-                        {r.resolve ? '· 진화' : r.heat && r.heat > 0 ? '· 키우기' : r.heat ? '· 식히기' : ''}
+                      <span className="flex items-center gap-2">
+                        <span className="flex gap-1">{Array.from({ length: r.apCost }).map((_, k) => <ApGem key={k} filled color={color} size={8} />)}</span>
+                        {r.label}
                       </span>
+                      <EffectChips
+                        chips={[
+                          ...(r.resolve ? [{ label: '이슈 정리', good: mine }] : r.heat ? [{ label: r.heat > 0 ? '이슈 키우기' : '이슈 식히기', delta: r.heat, good: (r.heat < 0) === mine }] : []),
+                          ...effectChips(r.effects, side, side),
+                        ]}
+                      />
                     </button>
                   );
                 })}
-                {mine && <span className="self-center text-[10px] text-bad">방치하면 저녁마다 타격 ×{live.heat}</span>}
+                <span className="flex basis-full flex-wrap items-center gap-1 text-[10px] text-ink-400">
+                  {mine ? '방치하면 저녁마다' : '상대가 방치하면 저녁마다'}
+                  <EffectChips chips={effectChips(card.unanswered.map((e) => (e.delta !== undefined ? { ...e, delta: e.delta * live.heat } : e)), card.against, side)} />
+                </span>
               </div>
             </motion.div>
           );

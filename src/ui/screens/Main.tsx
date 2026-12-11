@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { getScenario } from '../../data/scenarios';
-import { issueById, otherSide, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { issueById, otherSide, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ActionPanel } from '../components/ActionPanel';
@@ -9,6 +9,8 @@ import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
+import { AdvisorBar, EffectChips, HelpModal, ObjectivePanel, Toasts } from '../components/Guide';
+import { diffChips, effectChips, metrics } from '../feedback';
 import { ApGem, Button, ConfirmModal, Modal, Panel, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 
 const GAUGES = [
@@ -86,9 +88,21 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
 
 function VoteBoard({ sc, s }: { sc: Scenario; s: GameState }) {
   const today = s.votes.filter((v) => v.day === s.day);
-  if (today.length === 0) return null;
+  const stalled = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster' && !today.some((v) => v.billId === b.id));
+  if (today.length === 0 && stalled.length === 0) {
+    return <p className="rounded-lg bg-black/25 px-3 py-2 text-xs text-ink-400">🏛 오늘 본회의 표결 없음 — 상정된 법안이 없었습니다.</p>;
+  }
   return (
     <div className="space-y-1.5">
+      <div className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">🏛 오늘의 본회의</div>
+      {stalled.map((b) => (
+        <div key={b.id} className="flex items-center gap-2 rounded-lg bg-black/25 px-2 py-1.5 text-xs">
+          <span className="stamp w-12 justify-center" style={{ color: '#f2dfa7' }}>필버</span>
+          <span className="flex-1 text-ink-300">
+            <b className="text-paper">{b.title}</b> — 무제한 토론으로 표결 멈춤. 다음 본회의에서 종결 표결({thresholds(sc.totalSeats)[1].at}표)이 먼저 열립니다.
+          </span>
+        </div>
+      ))}
       {today.map((v, i) => {
         const bill = sc.bills.find((b) => b.id === v.billId)!;
         return (
@@ -114,8 +128,9 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const ev = sc.events.find((e) => e.id === s.currentEventId);
   const side = s.playerSide;
   const color = s.parties[side].color;
+  const tutorialOpen = useGame((x) => x.tutorialOpen);
   return (
-    <Modal open={s.phase === 'morning' && !!ev} flush>
+    <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen} flush>
       {ev && (
         <>
           <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
@@ -157,7 +172,10 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
                   >
                     {i + 1}
                   </span>
-                  <span className="flex-1">{c.label}</span>
+                  <span className="flex-1">
+                    <span className="block">{c.label}</span>
+                    <EffectChips chips={effectChips(c.effects, side, side)} className="mt-1.5" />
+                  </span>
                   <span className="text-lamp opacity-0 transition group-hover:opacity-100">▶</span>
                 </motion.button>
               ))}
@@ -173,6 +191,8 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const last = s.day >= sc.days;
   const lastVote = [...s.votes].reverse().find((v) => v.day === s.day);
+  const baseline = useGame((x) => x.dayBaseline);
+  const summary = baseline ? diffChips(baseline, metrics(sc, s)) : [];
   return (
     <Modal open={s.phase === 'evening'} wide flush>
       <Art id="bg-newsroom" tint="#4a5262" glyph="📺" size="1600×900" className="aspect-[16/7] w-full">
@@ -207,12 +227,26 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>
         )}
         <div className="mt-4"><VoteBoard sc={sc} s={s} /></div>
+        <div className="mt-4 rounded-xl border border-lamp/25 bg-black/30 p-3" data-testid="day-summary">
+          <div className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">📋 오늘의 결산 — 아침과 비교</div>
+          {summary.length > 0 ? <EffectChips chips={summary} className="mt-2" size="md" /> : <p className="mt-1 text-xs text-ink-400">큰 변화 없는 하루였습니다.</p>}
+          <ObjectiveLine sc={sc} s={s} />
+        </div>
         {s.world.media && <div className="mt-4 rounded-xl bg-black/25 p-3"><MediaMeter s={s} /></div>}
         <Button className="mt-6 w-full text-base" shine color={s.parties[s.playerSide].color} onClick={() => dispatch({ type: 'nextDay' })}>
           {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로 ▶`}
         </Button>
       </div>
     </Modal>
+  );
+}
+
+function ObjectiveLine({ sc, s }: { sc: Scenario; s: GameState }) {
+  const pv = previewEnding(sc, s);
+  return (
+    <p className="mt-2 text-xs text-ink-300">
+      🎯 지금 기준 예상 엔딩 <b className="text-paper">「{pv.ending.title}」</b> · 성과 <b className={pv.performance >= 50 ? 'text-good' : 'text-bad'}>{pv.performance}</b> · 정당성 <b className={pv.legitimacy >= 50 ? 'text-good' : 'text-bad'}>{pv.legitimacy}</b>
+    </p>
   );
 }
 
@@ -235,7 +269,7 @@ function NewsTicker({ s }: { s: GameState }) {
 }
 
 export function Main() {
-  const { game: s, scenarioId, dispatch, goTitle } = useGame();
+  const { game: s, scenarioId, dispatch, goTitle, openTutorial } = useGame();
   const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('situation');
   const [leaving, setLeaving] = useState(false);
   if (!s) return null;
@@ -246,6 +280,7 @@ export function Main() {
 
   const situation = (
     <div className="space-y-3">
+      <ObjectivePanel sc={sc} s={s} />
       <Panel ornate className="p-3">
         <Hemicycle className="mx-auto block max-w-md" groups={seatGroups(sc, s)} thresholds={thresholds(sc.totalSeats)} />
         <div className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-ink-300">
@@ -304,6 +339,14 @@ export function Main() {
           <span className="hidden truncate text-sm text-ink-400 xl:inline">{sc.title}</span>
           <div className="hidden md:block"><PhaseTrack phase={s.phase} color={me.color} /></div>
           <div className="ml-auto flex items-center gap-4">
+            <button
+              onClick={openTutorial}
+              aria-label="도움말"
+              data-testid="help"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp transition hover:border-lamp/60"
+            >
+              ?
+            </button>
             <DayTiles day={s.day} days={sc.days} color={me.color} />
             <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
               <span className="text-[10px] font-black tracking-widest text-ink-300">AP</span>
@@ -330,6 +373,7 @@ export function Main() {
             </button>
           ))}
         </div>
+        <div className="mt-3"><AdvisorBar sc={sc} s={s} /></div>
         <div className="mt-3">
           {tab === 'situation' && situation}
           {tab === 'bills' && <BillList sc={sc} s={s} />}
@@ -350,6 +394,7 @@ export function Main() {
         <section>{situation}</section>
         <section className="space-y-3">
           <SectionTitle className="mb-2">전략 회의 — {me.name}</SectionTitle>
+          <AdvisorBar sc={sc} s={s} />
           <ActionPanel sc={sc} s={s} />
           <div className="sticky bottom-12 pt-1">{endTurn}</div>
         </section>
@@ -358,6 +403,8 @@ export function Main() {
 
       <EventModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
+      <HelpModal sc={sc} s={s} />
+      <Toasts />
       <ConfirmModal
         open={leaving}
         title="처음 화면으로 갈까요?"
