@@ -63,6 +63,16 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `진영 선택 카드 — ${p(side).name}`,
       brief: `${p(side).name}(${p(side).color}) 당사 상황실 혹은 원내대표실. 깃발·현수막 색만 정당 색, 로고·글자 없음. 인물은 뒷모습.`,
     })),
+    ...(sc.roles ?? []).map((r) => ({
+      id: `${sc.id}/role-${r.id}`, w: 768, h: 1024,
+      where: `인물 선택 카드·헤더 초상 — ${p(r.side).name} ${r.title}`,
+      brief: `${p(r.side).name}(${p(r.side).color}) ${r.title}의 상반신. ${r.summary} 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. 넥타이·배지 등 소품에만 정당 색. 헤더에서는 원형으로 잘려 쓰이므로 얼굴(또는 상체)을 위쪽 가운데에.`,
+    })),
+    ...(sc.roles ?? []).filter((r) => r.home).map((r) => ({
+      id: `${sc.id}/home-${r.id}`, w: 1200, h: 300,
+      where: `전략 회의 무대 배너 — ${r.home!.label}`,
+      brief: `${r.home!.label}: ${r.home!.blurb}. 와이드 배너, 왼쪽은 글자가 얹히므로 어둡게. 실제 건물·로고를 그대로 쓰지 않는 가상의 공간.`,
+    })),
     ...sc.events.map((e) => ({
       id: `${sc.id}/event-${e.id}`, w: 1200, h: 675,
       where: `아침 브리핑 이벤트 카드 — ${e.title}`,

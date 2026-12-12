@@ -19,8 +19,22 @@ function scoreGeneric(s: GameState, a: Action, side: Side): number {
   return score;
 }
 
-function bestGeneric(sc: Scenario, s: GameState, side: Side): Action | undefined {
-  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && canUse(sc, s, a, side));
+/** AI가 쓸 수 있는 행동 범위. 상대 진영 AI는 역할 전용 행동을 쓰지 않는다 */
+export type Allow = (a: Action) => boolean;
+const notRoleOnly: Allow = (a) => !a.roles;
+
+export interface AiOptions {
+  allow?: Allow;
+  /** 언론 이슈에 대응하는가 */
+  respond?: boolean;
+  /** 비공개 행동을 쓰는가 */
+  covert?: boolean;
+  /** 하루에 상정할 법안 수 상한 (동료는 지휘하는 플레이어 몫으로 자리를 남긴다) */
+  maxSchedule?: number;
+}
+
+function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Action | undefined {
+  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && allow(a) && canUse(sc, s, a, side));
   let best: Action | undefined;
   let bestScore = 4;
   for (const a of cands) {
@@ -30,13 +44,14 @@ function bestGeneric(sc: Scenario, s: GameState, side: Side): Action | undefined
   return best;
 }
 
-const findKind = (sc: Scenario, side: Side, kind: Action['kind']) =>
-  sc.actions.find((a) => a.side === side && a.kind === kind);
+const findKind = (sc: Scenario, side: Side, kind: Action['kind'], allow: Allow) =>
+  sc.actions.find((a) => a.side === side && a.kind === kind && allow(a));
 
 /** 미디어 AI: 나를 겨냥한 이슈는 진화, 상대 이슈는 키우기. 가끔 비공개 행동도 쓴다 */
-export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng) {
+export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng, opts: AiOptions = {}) {
   if (!sc.media) return;
-  for (const live of [...s.issues]) {
+  const allow = opts.allow ?? notRoleOnly;
+  for (const live of opts.respond === false ? [] : [...s.issues]) {
     const card = issueById(sc, live.id);
     if (!card) continue;
     const mine = card.against === side;
@@ -48,8 +63,8 @@ export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng) {
     if (idx >= 0 && canRespond(sc, s, live.id, idx, side)) respondIssue(sc, s, live.id, idx, side);
   }
   // 비공개 행동: 상대 AP(플레이어 AP)를 건드리는 행동은 제외
-  const covert = sc.actions.filter(
-    (a) => a.side === side && a.covert && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
+  const covert = opts.covert === false ? [] : sc.actions.filter(
+    (a) => a.side === side && a.covert && allow(a) && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
   );
   if (covert.length && rng.chance(0.1)) {
     const a = covert[Math.floor(rng.next() * covert.length)];
@@ -58,16 +73,17 @@ export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng) {
 }
 
 /** 여당 AI — 전략 단계 시작 시 먼저 움직임 */
-export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng) {
+export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiOptions = {}) {
   const side: Side = 'ruling';
-  mediaAiTurn(sc, s, side, rng);
-  const g = bestGeneric(sc, s, side);
+  const allow = opts.allow ?? notRoleOnly;
+  mediaAiTurn(sc, s, side, rng, opts);
+  const g = bestGeneric(sc, s, side, allow);
   if (g) performAction(sc, s, g, side, undefined, rng);
 
-  const schedule = findKind(sc, side, 'schedule');
+  const schedule = findKind(sc, side, 'schedule', allow);
   if (!schedule) return;
   const carried = Object.values(s.bills).filter((b) => b.status === 'filibuster').length;
-  const slots = Math.max(0, sc.floorSlotsPerDay - carried);
+  const slots = Math.min(opts.maxSchedule ?? Infinity, Math.max(0, sc.floorSlotsPerDay - carried));
   const pending = sc.bills
     .filter((b) => s.bills[b.id].status === 'pending')
     .sort((a, b) => b.weight.ruling - a.weight.ruling || a.centristStance - b.centristStance);
@@ -84,10 +100,11 @@ export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng) {
 }
 
 /** 야당 AI — 여당 상정을 보고 대응 */
-export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng) {
+export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiOptions = {}) {
   const side: Side = 'opposition';
-  mediaAiTurn(sc, s, side, rng);
-  const fil = findKind(sc, side, 'filibuster');
+  const allow = opts.allow ?? notRoleOnly;
+  mediaAiTurn(sc, s, side, rng, opts);
+  const fil = findKind(sc, side, 'filibuster', allow);
   if (fil) {
     for (const id of s.agenda) {
       const bill = sc.bills.find((b) => b.id === id)!;
@@ -97,14 +114,14 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng) {
       }
     }
   }
-  const persuade = findKind(sc, side, 'persuadeAlly');
+  const persuade = findKind(sc, side, 'persuadeAlly', allow);
   if (persuade && s.world.allyRelation >= 45 && canUse(sc, s, persuade, side) && rng.chance(0.35)) {
     performAction(sc, s, persuade, side, undefined, rng);
   }
-  const g = bestGeneric(sc, s, side);
+  const g = bestGeneric(sc, s, side, allow);
   if (g) performAction(sc, s, g, side, undefined, rng);
 
-  const challenge = findKind(sc, side, 'challenge');
+  const challenge = findKind(sc, side, 'challenge', allow);
   if (challenge && s.day >= sc.days - 1) {
     const target = sc.bills
       .filter((b) => canUse(sc, s, challenge, side, b.id))
@@ -122,4 +139,74 @@ export function aiPickChoice(choices: { effects: { path: string; delta?: number 
     if (score > bestScore) { best = i; bestScore = score; }
   });
   return best;
+}
+
+export interface TeammateOptions {
+  allow: Allow;
+  /** 동료가 하루에 쓰는 행동력 */
+  ap: number;
+  /** 언론 이슈에 대응하는가 (플레이어가 언론을 맡지 않았을 때) */
+  respond: boolean;
+  /** 하루 상정 상한 — 지휘하는 플레이어 몫으로 자리를 남긴다 */
+  maxSchedule: number;
+}
+
+/**
+ * 같은 편 동료 AI — 상대 AI와 달리 플레이어 진영의 이익(성과와 정당성 둘 다)을 보고 움직인다.
+ * 행동력 예산 안에서 가장 점수가 높은 수를 하나씩 고른다.
+ */
+export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOptions) {
+  const side = s.playerSide;
+  const g = s.parties[side].gauges;
+  let ap = o.ap;
+  let scheduled = 0;
+  const billScore = (a: Action, b: Scenario['bills'][number]): number => {
+    const st = s.bills[b.id];
+    const w = b.weight[side];
+    switch (a.kind) {
+      case 'schedule':
+        if (scheduled >= o.maxSchedule) return 0;
+        return 4 + w + b.centristStance * 1.5 - (b.centristStance < 0 && g.centrist < 45 ? 3 : 0);
+      case 'filibuster':
+        return b.centristStance > 0 ? 0 : 4 + w - b.centristStance;
+      case 'amend':
+        if (side === 'ruling') return b.centristStance < 0 ? 3 + w : 0;
+        return st.status === 'pending' ? 0 : 3 + w;
+      case 'challenge':
+        return s.day >= sc.days - 1 && b.constitutionalRisk >= 0.1 ? 3 + b.constitutionalRisk * 10 : 0;
+      default:
+        return 0;
+    }
+  };
+  for (let guard = 0; guard < 12 && ap > 0; guard++) {
+    const cands: { score: number; cost: number; run: () => void }[] = [];
+    if (o.respond && sc.media) {
+      for (const live of s.issues) {
+        const card = issueById(sc, live.id);
+        if (!card || card.against !== side) continue;
+        const idx = card.responses[side].findIndex((r) => r.resolve);
+        const r = card.responses[side][idx];
+        if (r && r.apCost <= ap && canRespond(sc, s, live.id, idx, side)) {
+          cands.push({ score: 3 + live.heat * 1.5, cost: r.apCost, run: () => respondIssue(sc, s, live.id, idx, side) });
+        }
+      }
+    }
+    for (const a of sc.actions) {
+      if (a.side !== side || !o.allow(a) || a.apCost > ap) continue;
+      if (a.target) {
+        for (const b of sc.bills) {
+          if (!canUse(sc, s, a, side, b.id)) continue;
+          const score = billScore(a, b);
+          if (score > 0) cands.push({ score, cost: a.apCost, run: () => { performAction(sc, s, a, side, b.id, rng); if (a.kind === 'schedule') scheduled++; } });
+        }
+      } else if (canUse(sc, s, a, side)) {
+        const score = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
+        if (score > 0) cands.push({ score, cost: a.apCost, run: () => performAction(sc, s, a, side, undefined, rng) });
+      }
+    }
+    const best = cands.filter((c) => c.score > 2).sort((x, y) => y.score - x.score + (rng.next() - 0.5) * 0.5)[0];
+    if (!best) break;
+    best.run();
+    ap -= best.cost;
+  }
 }

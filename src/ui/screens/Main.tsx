@@ -4,6 +4,7 @@ import { getScenario } from '../../data/scenarios';
 import { approvalPreview, issueById, otherSide, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
+import { identity } from '../identity';
 import { ActionPanel } from '../components/ActionPanel';
 import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
@@ -165,6 +166,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
               />
               <div className="relative flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
                 <div className="mb-0.5 text-[10px] font-black tracking-widest" style={{ color }}>{s.parties[side].name} 보좌관</div>
+                <span className="font-bold" style={{ color }}>{identity(sc, s).honorific}, </span>
                 {ev.body[side]}
               </div>
             </div>
@@ -289,6 +291,7 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
             {events.map((l, i) => (
               <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
                 {l.side && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.parties[l.side].color }} />}
+                {l.byTeammate && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{identity(sc, s).teammate}</span>}
                 {l.text}
               </li>
             ))}
@@ -308,6 +311,21 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 헤더의 '나' — 맡은 인물 */
+function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
+  const who = identity(sc, s);
+  const color = s.parties[s.playerSide].color;
+  return (
+    <span className="flex min-w-0 items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1 pl-1 pr-3" data-testid="who" title={who.role?.summary}>
+      <Art id={who.portrait} tint={color} glyph="🕴" size="512²" className="h-8 w-8 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[10px] font-bold" style={{ color }}>{who.title}</span>
+        <span className="block truncate text-sm font-black text-paper">{who.name ?? who.role?.title ?? '지도부'}</span>
+      </span>
+    </span>
   );
 }
 
@@ -406,7 +424,7 @@ export function Main() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <button className="min-h-11 text-lg font-black tracking-tight text-lamp" onClick={() => setLeaving(true)}>정족수</button>
-          <span className="hidden truncate text-sm text-ink-400 xl:inline">{sc.title}</span>
+          <WhoChip sc={sc} s={s} />
           <div className="hidden md:block"><PhaseTrack phase={s.phase} color={me.color} /></div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <button
@@ -476,7 +494,7 @@ export function Main() {
       <EventModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} />
-      <ResultModal s={s} />
+      <ResultModal sc={sc} s={s} />
       <ConfirmModal
         open={leaving}
         title="처음 화면으로 갈까요?"

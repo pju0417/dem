@@ -8,6 +8,7 @@ import { useGame, type DecisionResult } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { advise, metrics, QUADRANT_LABEL, type Change, type Chip } from '../feedback';
 import { Button, Modal, Panel, SIDE_LABEL, thresholds } from './common';
+import { identity } from '../identity';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
 export function EffectChips({ chips, className = '', size = 'sm' }: { chips: Chip[]; className?: string; size?: 'sm' | 'md' }) {
@@ -80,6 +81,7 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
   if (list.length === 0) return null;
   const side = s.playerSide;
   const color = s.parties[side].color;
+  const who = identity(sc, s);
   return (
     <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-black/45 p-2.5" data-testid="advisor">
       <Art id={`aide-${side}`} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
@@ -88,6 +90,7 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
         {list.map((a, i) => (
           <p key={i} className={`text-xs leading-snug ${a.tone === 'urgent' ? 'text-paper' : 'text-ink-300'}`}>
             {a.tone === 'urgent' ? '❗ ' : a.tone === 'done' ? '✅ ' : '💡 '}
+            {i === 0 ? `${who.honorific}, ` : ''}
             {a.text}
           </p>
         ))}
@@ -189,7 +192,7 @@ export function ChangeRows({ rows, color, limit }: { rows: Change[]; color: stri
 const RESULT_HEAD: Record<DecisionResult['kind'], string> = { event: '아침 결정의 결과', act: '행동의 결과', issue: '이슈 대응의 결과' };
 
 /** 결정 하나하나의 결과 — 가운데 창 */
-export function ResultModal({ s }: { s: GameState }) {
+export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const r = useGame((x) => x.result);
   const dismiss = useGame((x) => x.dismissResult);
   const color = s.parties[s.playerSide].color;
@@ -212,7 +215,7 @@ export function ResultModal({ s }: { s: GameState }) {
             <ul className="mt-2 space-y-1 rounded-xl bg-black/30 p-3 text-sm">
               {r.lines.slice(0, 4).map((l, i) => (
                 <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
-                  ▸ {l.text}
+                  ▸ {l.byTeammate && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{identity(sc, s).teammate}</span>}{l.text}
                 </motion.li>
               ))}
             </ul>
@@ -271,15 +274,17 @@ export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
   const me = s.parties[side];
   const color = me.color;
+  const who = identity(sc, s);
   const [majority, cloture] = thresholds(sc.totalSeats);
 
   const pages = [
     {
       glyph: '🎯',
-      title: `당신은 ${me.name}의 원내 지도부`,
+      title: `당신은 ${who.title}${who.name ? ` ${who.name}` : ''}`,
       body: (
         <>
           <p>{sc.days}일짜리 회기 동안 {SIDE_LABEL[side]}을 이끕니다. 회기가 끝나면 두 가지 점수로 엔딩이 갈립니다.</p>
+          {who.role && <p className="mt-2 rounded-lg bg-black/30 p-2 text-ink-300">{who.role.playstyle}</p>}
           <ul className="mt-2 space-y-1.5">
             <li><b className="text-paper">성과</b> — {side === 'ruling' ? '★표시된 법안을 통과시킬수록 오릅니다. 처음엔 0에서 시작합니다.' : '지금은 높지만, 여당 ★법안이 통과될 때마다 깎입니다. 막거나 수정시켜 지키세요.'}</li>
             <li><b className="text-paper">정당성</b> — 국민이 보기에 정당했는가. 중도 신뢰와 정당성 점수의 평균입니다.</li>

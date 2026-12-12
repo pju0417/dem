@@ -97,5 +97,107 @@
     "driftDivisor": 6,
     "maxDrift": 3,
     "decay": 0.25
-  }
+  },
+  "roles": [
+    {
+      "id": "r_floor",
+      "side": "ruling",
+      "title": "원내대표",
+      "honorific": "원내대표님",
+      "summary": "본회의를 지휘하는 국회 사령탑. 법안 상정과 협력정당 협상은 당신 손에 있다.",
+      "playstyle": "국회·회동 무대를 직접 맡는다. 언론·광장은 당 대표가 알아서 움직인다.",
+      "controls": [
+        "assembly",
+        "backroom"
+      ],
+      "teammate": "당 대표",
+      "teammateAp": 1,
+      "ap": 3
+    },
+    {
+      "id": "r_leader",
+      "side": "ruling",
+      "title": "당 대표",
+      "honorific": "대표님",
+      "summary": "당의 얼굴. 여론과 지지층을 움직이고, 원내에 처리할 법안을 지시한다.",
+      "playstyle": "언론·광장·회동 무대를 직접 맡는다. 본회의는 원내대표가 움직이고, 당신은 「법안 처리 지시」로 개입한다.",
+      "controls": [
+        "media",
+        "street",
+        "backroom"
+      ],
+      "teammate": "원내대표",
+      "teammateAp": 2,
+      "ap": 3
+    },
+    {
+      "id": "r_president",
+      "side": "ruling",
+      "title": "대통령",
+      "honorific": "대통령님",
+      "summary": "국정의 정점. 국회에 직접 들어갈 수는 없지만, 담화·당정·인사로 판을 바꾼다.",
+      "playstyle": "대통령실 무대만 직접 맡는다. 카드 수는 적지만 하나하나가 무겁다. 국회·언론·광장은 여당 지도부가 움직인다.",
+      "controls": [
+        "office"
+      ],
+      "teammate": "여당 지도부",
+      "home": {
+        "label": "대통령실",
+        "glyph": "🏢",
+        "blurb": "담화·당정 협의·인사 — 국정의 무게로 국회를 움직인다"
+      },
+      "teammateAp": 2,
+      "ap": 3
+    },
+    {
+      "id": "o_floor",
+      "side": "opposition",
+      "title": "원내대표",
+      "honorific": "원내대표님",
+      "summary": "본회의 저지의 사령탑. 필리버스터와 협력정당 공략은 당신 손에 있다.",
+      "playstyle": "국회·회동 무대를 직접 맡는다. 언론·광장은 당 대표가 알아서 움직인다.",
+      "controls": [
+        "assembly",
+        "backroom"
+      ],
+      "teammate": "당 대표",
+      "teammateAp": 1,
+      "ap": 3
+    },
+    {
+      "id": "o_leader",
+      "side": "opposition",
+      "title": "당 대표",
+      "honorific": "대표님",
+      "summary": "제1야당의 얼굴. 여론전을 이끌고, 원내에 막아야 할 법안을 지시한다.",
+      "playstyle": "언론·광장·회동 무대를 직접 맡는다. 본회의는 원내대표가 움직이고, 당신은 「필리버스터 지시」로 개입한다.",
+      "controls": [
+        "media",
+        "street",
+        "backroom"
+      ],
+      "teammate": "원내대표",
+      "teammateAp": 2,
+      "ap": 3
+    },
+    {
+      "id": "o_hopeful",
+      "side": "opposition",
+      "title": "차기 대권주자",
+      "honorific": "의원님",
+      "summary": "야권의 유력 대선주자. 당직은 없지만, 한마디가 당과 여론을 움직인다.",
+      "playstyle": "대선 캠프 무대만 직접 맡는다. 카드 수는 적지만 하나하나가 무겁다. 국회·언론·광장은 야당 지도부가 움직인다.",
+      "controls": [
+        "office"
+      ],
+      "teammate": "야당 지도부",
+      "home": {
+        "label": "대선 캠프",
+        "glyph": "🎯",
+        "blurb": "메시지·계파·연대 — 다음을 준비하는 사람의 무게로 판을 움직인다"
+      },
+      "teammateAp": 2,
+      "ap": 3
+    }
+  ]
 }

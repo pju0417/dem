@@ -7,7 +7,7 @@ import { Hemicycle } from '../components/Hemicycle';
 import { Button, Panel, SIDE_LABEL, seatGroups, thresholds } from '../components/common';
 
 export function SideSelect() {
-  const { scenarioId, start, goTitle } = useGame();
+  const { scenarioId, pickSide, goTitle } = useGame();
   const sc = getScenario(scenarioId);
 
   return (
@@ -80,8 +80,8 @@ export function SideSelect() {
                       {intro.risks.map((t) => <li key={t}>－ {t}</li>)}
                     </ul>
                     <div className="flex-1" />
-                    <Button className="mt-5 text-base" shine color={party.color} onClick={() => start(side)}>
-                      {party.name}으로 시작
+                    <Button className="mt-5 text-base" shine color={party.color} onClick={() => pickSide(side)}>
+                      {party.name}{sc.roles ? ' — 인물 고르기 ▶' : '으로 시작'}
                     </Button>
                   </div>
                 </Panel>

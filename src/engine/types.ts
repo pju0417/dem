@@ -12,7 +12,35 @@ export interface PartyConfig {
 }
 
 /** 행동이 벌어지는 무대 — UI에서 탭으로 나뉜다. 기본값 assembly */
-export type Venue = 'assembly' | 'media' | 'street' | 'backroom';
+/** 무대. office = 역할의 근거지(대통령실·대선 캠프 등 — 역할의 home으로 이름을 붙임) */
+export type Venue = 'assembly' | 'media' | 'street' | 'backroom' | 'office';
+
+/**
+ * 플레이어가 맡는 인물. 시나리오 roles로 켠다.
+ * controls 무대의 행동은 직접 하고, 나머지 무대는 같은 편 동료(AI)가 매일 아침 알아서 움직인다.
+ * 행동에 roles가 있으면 그 역할만 쓸 수 있다(무대와 무관). 상대 진영 AI는 roles 행동을 쓰지 않는다.
+ */
+export interface Role {
+  id: string;
+  side: Side;
+  /** 직함 — 예: 당 대표 */
+  title: string;
+  /** 보좌관이 부르는 호칭 — 예: 대표님 */
+  honorific: string;
+  /** 한 줄 소개 */
+  summary: string;
+  /** 이 역할의 플레이 방식 설명 */
+  playstyle: string;
+  controls: Venue[];
+  /** 직접 맡지 않은 무대를 움직이는 동료의 직함 */
+  teammate: string;
+  /** 플레이어의 하루 행동력 (없으면 시나리오 apPerDay) */
+  ap?: number;
+  /** 동료가 하루에 쓰는 행동력 (기본 2) */
+  teammateAp?: number;
+  /** office 무대의 이름·아이콘·설명 */
+  home?: { label: string; glyph: string; blurb: string };
+}
 
 /**
  * 경로 문법
@@ -76,6 +104,8 @@ export interface Action {
   oncePerDay?: boolean;
   /** 무대. 없으면 assembly(국회) */
   venue?: Venue;
+  /** 이 역할만 쓸 수 있는 행동(역할 id). 무대 통제와 무관하게 허용 */
+  roles?: string[];
   /** 비공개(불법·편법) 행동 — 효과는 즉시, 저녁마다 risk 확률로 발각 */
   covert?: CovertSpec;
   /** 이슈 보드에 이 이슈를 띄운다 (가짜뉴스 등, spawnOnly 이슈) */
@@ -105,6 +135,8 @@ export interface EventCard {
   trigger?: Condition[];
   dayRange?: [number, number];
   weight?: number;
+  /** 이 역할을 맡은 플레이어에게만 나오는 사건 */
+  roles?: string[];
   choices: Partial<Record<Side, EventChoice[]>>;
 }
 
@@ -212,6 +244,8 @@ export interface Scenario {
   /** 있으면 미디어 시스템(언론 주도권·이슈 보드) 활성 */
   media?: MediaConfig;
   issues?: IssueCard[];
+  /** 플레이어가 고를 수 있는 인물(역할). 없으면 진영 전체를 직접 지휘 */
+  roles?: Role[];
 }
 
 export type BillStatus =
@@ -241,6 +275,8 @@ export interface LogEntry {
   side?: Side;
   text: string;
   tone?: 'good' | 'bad' | 'neutral';
+  /** 플레이어 편 동료(AI)가 한 일 */
+  byTeammate?: boolean;
 }
 
 export interface EndingResult {
@@ -264,6 +300,10 @@ export interface VoteRecord {
 export interface GameState {
   scenarioId: string;
   playerSide: Side;
+  /** 플레이어가 맡은 역할 id (시나리오 roles 사용 시) */
+  playerRole?: string;
+  /** 플레이어가 정한 이름 (표시용) */
+  playerName?: string;
   day: number;
   phase: Phase;
   ap: number;

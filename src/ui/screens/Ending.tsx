@@ -3,8 +3,9 @@ import { getScenario } from '../../data/scenarios';
 import { otherSide } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
+import { identity } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
-import { Button, Panel, SIDE_LABEL, SectionTitle, thresholds } from '../components/common';
+import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
   const x = 20 + (perf / 100) * 260;
@@ -42,12 +43,13 @@ const GRADE: Record<string, { label: string; color: string }> = {
 };
 
 export function Ending() {
-  const { game: s, scenarioId, start, goTitle } = useGame();
+  const { game: s, scenarioId, pickSide, goTitle } = useGame();
   if (!s?.ending) return null;
   const sc = getScenario(scenarioId);
   const e = s.ending;
   const ending = sc.endings.find((x) => x.id === e.endingId)!;
   const me = s.parties[s.playerSide];
+  const who = identity(sc, s);
   const other = otherSide(s.playerSide);
   const seats = e.projectedSeats;
   const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|헌법재판소|발각|수사/.test(l.text));
@@ -60,7 +62,7 @@ export function Ending() {
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
-            {sc.title} · {me.name}({SIDE_LABEL[s.playerSide]})
+            {sc.title} · {who.title}{who.name ? ` ${who.name}` : ''}의 회기
           </motion.p>
           <motion.span
             className="stamp mt-3 text-sm"
@@ -140,9 +142,14 @@ export function Ending() {
         </section>
 
         <div className="mt-10 grid gap-3 sm:grid-cols-2">
-          <Button shine color={s.parties[other].color} className="text-base" onClick={() => start(other)}>
+          <Button shine color={s.parties[other].color} className="text-base" onClick={() => pickSide(other)}>
             반대 진영({s.parties[other].name})으로 다시 하기
           </Button>
+          {who.role && (
+            <Button color={me.color} onClick={() => pickSide(s.playerSide)}>
+              {me.name}의 다른 인물로 다시 하기
+            </Button>
+          )}
           <Button variant="ghost" onClick={goTitle}>연대기로 돌아가기</Button>
         </div>
       </div>

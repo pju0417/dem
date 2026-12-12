@@ -3,18 +3,23 @@ import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
 import { billById, canUse, log, performAction } from './actions';
-import { aiPickChoice, oppositionAiTurn, rulingAiTurn } from './ai';
+import { aiPickChoice, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
+import { playerHandlesMedia, roleAllows, roleById, teammateAllows } from './roles';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
 
-export function createGame(sc: Scenario, playerSide: Side, seed: number): GameState {
+export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: { role?: string; name?: string } = {}): GameState {
+  const role = roleById(sc, opts.role);
+  if (opts.role && (!role || role.side !== playerSide)) throw new Error(`role ${opts.role} is not playable for ${playerSide}`);
   const parties = {} as Record<PartyRole, PartyState>;
   for (const p of sc.parties) parties[p.role] = { ...p, gauges: { ...(p.gauges ?? DEFAULT_GAUGES) } };
   const s: GameState = {
     scenarioId: sc.id,
     playerSide,
+    playerRole: role?.id,
+    playerName: opts.name?.trim() || undefined,
     day: 1,
     phase: 'morning',
     ap: 0,
@@ -46,6 +51,7 @@ function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
       !s.seenEvents.includes(e.id) &&
       (!e.dayRange || (s.day >= e.dayRange[0] && s.day <= e.dayRange[1])) &&
       checkAll(s, e.trigger, s.playerSide) &&
+      (!e.roles || (!!s.playerRole && e.roles.includes(s.playerRole))) &&
       (e.choices[s.playerSide]?.length ?? 0) > 0,
   );
 }
@@ -82,12 +88,27 @@ function snapshot(s: GameState): Record<Side, Gauges> {
 
 function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'strategy';
-  s.ap = sc.apPerDay;
+  s.ap = roleById(sc, s.playerRole)?.ap ?? sc.apPerDay;
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
   s.dayStart = s.dayStart ?? snapshot(s);
   if (s.playerSide === 'opposition') rulingAiTurn(sc, s, rng);
+  teammateTurn(sc, s, rng);
+}
+
+/** 플레이어가 맡지 않은 무대는 같은 편 동료(AI)가 아침에 먼저 움직인다 — 플레이어는 그 결과를 보고 판단 */
+function teammateTurn(sc: Scenario, s: GameState, rng: Rng) {
+  if (!s.playerRole) return;
+  const from = s.log.length;
+  const role = roleById(sc, s.playerRole)!;
+  runTeammate(sc, s, rng, {
+    allow: (a) => teammateAllows(sc, s, a),
+    ap: role.teammateAp ?? 2,
+    respond: !playerHandlesMedia(sc, s),
+    maxSchedule: 1,
+  });
+  for (const l of s.log.slice(from)) l.byTeammate = true;
 }
 
 function passBill(sc: Scenario, s: GameState, id: string) {
@@ -236,13 +257,13 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'act': {
       if (s.phase !== 'strategy') return prev;
       const action = sc.actions.find((a) => a.id === cmd.actionId);
-      if (!action || action.apCost > s.ap || !canUse(sc, s, action, player, cmd.billId)) return prev;
+      if (!action || action.apCost > s.ap || !roleAllows(sc, s, action) || !canUse(sc, s, action, player, cmd.billId)) return prev;
       s.ap -= action.apCost;
       performAction(sc, s, action, player, cmd.billId, rng);
       break;
     }
     case 'respondIssue': {
-      if (s.phase !== 'strategy' || !canRespond(sc, s, cmd.issueId, cmd.index, player)) return prev;
+      if (s.phase !== 'strategy' || !playerHandlesMedia(sc, s) || !canRespond(sc, s, cmd.issueId, cmd.index, player)) return prev;
       const cost = sc.issues!.find((i) => i.id === cmd.issueId)!.responses[player][cmd.index].apCost;
       if (cost > s.ap) return prev;
       s.ap -= cost;
@@ -281,13 +302,13 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
 
 /** UI용: 플레이어가 지금 이 이슈 대응을 쓸 수 있는지 */
 export function playerCanRespond(sc: Scenario, s: GameState, issueId: string, index: number): boolean {
-  if (s.phase !== 'strategy' || !canRespond(sc, s, issueId, index, s.playerSide)) return false;
+  if (s.phase !== 'strategy' || !playerHandlesMedia(sc, s) || !canRespond(sc, s, issueId, index, s.playerSide)) return false;
   return sc.issues!.find((i) => i.id === issueId)!.responses[s.playerSide][index].apCost <= s.ap;
 }
 
 /** UI용: 플레이어가 지금 쓸 수 있는지 */
 export function playerCanUse(sc: Scenario, s: GameState, actionId: string, billId?: string): boolean {
   const a = sc.actions.find((x) => x.id === actionId);
-  if (!a || s.phase !== 'strategy' || a.apCost > s.ap) return false;
+  if (!a || s.phase !== 'strategy' || a.apCost > s.ap || !roleAllows(sc, s, a)) return false;
   return canUse(sc, s, a, s.playerSide, billId);
 }

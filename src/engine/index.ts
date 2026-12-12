@@ -5,3 +5,4 @@ export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControv
 export { canUse, validTarget } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, previewEnding } from './endings';
 export { otherSide } from './paths';
+export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';

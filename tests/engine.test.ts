@@ -216,3 +216,54 @@ describe('미디어·장외', () => {
     expect(s.issues.map((i) => i.id)).toEqual(['I5']);
   });
 });
+
+describe('역할(인물) 플레이', () => {
+  const start = (side: 'ruling' | 'opposition', role: string, seed = 11) => toStrategy(createGame(sc, side, seed, { role, name: '  홍길동 ' }));
+
+  it('역할·이름이 상태에 남고, 다른 진영 역할은 고를 수 없다', () => {
+    const s = start('ruling', 'r_leader');
+    expect(s.playerRole).toBe('r_leader');
+    expect(s.playerName).toBe('홍길동');
+    expect(() => createGame(sc, 'ruling', 1, { role: 'o_hopeful' })).toThrow();
+  });
+
+  it('맡지 않은 무대의 행동은 직접 못 하고, 역할 전용 행동은 할 수 있다', () => {
+    const s = start('ruling', 'r_president');
+    const bill = sc.bills.find((b) => s.bills[b.id].status === 'pending')!.id;
+    expect(reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: bill })).toBe(s); // 국회는 원내 몫
+    expect(reduce(sc, s, { type: 'act', actionId: 'r_tv' })).toBe(s); // 언론도 지도부 몫
+    const after = reduce(sc, s, { type: 'act', actionId: 'r_address' });
+    expect(after.ap).toBe(s.ap - 2);
+    const ordered = reduce(sc, s, { type: 'act', actionId: 'r_order', billId: bill });
+    expect(ordered.bills[bill].status).toBe('scheduled');
+  });
+
+  it('동료(AI)가 플레이어가 맡지 않은 무대를 움직이고, 기록에 동료 표시가 남는다', () => {
+    let any = false;
+    for (let seed = 1; seed <= 20 && !any; seed++) {
+      const s = start('ruling', 'r_leader', seed);
+      any = s.log.some((l) => l.byTeammate && /상정/.test(l.text));
+    }
+    expect(any).toBe(true); // 당 대표를 맡으면 원내대표(동료)가 법안을 상정한다
+  });
+
+  it('언론을 맡지 않은 역할은 이슈에 직접 대응하지 않는다', () => {
+    const s = start('opposition', 'o_hopeful');
+    for (const live of s.issues) expect(reduce(sc, s, { type: 'respondIssue', issueId: live.id, index: 0 })).toBe(s);
+  });
+
+  it('역할 전용 사건은 그 역할에게만 나온다', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const [side, role] of [['ruling', 'r_floor'], ['opposition', 'o_floor']] as const) {
+        let s = createGame(sc, side, seed, { role });
+        for (let d = 0; d < 12 && s.phase !== 'ended'; d++) {
+          if (s.phase === 'morning') {
+            expect(sc.events.find((e) => e.id === s.currentEventId)?.roles).toBeUndefined();
+            s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+          } else if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
+          else s = reduce(sc, s, { type: 'nextDay' });
+        }
+      }
+    }
+  });
+});

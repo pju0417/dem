@@ -29,13 +29,29 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
     expect(penalty('ruling')).toBe(penalty('opposition'));
   });
 
-  it('이벤트는 양 진영 시점·선택지를 모두 가짐', () => {
+  it('이벤트는 양 진영 시점·선택지를 모두 가짐 (역할 전용 사건은 그 진영만)', () => {
     for (const e of sc.events) {
-      for (const side of SIDES) {
+      const sides = e.roles ? [...new Set(e.roles.map((id) => sc.roles!.find((r) => r.id === id)!.side))] : SIDES;
+      for (const side of sides) {
         expect(e.body[side], `${e.id} body ${side}`).toBeTruthy();
         expect(e.choices[side]?.length, `${e.id} choices ${side}`).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it('역할은 진영마다 짝이 맞고, 역할 전용 행동·사건도 대칭', () => {
+    if (!sc.roles) return;
+    const rolesOf = (side: Side) => sc.roles!.filter((r) => r.side === side);
+    expect(rolesOf('ruling').length).toBe(rolesOf('opposition').length);
+    rolesOf('ruling').forEach((r, i) => {
+      const o = rolesOf('opposition')[i];
+      expect([...o.controls].sort(), `${r.id}↔${o.id} 무대`).toEqual([...r.controls].sort());
+      const only = (id: string) => sc.actions.filter((a) => a.roles?.includes(id));
+      const shape = (id: string) => only(id).map((a) => `${a.venue}:${a.apCost}:${a.effects.length}`).sort();
+      expect(shape(o.id), `${r.id}↔${o.id} 전용 행동`).toEqual(shape(r.id));
+      expect(sc.events.filter((e) => e.roles?.includes(o.id)).length, `${r.id}↔${o.id} 전용 사건`).toBe(sc.events.filter((e) => e.roles?.includes(r.id)).length);
+    });
+    for (const a of sc.actions) for (const id of a.roles ?? []) expect(sc.roles.find((r) => r.id === id)?.side, a.id).toBe(a.side);
   });
 
   it('진영마다 4분면 엔딩 + 특수 엔딩', () => {
@@ -48,7 +64,7 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
 
   it('무대(국회·언론·광장·밀실)마다 양 진영 모두 행동이 있음', () => {
     if (!sc.media) return;
-    for (const venue of ['assembly', 'media', 'street', 'backroom']) {
+    for (const venue of ['assembly', 'media', 'street', 'backroom', ...(sc.roles ? ['office'] : [])]) {
       for (const side of SIDES) {
         expect(sc.actions.some((a) => a.side === side && (a.venue ?? 'assembly') === venue), `${side} ${venue}`).toBe(true);
       }

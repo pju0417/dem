@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { issueById, playerCanUse, type Action, type GameState, type Scenario, type Venue } from '../../engine';
+import { issueById, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { ApGem, Button, ConfirmModal, Modal, Stamp } from './common';
@@ -16,6 +16,15 @@ export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; 
 ];
 const COVERT = '#8B7FA8';
 
+/** 무대 정보 — office는 역할의 home(대통령실·대선 캠프 등)으로 이름을 붙인다 */
+export function venueInfo(key: Venue, role?: Role) {
+  if (key === 'office') {
+    const h = role?.home;
+    return { key, label: h?.label ?? '집무실', glyph: h?.glyph ?? '🏢', blurb: h?.blurb ?? '', tint: '#5a4a3a' };
+  }
+  return VENUES.find((v) => v.key === key)!;
+}
+
 const KIND_GLYPH: Record<string, string> = {
   schedule: '📜', amend: '✍', filibuster: '🎙', persuadeAlly: '🤝', challenge: '⚖', forcePass: '🔨', occupy: '🚫',
 };
@@ -29,11 +38,16 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [picking, setPicking] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ a: Action; billId?: string } | null>(null);
-  const [venue, setVenue] = useState<Venue>('assembly');
+  const role = playerRole(sc, s);
+  const [venue, setVenue] = useState<Venue>(role?.controls[0] ?? 'assembly');
   const media = !!sc.media;
-  const all = sc.actions.filter((a) => a.side === s.playerSide);
-  const mine = media ? all.filter((a) => (a.venue ?? 'assembly') === venue) : all;
-  const v = VENUES.find((x) => x.key === venue)!;
+  // 역할이 있으면 플레이어가 직접 쓸 수 있는 카드만 (맡지 않은 무대는 동료 몫)
+  const all = sc.actions.filter((a) => a.side === s.playerSide && roleAllows(sc, s, a));
+  const venues = [...(role?.home ? [venueInfo('office', role)] : []), ...VENUES];
+  const mine = media || role ? all.filter((a) => (a.venue ?? 'assembly') === venue) : all;
+  const v = venueInfo(venue, role);
+  const controlled = !role || role.controls.includes(venue);
+  const teamToday = s.log.filter((l) => l.day === s.day && l.byTeammate);
   const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
   const myOps = s.covertOps.filter((o) => o.side === s.playerSide);
   const color = s.parties[s.playerSide].color;
@@ -52,11 +66,12 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
 
   return (
     <>
-      {media && (
+      {(media || role) && (
         <>
           {/* 무대 선택 */}
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-black/40 p-1" role="tablist">
-            {VENUES.map((x) => {
+          <div className={`grid gap-1 rounded-xl border border-white/10 bg-black/40 p-1 ${venues.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`} role="tablist">
+            {venues.map((x) => {
+              const mineHere = !role || role.controls.includes(x.key);
               const n = all.filter((a) => (a.venue ?? 'assembly') === x.key && s.phase === 'strategy' && usable(a)).length;
               const alert = x.key === 'media' && issuesAgainstMe > 0;
               return (
@@ -70,19 +85,32 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 >
                   <span className="text-base">{x.glyph}</span>
                   {x.label}
+                  {!mineHere && <span className="text-[9px] font-bold text-ink-400">동료</span>}
                   {n > 0 && venue !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
                   {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[9px] text-white">{issuesAgainstMe}</span>}
                 </button>
               );
             })}
           </div>
-          <Art id={`venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
+          <Art id={venue === 'office' && role ? `${sc.id}/home-${role.id}` : `venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
             <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/40 to-transparent" />
             <div className="absolute inset-y-0 left-4 flex flex-col justify-center">
               <div className="text-lg font-black text-paper">{v.glyph} {v.label}</div>
               <div className="text-[11px] text-ink-300">{v.blurb}</div>
             </div>
           </Art>
+          {!controlled && role && (
+            <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
+              <div className="font-black text-paper">🤝 이 무대는 {role.teammate}(동료)가 맡고 있습니다</div>
+              <p className="mt-0.5 text-ink-400">동료는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
+              {teamToday.length > 0 && (
+                <ul className="mt-2 space-y-0.5 text-ink-300">
+                  <li className="text-[10px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                  {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
           {venue === 'media' && (
             <div className="mt-2.5">
               <div className="mb-1.5 text-[11px] font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
@@ -97,7 +125,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           )}
         </>
       )}
-      <div className={`grid grid-cols-2 gap-2.5 ${media ? 'mt-2.5' : ''}`}>
+      <div className={`grid grid-cols-2 gap-2.5 ${media || role ? 'mt-2.5' : ''}`}>
         {mine.map((a) => {
           const ok = s.phase === 'strategy' && usable(a);
           const used = s.usedToday.includes(a.id);

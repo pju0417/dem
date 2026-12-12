@@ -157,5 +157,53 @@
         { "label": "관망", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] }
       ]
     }
+  },
+  {
+    "id": "RP1", "title": "원내대표, 대통령실에 속도 조절 건의", "dayRange": [1, 3], "weight": 3, "roles": ["r_president"],
+    "body": {
+      "ruling": "여당 원내대표가 독대를 청했다. \"이번 회기엔 대법관 증원법 하나만 처리하고 나머지는 다음으로 넘기시죠.\" 대통령실이 정리해 줘야 한다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "\"국정과제는 이번에 전부\" — 밀어붙인다", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -2 }] },
+        { "label": "\"원내 판단을 존중하겠다\" — 맡긴다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ]
+    }
+  },
+  {
+    "id": "OH1", "title": "당 지도부, \"전면에 서 달라\" 요청", "dayRange": [1, 3], "weight": 3, "roles": ["o_hopeful"],
+    "body": {
+      "opposition": "야당 지도부가 캠프를 찾아왔다. \"의원님이 앞에 서 주셔야 싸움이 됩니다.\" 다만 당내 다른 계파는 벌써부터 '대권 행보'라고 수군댄다."
+    },
+    "choices": {
+      "opposition": [
+        { "label": "\"함께 싸우겠다\" — 전면에 선다", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -2 }] },
+        { "label": "\"지도부를 믿는다\" — 한발 물러선다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ]
+    }
+  },
+  {
+    "id": "RL1", "title": "원내대표와 엇박자", "dayRange": [1, 3], "weight": 3, "roles": ["r_leader"],
+    "body": {
+      "ruling": "원내대표가 대표님과 상의 없이 \"수정안도 검토할 수 있다\"고 말했다. 강경파 최고위원들이 '지도부 엇박자'를 문제 삼는다."
+    },
+    "choices": {
+      "ruling": [
+        { "label": "공개 정리 — \"당의 노선은 대표가 정한다\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -1 }] },
+        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ]
+    }
+  },
+  {
+    "id": "OL1", "title": "원내대표와 엇박자", "dayRange": [1, 3], "weight": 3, "roles": ["o_leader"],
+    "body": {
+      "opposition": "원내대표가 대표님과 상의 없이 \"민생 법안은 협조할 수 있다\"고 말했다. 강경파 최고위원들이 '지도부 엇박자'를 문제 삼는다."
+    },
+    "choices": {
+      "opposition": [
+        { "label": "공개 정리 — \"당의 노선은 대표가 정한다\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -1 }] },
+        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] }
+      ]
+    }
   }
 ]

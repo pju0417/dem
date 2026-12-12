@@ -46,6 +46,12 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     const media = s.world.media;
     if (media && a.id.endsWith('_tv') && media[side] < media[side === 'ruling' ? 'opposition' : 'ruling']) v += 4;
     if (a.id.endsWith('_field') && s.parties[side].gauges.centrist < 45) v += 3;
+    // 역할 전용 카드 (양 진영 대칭)
+    const g = s.parties[side].gauges;
+    if (a.id.endsWith('_address') && g.centrist < 55) v += 5;
+    if (/_(govparty|faction|council)$/.test(a.id) && g.unity < 65) v += 4;
+    if (a.id === 'r_cabinet' && s.world.allyRelation < 60) v += 7;
+    if (a.id === 'o_coalition' && s.world.allyRelation >= 45) v += 7;
     if (side === 'ruling') {
       if (a.kind === 'schedule') v += 5 + (bill?.weight.ruling ?? 0) + (bill?.centristStance ?? 0) - (bill?.id === 'B3' ? 6 : 0);
       if (a.id === 'r_ally' && s.world.allyRelation < 60) v += 7;
@@ -63,9 +69,9 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   return moves.sort((x, y) => score(y) - score(x))[0];
 }
 
-function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number) {
+function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
-  let s = createGame(sc, side, seed);
+  let s = createGame(sc, side, seed, { role });
   for (let guard = 0; guard < 200 && s.phase !== 'ended'; guard++) {
     if (s.phase === 'morning') {
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
@@ -90,14 +96,17 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number) {
 for (const sc of scenarios) {
   console.log(`\n=== ${sc.title} (${N}판씩) ===`);
   const hh: Record<string, number> = {};
-  for (const side of sc.playableSides) {
+  const runs: { side: Side; role?: string; label: string }[] = sc.roles
+    ? sc.roles.map((r) => ({ side: r.side, role: r.id, label: `${r.side} · ${r.title}` }))
+    : sc.playableSides.map((side) => ({ side, label: side }));
+  for (const { side, role, label } of runs) {
     for (const policy of ['random', 'greedy'] as Policy[]) {
       const dist: Record<string, number> = {};
       let perf = 0;
       let legit = 0;
       let passed = 0;
       for (let i = 1; i <= N; i++) {
-        const s = playOnce(sc, side, policy, i);
+        const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
         const title = sc.endings.find((x) => x.id === e.endingId)!.title;
         dist[`${e.quadrant} ${title}`] = (dist[`${e.quadrant} ${title}`] ?? 0) + 1;
@@ -105,14 +114,21 @@ for (const sc of scenarios) {
         legit += e.legitimacy;
         passed += Object.values(s.bills).filter((b) => b.status === 'passed' && !b.struck).length;
       }
-      if (policy === 'greedy') hh[side] = Object.entries(dist).filter(([k]) => k.startsWith('HH')).reduce((a, [, v]) => a + v, 0) / N;
-      console.log(`\n[${side} / ${policy}] 평균 성과 ${(perf / N).toFixed(1)} · 정당성 ${(legit / N).toFixed(1)} · 통과 법안 ${(passed / N).toFixed(2)}개`);
+      if (policy === 'greedy') hh[label] = Object.entries(dist).filter(([k]) => k.startsWith('HH')).reduce((a, [, v]) => a + v, 0) / N;
+      console.log(`\n[${label} / ${policy}] 평균 성과 ${(perf / N).toFixed(1)} · 정당성 ${(legit / N).toFixed(1)} · 통과 법안 ${(passed / N).toFixed(2)}개`);
       for (const [k, v] of Object.entries(dist).sort((a, b) => b[1] - a[1])) {
         console.log(`  ${k.padEnd(20)} ${((v / N) * 100).toFixed(1)}%`);
       }
     }
   }
-  const [a, b] = [hh.ruling ?? 0, hh.opposition ?? 0];
-  const ratio = Math.max(a, b) / Math.max(0.001, Math.min(a, b));
-  console.log(`\nHH 도달률(greedy) 여당 ${(a * 100).toFixed(1)}% / 야당 ${(b * 100).toFixed(1)}% → ${ratio > 2 ? '⚠ 불균형 (2배 초과)' : '✓ 균형 범위'}`);
+  // 짝이 되는 역할끼리(같은 순서) HH 도달률을 비교
+  const pairs: [string, string][] = sc.roles
+    ? sc.roles.filter((r) => r.side === 'ruling').map((r, i) => [`ruling · ${r.title}`, `opposition · ${sc.roles!.filter((o) => o.side === 'opposition')[i].title}`])
+    : [['ruling', 'opposition']];
+  console.log('');
+  for (const [ka, kb] of pairs) {
+    const [a, b] = [hh[ka] ?? 0, hh[kb] ?? 0];
+    const ratio = Math.max(a, b) / Math.max(0.001, Math.min(a, b));
+    console.log(`HH 도달률(greedy) ${ka} ${(a * 100).toFixed(1)}% / ${kb} ${(b * 100).toFixed(1)}% → ${ratio > 2 ? '⚠ 불균형 (2배 초과)' : '✓ 균형 범위'}`);
+  }
 }

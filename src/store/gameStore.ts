@@ -3,7 +3,7 @@ import { createGame, reduce, type Command, type GameState, type Side } from '../
 import { getScenario } from '../data/scenarios';
 import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
 
-type Screen = 'title' | 'side' | 'game' | 'ending';
+type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
 const SAVE_KEY = 'jeongjoksu-save-v2';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
 
@@ -13,7 +13,7 @@ export interface DecisionResult {
   /** 아침 사건 선택 / 행동 / 이슈 대응 */
   kind: 'event' | 'act' | 'issue';
   title: string;
-  lines: { text: string; tone?: 'good' | 'bad' | 'neutral' }[];
+  lines: { text: string; tone?: 'good' | 'bad' | 'neutral'; byTeammate?: boolean }[];
   rows: Change[];
   /** 결과가 저녁에 나오는 행동이면 그 안내 */
   later?: string;
@@ -31,7 +31,10 @@ interface Store {
   game?: GameState;
   goTitle: () => void;
   pickScenario: (id: string) => void;
-  start: (side: Side) => void;
+  /** 역할이 있는 시나리오: 진영을 고르면 인물 선택으로 */
+  pendingSide?: Side;
+  pickSide: (side: Side) => void;
+  start: (side: Side, role?: string, name?: string) => void;
   dispatch: (cmd: Command) => void;
   resume: () => boolean;
   hasSave: () => boolean;
@@ -68,10 +71,15 @@ export const useGame = create<Store>((set, get) => ({
   tutorialOpen: false,
   goTitle: () => set({ screen: 'title', game: undefined, result: undefined }),
   pickScenario: (id) => set({ scenarioId: id, screen: 'side' }),
-  start: (side) => {
+  pickSide: (side) => {
+    const sc = getScenario(get().scenarioId);
+    if (sc.roles?.some((r) => r.side === side)) set({ pendingSide: side, screen: 'role' });
+    else get().start(side);
+  },
+  start: (side, role, name) => {
     const sc = getScenario(get().scenarioId);
     const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) | 0;
-    const game = createGame(sc, side, seed);
+    const game = createGame(sc, side, seed, { role, name });
     save(game);
     set({ game, screen: 'game', dayBaseline: metrics(sc, game), result: undefined, tutorialOpen: !seenTutorial() });
   },
@@ -89,7 +97,7 @@ export const useGame = create<Store>((set, get) => ({
         cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.label.replace('⚠ ', '') ?? '행동'
           : cmd.type === 'respondIssue' ? sc.issues?.find((i) => i.id === cmd.issueId)?.responses[game.playerSide][cmd.index]?.label ?? '이슈 대응'
           : (sc.events.find((e) => e.id === game.currentEventId)?.choices[game.playerSide] ?? [])[cmd.index]?.label ?? '선택';
-      const lines: DecisionResult['lines'] = next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone }));
+      const lines: DecisionResult['lines'] = next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate }));
       const kind = cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.kind : undefined;
       const later =
         kind === 'challenge' ? '헌재 판단은 회기가 끝난 뒤 나옵니다.'
