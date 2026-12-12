@@ -46,7 +46,7 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
   if (talks.length === 0 || s.phase !== 'strategy') return null;
   return (
     <div className="mt-2.5" data-testid="talk-list">
-      <div className="mb-1.5 text-[11px] font-black tracking-widest text-lamp-dim">🗣 면담 요청 · 만나서 말로 풀기</div>
+      <div className="mb-1.5 inline-block rounded-md bg-ink-900 px-2 py-1 text-[11px] font-black tracking-widest text-lamp-dim">🗣 면담 요청 · 만나서 말로 풀기</div>
       <div className="space-y-2">
         {talks.map((t) => {
           const w = whoOf(s, t);
@@ -58,8 +58,12 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
               data-talk={t.id}
               disabled={!ok}
               onClick={() => open(t.id)}
-              className="flex min-h-14 w-full items-center gap-3 rounded-xl border bg-black/30 p-2.5 text-left transition enabled:hover:translate-x-1 enabled:hover:bg-white/[0.06] disabled:opacity-45"
-              style={{ borderColor: `color-mix(in srgb, ${w.color} 45%, transparent)` }}
+              className="flex min-h-14 w-full items-center gap-3 rounded-xl border p-2.5 text-left shadow-lg shadow-black/40 transition enabled:hover:translate-x-1 enabled:hover:brightness-125 disabled:opacity-60"
+              // 배경 그림이 비치지 않도록 불투명 패널 + 소속 색 띠
+              style={{
+                borderColor: `color-mix(in srgb, ${w.color} 55%, transparent)`,
+                background: `linear-gradient(90deg, color-mix(in srgb, ${w.color} 18%, #1d222b), #171b22 45%, #12151b)`,
+              }}
             >
               <Portrait sc={sc} t={t} s={s} className="h-12 w-12" />
               <span className="min-w-0 flex-1">

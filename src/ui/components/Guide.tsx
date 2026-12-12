@@ -83,7 +83,7 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
   const color = s.parties[side].color;
   const who = identity(sc, s);
   return (
-    <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-black/45 p-2.5" data-testid="advisor">
+    <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-ink-850 p-2.5 shadow-lg shadow-black/40" data-testid="advisor">
       <Art id={`aide-${side}`} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="text-[10px] font-black tracking-widest" style={{ color }}>{identity(sc, s).role?.aide ?? '보좌관'}</div>
