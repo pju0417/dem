@@ -80,9 +80,9 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
   const who = identity(sc, s);
   return (
     <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-ink-850 p-2.5 shadow-lg shadow-black/40" data-testid="advisor">
-      <Art id={`aide-${side}`} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
+      <Art id={who.aidePortrait} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="text-[12px] font-black tracking-widest" style={{ color }}>{identity(sc, s).role?.aide ?? '보좌관'}</div>
+        <div className="text-[12px] font-black tracking-widest" style={{ color }}>{who.role?.aide ?? '보좌관'}</div>
         {list.map((a, i) => (
           <p key={i} className={`text-xs leading-snug ${a.tone === 'urgent' ? 'text-paper' : 'text-ink-300'}`}>
             {a.tone === 'urgent' ? '❗ ' : a.tone === 'done' ? '✅ ' : '💡 '}

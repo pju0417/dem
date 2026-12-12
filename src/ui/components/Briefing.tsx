@@ -44,7 +44,7 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 법안 보고 {today > 1 ? `${n}/${today}` : ''}</p>
           <div className="mt-3 flex gap-3">
             <Art
-              id={`${sc.id}/brief-${side}`}
+              id={me.nonpartisan ? me.aidePortrait : `${sc.id}/brief-${side}`}
               tint={color}
               glyph="🗂"
               size="512²"
@@ -122,7 +122,7 @@ export function TeammateReport({ sc, s }: { sc: Scenario; s: GameState }) {
           <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 아침 보고</p>
           <div className="mt-3 flex gap-3">
             <Art
-              id={mate ? `${sc.id}/role-${mate.id}` : `aide-${s.playerSide}`}
+              id={mate ? `${sc.id}/role-${mate.id}` : `${sc.id}/side-${s.playerSide}`}
               tint={color}
               glyph="🤝"
               size="512²"

@@ -20,12 +20,14 @@ export interface Identity {
   mate: string;
   /** 아침 브리핑하는 참모 */
   aide: string;
+  aidePortrait: string | string[];
 }
 
 export function identity(sc: Scenario, s: GameState): Identity {
   const role = playerRole(sc, s);
   const party = s.parties[s.playerSide].name;
   const np = !!role?.nonpartisan;
+  const defaultAidePortrait = `aide-${s.playerSide}`;
   return {
     role,
     title: role ? (np ? role.title : `${party} ${role.title}`) : `${party} 지도부`,
@@ -37,5 +39,6 @@ export function identity(sc: Scenario, s: GameState): Identity {
     camp: np ? (s.playerSide === 'ruling' ? '여당' : '야당') : '우리',
     mate: role ? (np ? role.teammate : `${role.teammate}(동료)`) : '',
     aide: role?.aide ?? `${party} 보좌관`,
+    aidePortrait: role?.aide ? [`${sc.id}/aide-${role.id}`, defaultAidePortrait] : defaultAidePortrait,
   };
 }

@@ -79,6 +79,11 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `전략 회의 무대 배너 — ${r.home!.label}`,
       brief: `${r.home!.label}: ${r.home!.blurb}. 와이드 배너, 왼쪽은 글자가 얹히므로 어둡게. 실제 건물·로고를 그대로 쓰지 않는 가상의 공간.`,
     })),
+    ...(sc.roles ?? []).filter((r) => r.aide).map((r) => ({
+      id: `${sc.id}/aide-${r.id}`, w: 512, h: 512,
+      where: `아침 브리핑·보좌관 조언${r.nonpartisan ? '·법안 보고' : ''} — ${r.aide} 초상 (원형으로 잘림)`,
+      brief: `${r.aide}의 상반신. 얼굴이 잘 보이는 창작 인물 초상. ${r.nonpartisan ? '정당 색 없이 중립 톤.' : `소품에만 정당 색(${p(r.side).color}).`}`,
+    })),
     ...(['ruling', 'opposition'] as const).filter((side) => sc.briefing?.[side]).map((side) => ({
       id: `${sc.id}/brief-${side}`, w: 512, h: 512,
       where: `아침 법안 보고 — ${p(side).name} ${sc.briefing![side].who.title} 초상 (원형으로 잘림)`,

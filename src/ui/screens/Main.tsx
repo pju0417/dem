@@ -209,12 +209,13 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
   const color = s.parties[side].color;
   const tutorialOpen = useGame((x) => x.tutorialOpen);
+  const who = identity(sc, s);
   return (
     <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen} flush>
       {ev && (
         <>
           {/* 조간 1면 머리 — 어제 저녁 뉴스가 오늘 아침 신문이 된다 */}
-          <Art id="bg-newspaper" tint="#6b6150" glyph="🗞" size="1600×900" className="w-full" position="top">
+          <Art id="bg-newspaper" tint="#6b6150" glyph="🗞" size="1600×900" className="w-full" position="center 33%">
             <div className="absolute inset-0 bg-[#1b1812]/75" />
             <div className="relative px-5 py-3" data-testid="newspaper">
               <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
@@ -240,7 +241,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className="p-5 pt-3 sm:p-7 sm:pt-4">
             <div className="flex gap-3">
               <Art
-                id={`aide-${side}`}
+                id={who.aidePortrait}
                 tint={color}
                 glyph="🕴"
                 size="512²"
@@ -248,8 +249,8 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
                 style={{ '--tw-ring-color': color } as CSSProperties}
               />
               <div className="relative flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
-                <div className="mb-0.5 text-[12px] font-black tracking-widest" style={{ color }}>{identity(sc, s).aide}</div>
-                <span className="font-bold" style={{ color }}>{identity(sc, s).honorific}, </span>
+                <div className="mb-0.5 text-[12px] font-black tracking-widest" style={{ color }}>{who.aide}</div>
+                <span className="font-bold" style={{ color }}>{who.honorific}, </span>
                 {ev.body[side]}
               </div>
             </div>
