@@ -40,7 +40,7 @@ export function SeatReveal({ s, total, animate }: { s: GameState; total: number;
           <div className="text-xs font-black sm:text-sm" style={{ color: pr.color }}>{pr.name}</div>
           <div className="text-3xl font-black tabular-nums text-paper sm:text-5xl">{r}<span className="ml-0.5 text-base text-ink-400 sm:text-lg">석</span></div>
         </div>
-        <div className="pb-1 text-[10px] font-bold tracking-widest text-ink-400 sm:text-xs">예상 의석 · 재적 {total}</div>
+        <div className="pb-1 text-[12px] font-bold tracking-widest text-ink-400 sm:text-xs">예상 의석 · 재적 {total}</div>
         <div className="text-right">
           <div className="text-xs font-black sm:text-sm" style={{ color: po.color }}>{po.name}</div>
           <div className="text-3xl font-black tabular-nums text-paper sm:text-5xl">{o}<span className="ml-0.5 text-base text-ink-400 sm:text-lg">석</span></div>
@@ -51,7 +51,7 @@ export function SeatReveal({ s, total, animate }: { s: GameState; total: number;
         <div className="absolute inset-y-0 right-0" style={{ width: pct(o), background: po.color }} />
         <div className="absolute inset-y-[-2px] w-0.5 bg-paper" style={{ left: pct(Math.floor(total / 2) + 1) }} />
       </div>
-      <div className="mt-1 flex justify-between text-[10px] text-ink-400 sm:text-[11px]">
+      <div className="mt-1 flex justify-between text-[12px] text-ink-400 sm:text-xs">
         <span>← {pr.name}</span>
         <span className="font-bold text-paper/80">과반 {Math.floor(total / 2) + 1}</span>
         <span>기타 {seats.others} · {po.name} →</span>
@@ -152,8 +152,8 @@ export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; on
 
       {/* 레터박스 */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[9vh] items-center justify-between bg-black px-4 sm:px-6">
-        <span className="text-[10px] font-black tracking-[0.35em] text-lamp/80 sm:text-xs">EPILOGUE · 다음 총선</span>
-        {import.meta.env.DEV && <span className="hidden truncate font-mono text-[10px] text-white/35 sm:block">🖼 {current.art} · 1920×1080</span>}
+        <span className="text-[12px] font-black tracking-[0.35em] text-lamp/80 sm:text-xs">EPILOGUE · 다음 총선</span>
+        {import.meta.env.DEV && <span className="hidden truncate font-mono text-[12px] text-white/35 sm:block">🖼 {current.art} · 1920×1080</span>}
         <div className="flex items-center gap-1.5" aria-hidden>
           {cuts.map((c, i) => (
             <span key={c.id} className={`h-1.5 rounded-full transition-all ${i === cut ? 'w-6 bg-lamp' : i < cut ? 'w-1.5 bg-lamp/60' : 'w-1.5 bg-white/20'}`} />
@@ -215,7 +215,7 @@ export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; on
           건너뛰기 ⏭
         </button>
       </div>
-      <div className="pointer-events-none absolute bottom-0 left-4 flex h-[9vh] items-center text-[10px] text-ink-400 sm:left-6 sm:text-xs">
+      <div className="pointer-events-none absolute bottom-0 left-4 flex h-[9vh] items-center text-[12px] text-ink-400 sm:left-6 sm:text-xs">
         화면을 누르면 다음 자막
       </div>
     </motion.div>

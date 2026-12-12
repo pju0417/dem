@@ -7,7 +7,7 @@ import { otherSide, previewEnding, type Side, type GameState, type Scenario } fr
 import { useGame, type DecisionResult } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
-import { Button, Modal, Panel, SIDE_LABEL, thresholds } from './common';
+import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } from './common';
 import { identity } from '../identity';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
@@ -18,7 +18,7 @@ export function EffectChips({ chips, className = '', size = 'sm' }: { chips: Chi
       {chips.map((c, i) => (
         <span
           key={i}
-          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-bold leading-tight ${size === 'md' ? 'text-xs' : 'text-[10px]'} ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}
+          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-bold leading-tight ${size === 'md' ? 'text-xs' : 'text-[12px]'} ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}
         >
           {c.label}
           {c.delta !== undefined && <b className="tabular-nums">{c.delta > 0 ? `+${c.delta}` : c.delta}</b>}
@@ -28,19 +28,18 @@ export function EffectChips({ chips, className = '', size = 'sm' }: { chips: Chi
   );
 }
 
-function AxisBar({ label, value, hint, color }: { label: string; value: number; hint: string; color: string }) {
+function AxisBar({ label, value, color }: { label: string; value: number; color: string }) {
   const high = value >= 50;
   return (
     <div>
-      <div className="flex items-baseline justify-between text-[11px]">
+      <div className="flex items-baseline justify-between text-sm">
         <span className="font-black text-paper">{label}</span>
-        <span className={`text-base font-black tabular-nums ${high ? 'text-good' : 'text-bad'}`}>{value}</span>
+        <span className={`text-xl font-black tabular-nums ${high ? 'text-good' : 'text-bad'}`}>{value}</span>
       </div>
       <div className="relative mt-1 h-2.5 overflow-hidden rounded-full bg-white/5">
         <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ background: color }} animate={{ width: `${value}%` }} transition={{ type: 'spring', stiffness: 90, damping: 18 }} />
         <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-lamp" title="50 — 이 선을 넘어야 '높음'" />
       </div>
-      <div className="mt-0.5 text-[10px] leading-snug text-ink-400">{hint}</div>
     </div>
   );
 }
@@ -51,22 +50,23 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const color = s.parties[side].color;
   const pv = previewEnding(sc, s);
   const left = sc.days - s.day + (s.phase === 'evening' ? 0 : 1);
+  const [info, setInfo] = useState(false);
   return (
     <Panel ornate className="p-3">
-      <div className="flex items-center justify-between" data-testid="objective">
-        <span className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">🎯 목표 — 성과와 정당성</span>
-        <span className="text-[10px] text-ink-400">남은 날 {left}</span>
+      <div className="flex items-center justify-between gap-2" data-testid="objective">
+        <span className="text-xs font-black tracking-[0.14em] text-lamp-dim">🎯 목표 — 성과와 정당성</span>
+        <span className="ml-auto text-xs text-ink-400">남은 날 {left}</span>
+        <InfoButton open={info} onClick={() => setInfo(!info)} label="목표 설명" />
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-3">
-        <AxisBar
-          label="성과"
-          value={pv.performance}
-          color={color}
-          hint={side === 'ruling' ? '★법안을 통과시키면 오름 (수정안 통과는 60%)' : '여당 ★법안이 통과될 때마다 깎임 (수정안은 덜 깎임)'}
-        />
-        <AxisBar label="정당성" value={pv.legitimacy} color={color} hint="정당성 점수와 중도 신뢰의 평균. 무리수·스캔들에 깎임" />
+      <div className="mt-2 grid grid-cols-2 gap-4">
+        <AxisBar label="성과" value={pv.performance} color={color} />
+        <AxisBar label="정당성" value={pv.legitimacy} color={color} />
       </div>
-      <p className="mt-2 text-[10px] text-ink-400">회기가 끝나면 두 점수로 결말이 갈립니다 · 둘 다 50을 넘기는 것이 최선 · 헌재 판단·회기 후 수사는 아직 반영 전</p>
+      <InfoText open={info}>
+        <p><b className="text-paper">성과</b> — {side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
+        <p><b className="text-paper">정당성</b> — 정당성 점수와 중도 신뢰의 평균. 무리수·스캔들에 깎입니다.</p>
+        <p>회기가 끝나면 두 점수로 결말이 갈립니다. 둘 다 50(가운데 선)을 넘기는 것이 최선. 헌재 판단·회기 후 수사는 아직 반영 전입니다.</p>
+      </InfoText>
     </Panel>
   );
 }
@@ -82,7 +82,7 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
     <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-ink-850 p-2.5 shadow-lg shadow-black/40" data-testid="advisor">
       <Art id={`aide-${side}`} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="text-[10px] font-black tracking-widest" style={{ color }}>{identity(sc, s).role?.aide ?? '보좌관'}</div>
+        <div className="text-[12px] font-black tracking-widest" style={{ color }}>{identity(sc, s).role?.aide ?? '보좌관'}</div>
         {list.map((a, i) => (
           <p key={i} className={`text-xs leading-snug ${a.tone === 'urgent' ? 'text-paper' : 'text-ink-300'}`}>
             {a.tone === 'urgent' ? '❗ ' : a.tone === 'done' ? '✅ ' : '💡 '}
@@ -130,7 +130,7 @@ function BigChange({ c, color, i }: { c: Change; color: string; i: number }) {
       transition={{ delay: 0.15 + i * 0.12 }}
       className={`flex-1 rounded-xl border p-3 text-center ${c.good ? 'border-good/40 bg-good/10' : 'border-bad/40 bg-bad/10'}`}
     >
-      <div className="text-[11px] font-black text-ink-300">{c.label}</div>
+      <div className="text-xs font-black text-ink-300">{c.label}</div>
       <div className="mt-0.5 flex items-baseline justify-center gap-2">
         <span className="text-sm text-ink-400 tabular-nums">{c.from}</span>
         <span className="text-ink-400">→</span>
@@ -218,14 +218,14 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   let k = 0;
   return (
     <div className={`space-y-2 ${className}`} data-testid="who-lines">
-      <p className="text-[10px] text-ink-400">
+      <p className="text-[12px] text-ink-400">
         <span className="font-black text-good">👍 유리</span> · <span className="font-black text-bad">👎 불리</span> — 어느 칸에 있든 <b className="text-ink-300">나({np ? who.title : me.name})</b>에게 좋은 일인지 나쁜 일인지입니다.
       </p>
       {order.filter((w) => groups.has(w)).map((w) => {
         const h = HEAD[w];
         return (
           <div key={w} className="overflow-hidden rounded-xl border bg-black/30" style={{ borderColor: `color-mix(in srgb, ${h.color} 45%, transparent)` }} data-who={w}>
-            <div className="flex items-center gap-2 px-3 py-1.5 text-[11px] font-black" style={{ background: `color-mix(in srgb, ${h.color} 22%, transparent)` }}>
+            <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-black" style={{ background: `color-mix(in srgb, ${h.color} 22%, transparent)` }}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: h.color }} />
               <span className="text-paper">{h.label}</span>
               {h.sub && <span className="font-bold text-ink-300">{h.sub}</span>}
@@ -233,10 +233,10 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
             <ul className="space-y-0.5 px-3 py-2 text-sm">
               {groups.get(w)!.map((l) => (
                 <motion.li key={k} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k++ * 0.08 }} className="flex items-start gap-1.5 text-ink-300">
-                  {l.tone === 'good' ? <span className="mt-0.5 shrink-0 rounded bg-good/15 px-1 text-[10px] font-black text-good" data-tone="good">👍 유리</span>
-                    : l.tone === 'bad' ? <span className="mt-0.5 shrink-0 rounded bg-bad/15 px-1 text-[10px] font-black text-bad" data-tone="bad">👎 불리</span>
+                  {l.tone === 'good' ? <span className="mt-0.5 shrink-0 rounded bg-good/15 px-1 text-[12px] font-black text-good" data-tone="good">👍 유리</span>
+                    : l.tone === 'bad' ? <span className="mt-0.5 shrink-0 rounded bg-bad/15 px-1 text-[12px] font-black text-bad" data-tone="bad">👎 불리</span>
                     : <span className="shrink-0 text-ink-400">▸</span>}
-                  <span>{l.badge && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{l.badge}</span>}{l.text}</span>
+                  <span>{l.badge && <span className="mr-1 rounded bg-white/10 px-1 text-[12px] font-black text-lamp-dim">{l.badge}</span>}{l.text}</span>
                 </motion.li>
               ))}
             </ul>
@@ -263,7 +263,7 @@ export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className="flex items-center justify-between">
             <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">{RESULT_HEAD[r.kind]}</span>
             {r.rows.length > 0 && (
-              <span className="text-[11px] font-bold">
+              <span className="text-xs font-bold">
                 <span className="text-good">이득 {good}</span> · <span className="text-bad">손해 {bad}</span>
               </span>
             )}
@@ -277,7 +277,7 @@ export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
               <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">당장 바뀐 수치는 없습니다.</p>
             )}
           </div>
-          {r.rows.some((x) => x.big) && <p className="mt-2 text-[11px] text-ink-400">지지율은 오늘 밤 예상치 — 저녁 뉴스에서 확정됩니다.</p>}
+          {r.rows.some((x) => x.big) && <p className="mt-2 text-xs text-ink-400">지지율은 오늘 밤 예상치 — 저녁 뉴스에서 확정됩니다.</p>}
           {r.later && <p className="mt-3 rounded-lg border border-lamp/30 bg-lamp/5 px-3 py-2 text-sm text-lamp">⏳ {r.later}</p>}
           <Button className="mt-5 w-full" shine color={color} data-testid="result-ok" onClick={dismiss}>확인 ▶</Button>
         </div>
@@ -301,23 +301,23 @@ export function ApprovalBoard({ sc, s }: { sc: Scenario; s: GameState }) {
         <motion.b key={v} initial={{ scale: 1.6, color: '#f2dfa7' }} animate={{ scale: 1, color: '#f4efe4' }} transition={{ duration: 0.6 }} className="text-lg tabular-nums leading-none">
           {v}
         </motion.b>
-        <span className="text-[10px] text-ink-400">%</span>
-        {d !== 0 && <Delta d={d} good={key === 'approval' ? d > 0 : d < 0} className="text-[11px]" />}
+        <span className="hidden text-[12px] text-ink-400 sm:inline">%</span>
+        {d !== 0 && <Delta d={d} good={key === 'approval' ? d > 0 : d < 0} className="hidden text-xs sm:inline" />}
       </span>
     );
   };
   return (
-    <span className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1" aria-label="지지율" data-testid="approval-board" title="지지율 — 오늘 밤 예상치, ▲▼는 오늘 아침 대비">
-      <span className="hidden text-[10px] font-black tracking-widest text-ink-300 sm:inline">지지율</span>
+    <span className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1 sm:gap-2 sm:px-3" aria-label="지지율" data-testid="approval-board" title="지지율 — 오늘 밤 예상치, ▲▼는 오늘 아침 대비">
+      <span className="hidden text-[12px] font-black tracking-widest text-ink-300 sm:inline">지지율</span>
       {cell('approval', me)}
-      <span className="text-[10px] text-ink-400">vs</span>
+      <span className="hidden text-[12px] text-ink-400 sm:inline">vs</span>
       {cell('opApproval', op)}
     </span>
   );
 }
 
 /** 처음 하는 사람을 위한 4장짜리 안내. 헤더의 「?」로 다시 열 수 있다 */
-export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
+export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLeave?: () => void }) {
   const open = useGame((x) => x.tutorialOpen);
   const close = useGame((x) => x.closeTutorial);
   const [page, setPage] = useState(0);
@@ -404,6 +404,11 @@ export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
             {last ? '시작하기 ▶' : '다음 ▶'}
           </Button>
         </div>
+        {onLeave && (
+          <button className="mt-2 min-h-11 w-full text-xs text-ink-400 hover:text-paper" onClick={() => { finish(); onLeave(); }} data-testid="leave">
+            처음 화면으로 나가기 (자동 저장)
+          </button>
+        )}
       </div>
     </Modal>
   );

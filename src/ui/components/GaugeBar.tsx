@@ -40,16 +40,16 @@ export function GaugeBar({ label, value, color, hint, icon, dim, base, tag }: Pr
   return (
     <div className="relative" title={hint}>
       <div className={dim ? 'opacity-60' : ''}>
-      <div className="flex items-baseline justify-between text-xs">
+      <div className="flex items-baseline justify-between gap-1 whitespace-nowrap text-xs">
         <span className="flex items-center gap-1 font-bold text-ink-300">
           {icon && <span aria-hidden className="text-[13px]">{icon}</span>}
           {label}
-          {tag && <span className="rounded bg-white/5 px-1 text-[9px] font-bold text-ink-400">{tag}</span>}
+          {tag && <span className="hidden rounded bg-white/5 px-1 text-[12px] font-bold text-ink-400 sm:inline">{tag}</span>}
         </span>
         <span className="flex items-baseline gap-1.5">
         {base !== undefined && value !== base && (
-          <span className={`rounded px-1 text-[10px] font-black tabular-nums ${good(value - base) ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`} title="오늘 아침 대비">
-            오늘 {value > base ? '▲' : '▼'}{Math.abs(value - base)}
+          <span className={`rounded px-1 text-[12px] font-black tabular-nums ${good(value - base) ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`} title="오늘 아침 대비">
+            <span className="hidden sm:inline">오늘 </span>{value > base ? '▲' : '▼'}{Math.abs(value - base)}
           </span>
         )}
         <motion.span

@@ -142,3 +142,31 @@ export function Stamp({ status }: { status: BillStatus }) {
   const s = STATUS_LABEL[status];
   return <span className="stamp shrink-0" style={{ color: s.color }}>{s.text}</span>;
 }
+
+/** ⓘ — 누르면 설명을 펼치고 접는다 (터치 영역 44px) */
+export function InfoButton({ open, onClick, label = '설명' }: { open: boolean; onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-label={`${label} ${open ? '접기' : '보기'}`}
+      className="-my-3 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base text-ink-400 transition hover:text-lamp"
+    >
+      <span className={`flex h-6 w-6 items-center justify-center rounded-full border text-[13px] font-black ${open ? 'border-lamp/60 text-lamp' : 'border-white/15'}`}>i</span>
+    </button>
+  );
+}
+
+/** 펼친 설명 — ⓘ와 짝 */
+export function InfoText({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+          <div className="mt-2 space-y-1 rounded-lg bg-black/30 p-2.5 text-xs leading-relaxed text-ink-300">{children}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -71,11 +71,11 @@ export function SideSelect() {
                   </Art>
                   <div className="flex flex-1 flex-col p-5 pt-3">
                     <p className="font-bold text-paper">🎯 {intro.goal}</p>
-                    <h3 className="mt-4 text-[11px] font-black tracking-widest text-good">강점</h3>
+                    <h3 className="mt-4 text-xs font-black tracking-widest text-good">강점</h3>
                     <ul className="mt-1 space-y-1 text-sm text-ink-300">
                       {intro.strengths.map((t) => <li key={t}>＋ {t}</li>)}
                     </ul>
-                    <h3 className="mt-3 text-[11px] font-black tracking-widest text-bad">위험</h3>
+                    <h3 className="mt-3 text-xs font-black tracking-widest text-bad">위험</h3>
                     <ul className="mt-1 space-y-1 text-sm text-ink-300">
                       {intro.risks.map((t) => <li key={t}>－ {t}</li>)}
                     </ul>

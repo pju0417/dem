@@ -30,7 +30,7 @@ export function Title() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-[11px] font-bold tracking-[0.5em] text-lamp-dim">KOREAN POLITICS SIMULATION</p>
+          <p className="text-xs font-bold tracking-[0.5em] text-lamp-dim">KOREAN POLITICS SIMULATION</p>
           <h1
             className="mt-3 text-7xl font-black tracking-tight text-paper sm:text-8xl"
             style={{ textShadow: '0 0 40px rgb(242 223 167 / 0.35), 0 4px 0 rgb(0 0 0 / 0.6)' }}
@@ -88,7 +88,7 @@ export function Title() {
                     </Art>
                     <div className="p-3 pt-1.5">
                       <div className={`text-sm font-black leading-snug ${playable ? 'text-paper' : 'text-ink-400'}`}>{t.title}</div>
-                      <div className={`mt-1.5 text-[11px] font-bold ${playable ? 'text-lamp' : 'text-ink-600'}`}>
+                      <div className={`mt-1.5 text-xs font-bold ${playable ? 'text-lamp' : 'text-ink-600'}`}>
                         {playable ? '▶ 플레이 가능' : '준비 중'}
                       </div>
                     </div>

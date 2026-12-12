@@ -95,26 +95,26 @@ function RoleCard({ sc, r, i, color, active, onPick }: {
       <Art id={`${sc.id}/role-${r.id}`} tint={color} glyph={r.home?.glyph ?? '🕴'} size="768²" position="center 12%" className="aspect-[4/3] w-full">
         <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
         <h2 className="absolute bottom-2 left-4 text-2xl font-black text-white drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]">{r.title}</h2>
-        {active && <span className="absolute right-3 top-3 rounded-full bg-lamp px-2 py-0.5 text-[11px] font-black text-ink-950">선택</span>}
+        {active && <span className="absolute right-3 top-3 rounded-full bg-lamp px-2 py-0.5 text-xs font-black text-ink-950">선택</span>}
       </Art>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-sm font-bold leading-snug text-paper">{r.summary}</p>
         <p className="text-xs leading-relaxed text-ink-300">{r.playstyle}</p>
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          <span className="text-[10px] font-black text-ink-400">직접 맡는 무대</span>
+          <span className="text-[12px] font-black text-ink-400">직접 맡는 무대</span>
           {r.controls.map((v) => {
             const info = venueInfo(v, r);
-            return <span key={v} className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] font-bold text-paper">{info.glyph} {info.label}</span>;
+            return <span key={v} className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs font-bold text-paper">{info.glyph} {info.label}</span>;
           })}
         </div>
-        <div className="text-[11px] text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>{r.nonpartisan ? '가' : '(동료)가'} 움직임{r.nonpartisan && <> · 당적 없음</>}</div>
+        <div className="text-xs text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>{r.nonpartisan ? '가' : '(동료)가'} 움직임{r.nonpartisan && <> · 당적 없음</>}</div>
         {own.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            <span className="text-[10px] font-black text-lamp-dim">전용 카드</span>
-            {own.map((a) => <span key={a.id} className="rounded-md border border-lamp/30 px-1.5 py-0.5 text-[11px] text-lamp">{a.label}</span>)}
+            <span className="text-[12px] font-black text-lamp-dim">전용 카드</span>
+            {own.map((a) => <span key={a.id} className="rounded-md border border-lamp/30 px-1.5 py-0.5 text-xs text-lamp">{a.label}</span>)}
           </div>
         )}
-        <div className="mt-auto flex items-center gap-1.5 pt-2 text-[10px] font-black text-ink-400">
+        <div className="mt-auto flex items-center gap-1.5 pt-2 text-[12px] font-black text-ink-400">
           하루 행동력 {Array.from({ length: r.ap ?? sc.apPerDay }).map((_, k) => <ApGem key={k} filled color={color} size={10} />)}
         </div>
       </div>

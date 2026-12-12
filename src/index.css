@@ -4,6 +4,9 @@
    먹색 패널 + 따뜻한 조명(램프) 포인트. 진영 색은 각 컴포넌트가 --party로 주입.
    실제 정당 색(파랑·빨강)은 쓰지 않는다. 위험 표시는 로즈(#E0576B) 한 가지로만. */
 @theme {
+  /* 글자 크기 — 라벨 13px · 본문 15px (가장 작은 글씨는 12px) */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
   --color-ink-950: #0b0d11;
   --color-ink-900: #12151b;
   --color-ink-850: #171b22;
@@ -80,9 +83,9 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   color: var(--color-lamp-dim);
 }
 .section-title::after {
@@ -187,7 +190,7 @@ body {
   border: 2px solid currentColor;
   border-radius: 6px;
   padding: 0.05rem 0.45rem;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.08em;
   transform: rotate(-4deg);

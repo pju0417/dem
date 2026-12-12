@@ -46,7 +46,7 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
   if (talks.length === 0 || s.phase !== 'strategy') return null;
   return (
     <div className="mt-2.5" data-testid="talk-list">
-      <div className="mb-1.5 inline-block rounded-md bg-ink-900 px-2 py-1 text-[11px] font-black tracking-widest text-lamp-dim">🗣 면담 요청 · 만나서 말로 풀기</div>
+      <div className="mb-1.5 inline-block rounded-md bg-ink-900 px-2 py-1 text-xs font-black tracking-widest text-lamp-dim">🗣 면담 요청 · 만나서 말로 풀기</div>
       <div className="space-y-2">
         {talks.map((t) => {
           const w = whoOf(s, t);
@@ -67,16 +67,16 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
             >
               <Portrait sc={sc} t={t} s={s} className="h-12 w-12" />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[11px] font-black">
+                <span className="flex items-center gap-1.5 text-xs font-black">
                   <span className="rounded px-1 text-white" style={{ background: w.color }}>{w.org}</span>
                   <span className="text-paper">{t.who.title}</span>
                 </span>
                 <span className="mt-0.5 block text-[13px] font-bold leading-snug text-paper">{t.topic}</span>
-                {bill && <span className="mt-0.5 block text-[11px] text-lamp-dim">📜 {bill.title}</span>}
+                {bill && <span className="mt-0.5 block text-xs text-lamp-dim">📜 {bill.title}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
                 <span className="flex gap-1">{Array.from({ length: t.apCost }).map((_, i) => <ApGem key={i} filled color={w.color} size={10} />)}</span>
-                <span className="text-[11px] font-black text-lamp">만나기 ▶</span>
+                <span className="text-xs font-black text-lamp">만나기 ▶</span>
               </span>
             </button>
           );
@@ -172,9 +172,9 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
       <div className="flex items-center gap-3 border-b border-white/10 p-4" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${w.color} 22%, transparent), transparent)` }}>
         <Portrait sc={sc} t={t} s={s} className="h-16 w-16" />
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-black tracking-[0.2em] text-lamp-dim">🗣 면담 · DAY {s.day}</div>
+          <div className="text-[12px] font-black tracking-[0.2em] text-lamp-dim">🗣 면담 · DAY {s.day}</div>
           <div className="flex items-center gap-1.5">
-            <span className="rounded px-1 text-[11px] font-black text-white" style={{ background: w.color }}>{w.org}</span>
+            <span className="rounded px-1 text-xs font-black text-white" style={{ background: w.color }}>{w.org}</span>
             <b className="text-lg text-paper">{t.who.title}</b>
           </div>
           <div className="text-xs text-ink-300">{t.topic}</div>
@@ -199,7 +199,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
                 className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed ${b.from === 'me' ? 'rounded-br-sm text-white' : 'rounded-bl-sm bg-black/40 text-paper'} ${b.tone === 'good' ? 'ring-1 ring-good/60' : b.tone === 'bad' ? 'ring-1 ring-bad/60' : ''}`}
                 style={b.from === 'me' ? { background: `color-mix(in srgb, ${myColor} 70%, #000)` } : undefined}
               >
-                <div className="mb-0.5 text-[10px] font-black opacity-70">{b.from === 'me' ? `나 · ${me.role?.title ?? me.title}` : t.who.title}</div>
+                <div className="mb-0.5 text-[12px] font-black opacity-70">{b.from === 'me' ? `나 · ${me.role?.title ?? me.title}` : t.who.title}</div>
                 {b.text}
               </div>
             </motion.div>
@@ -218,7 +218,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
           </>
         ) : (
           <>
-            <div className="mb-2 text-[11px] font-black text-ink-400">💬 뭐라고 답할까요?</div>
+            <div className="mb-2 text-xs font-black text-ink-400">💬 뭐라고 답할까요?</div>
             <div className="space-y-2">
               {open.map(({ c, i }) => {
                 const chips = choiceChips(sc, s, c);
@@ -234,13 +234,13 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
                   >
                     <span className="font-bold text-paper">“{c.label}”</span>
                     {c.next ? (
-                      <span className="text-[11px] font-bold text-lamp-dim">… 대화가 이어집니다</span>
+                      <span className="text-xs font-bold text-lamp-dim">… 대화가 이어집니다</span>
                     ) : (
                       <>
-                        {c.odds !== undefined && <span className="text-[11px] font-black text-lamp">성공 확률 {Math.round(c.odds * 100)}%</span>}
+                        {c.odds !== undefined && <span className="text-xs font-black text-lamp">성공 확률 {Math.round(c.odds * 100)}%</span>}
                         <EffectChips chips={chips.ok} />
                         {chips.fail && chips.fail.length > 0 && (
-                          <span className="flex flex-wrap items-center gap-1 text-[10px] text-ink-400">실패하면 <EffectChips chips={chips.fail} /></span>
+                          <span className="flex flex-wrap items-center gap-1 text-[12px] text-ink-400">실패하면 <EffectChips chips={chips.fail} /></span>
                         )}
                       </>
                     )}
@@ -248,7 +248,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
                 );
               })}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-ink-400">
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-400">
               <span className="flex items-center gap-1">행동력 {Array.from({ length: t.apCost }).map((_, k) => <ApGem key={k} filled color={myColor} size={10} />)} — 마지막 대답을 고를 때 씁니다</span>
               <button className="min-h-11 rounded-lg px-3 font-bold text-ink-300 hover:text-paper" onClick={() => close(undefined)}>나중에 ✕</button>
             </div>

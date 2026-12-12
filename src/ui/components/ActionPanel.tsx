@@ -83,13 +83,13 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   aria-selected={venue === x.key}
                   data-venue={x.key}
                   onClick={() => { setVenue(x.key); setPicking(null); }}
-                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-[11px] font-black leading-tight transition ${venue === x.key ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
+                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs font-black leading-tight transition ${venue === x.key ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
                 >
                   <span className="text-base">{x.glyph}</span>
                   {x.label}
-                  {!mineHere && <span className="text-[9px] font-bold text-ink-400">{role?.nonpartisan ? SIDE_LABEL[s.playerSide] : '동료'}</span>}
+                  {!mineHere && <span className="text-[12px] font-bold text-ink-400">{role?.nonpartisan ? SIDE_LABEL[s.playerSide] : '동료'}</span>}
                   {n > 0 && venue !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
-                  {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[9px] text-white">{issuesAgainstMe}</span>}
+                  {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[12px] text-white">{issuesAgainstMe}</span>}
                 </button>
               );
             })}
@@ -98,7 +98,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
             <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/40 to-transparent" />
             <div className="absolute inset-y-0 left-4 flex flex-col justify-center">
               <div className="text-lg font-black text-paper">{v.glyph} {v.label}</div>
-              <div className="text-[11px] text-ink-300">{v.blurb}</div>
+              <div className="text-xs text-ink-300">{v.blurb}</div>
             </div>
           </Art>
           {!controlled && role && (
@@ -107,7 +107,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
               {teamToday.length > 0 && (
                 <ul className="mt-2 space-y-0.5 text-ink-300">
-                  <li className="text-[10px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                  <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
                   {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
                 </ul>
               )}
@@ -116,13 +116,13 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <TalkList sc={sc} s={s} venue={venue} />
           {venue === 'media' && (
             <div className="mt-2.5">
-              <div className="mb-1.5 text-[11px] font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
+              <div className="mb-1.5 text-xs font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
               <IssueBoard sc={sc} s={s} />
-              <div className="mb-1.5 mt-3 text-[11px] font-black tracking-widest text-lamp-dim">🎬 언론 행동</div>
+              <div className="mb-1.5 mt-3 text-xs font-black tracking-widest text-lamp-dim">🎬 언론 행동</div>
             </div>
           )}
           {venue === 'backroom' && myOps.length > 0 && (
-            <div className="mt-2.5 rounded-xl border border-dashed p-2.5 text-[11px] text-ink-300" style={{ borderColor: COVERT }}>
+            <div className="mt-2.5 rounded-xl border border-dashed p-2.5 text-xs text-ink-300" style={{ borderColor: COVERT }}>
               <b style={{ color: COVERT }}>🕶 아직 드러나지 않은 일 {myOps.length}건</b> — 저녁마다, 그리고 회기가 끝난 뒤에도 발각될 수 있습니다.
             </div>
           )}
@@ -161,21 +161,21 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
                   <div className="absolute left-2 top-2 flex gap-1.5 rounded-full bg-black/55 px-2 py-1.5 backdrop-blur">
                     {Array.from({ length: a.apCost }).map((_, i) => <ApGem key={i} filled color={accent} size={9} />)}
-                    {a.tokenCost ? <span className="ml-0.5 text-[10px] font-black leading-none text-lamp">+🎙</span> : null}
+                    {a.tokenCost ? <span className="ml-0.5 text-[12px] font-black leading-none text-lamp">+🎙</span> : null}
                   </div>
                   {covert && (
-                    <span className="absolute bottom-1.5 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-black" style={{ color: COVERT }}>
+                    <span className="absolute bottom-1.5 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[12px] font-black" style={{ color: COVERT }}>
                       🕶 비공개 · 발각 {Math.round(a.covert!.risk * 100)}%/일
                     </span>
                   )}
-                  {used && <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-ink-300">오늘 사용</span>}
+                  {used && <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">오늘 사용</span>}
                 </Art>
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
-                  <span className="mt-1 block text-[11px] leading-snug text-ink-300">{a.description}</span>
+                  <span className="mt-1 block text-xs leading-snug text-ink-300">{a.description}</span>
                   <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
                   {a.target && ok && (
-                    <span className="mt-1.5 inline-block text-[10px] font-bold" style={{ color: accent }}>
+                    <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})
                     </span>
                   )}
@@ -250,7 +250,7 @@ function BillPicker({
                 <span className="min-w-0 flex-1">
                   <span className="block font-black text-paper">{b.title}</span>
                   <span className="block truncate text-xs text-ink-300">{b.summary}</span>
-                  <span className="mt-0.5 block text-[11px] text-lamp-dim">
+                  <span className="mt-0.5 block text-xs text-lamp-dim">
                     {'★'.repeat(b.weight[side])}<span className="opacity-30">{'★'.repeat(3 - b.weight[side])}</span>
                     {action.kind === 'amend' && b.amendment ? ` · 수정안: ${b.amendment.title}` : ''}
                   </span>

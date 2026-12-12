@@ -46,21 +46,21 @@ export function IssueBoard({ sc, s }: { sc: Scenario; s: GameState }) {
             >
               <div className="flex gap-3 p-3">
                 <Art id={[`${sc.id}/issue-${live.id}`, `outlet-${card.outlet}`]} tint={out.tint} glyph={out.glyph} size="480×270" className="h-16 w-24 shrink-0 rounded-lg ring-1 ring-white/10">
-                  <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] font-black text-white">{out.label}</span>
+                  <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[12px] font-black text-white">{out.label}</span>
                 </Art>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-black">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-black">
                     <span className={`rounded px-1.5 py-0.5 ${mine ? 'bg-bad/20 text-bad' : 'bg-good/15 text-good'}`}>
                       {mine ? '우리를 겨냥' : `${s.parties[card.against].name} 겨냥`}
                     </span>
                     {scandal && <span className="rounded bg-bad px-1.5 py-0.5 text-white">스캔들</span>}
-                    <span className="text-[11px] tracking-tighter" title={`열기 ${live.heat}`} aria-label={`열기 ${live.heat}`}>
+                    <span className="text-xs tracking-tighter" title={`열기 ${live.heat}`} aria-label={`열기 ${live.heat}`}>
                       {'🔥'.repeat(live.heat)}<span className="opacity-25">{'🔥'.repeat(Math.max(0, 3 - live.heat))}</span>
                     </span>
                     <span className="ml-auto text-ink-400">사이클 {lifetime - live.age}일 남음</span>
                   </div>
                   <div className="mt-1 font-black leading-snug text-paper">{card.title}</div>
-                  <div className="mt-0.5 text-[11px] leading-snug text-ink-300">{card.summary}</div>
+                  <div className="mt-0.5 text-xs leading-snug text-ink-300">{card.summary}</div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-white/5 bg-black/25 p-2.5">
@@ -87,7 +87,7 @@ export function IssueBoard({ sc, s }: { sc: Scenario; s: GameState }) {
                     </button>
                   );
                 })}
-                <span className="flex basis-full flex-wrap items-center gap-1 text-[10px] text-ink-400">
+                <span className="flex basis-full flex-wrap items-center gap-1 text-[12px] text-ink-400">
                   {mine ? '방치하면 저녁마다' : '상대가 방치하면 저녁마다'}
                   <EffectChips chips={effectChips(card.unanswered.map((e) => (e.delta !== undefined ? { ...e, delta: e.delta * live.heat } : e)), card.against, side)} />
                 </span>
@@ -110,7 +110,7 @@ export function MediaMeter({ s }: { s: GameState }) {
   const pos = Math.max(4, Math.min(96, 50 - gap / 2)); // 왼쪽 = 여당
   return (
     <div>
-      <div className="flex items-center justify-between text-[11px] font-bold">
+      <div className="flex items-center justify-between text-xs font-bold">
         <span style={{ color: r.color }}>{r.name} {m.ruling}</span>
         <span className="text-ink-400">📡 언론 주도권</span>
         <span style={{ color: o.color }}>{m.opposition} {o.name}</span>
@@ -120,7 +120,7 @@ export function MediaMeter({ s }: { s: GameState }) {
         <motion.div className="absolute inset-y-0 right-0" style={{ background: `linear-gradient(270deg, ${o.color}, color-mix(in srgb, ${o.color} 40%, transparent))` }} animate={{ width: `${pos}%` }} transition={{ type: 'spring', stiffness: 80, damping: 16 }} />
         <motion.div className="absolute inset-y-0 w-1 -translate-x-1/2 bg-lamp shadow-[0_0_8px_#f2dfa7]" animate={{ left: `${100 - pos}%` }} transition={{ type: 'spring', stiffness: 80, damping: 16 }} />
       </div>
-      <p className="mt-1 text-center text-[10px] text-ink-400">우세한 쪽의 프레임이 저녁 뉴스를 장악 — 차이만큼 중도 신뢰가 이동</p>
+      <p className="mt-1 text-center text-[12px] text-ink-400">우세한 쪽의 프레임이 저녁 뉴스를 장악 — 차이만큼 중도 신뢰가 이동</p>
     </div>
   );
 }

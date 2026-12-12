@@ -28,7 +28,7 @@ export function Forecast({ sc, s, bill, compact }: { sc: Scenario; s: GameState;
     );
   };
   return (
-    <span className={`flex flex-wrap items-center gap-1.5 text-[11px] ${compact ? '' : 'mt-1'}`} data-testid="forecast">
+    <span className={`flex flex-wrap items-center gap-1.5 text-xs ${compact ? '' : 'mt-1'}`} data-testid="forecast">
       <span className="font-black text-lamp-dim">🗳 지금 표결하면</span>
       {cell('찬성', f.vote.yes, f.vote.needed)}
       {cell('필버 종결', f.cloture.yes, f.cloture.needed)}
@@ -70,7 +70,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
       <div className="flex items-start gap-3">
         <Art id={`bill-${b.category}`} tint={cat.tint} glyph={cat.glyph} size="256²" className="h-16 w-16 shrink-0 rounded-xl ring-1 ring-white/10" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-black tracking-widest text-lamp-dim">📖 정책 설명 · {cat.label}</div>
+          <div className="text-xs font-black tracking-widest text-lamp-dim">📖 정책 설명 · {cat.label}</div>
           <h2 className="text-2xl font-black leading-tight text-paper">{b.title}</h2>
           <p className="mt-1 text-sm text-ink-300">{b.summary}</p>
         </div>
@@ -106,7 +106,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
       {b.amendment && (
         <div className="mt-2 rounded-xl border border-violet-400/20 bg-violet-500/10 p-3 text-[13px] text-violet-100">
           <b>✍ 수정안 — {b.amendment.title}</b>: {b.amendment.summary}
-          <div className="mt-0.5 text-[11px] text-violet-200/80">여야가 수정안에 합의하면 양쪽 정당성이 오르고, 성과는 60%만 인정됩니다.{st.amended ? ' · 이미 수정 합의됨' : ''}</div>
+          <div className="mt-0.5 text-xs text-violet-200/80">여야가 수정안에 합의하면 양쪽 정당성이 오르고, 성과는 60%만 인정됩니다.{st.amended ? ' · 이미 수정 합의됨' : ''}</div>
         </div>
       )}
 
@@ -116,16 +116,16 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: ruling.color }} />{ruling.name}({SIDE_LABEL.ruling})에게 {stars(b.weight.ruling)}</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: opp.color }} />{opp.name}({SIDE_LABEL.opposition})에게 {stars(b.weight.opposition)}</span>
           <span>중도층 반응 <b style={{ color: STANCE_COLOR[b.centristStance + 2] }}>{STANCE[b.centristStance + 2]}</b></span>
-          <span>헌재에서 뒤집힐 위험 <b className={b.constitutionalRisk >= 0.15 ? 'text-bad' : 'text-paper'}>{Math.round(Math.min(0.9, b.constitutionalRisk * 2.5) * 100)}%</b> <span className="text-[11px] text-ink-400">(청구 시)</span></span>
+          <span>헌재에서 뒤집힐 위험 <b className={b.constitutionalRisk >= 0.15 ? 'text-bad' : 'text-paper'}>{Math.round(Math.min(0.9, b.constitutionalRisk * 2.5) * 100)}%</b> <span className="text-xs text-ink-400">(청구 시)</span></span>
         </div>
-        <p className="mt-1.5 text-[11px] text-ink-400">
+        <p className="mt-1.5 text-xs text-ink-400">
           ★은 그 진영에게 이 법안이 얼마나 중요한지입니다. {me === 'ruling' ? '통과시키면 ★만큼 성과가 쌓입니다.' : '막아 내면 ★만큼 성과를 지킵니다.'}
         </p>
         {b.onPass && b.onPass.length > 0 && (
           <div className="mt-2">
-            <div className="text-[11px] font-black text-ink-400">통과되면 추가로</div>
+            <div className="text-xs font-black text-ink-400">통과되면 추가로</div>
             <EffectChips chips={effectChips(b.onPass, 'ruling', me, sc)} className="mt-1" />
-            {b.onPass.some((e) => e.path === 'flags.filibusterWeakened') && <p className="mt-1 text-[11px] text-ink-400">이후 필리버스터는 걸린 날 바로 종결 표결로 이어집니다.</p>}
+            {b.onPass.some((e) => e.path === 'flags.filibusterWeakened') && <p className="mt-1 text-xs text-ink-400">이후 필리버스터는 걸린 날 바로 종결 표결로 이어집니다.</p>}
           </div>
         )}
       </div>
@@ -135,7 +135,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <div className="mb-2 text-xs font-black text-paper">🗳 지금 표결하면 — 예상 표 계산</div>
           <VoteLine label="법안 표결 (재적 과반)" r={f.vote} color={color} />
           <VoteLine label="필리버스터 종결 표결 (재적 5분의 3)" r={f.cloture} color={color} />
-          <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
+          <p className="mt-2 text-xs leading-relaxed text-ink-400">
             {ruling.name} {f.vote.breakdown.ruling}표{f.vote.breakdown.defectors ? `(이탈 ${f.vote.breakdown.defectors})` : ''} · {s.parties.ally.name} {f.vote.breakdown.ally} · 무소속 약 {f.vote.breakdown.independent}
             {f.vote.breakdown.opposition ? ` · ${opp.name} ${f.vote.breakdown.opposition}` : ''}
             {f.vote.breakdown.swing ? ` · 면담으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}

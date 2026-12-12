@@ -48,7 +48,7 @@ export function Art({ id, tint = '#3A3F4B', glyph, size, className = '', style, 
         >
           {glyph && <div className="absolute inset-0 flex items-center justify-center text-[clamp(1.25rem,30%,4rem)] opacity-40">{glyph}</div>}
           {SHOW_SLOT_LABEL && (
-            <div className="absolute right-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] leading-tight text-white/70">
+            <div className="absolute right-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/55 px-1.5 py-0.5 font-mono text-[12px] leading-tight text-white/70">
               🖼 {ids[0]}{size ? ` · ${size}` : ''}
             </div>
           )}

@@ -101,8 +101,8 @@ export function Ending() {
           <Panel ornate className="flex flex-col items-center p-4">
             <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
             <div className="mt-2 flex gap-8 text-center">
-              <div><div className="text-[11px] font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
-              <div><div className="text-[11px] font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
+              <div><div className="text-xs font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
+              <div><div className="text-xs font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
           <Panel ornate className="p-4">
@@ -149,10 +149,10 @@ export function Ending() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {sc.realityCards.map((r) => (
               <Panel key={r.title} className="p-4">
-                <div className="text-[10px] font-black tracking-[0.25em] text-lamp-dim">📁 실제 기록</div>
+                <div className="text-[12px] font-black tracking-[0.25em] text-lamp-dim">📁 실제 기록</div>
                 <h3 className="mt-1 font-black text-paper">{r.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-300">{r.body}</p>
-                <p className="mt-3 text-[11px] text-ink-400">출처: {r.source} · {r.date}{r.asOf ? ` · ${r.asOf}` : ''}</p>
+                <p className="mt-3 text-xs text-ink-400">출처: {r.source} · {r.date}{r.asOf ? ` · ${r.asOf}` : ''}</p>
               </Panel>
             ))}
           </div>

@@ -57,9 +57,9 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
                     <div className="flex gap-3">
                       <Art id={`bill-${b.category}`} tint={cat.tint} glyph={cat.glyph} size="256²" className="h-12 w-12 shrink-0 rounded-lg ring-1 ring-white/10" />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-bold tracking-widest text-lamp-dim">{cat.label}</div>
+                        <div className="text-[12px] font-bold tracking-widest text-lamp-dim">{cat.label}</div>
                         <p className="leading-snug text-ink-300">{b.summary}</p>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-400">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-400">
                           <span className="inline-flex items-center gap-1" title="내 진영에게 중요한 정도">
                             {[0, 1, 2].map((i) => (
                               <span key={i} style={{ color: i < b.weight[side] ? '#f2dfa7' : 'rgb(255 255 255 / 0.15)' }}>★</span>
