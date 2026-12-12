@@ -1,0 +1,89 @@
+[
+  {
+    "id": "campaign",
+    "brief": "다음 총선 유세 기간의 밤거리. 청록(#1F8A8A)과 호박색(#D98E04) 깃발·유세차가 한 골목에서 엇갈려 지나간다. 인물은 뒷모습·군중 실루엣. 현수막·피켓에 글자 없음. 하단 1/4은 자막이 얹히므로 어둡게.",
+    "lines": [
+      { "text": "회기가 끝나고, 몇 달이 흘렀다." },
+      { "text": "다음 총선. {me|과} {them}의 유세차가 같은 골목을 엇갈려 지나간다.", "when": { "nonpartisan": false } },
+      { "text": "다음 총선. 대통령은 출마하지 않는다. 그래도 거리마다 '정부 중간 평가'라는 말이 붙었다.", "when": { "nonpartisan": true } }
+    ]
+  },
+  {
+    "id": "ballot",
+    "brief": "투표소 아침. 기표소 커튼 아래로 보이는 신발들, 투명 투표함에 접힌 투표지가 떨어지는 순간. 얼굴 없음, 창으로 들어오는 차가운 아침 빛. 하단 1/4은 어둡게.",
+    "lines": [
+      { "text": "유권자들은 지난 회기를 기억하고 있었다." },
+      { "text": "{me|은} '약속한 것을 해냈고, 절차도 지켰다'고 말할 수 있었다.", "when": { "quadrant": ["HH"], "nonpartisan": false } },
+      { "text": "{me|은} 해낸 일을 내세웠다. 상대는 '어떻게 해냈느냐'를 물었다.", "when": { "quadrant": ["HL"], "nonpartisan": false } },
+      { "text": "{me|은} 얻은 것은 적었지만, '원칙은 지켰다'고 말할 수 있었다.", "when": { "quadrant": ["LH"], "nonpartisan": false } },
+      { "text": "{me|은} 내세울 성과도, 기댈 명분도 마땅치 않았다.", "when": { "quadrant": ["LL"], "nonpartisan": false } },
+      { "text": "정부는 '해낼 것을 해냈고, 절차도 지켰다'고 말할 수 있었다.", "when": { "quadrant": ["HH"], "nonpartisan": true } },
+      { "text": "정부는 해낸 일을 내세웠다. 야당은 '어떻게 해냈느냐'를 물었다.", "when": { "quadrant": ["HL"], "nonpartisan": true } },
+      { "text": "정부는 얻은 것은 적었지만, '원칙은 지켰다'고 말할 수 있었다.", "when": { "quadrant": ["LH"], "nonpartisan": true } },
+      { "text": "정부는 내세울 성과도, 기댈 명분도 마땅치 않았다.", "when": { "quadrant": ["LL"], "nonpartisan": true } }
+    ]
+  },
+  {
+    "id": "count",
+    "reveal": true,
+    "brief": "개표 방송을 보는 어두운 방. 벽면 TV 화면 속 반원형 의석 그래픽(청록·호박·회색 점, 글자·숫자 없음), 화면 빛에 비친 사람들의 실루엣. 화면 가운데는 UI(의석 막대)가 얹히므로 비교적 단순하게.",
+    "lines": [
+      { "text": "오후 6시. 투표가 끝났다." },
+      { "text": "개표 방송이 예상 의석을 띄운다." }
+    ]
+  },
+  {
+    "id": "win",
+    "art": "win-{side}",
+    "when": { "winner": "me", "close": false },
+    "brief": "{party} 선거 상황실의 환호. {color} 풍선과 깃발, 일어서서 손을 든 사람들의 뒷모습, 벽의 TV 빛. 로고·글자 없음. 하단 1/4은 어둡게.",
+    "lines": [
+      { "text": "상황실에 환호가 터졌다.", "when": { "nonpartisan": false } },
+      { "text": "대통령실 회의실에서 누군가 조용히 주먹을 쥐었다.", "when": { "nonpartisan": true } },
+      { "text": "{winner} {winnerSeats}. 혼자서 개헌안도 올릴 수 있는 숫자다.", "when": { "tier": ["twoThirds"] } },
+      { "text": "{winner} {winnerSeats}. 무제한 토론도 혼자 끝낼 수 있는 숫자다.", "when": { "tier": ["threeFifths"] } },
+      { "text": "{winner} {winnerSeats}. 단독 과반이다.", "when": { "tier": ["majority"] } },
+      { "text": "{winner} {winnerSeats}. 과반엔 못 미쳤지만 제1당이다.", "when": { "tier": ["plurality"] } },
+      { "text": "숫자가 커진 만큼, 다음 회기에 질 책임도 커졌다." }
+    ]
+  },
+  {
+    "id": "lose",
+    "art": "lose-{side}",
+    "when": { "winner": "them", "close": false },
+    "brief": "{party} 선거 상황실의 침묵. {color} 풍선이 바닥에 내려앉아 있고, 의자에 앉아 고개를 숙인 사람들의 뒷모습, 꺼져 가는 TV 빛. 로고·글자 없음. 하단 1/4은 어둡게.",
+    "lines": [
+      { "text": "상황실에는 TV 소리만 남았다.", "when": { "nonpartisan": false } },
+      { "text": "대통령실 회의실의 불이 늦게까지 꺼지지 않았다.", "when": { "nonpartisan": true } },
+      { "text": "{winner} {winnerSeats}. 상대가 혼자서 개헌안을 올릴 수 있게 됐다.", "when": { "tier": ["twoThirds"] } },
+      { "text": "{winner} {winnerSeats}. 이제 무제한 토론으로도 막기 어렵다.", "when": { "tier": ["threeFifths"] } },
+      { "text": "{winner} {winnerSeats}. 상대의 단독 과반이다.", "when": { "tier": ["majority"] } },
+      { "text": "{winner|이} {winnerSeats|으로} 제1당이 됐다.", "when": { "tier": ["plurality"] } },
+      { "text": "{me|은} {loserSeats}에 그쳤다." },
+      { "text": "다음 회기, 이번엔 숫자가 모자란 쪽에서 싸워야 한다.", "when": { "nonpartisan": false } },
+      { "text": "남은 임기는 여소야대의 시간이 된다.", "when": { "nonpartisan": true } }
+    ]
+  },
+  {
+    "id": "close",
+    "when": { "close": true },
+    "brief": "화면을 반으로 나눈 두 선거 상황실 — 왼쪽은 청록(#1F8A8A), 오른쪽은 호박색(#D98E04) 조명. 양쪽 모두 TV 앞에서 숨죽인 사람들의 뒷모습. 로고·글자 없음. 하단 1/4은 어둡게.",
+    "lines": [
+      { "text": "밤새 순위가 몇 번이나 뒤집혔다." },
+      { "text": "{winner} {winnerSeats}, {loser} {loserSeats}. 차이는 {margin}." },
+      { "text": "이겼다고 부르기엔 너무 얇은 숫자다.", "when": { "winner": "me" } },
+      { "text": "졌다고 하기엔 너무 아까운 숫자다.", "when": { "winner": "them" } },
+      { "text": "어느 쪽도 혼자서는 과반을 넘지 못했다. 이제 남은 {others}의 몫이 커진다." }
+    ]
+  },
+  {
+    "id": "dawn",
+    "brief": "새벽, 동이 트는 하늘 아래 돔 지붕의 가상 의사당 외경. 빈 광장에 밤새 남은 선거 현수막 끈만 흔들린다(글자 없음). 고요하고 차분한 톤. 하단 1/4은 어둡게.",
+    "lines": [
+      { "text": "날이 밝았다. 새 국회의 문이 열린다." },
+      { "text": "지난 회기를 어떻게 싸웠는지가, 다음 회기의 무기가 된다.", "when": { "quadrant": ["HH", "LH"] } },
+      { "text": "지난 회기에 넘은 선은, 다음 회기에 그대로 돌아온다.", "when": { "quadrant": ["HL", "LL"] } },
+      { "text": "그리고 정족수는, 다시 계산된다." }
+    ]
+  }
+]

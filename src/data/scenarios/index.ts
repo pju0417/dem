@@ -1,4 +1,4 @@
-import type { Action, Bill, Ending, EventCard, IssueCard, RealityCard, Scenario, TalkCard } from '../../engine/types';
+import type { Action, Bill, Ending, EpilogueShot, EventCard, IssueCard, RealityCard, Scenario, TalkCard } from '../../engine/types';
 import s01 from './s01-majority/scenario.json';
 import s01Bills from './s01-majority/bills.json';
 import s01Actions from './s01-majority/actions.json';
@@ -7,10 +7,11 @@ import s01Endings from './s01-majority/endings.json';
 import s01Reality from './s01-majority/reality.json';
 import s01Issues from './s01-majority/issues.json';
 import s01Talks from './s01-majority/talks.json';
+import s01Epilogue from './s01-majority/epilogue.json';
 
 export const scenarios: Scenario[] = [
   {
-    ...(s01 as Omit<Scenario, 'bills' | 'actions' | 'events' | 'endings' | 'realityCards' | 'issues' | 'talks'>),
+    ...(s01 as Omit<Scenario, 'bills' | 'actions' | 'events' | 'endings' | 'realityCards' | 'issues' | 'talks' | 'epilogue'>),
     bills: s01Bills as Bill[],
     actions: s01Actions as Action[],
     events: s01Events as EventCard[],
@@ -18,6 +19,7 @@ export const scenarios: Scenario[] = [
     realityCards: s01Reality as RealityCard[],
     issues: s01Issues as IssueCard[],
     talks: s01Talks as TalkCard[],
+    epilogue: s01Epilogue as EpilogueShot[],
   },
 ];
 

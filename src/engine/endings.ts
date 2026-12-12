@@ -1,4 +1,4 @@
-import type { Ending, EndingResult, GameState, Quadrant, Scenario, Side } from './types';
+import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, Quadrant, Scenario, SeatTier, Side } from './types';
 import { Rng } from './rng';
 import { checkAll } from './paths';
 import { log } from './actions';
@@ -83,4 +83,79 @@ export function previewEnding(sc: Scenario, s: GameState, side: Side = s.playerS
   const quadrant = quadrantOf(performance, legitimacy);
   const ending = selectEnding(sc, s, side, quadrant);
   return { performance, legitimacy, quadrant, ending };
+}
+
+/** 다음 총선 결과 해석 — 1당, 등급(과반·3/5·2/3), 접전 여부 */
+export function epilogueOutcome(seats: Record<Side | 'others', number>, total = 300): EpilogueOutcome {
+  const winner: Side = seats.ruling >= seats.opposition ? 'ruling' : 'opposition';
+  const loser: Side = winner === 'ruling' ? 'opposition' : 'ruling';
+  const w = seats[winner];
+  const tier: SeatTier =
+    w >= Math.ceil((total * 2) / 3) ? 'twoThirds'
+    : w >= Math.ceil((total * 3) / 5) ? 'threeFifths'
+    : w > total / 2 ? 'majority'
+    : 'plurality';
+  const margin = w - seats[loser];
+  return { winner, loser, tier, close: margin < 20, margin };
+}
+
+/** 받침에 따라 조사 고르기 — `은`→은/는, `이`→이/가, `을`→을/를, `과`→과/와, `으로`→으로/로 */
+const JOSA: Record<string, [string, string]> = { 은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 으로: ['으로', '로'], 이다: ['이다', '다'] };
+function withJosa(word: string, j?: string) {
+  if (!j) return word;
+  const pair = JOSA[j];
+  if (!pair) return word + j;
+  const c = word.charCodeAt(word.length - 1);
+  const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+  const rieul = has && (c - 0xac00) % 28 === 8;
+  if (j === '으로' && rieul) return word + '로';
+  return word + (has ? pair[0] : pair[1]);
+}
+
+function epilogueMatch(w: EpilogueWhen | undefined, ctx: { me: Side; out: EpilogueOutcome; quadrant: Quadrant; nonpartisan: boolean }) {
+  if (!w) return true;
+  if (w.winner && (w.winner === 'me') !== (ctx.out.winner === ctx.me)) return false;
+  if (w.close !== undefined && w.close !== ctx.out.close) return false;
+  if (w.tier && !w.tier.includes(ctx.out.tier)) return false;
+  if (w.quadrant && !w.quadrant.includes(ctx.quadrant)) return false;
+  if (w.nonpartisan !== undefined && w.nonpartisan !== ctx.nonpartisan) return false;
+  return true;
+}
+
+export interface EpilogueCut {
+  id: string;
+  art: string;
+  reveal: boolean;
+  lines: string[];
+}
+
+/** 엔딩 에필로그 컷 목록 — 조건에 맞는 컷과 자막만 골라 이름을 채운다 */
+export function buildEpilogue(sc: Scenario, s: GameState): EpilogueCut[] {
+  if (!s.ending || !sc.epilogue) return [];
+  const seats = s.ending.projectedSeats;
+  const me = s.playerSide;
+  const out = epilogueOutcome(seats, sc.totalSeats);
+  const role = sc.roles?.find((r) => r.id === s.playerRole);
+  const ctx = { me, out, quadrant: s.ending.quadrant, nonpartisan: !!role?.nonpartisan };
+  const vars: Record<string, string> = {
+    me: s.parties[me].name,
+    them: s.parties[me === 'ruling' ? 'opposition' : 'ruling'].name,
+    winner: s.parties[out.winner].name,
+    loser: s.parties[out.loser].name,
+    winnerSeats: `${seats[out.winner]}석`,
+    loserSeats: `${seats[out.loser]}석`,
+    others: `${seats.others}석`,
+    margin: `${out.margin}석`,
+    title: role?.title ?? '지도부',
+  };
+  const fill = (t: string) => t.replace(/\{(\w+)(?:\|([^}]+))?\}/g, (m, k: string, j?: string) => (k in vars ? withJosa(vars[k], j) : m));
+  return sc.epilogue
+    .filter((shot) => epilogueMatch(shot.when, ctx))
+    .map((shot) => ({
+      id: shot.id,
+      art: `${sc.id}/epilogue-${(shot.art ?? shot.id).replace('{side}', me)}`,
+      reveal: !!shot.reveal,
+      lines: shot.lines.filter((l) => epilogueMatch(l.when, ctx)).map((l) => fill(l.text)),
+    }))
+    .filter((c) => c.lines.length > 0);
 }

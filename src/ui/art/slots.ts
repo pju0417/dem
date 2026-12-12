@@ -107,5 +107,14 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `엔딩 화면 상단 — ${e.title}`,
       brief: `${e.body.slice(0, 90)}…`,
     })),
+    ...(sc.epilogue ?? []).flatMap((shot) => {
+      const art = shot.art ?? shot.id;
+      const sides = art.includes('{side}') ? (['ruling', 'opposition'] as const) : [null];
+      return sides.map((side) => ({
+        id: `${sc.id}/epilogue-${side ? art.replace('{side}', side) : art}`, w: 1920, h: 1080,
+        where: `엔딩 에필로그(다음 총선) 컷 — ${shot.id}${side ? ` · ${p(side).name} 플레이 시` : ''} · 16:9 시네마, 하단에 자막`,
+        brief: side ? shot.brief.replace(/\{party\}/g, p(side).name).replace(/\{color\}/g, `${p(side).color}`) : shot.brief,
+      }));
+    }),
   ];
 }

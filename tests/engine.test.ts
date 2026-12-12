@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, createGame, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, buildEpilogue, createGame, epilogueOutcome, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
@@ -317,5 +317,57 @@ describe('면담·법안별 표', () => {
     s = structuredClone(s);
     s.bills.B3.status = 'withheld';
     expect(reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B3' })).toBe(s);
+  });
+});
+
+describe('에필로그 (다음 총선 장면)', () => {
+  const withEnding = (side: 'ruling' | 'opposition', ruling: number, opposition: number, quadrant: 'HH' | 'HL' | 'LH' | 'LL' = 'HH', role?: string): GameState => {
+    const s = createGame(sc, side, 1);
+    return { ...s, playerRole: role ?? s.playerRole, ending: { endingId: 'x', performance: 60, legitimacy: 60, quadrant, projectedSeats: { ruling, opposition, others: 300 - ruling - opposition } } };
+  };
+
+  it('결과 해석: 1당·등급·접전', () => {
+    expect(epilogueOutcome({ ruling: 205, opposition: 65, others: 30 })).toMatchObject({ winner: 'ruling', tier: 'twoThirds', close: false });
+    expect(epilogueOutcome({ ruling: 90, opposition: 180, others: 30 })).toMatchObject({ winner: 'opposition', tier: 'threeFifths' });
+    expect(epilogueOutcome({ ruling: 160, opposition: 110, others: 30 }).tier).toBe('majority');
+    expect(epilogueOutcome({ ruling: 140, opposition: 130, others: 30 })).toMatchObject({ tier: 'plurality', close: true, margin: 10 });
+  });
+
+  it('양 진영 모두 이긴 장면·진 장면이 있고, 컷마다 자막이 1줄 이상', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      const mine = side === 'ruling';
+      const win = buildEpilogue(sc, withEnding(side, mine ? 170 : 100, mine ? 100 : 170));
+      const lose = buildEpilogue(sc, withEnding(side, mine ? 100 : 170, mine ? 170 : 100));
+      const close = buildEpilogue(sc, withEnding(side, 136, 134));
+      expect(win.map((c) => c.id)).toContain('win');
+      expect(lose.map((c) => c.id)).toContain('lose');
+      expect(close.map((c) => c.id)).toContain('close');
+      expect(win.find((c) => c.id === 'win')!.art).toBe(`${sc.id}/epilogue-win-${side}`);
+      for (const cuts of [win, lose, close]) {
+        expect(cuts.filter((c) => c.reveal)).toHaveLength(1);
+        for (const c of cuts) {
+          expect(c.lines.length).toBeGreaterThan(0);
+          for (const l of c.lines) expect(l).not.toMatch(/[{}]/);
+        }
+      }
+    }
+  });
+
+  it('조사·이름 치환', () => {
+    const cuts = buildEpilogue(sc, withEnding('opposition', 100, 170));
+    const all = cuts.flatMap((c) => c.lines).join('\n');
+    expect(all).toContain('새솔당과 한결당의 유세차');
+    expect(all).toContain('새솔당 170석. 단독 과반이다.');
+    const lose = buildEpilogue(sc, withEnding('ruling', 120, 150)).flatMap((c) => c.lines).join('\n');
+    expect(lose).toContain('한결당은 120석에 그쳤다.');
+    expect(lose).toContain('새솔당이 150석으로 제1당이 됐다.');
+  });
+
+  it('대통령(당적 없음)은 정부 시점 자막', () => {
+    const cuts = buildEpilogue(sc, withEnding('ruling', 100, 170, 'HL', 'r_president'));
+    const all = cuts.flatMap((c) => c.lines).join('\n');
+    expect(all).toContain('정부는 해낸 일을');
+    expect(all).toContain('여소야대');
+    expect(all).not.toContain('한결당과 새솔당의 유세차');
   });
 });

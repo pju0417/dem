@@ -309,6 +309,49 @@ export interface Scenario {
   roles?: Role[];
   /** 면담(대화) 장면 */
   talks?: TalkCard[];
+  /** 엔딩 화면의 에필로그 — 다음 총선 장면(컷·자막) */
+  epilogue?: EpilogueShot[];
+}
+
+/** 다음 총선 결과 등급 — 1당 의석 기준 */
+export type SeatTier = 'twoThirds' | 'threeFifths' | 'majority' | 'plurality';
+
+/** 에필로그 컷·자막 조건 — 모두 플레이어 시점(나/상대)으로 쓴다 */
+export interface EpilogueWhen {
+  /** 다음 총선 1당이 나의 진영인가 */
+  winner?: 'me' | 'them';
+  /** 두 당 의석 차가 근소한가 */
+  close?: boolean;
+  tier?: SeatTier[];
+  quadrant?: Quadrant[];
+  /** 당적 없는 인물(대통령 등)로 플레이했는가 */
+  nonpartisan?: boolean;
+}
+
+export interface EpilogueLine {
+  /** 치환: {me} {them} {winner} {loser} {winnerSeats} {loserSeats} {others} {margin} {title}. 조사: {me|은} 처럼 받침 있는 형태를 적으면 자동 선택 */
+  text: string;
+  when?: EpilogueWhen;
+}
+
+export interface EpilogueShot {
+  id: string;
+  /** 그림 슬롯 이름. `{side}`는 플레이어 진영(ruling/opposition)으로 바뀐다. 없으면 id */
+  art?: string;
+  /** 이미지 브리프. `{party}` `{color}`는 진영별 슬롯에서 정당 이름·색으로 바뀐다 */
+  brief: string;
+  when?: EpilogueWhen;
+  /** 이 컷에서 의석 수를 공개 */
+  reveal?: boolean;
+  lines: EpilogueLine[];
+}
+
+export interface EpilogueOutcome {
+  winner: Side;
+  loser: Side;
+  tier: SeatTier;
+  close: boolean;
+  margin: number;
 }
 
 export type BillStatus =

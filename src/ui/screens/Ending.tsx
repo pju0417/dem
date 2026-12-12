@@ -6,6 +6,7 @@ import { Art } from '../art/Art';
 import { identity } from '../identity';
 import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
+import { EpilogueScene } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
@@ -90,29 +91,34 @@ export function Ending() {
       </Art>
 
       <div className="mx-auto max-w-4xl px-5 pb-12">
-        <div className="mt-6 grid items-center gap-4 md:grid-cols-2">
-          <Panel ornate className="flex flex-col items-center p-4">
+        {sc.epilogue?.length ? <EpilogueScene sc={sc} s={s} /> : null}
+
+        <div className={`mt-6 grid items-center gap-4 ${sc.epilogue?.length ? '' : 'md:grid-cols-2'}`}>
+          <Panel ornate className="flex flex-col items-center gap-4 p-4 sm:flex-row sm:justify-center sm:gap-10">
             <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
-            <div className="mt-2 flex gap-8 text-center">
+            <div className="flex gap-8 text-center sm:flex-col sm:gap-4">
+              <div className="text-[11px] font-black tracking-[0.25em] text-lamp-dim">회기 평가</div>
               <div><div className="text-[11px] font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
               <div><div className="text-[11px] font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
-          <Panel ornate className="p-4">
-            <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
-            <Hemicycle
-              groups={[
-                { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
-                { key: 'x', color: '#5d6472', seats: seats.others },
-                { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
-              ]}
-              thresholds={thresholds(300)}
-            />
-            <p className="text-center text-sm text-ink-300">
-              <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
-              <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
-            </p>
-          </Panel>
+          {!sc.epilogue?.length && (
+            <Panel ornate className="p-4">
+              <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
+              <Hemicycle
+                groups={[
+                  { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
+                  { key: 'x', color: '#5d6472', seats: seats.others },
+                  { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
+                ]}
+                thresholds={thresholds(300)}
+              />
+              <p className="text-center text-sm text-ink-300">
+                <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
+                <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
+              </p>
+            </Panel>
+          )}
         </div>
 
         <section className="mt-10">
