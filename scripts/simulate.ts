@@ -50,7 +50,7 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     const g = s.parties[side].gauges;
     if (a.id.endsWith('_address') && g.centrist < 55) v += 5;
     if (/_(govparty|faction|council)$/.test(a.id) && g.unity < 65) v += 4;
-    if (a.id === 'r_cabinet' && s.world.allyRelation < 60) v += 7;
+    if (a.id === 'r_reshuffle' && g.centrist < 50) v += 4;
     if (a.id === 'o_coalition' && s.world.allyRelation >= 45) v += 7;
     if (side === 'ruling') {
       if (a.kind === 'schedule') v += 5 + (bill?.weight.ruling ?? 0) + (bill?.centristStance ?? 0) - (bill?.id === 'B3' ? 6 : 0);

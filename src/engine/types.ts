@@ -137,6 +137,8 @@ export interface EventCard {
   weight?: number;
   /** 이 역할을 맡은 플레이어에게만 나오는 사건 */
   roles?: string[];
+  /** 이 역할에게는 나오지 않는 사건 (그 인물의 일이 아닌 경우) */
+  excludeRoles?: string[];
   choices: Partial<Record<Side, EventChoice[]>>;
 }
 

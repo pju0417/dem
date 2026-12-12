@@ -183,3 +183,40 @@ const VENUE_NAME: Record<string, string> = { assembly: '국회', media: '언론'
 function venueName(v: string, role?: Role) {
   return v === 'office' ? role?.home?.label ?? VENUE_NAME.office : VENUE_NAME[v];
 }
+
+export type Who = 'me' | 'mate' | 'ally' | 'rival' | 'none';
+
+/**
+ * 기록 한 줄이 누구의 일인지 — 결과 창에서 '나 / 동료 / 협력정당 / 상대'로 나눠 보여 주기 위해.
+ * 문장 앞의 「[사건 제목]」과 「정당명:」「정당명,」 머리말은 떼고, 그 정당으로 주인을 정한다.
+ * 머리말이 없으면 fallbackSide(기록의 진영)로 판단하고, 그것도 없으면 'none'.
+ */
+export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; side?: Side }, useSide = true): { who: Who; text: string; choice: boolean } {
+  // 「[사건 제목] …」은 아침 사건에 대한 선택
+  const choice = /^\[[^\]]*\]/.test(l.text) && !l.text.startsWith('[속보]');
+  let text = l.text.replace(/^\[[^\]]*\]\s*/, '');
+  const me = s.playerSide;
+  const names: [Who, string][] = [
+    ['me', s.parties[me].name],
+    ['rival', s.parties[otherSide(me)].name],
+    ['ally', s.parties.ally.name],
+  ];
+  let who: Who = 'none';
+  for (const [w, name] of names) {
+    const m = text.match(new RegExp(`^${name}\\s*[:,]\\s*`));
+    if (m) { who = w; text = text.slice(m[0].length); break; }
+    if (text.startsWith(name)) { who = w; break; }
+  }
+  if (who === 'none' && useSide && l.side) who = l.side === me ? 'me' : 'rival';
+  // 정당명 없는 아침 선택은 플레이어 자신의 기록 (상대 선택은 「정당명:」으로 남는다)
+  if (who === 'none' && choice && (!l.side || l.side === me)) who = 'me';
+  if (who === 'me' && l.byTeammate) who = 'mate';
+  if (l.text.startsWith('[속보]')) text = l.text;
+  return { who, text, choice };
+}
+
+/** 기록의 좋고 나쁨은 기록된 진영 기준 — 플레이어 기준으로 뒤집어 보여 준다 */
+export function toneFor(s: GameState, l: { tone?: 'good' | 'bad' | 'neutral'; side?: Side }): 'good' | 'bad' | 'neutral' | undefined {
+  if (!l.side || l.side === s.playerSide || !l.tone || l.tone === 'neutral') return l.tone;
+  return l.tone === 'good' ? 'bad' : 'good';
+}

@@ -10,8 +10,8 @@ import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
-import { AdvisorBar, ApprovalBoard, ChangeRows, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
-import { diffRows, effectChips, metrics } from '../feedback';
+import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
+import { diffRows, effectChips, metrics, toneFor, whoDid } from '../feedback';
 import { ApGem, Button, ConfirmModal, Modal, Panel, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 
 const GAUGES = [
@@ -286,20 +286,12 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       )}
       {events.length > 0 && (
         <div className="mt-3">
-          <div className="text-[11px] font-black text-ink-400">오늘 무슨 일이 있었나</div>
-          <ul className="mt-1 space-y-0.5 text-xs">
-            {events.map((l, i) => (
-              <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
-                {l.side && <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.parties[l.side].color }} />}
-                {l.byTeammate && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{identity(sc, s).teammate}</span>}
-                {l.text}
-              </li>
-            ))}
-          </ul>
+          <div className="mb-1 text-[11px] font-black text-ink-400">오늘 무슨 일이 있었나</div>
+          <WhoLines sc={sc} s={s} lines={events} useSide={false} />
         </div>
       )}
       <div className="mt-4">
-        {rows.length > 0 ? <ChangeRows rows={rows} color={color} /> : <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
+        {rows.length > 0 ? <ChangeRows rows={rows} color={color} rival={s.parties[otherSide(s.playerSide)].color} /> : <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
       </div>
       <div className="mt-4 rounded-xl border border-lamp/25 bg-black/30 p-3">
         <ObjectiveLine sc={sc} s={s} />
@@ -313,6 +305,8 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
     </div>
   );
 }
+
+const WHO_TAG: Record<string, string> = { me: '나', mate: '동료', ally: '협력정당', rival: '상대', none: '' };
 
 /** 헤더의 '나' — 맡은 인물 */
 function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -399,9 +393,17 @@ export function Main() {
         <SectionTitle className="mb-2">오늘의 기록</SectionTitle>
         <ul className="space-y-1 text-xs text-ink-300">
           {today.length === 0 && <li className="text-ink-400">아직 없음</li>}
-          {today.map((l, i) => (
-            <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : ''}>▸ {l.text}</li>
-          ))}
+          {today.map((l, i) => {
+            const w = whoDid(s, l, false);
+            const tag = WHO_TAG[w.who];
+            const c = w.who === 'rival' ? s.parties[otherSide(s.playerSide)].color : w.who === 'ally' ? s.parties.ally.color : w.who === 'none' ? undefined : me.color;
+            return (
+              <li key={i} className={toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : ''}>
+                {tag && <span className="mr-1 rounded px-1 text-[10px] font-black text-white" style={{ background: c }}>{tag}</span>}
+                {w.text}
+              </li>
+            );
+          })}
         </ul>
       </Panel>
     </div>

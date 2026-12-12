@@ -52,6 +52,7 @@ function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
       (!e.dayRange || (s.day >= e.dayRange[0] && s.day <= e.dayRange[1])) &&
       checkAll(s, e.trigger, s.playerSide) &&
       (!e.roles || (!!s.playerRole && e.roles.includes(s.playerRole))) &&
+      !(s.playerRole && e.excludeRoles?.includes(s.playerRole)) &&
       (e.choices[s.playerSide]?.length ?? 0) > 0,
   );
 }

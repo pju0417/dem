@@ -13,7 +13,7 @@ export interface DecisionResult {
   /** 아침 사건 선택 / 행동 / 이슈 대응 */
   kind: 'event' | 'act' | 'issue';
   title: string;
-  lines: { text: string; tone?: 'good' | 'bad' | 'neutral'; byTeammate?: boolean }[];
+  lines: { text: string; tone?: 'good' | 'bad' | 'neutral'; byTeammate?: boolean; side?: Side }[];
   rows: Change[];
   /** 결과가 저녁에 나오는 행동이면 그 안내 */
   later?: string;
@@ -97,7 +97,7 @@ export const useGame = create<Store>((set, get) => ({
         cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.label.replace('⚠ ', '') ?? '행동'
           : cmd.type === 'respondIssue' ? sc.issues?.find((i) => i.id === cmd.issueId)?.responses[game.playerSide][cmd.index]?.label ?? '이슈 대응'
           : (sc.events.find((e) => e.id === game.currentEventId)?.choices[game.playerSide] ?? [])[cmd.index]?.label ?? '선택';
-      const lines: DecisionResult['lines'] = next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate }));
+      const lines: DecisionResult['lines'] = next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side }));
       const kind = cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.kind : undefined;
       const later =
         kind === 'challenge' ? '헌재 판단은 회기가 끝난 뒤 나옵니다.'

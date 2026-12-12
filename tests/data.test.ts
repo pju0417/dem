@@ -52,6 +52,17 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
       expect(sc.events.filter((e) => e.roles?.includes(o.id)).length, `${r.id}↔${o.id} 전용 사건`).toBe(sc.events.filter((e) => e.roles?.includes(r.id)).length);
     });
     for (const a of sc.actions) for (const id of a.roles ?? []) expect(sc.roles.find((r) => r.id === id)?.side, a.id).toBe(a.side);
+    // 사건 제외도 짝 단위로 (한쪽 인물만 빼면 비대칭)
+    const pairOf = (id: string) => {
+      const r = sc.roles!.find((x) => x.id === id)!;
+      const i = rolesOf(r.side).indexOf(r);
+      return rolesOf(r.side === 'ruling' ? 'opposition' : 'ruling')[i].id;
+    };
+    for (const e of sc.events) for (const id of e.excludeRoles ?? []) expect(e.excludeRoles, `${e.id} ${id}`).toContain(pairOf(id));
+  });
+
+  it('보좌관 브리핑(사건 본문)은 존댓말', () => {
+    for (const e of sc.events) for (const t of Object.values(e.body)) expect(t, e.id).toMatch(/(니다|세요|까요)\.?["”]?$/);
   });
 
   it('진영마다 4분면 엔딩 + 특수 엔딩', () => {

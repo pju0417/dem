@@ -4,6 +4,7 @@ import { otherSide } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
+import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 
@@ -118,7 +119,7 @@ export function Ending() {
           <SectionTitle>나의 결정과 결과</SectionTitle>
           <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
             {timeline.map((l, i) => (
-              <li key={i} className={`relative ${l.tone === 'bad' ? 'text-bad' : 'text-ink-300'}`}>
+              <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
                 <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
                 <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
               </li>

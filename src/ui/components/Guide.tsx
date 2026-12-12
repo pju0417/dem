@@ -3,10 +3,10 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { otherSide, previewEnding, type GameState, type Scenario } from '../../engine';
+import { otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, type DecisionResult } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { advise, metrics, QUADRANT_LABEL, type Change, type Chip } from '../feedback';
+import { advise, metrics, QUADRANT_LABEL, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, Modal, Panel, SIDE_LABEL, thresholds } from './common';
 import { identity } from '../identity';
 
@@ -148,7 +148,7 @@ function BigChange({ c, color, i }: { c: Change; color: string; i: number }) {
 }
 
 /** 바뀐 수치를 막대로: 회색 = 이전, 색 = 지금 */
-export function ChangeRows({ rows, color, limit }: { rows: Change[]; color: string; limit?: number }) {
+export function ChangeRows({ rows, color, rival, limit }: { rows: Change[]; color: string; rival?: string; limit?: number }) {
   const big = rows.filter((r) => r.big);
   const rest = rows.filter((r) => !r.big).slice(0, limit);
   return (
@@ -166,7 +166,10 @@ export function ChangeRows({ rows, color, limit }: { rows: Change[]; color: stri
             const tone = c.good ? '#4fbf8f' : '#e0576b';
             return (
               <li key={c.key} className="grid grid-cols-[7.5rem_1fr_4.5rem] items-center gap-2 text-xs">
-                <span className="truncate font-bold text-ink-300">{c.label}</span>
+                <span className="flex min-w-0 items-center gap-1.5 font-bold text-ink-300">
+                  {rival && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c.key.startsWith('op') ? rival : /^(approval|perf|legit|media|me\.)/.test(c.key) ? color : '#8A8A8A' }} />}
+                  <span className="truncate">{c.label}</span>
+                </span>
                 <span className="relative h-2.5 overflow-hidden rounded-full bg-white/5">
                   <span className="absolute inset-y-0 left-0 rounded-full bg-white/15" style={{ width: pct(c.from) }} />
                   <motion.span
@@ -185,6 +188,57 @@ export function ChangeRows({ rows, color, limit }: { rows: Change[]; color: stri
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** 누가 한 일인지 나눠서 — 나 / 동료 / 협력정당 / 상대 */
+export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }: {
+  sc: Scenario; s: GameState; lines: { text: string; tone?: 'good' | 'bad' | 'neutral'; byTeammate?: boolean; side?: Side }[];
+  skip?: string; useSide?: boolean; className?: string;
+}) {
+  const who = identity(sc, s);
+  const me = s.parties[s.playerSide];
+  const rival = s.parties[otherSide(s.playerSide)];
+  const ally = s.parties.ally;
+  const HEAD: Record<Who, { label: string; sub?: string; color: string }> = {
+    me: { label: '나', sub: `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
+    mate: { label: '우리 편 동료', sub: `${me.name} ${who.teammate ?? ''}`, color: me.color },
+    ally: { label: '협력정당', sub: ally.name, color: ally.color },
+    rival: { label: '상대', sub: `${rival.name} · ${SIDE_LABEL[otherSide(s.playerSide)]}`, color: rival.color },
+    none: { label: '국회', color: '#a3aab7' },
+  };
+  const groups = new Map<Who, { text: string; tone?: string; choice: boolean }[]>();
+  for (const l of lines) {
+    const w = whoDid(s, l, useSide);
+    if (skip && w.who === 'me' && w.text === skip) continue; // 제목과 같은 내 선택은 생략
+    if (!groups.has(w.who)) groups.set(w.who, []);
+    groups.get(w.who)!.push({ text: w.text, tone: toneFor(s, l), choice: w.choice });
+  }
+  if (groups.size === 0) return null;
+  const order: Who[] = ['me', 'mate', 'ally', 'rival', 'none'];
+  let k = 0;
+  return (
+    <div className={`space-y-2 ${className}`} data-testid="who-lines">
+      {order.filter((w) => groups.has(w)).map((w) => {
+        const h = HEAD[w];
+        return (
+          <div key={w} className="overflow-hidden rounded-xl border bg-black/30" style={{ borderColor: `color-mix(in srgb, ${h.color} 45%, transparent)` }} data-who={w}>
+            <div className="flex items-center gap-2 px-3 py-1.5 text-[11px] font-black" style={{ background: `color-mix(in srgb, ${h.color} 22%, transparent)` }}>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: h.color }} />
+              <span className="text-paper">{h.label}</span>
+              {h.sub && <span className="font-bold text-ink-300">{h.sub}</span>}
+            </div>
+            <ul className="space-y-0.5 px-3 py-2 text-sm">
+              {groups.get(w)!.map((l) => (
+                <motion.li key={k} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k++ * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
+                  ▸ {l.choice && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">아침 선택</span>}{l.text}
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -211,18 +265,10 @@ export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
             )}
           </div>
           <h2 className="mt-1 text-2xl font-black leading-tight">{r.title}</h2>
-          {r.lines.length > 0 && (
-            <ul className="mt-2 space-y-1 rounded-xl bg-black/30 p-3 text-sm">
-              {r.lines.slice(0, 4).map((l, i) => (
-                <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
-                  ▸ {l.byTeammate && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{identity(sc, s).teammate}</span>}{l.text}
-                </motion.li>
-              ))}
-            </ul>
-          )}
+          <WhoLines sc={sc} s={s} lines={r.lines} skip={r.title} className="mt-3" />
           <div className="mt-4">
             {r.rows.length > 0 ? (
-              <ChangeRows rows={r.rows} color={color} />
+              <ChangeRows rows={r.rows} color={color} rival={s.parties[otherSide(s.playerSide)].color} />
             ) : (
               <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">당장 바뀐 수치는 없습니다.</p>
             )}
