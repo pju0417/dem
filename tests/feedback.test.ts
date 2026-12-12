@@ -21,7 +21,8 @@ describe('선택 결과 표시', () => {
   it('상태 전후 차이를 칩으로 만들고, 조언이 비지 않는다', () => {
     for (const side of ['ruling', 'opposition'] as const) {
       const g0 = createGame(sc, side, 7);
-      const g1 = reduce(sc, g0, { type: 'chooseEvent', index: 0 });
+      let g1 = reduce(sc, g0, { type: 'chooseEvent', index: 0 });
+      while (g1.phase === 'morning' && g1.briefs?.length) g1 = reduce(sc, g1, { type: 'brief', billId: g1.briefs[0], index: 0 });
       expect(g1.phase).toBe('strategy');
       expect(diffChips(metrics(sc, g0), metrics(sc, g1)).length).toBeGreaterThan(0);
       expect(advise(sc, g1).length).toBeGreaterThan(0);

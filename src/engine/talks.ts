@@ -20,6 +20,7 @@ export function availableTalks(sc: Scenario, s: GameState): TalkCard[] {
   return (sc.talks ?? []).filter(
     (t) =>
       !done.includes(t.id) &&
+      (!t.bill || s.bills[t.bill]?.known !== false) &&
       talkAllowed(sc, s, t) &&
       (!t.dayRange || (s.day >= t.dayRange[0] && s.day <= t.dayRange[1])) &&
       checkAll(s, t.trigger, s.playerSide),

@@ -7,9 +7,14 @@ import { getScenario } from '../src/data/scenarios';
 
 const sc: Scenario = getScenario('s01-majority');
 
-/** 아침 이벤트가 있으면 첫 선택지로 넘김 */
-function toStrategy(s: GameState): GameState {
-  return s.phase === 'morning' ? reduce(sc, s, { type: 'chooseEvent', index: 0 }) : s;
+/** 아침 이벤트·법안 보고가 있으면 첫 선택지로 넘김 */
+function toStrategy(s: GameState, scen: Scenario = sc): GameState {
+  for (let i = 0; i < 10 && s.phase === 'morning'; i++) {
+    s = s.currentEventId
+      ? reduce(scen, s, { type: 'chooseEvent', index: 0 })
+      : reduce(scen, s, { type: 'brief', billId: s.briefs![0], index: 0 });
+  }
+  return s;
 }
 
 describe('정족수', () => {
@@ -72,6 +77,7 @@ describe('턴 진행', () => {
   it('필버 없는 법안은 하루 2건까지 처리', () => {
     let s = toStrategy(createGame(sc, 'ruling', 3));
     s.world.filibusterTokens = 0;
+    for (const id of ['B4', 'B5', 'B6']) s.bills[id].known = true; // 보고가 들어온 뒤라고 가정
     s = reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B6' });
     s = reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B5' });
     s = reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B4' }); // 3번째는 거부
@@ -221,7 +227,7 @@ describe('미디어·장외', () => {
     expect(s.issues.some((i) => i.id === 'S_FAKE_O')).toBe(true);
     for (let i = 0; i < 20 && s.phase !== 'ended'; i++) {
       if (s.phase === 'evening') s = reduce(risky, s, { type: 'nextDay' });
-      if (s.phase === 'morning') s = reduce(risky, s, { type: 'chooseEvent', index: 0 });
+      if (s.phase === 'morning') s = toStrategy(s, risky);
       if (s.phase === 'strategy') s = reduce(risky, s, { type: 'endStrategy' });
     }
     expect(s.ending?.endingId).toBe('O_SCANDAL');
@@ -254,7 +260,7 @@ describe('역할(인물) 플레이', () => {
 
   it('맡지 않은 무대의 행동은 직접 못 하고, 역할 전용 행동은 할 수 있다', () => {
     const s = start('ruling', 'r_president');
-    const bill = sc.bills.find((b) => s.bills[b.id].status === 'pending')!.id;
+    const bill = sc.bills.find((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known)!.id;
     expect(reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: bill })).toBe(s); // 국회는 원내 몫
     expect(reduce(sc, s, { type: 'act', actionId: 'r_tv' })).toBe(s); // 언론도 지도부 몫
     const after = reduce(sc, s, { type: 'act', actionId: 'r_address' });
@@ -284,7 +290,7 @@ describe('역할(인물) 플레이', () => {
         for (let d = 0; d < 12 && s.phase !== 'ended'; d++) {
           if (s.phase === 'morning') {
             expect(sc.events.find((e) => e.id === s.currentEventId)?.roles).toBeUndefined();
-            s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+            s = toStrategy(s);
           } else if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
           else s = reduce(sc, s, { type: 'nextDay' });
         }
@@ -315,7 +321,7 @@ describe('면담·법안별 표', () => {
     expect(reduce(sc, s, { type: 'talk', talkId: 'TR_anchor', path: [1] })).toBe(s); // 언론은 당 대표 몫
     expect(reduce(sc, s, { type: 'talk', talkId: 'TP_court', path: [0] })).toBe(s); // 대통령 전용
     const ok = reduce(sc, s, { type: 'talk', talkId: 'TR_indep', path: [1] });
-    expect(ok.bills.B1.support).toBe(-1);
+    expect(ok.bills.B1.support).toBe((s.bills.B1.support ?? 0) - 1);
   });
 
   it('대통령은 협력정당 면담이 없고, 대통령실 면담이 있다', () => {
@@ -409,5 +415,85 @@ describe('에필로그 (다음 총선 장면)', () => {
     expect(all).toContain('정부는 해낸 일을');
     expect(all).toContain('여소야대');
     expect(all).not.toContain('한결당과 새솔당의 유세차');
+  });
+});
+
+describe('법안 보고 (하루에 1~2건씩 들어오는 법안)', () => {
+  const answer = (s: GameState, pick: (billId: string) => number) => {
+    if (s.currentEventId) s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+    while (s.phase === 'morning' && s.briefs?.length) s = reduce(sc, s, { type: 'brief', billId: s.briefs[0], index: pick(s.briefs[0]) });
+    return s;
+  };
+
+  it('첫날엔 보고된 법안만 서류철에 있고, 보고를 마쳐야 전략 회의가 열린다', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      let s = createGame(sc, side, 3);
+      const day1 = sc.bills.filter((b) => b.arrives === 1).map((b) => b.id);
+      expect(s.briefs).toEqual(day1);
+      expect(sc.bills.filter((b) => s.bills[b.id].known).map((b) => b.id)).toEqual(day1);
+      if (s.currentEventId) s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+      expect(s.phase).toBe('morning');
+      // 서류철에 없는 법안 보고는 거부
+      expect(reduce(sc, s, { type: 'brief', billId: 'B6', index: 0 })).toBe(s);
+      s = answer(s, () => 0);
+      expect(s.phase).toBe('strategy');
+      expect(s.bills[day1[0]].stance).toBe(side === 'ruling' ? 'push' : 'block');
+      expect(s.log.some((l) => /^\[법안 보고 · /.test(l.text))).toBe(true);
+    }
+  });
+
+  it('보고 안 된 법안은 행동·면담 대상이 아니다', () => {
+    const s = toStrategy(createGame(sc, 'ruling', 3));
+    expect(s.bills.B6.known).toBe(false);
+    expect(reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B6' })).toBe(s);
+    const hidden = sc.talks!.filter((t) => t.bill && !s.bills[t.bill].known).map((t) => t.id);
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const t of availableTalks(sc, s)) expect(hidden).not.toContain(t.id);
+  });
+
+  it('보고 선택지는 진영별로 셋, 법안 지지 효과는 서로 반대 방향', () => {
+    const r = sc.briefing!.ruling.choices;
+    const o = sc.briefing!.opposition.choices;
+    expect(r.length).toBe(o.length);
+    const sup = (c: typeof r[number]) => c.effects.find((e) => e.path === 'bills.$bill.support')?.delta ?? 0;
+    expect(sup(r[0])).toBe(-sup(o[0]));
+  });
+
+  it('날마다 새 법안이 들어오고, 마지막엔 모두 보고된다', () => {
+    let s = createGame(sc, 'ruling', 9);
+    for (let i = 0; i < 40 && s.phase !== 'ended'; i++) {
+      if (s.phase === 'morning') s = answer(s, () => 0);
+      else if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
+      else s = reduce(sc, s, { type: 'nextDay' });
+      if (s.phase === 'strategy') for (const b of sc.bills) expect(s.bills[b.id].known).toBe((b.arrives ?? 1) <= s.day);
+    }
+    expect(Object.values(s.bills).every((b) => b.known)).toBe(true);
+  });
+
+  it('방침이 동료를 묶는다: 「지켜보자」면 동료가 상정하지 않고, 「밀자」면 보고하고 올린다 — 양 진영', () => {
+    const cases = [
+      { side: 'ruling', role: 'r_leader', act: /상정/, hold: 2 },
+      { side: 'opposition', role: 'o_leader', act: /필리버스터|무제한 토론/, hold: 2 },
+    ] as const;
+    for (const c of cases) {
+      let pushed = false;
+      for (let seed = 1; seed <= 30; seed++) {
+        let held = answer(createGame(sc, c.side, seed, { role: c.role }), () => c.hold);
+        for (let d = 0; d < 6 && held.phase !== 'ended'; d++) {
+          expect(held.log.filter((l) => l.byTeammate && c.act.test(l.text)).length, `${c.role} seed ${seed}`).toBe(0);
+          held = reduce(sc, held, { type: 'endStrategy' });
+          if (held.phase === 'evening') held = reduce(sc, held, { type: 'nextDay' });
+          if (held.phase === 'morning') held = answer(held, () => c.hold);
+        }
+        let go = answer(createGame(sc, c.side, seed, { role: c.role }), () => 0);
+        for (let d = 0; d < 6 && go.phase !== 'ended' && !pushed; d++) {
+          pushed = go.log.some((l) => l.byTeammate && /지시하신 「/.test(l.text));
+          go = reduce(sc, go, { type: 'endStrategy' });
+          if (go.phase === 'evening') go = reduce(sc, go, { type: 'nextDay' });
+          if (go.phase === 'morning') go = answer(go, () => 0);
+        }
+      }
+      expect(pushed, c.role).toBe(true);
+    }
   });
 });

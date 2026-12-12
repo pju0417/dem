@@ -19,7 +19,7 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
   if (!action.target) return true;
   if (!billId) return false;
   const st = s.bills[billId];
-  if (!st) return false;
+  if (!st || st.known === false) return false;
   const bill = billById(sc, billId);
   switch (action.target) {
     case 'pendingBill':

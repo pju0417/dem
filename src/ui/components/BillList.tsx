@@ -20,10 +20,18 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
   const openBill = useGame((x) => x.openBill);
   const side = s.playerSide;
   const myColor = s.parties[side].color;
+  const known = sc.bills.filter((b) => s.bills[b.id].known !== false);
+  const unknown = sc.bills.length - known.length;
+  // 보고 때 정한 방침 — 이름은 그 선택지에서
+  const stanceLabel = (id: string) => {
+    const st = s.bills[id].stance;
+    return st ? sc.briefing?.[side].choices.find((c) => c.stance === st)?.label : undefined;
+  };
   return (
     <div className="space-y-1.5" data-testid="bill-list">
-      {sc.bills.map((b) => {
+      {known.map((b) => {
         const st = s.bills[b.id];
+        const stance = stanceLabel(b.id);
         const cat = CATEGORY[b.category] ?? CATEGORY.procedural;
         const isOpen = open === b.id;
         const live = st.status === 'scheduled' || st.status === 'filibuster';
@@ -41,7 +49,14 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
               data-bill={b.id}
             >
               <span className="w-5 shrink-0 text-center text-sm" title={cat.label} aria-hidden>{cat.glyph}</span>
-              <span className="min-w-0 flex-1 truncate font-black text-paper">{b.title}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-black text-paper">{b.title}</span>
+                {stance && st.status === 'pending' && (
+                  <span className="block truncate text-[12px] font-bold" style={{ color: st.stance === 'hold' || st.stance === 'watch' ? undefined : myColor }} data-stance={st.stance}>
+                    {st.stance === 'hold' || st.stance === 'watch' ? <span className="text-ink-400">◇ {stance}</span> : <>◆ {stance}</>}
+                  </span>
+                )}
+              </span>
               <Stamp status={st.status} />
               <span className={`shrink-0 text-xs text-ink-400 transition ${isOpen ? 'rotate-180' : ''}`} aria-hidden>▾</span>
             </button>
@@ -101,6 +116,12 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
           </div>
         );
       })}
+      {unknown > 0 && (
+        <div className="flex min-h-11 items-center gap-2.5 rounded-xl border border-dashed border-white/15 px-3 py-2 text-sm text-ink-400" data-testid="bill-unknown">
+          <span className="w-5 text-center font-black">?</span>
+          <span className="flex-1">아직 보고되지 않은 법안 {unknown}건 — 아침마다 보고가 들어옵니다</span>
+        </div>
+      )}
     </div>
   );
 }

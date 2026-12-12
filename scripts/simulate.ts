@@ -107,7 +107,17 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
   for (let guard = 0; guard < 200 && s.phase !== 'ended'; guard++) {
-    if (s.phase === 'morning') {
+    if (s.phase === 'morning' && !s.currentEventId && s.briefs?.length) {
+      // 법안 보고: greedy는 무게가 큰 법안일수록 강하게(0 밀자·저지 / 1 수정 / 2 지켜보기)
+      const billId = s.briefs[0];
+      const bill = sc.bills.find((b) => b.id === billId)!;
+      const w = bill.weight[side];
+      const n = sc.briefing![side].choices.length;
+      // greedy: 논쟁 법안은 수정으로, 무게 있는 법안은 정면으로, 가벼운 건 지켜본다
+      const smart = bill.amendment && bill.centristStance < 0 ? 1 : side === 'ruling' && bill.centristStance <= -2 ? 2 : w >= 2 ? 0 : w === 1 ? (side === 'ruling' ? 0 : 1) : 2;
+      const index = policy === 'greedy' ? Math.min(n - 1, smart) : Math.floor(rng.next() * n);
+      s = reduce(sc, s, { type: 'brief', billId, index });
+    } else if (s.phase === 'morning') {
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
       const n = ev.choices[side]!.length;
       s = reduce(sc, s, { type: 'chooseEvent', index: Math.floor(rng.next() * n) });

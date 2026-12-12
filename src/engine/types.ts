@@ -80,6 +80,8 @@ export interface Bill {
   argumentsFor: string[];
   argumentsAgainst: string[];
   onPass?: Effect[];
+  /** 이 날 아침에 사람이 들고 와 서류철에 들어온다 (없으면 처음부터 있음). 시나리오에 briefing이 있으면 그 자리에서 방침을 정한다 */
+  arrives?: number;
   /** 정책 설명 — 법안 자세히 보기 */
   explainer?: {
     /** 지금은 어떻게 돼 있나 */
@@ -311,6 +313,39 @@ export interface Scenario {
   talks?: TalkCard[];
   /** 엔딩 화면의 에필로그 — 다음 총선 장면(컷·자막) */
   epilogue?: EpilogueShot[];
+  /** 법안 보고 — 법안이 서류철에 들어올 때 사람이 들고 와 방침을 묻는다 */
+  briefing?: Record<Side, BriefingConfig>;
+  /** 무대별 측근 — 하루 일정에서 찾아와 그 무대의 행동을 제안한다 */
+  aides?: Record<Side, Partial<Record<Venue, AideConfig>>>;
+}
+
+/** 법안에 대한 진영의 방침 — 당 대표·대통령일 때 동료(원내)는 이 방침대로만 움직인다 */
+export type BillStance = 'push' | 'amend' | 'hold' | 'block' | 'watch';
+
+export interface BriefChoice {
+  label: string;
+  /** 내가 하는 말 */
+  say?: string;
+  stance: BillStance;
+  /** 이 방침이면 원내가 어떻게 움직이는지 한 줄 */
+  hint?: string;
+  /** 경로의 $bill은 보고하는 법안 id로 바뀐다 */
+  effects: Effect[];
+}
+
+export interface BriefingConfig {
+  /** 보고하러 오는 사람 (당적 없는 역할은 role.aide) */
+  who: { title: string };
+  /** 첫마디 — {honorific} {bill} 치환 */
+  opening: string[];
+  choices: BriefChoice[];
+}
+
+export interface AideConfig {
+  /** 측근 직함 */
+  title: string;
+  /** 일정 목록에 보이는 첫마디 */
+  greeting: string;
 }
 
 /** 다음 총선 결과 등급 — 1당 의석 기준 */
@@ -367,6 +402,10 @@ export type BillStatus =
 
 export interface BillState {
   status: BillStatus;
+  /** false면 아직 보고되지 않아 서류철에 없다 (어느 진영도 다룰 수 없음) */
+  known?: boolean;
+  /** 보고 때 정한 플레이어 진영의 방침 */
+  stance?: BillStance;
   amended: boolean;
   passedDay?: number;
   challenged?: boolean;
@@ -427,6 +466,8 @@ export interface GameState {
   usedToday: string[];
   flags: Record<string, boolean | number>;
   currentEventId?: string;
+  /** 오늘 아침 보고를 기다리는 법안 (아침 사건 다음, 전략 회의 전) */
+  briefs?: string[];
   seenEvents: string[];
   log: LogEntry[];
   headlines: string[];
@@ -448,5 +489,6 @@ export type Command =
   | { type: 'act'; actionId: string; billId?: string }
   | { type: 'respondIssue'; issueId: string; index: number }
   | { type: 'talk'; talkId: string; path: number[] }
+  | { type: 'brief'; billId: string; index: number }
   | { type: 'endStrategy' }
   | { type: 'nextDay' };

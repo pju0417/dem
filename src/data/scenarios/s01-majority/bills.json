@@ -3,6 +3,7 @@
     "id": "B1",
     "title": "대법관 증원법",
     "summary": "대법관 정원을 14명에서 26명으로 늘린다.",
+    "arrives": 1,
     "category": "judicial",
     "weight": {
       "ruling": 3,
@@ -33,6 +34,7 @@
     "id": "B2",
     "title": "재판소원 도입법",
     "summary": "법원의 확정 판결도 헌법소원 대상에 포함한다.",
+    "arrives": 2,
     "category": "judicial",
     "weight": {
       "ruling": 2,
@@ -63,6 +65,7 @@
     "id": "B3",
     "title": "필리버스터 요건 강화법",
     "summary": "무제한 토론 요건을 강화하고 종결 절차를 단축한다.",
+    "arrives": 1,
     "category": "procedural",
     "weight": {
       "ruling": 2,
@@ -103,6 +106,7 @@
     "id": "B4",
     "title": "자사주 소각 의무화법",
     "summary": "회사가 취득한 자기주식을 1년 안에 소각하도록 한다.",
+    "arrives": 3,
     "category": "economic",
     "weight": {
       "ruling": 2,
@@ -133,6 +137,7 @@
     "id": "B5",
     "title": "주택공급 특별법",
     "summary": "도심 공공 정비사업의 용적률 상한을 높여 공급을 늘린다.",
+    "arrives": 2,
     "category": "economic",
     "weight": {
       "ruling": 2,
@@ -163,6 +168,7 @@
     "id": "B6",
     "title": "아동수당 확대법",
     "summary": "아동수당 지급 연령을 높인다.",
+    "arrives": 3,
     "category": "welfare",
     "weight": {
       "ruling": 1,

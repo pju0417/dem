@@ -164,7 +164,17 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
 
   it('게임 콘텐츠에 실제 정당명이 없음 (실제 기록 카드 제외)', () => {
     const banned = ['더불어민주당', '민주당', '국민의힘', '조국혁신당', '진보당', '개혁신당'];
-    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary, sc.issues ?? [], sc.talks ?? [], sc.epilogue ?? []]);
+    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary, sc.issues ?? [], sc.talks ?? [], sc.epilogue ?? [], sc.briefing ?? {}, sc.aides ?? {}]);
     for (const w of banned) expect(text.includes(w), w).toBe(false);
+  });
+
+  it('법안 보고·측근은 양 진영 모두, 역할이 맡은 무대마다 측근이 있다', () => {
+    if (!sc.briefing && !sc.aides) return;
+    for (const side of SIDES) {
+      expect(sc.briefing?.[side]?.choices.length, side).toBeGreaterThan(0);
+      for (const r of (sc.roles ?? []).filter((x) => x.side === side))
+        for (const v of r.controls) expect(sc.aides?.[side]?.[v], `${r.id} ${v}`).toBeDefined();
+    }
+    for (const b of sc.bills) expect(b.arrives ?? 1).toBeLessThanOrEqual(sc.days);
   });
 });

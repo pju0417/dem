@@ -1,4 +1,4 @@
-import type { Command, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
+import type { BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
@@ -6,7 +6,7 @@ import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
-import { playerHandlesMedia, roleAllows, roleById, teammateAllows } from './roles';
+import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -26,7 +26,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     ap: 0,
     parties,
     world: structuredClone(sc.world),
-    bills: Object.fromEntries(sc.bills.map((b) => [b.id, { status: 'pending', amended: false }])),
+    bills: Object.fromEntries(sc.bills.map((b) => [b.id, { status: 'pending', amended: false, known: (b.arrives ?? 1) <= 1 && !(sc.briefing && b.arrives) }])),
     agenda: [],
     filibusterTargets: [],
     usedToday: [],
@@ -59,17 +59,39 @@ function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
   );
 }
 
+/** 오늘 아침 서류철에 들어오는 법안 — 보고(briefing)가 있으면 방침을 물을 목록에 올린다 */
+function arriveBills(sc: Scenario, s: GameState) {
+  for (const b of sc.bills) {
+    if (b.arrives !== s.day || s.bills[b.id].known) continue;
+    s.bills[b.id].known = true;
+    if (sc.briefing) (s.briefs ??= []).push(b.id);
+    log(s, `「${b.title}」 법안 보고 — 서류철에 들어옴`);
+  }
+}
+
 function startMorning(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'morning';
   drawIssues(sc, s, rng);
+  arriveBills(sc, s);
   const ev = rng.pickWeighted(eligibleEvents(sc, s), (e) => e.weight ?? 1);
   if (ev) {
     s.currentEventId = ev.id;
     s.seenEvents.push(ev.id);
   } else {
     s.currentEventId = undefined;
-    beginStrategy(sc, s, rng);
+    maybeBeginStrategy(sc, s, rng);
   }
+}
+
+/** 아침 사건과 법안 보고가 모두 끝나면 전략 회의 */
+function maybeBeginStrategy(sc: Scenario, s: GameState, rng: Rng) {
+  if (s.currentEventId || s.briefs?.length) return;
+  beginStrategy(sc, s, rng);
+}
+
+/** 법안 보고 선택지의 효과 — 경로의 $bill을 그 법안 id로 */
+export function briefEffects(c: BriefChoice, billId: string): Effect[] {
+  return c.effects.map((e) => ({ ...e, path: e.path.replace('$bill', billId) }));
 }
 
 /** 오늘 저녁 지지율 변동: 아침 대비 중도 신뢰·지지층 결집 변화로 결정 */
@@ -110,7 +132,9 @@ function teammateTurn(sc: Scenario, s: GameState, rng: Rng) {
     allow: (a) => teammateAllows(sc, s, a),
     ap: role.teammateAp ?? 2,
     respond: !playerHandlesMedia(sc, s),
-    maxSchedule: 1,
+    // 방침(당론)으로 정한 법안은 하루 두 건까지 올린다 — 방침이 없으면 한 건, 나머지는 지휘하는 플레이어 몫
+    maxSchedule: sc.briefing ? 2 : 1,
+    who: role.teammate,
   });
   for (const l of s.log.slice(from)) l.byTeammate = true;
 }
@@ -253,7 +277,21 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
         log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
       }
       s.currentEventId = undefined;
-      beginStrategy(sc, s, rng);
+      maybeBeginStrategy(sc, s, rng);
+      break;
+    }
+    case 'brief': {
+      if (s.phase !== 'morning' || s.currentEventId || !s.briefs?.includes(cmd.billId) || !sc.briefing) return prev;
+      const c = sc.briefing[player].choices[cmd.index];
+      if (!c) return prev;
+      s.dayStart = s.dayStart ?? snapshot(s);
+      const st = s.bills[cmd.billId];
+      st.stance = c.stance;
+      applyEffects(s, briefEffects(c, cmd.billId), player);
+      const who = playerRole(sc, s)?.nonpartisan ? playerRole(sc, s)!.aide ?? sc.briefing[player].who.title : sc.briefing[player].who.title;
+      log(s, `[법안 보고 · ${who}] 「${billById(sc, cmd.billId).title}」 — ${c.label}`, player);
+      s.briefs = s.briefs.filter((id) => id !== cmd.billId);
+      maybeBeginStrategy(sc, s, rng);
       break;
     }
     case 'act': {

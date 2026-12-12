@@ -160,7 +160,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const against = s.issues.filter((i) => issueById(sc, i.id)?.against === me);
   if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
   if (me === 'ruling') {
-    const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending');
+    const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
     const carried = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster').length;
     const sched = mine.find((a) => a.kind === 'schedule');
     if (sched && s.agenda.length + carried < sc.floorSlotsPerDay && pending.length > 0)
@@ -240,6 +240,7 @@ export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; si
   if (who === 'none' && useSide && l.side) who = l.side === me ? 'me' : 'rival';
   // 정당명 없는 아침 선택은 플레이어 자신의 기록 (상대 선택은 「정당명:」으로 남는다)
   if (who === 'none' && choice && (!l.side || l.side === me)) who = 'me';
+  if (who === 'none' && l.byTeammate && l.side === me) who = 'me';
   if (who === 'me' && l.byTeammate) who = 'mate';
   if (l.text.startsWith('[속보]')) text = l.text;
   return { who, text, badge };

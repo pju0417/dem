@@ -7,3 +7,5 @@ export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, seat
 export { otherSide } from './paths';
 export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
+export { scoreGeneric, stanceAllows } from './ai';
+export { briefEffects } from './reducer';

@@ -8,6 +8,7 @@ import { identity } from '../identity';
 import { ActionPanel } from '../components/ActionPanel';
 import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
+import { AgendaHub, BriefModal, TeammateReport } from '../components/Briefing';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
 import { GaugeBar } from '../components/GaugeBar';
@@ -212,6 +213,23 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
     <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen} flush>
       {ev && (
         <>
+          {/* 조간 1면 머리 — 어제 저녁 뉴스가 오늘 아침 신문이 된다 */}
+          <Art id="bg-newspaper" tint="#6b6150" glyph="🗞" size="1600×900" className="w-full" position="top">
+            <div className="absolute inset-0 bg-[#1b1812]/75" />
+            <div className="relative px-5 py-3" data-testid="newspaper">
+              <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
+                <span className="font-serif text-xl font-black tracking-[0.25em] text-[#efe4cc]">조간 일보</span>
+                <span className="text-xs font-bold text-[#d8cbb0]">임시회 DAY {s.day} · 아침</span>
+              </div>
+              {s.day > 1 && s.headlines.length > 0 ? (
+                <ul className="mt-1.5 space-y-0.5 font-serif text-[13px] leading-snug text-[#efe4cc]">
+                  {s.headlines.slice(0, 3).map((h, i) => <li key={h} className={i === 0 ? 'text-[15px] font-black' : 'opacity-85'}>{i === 0 ? '' : '▸ '}{h}</li>)}
+                </ul>
+              ) : (
+                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">임시회 개회 — 여야, 회기 첫날부터 정면 충돌 예고</p>
+              )}
+            </div>
+          </Art>
           <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
             <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
             <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-black tracking-[0.2em] text-lamp backdrop-blur">
@@ -439,7 +457,7 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
           return (
             <div key={b.id} className={`flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-xs ${today(b.id) ? 'bg-lamp/10 ring-1 ring-lamp/40' : 'bg-white/[0.03]'}`}>
               <span className="text-xs text-lamp-dim">{'★'.repeat(b.weight[s.playerSide])}<span className="opacity-25">{'★'.repeat(3 - b.weight[s.playerSide])}</span></span>
-              <span className={`min-w-0 flex-1 truncate font-bold ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{b.title}</span>
+              <span className={`min-w-0 flex-1 truncate font-bold ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{st.known === false ? '? 아직 보고 전' : b.title}</span>
               {today(b.id) && <span className="text-[12px] font-black text-lamp">오늘</span>}
               <Stamp status={st.status} />
             </div>
@@ -484,7 +502,9 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
   else {
     for (const b of sc.bills.filter((x) => s.bills[x.id].status === 'filibuster'))
       items.push(`「${b.title}」 필리버스터 중 — 내일 본회의에서 종결 표결(${thresholds(sc.totalSeats)[1].at}표)이 먼저 열립니다.`);
-    const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending');
+    const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
+    const coming = sc.bills.filter((b) => b.arrives === s.day + 1 && s.bills[b.id].known === false).length;
+    if (coming) items.push(`내일 아침 새 법안 보고 ${coming}건이 들어옵니다.`);
     if (pending.length)
       items.push(ruling
         ? `아직 올리지 않은 법안 ${pending.length}건 — 남은 ${sc.days - s.day}일, 하루 ${sc.floorSlotsPerDay}건까지 상정할 수 있습니다.`
@@ -526,7 +546,8 @@ function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
 
 export function Main() {
   const { game: s, scenarioId, dispatch, goTitle, openTutorial } = useGame();
-  const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('situation');
+  const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('actions');
+  const [direct, setDirect] = useState(false);
   const [leaving, setLeaving] = useState(false);
   if (!s) return null;
   const sc = getScenario(scenarioId);
@@ -568,6 +589,26 @@ export function Main() {
     </Button>
   );
 
+  // 오늘의 일정(측근 제안) + 직접 지시(모든 카드). 측근 설정이 없는 시나리오는 카드만.
+  const agenda = sc.aides ? (
+    <div className="space-y-3">
+      <SectionTitle>🗓 오늘의 일정</SectionTitle>
+      <AgendaHub sc={sc} s={s} />
+      <button
+        onClick={() => setDirect(!direct)}
+        aria-expanded={direct}
+        data-testid="direct"
+        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3 text-sm font-black text-ink-300 transition hover:text-paper"
+      >
+        <span>🃏 직접 지시 — 모든 카드 보기</span>
+        <span className={`transition ${direct ? 'rotate-180' : ''}`}>▾</span>
+      </button>
+      {direct && <ActionPanel sc={sc} s={s} />}
+    </div>
+  ) : (
+    <ActionPanel sc={sc} s={s} />
+  );
+
   return (
     <div className="relative min-h-screen pb-24 lg:pb-6">
       {/* 배경: 본회의장 */}
@@ -602,7 +643,7 @@ export function Main() {
       {/* 모바일·아이패드 세로: 탭 */}
       <div className="mx-auto max-w-7xl px-4 pt-3 lg:hidden">
         <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
-          {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', '🃏 행동']] as const).map(([k, label]) => (
+          {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
             <button
               key={k}
               onClick={() => setTab(k)}
@@ -619,7 +660,7 @@ export function Main() {
         <div className="mt-3">
           {tab === 'situation' && situation}
           {tab === 'bills' && <BillList sc={sc} s={s} />}
-          {tab === 'actions' && <ActionPanel sc={sc} s={s} />}
+          {tab === 'actions' && agenda}
         </div>
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/90 backdrop-blur">
           <div className="p-3">{endTurn}</div>
@@ -636,12 +677,14 @@ export function Main() {
         <section className="space-y-3">
           <SectionTitle className="mb-2">전략 회의 — {identity(sc, s).nonpartisan ? identity(sc, s).role?.home?.label ?? identity(sc, s).title : me.name}</SectionTitle>
           <AdvisorBar sc={sc} s={s} />
-          <ActionPanel sc={sc} s={s} />
+          {agenda}
           <div className="sticky bottom-3 pt-1">{endTurn}</div>
         </section>
       </div>
 
       <EventModal sc={sc} s={s} />
+      <BriefModal sc={sc} s={s} />
+      <TeammateReport sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} onLeave={() => setLeaving(true)} />
       <ResultModal sc={sc} s={s} />

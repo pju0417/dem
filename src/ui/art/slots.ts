@@ -34,6 +34,7 @@ export const GLOBAL_SLOTS: ArtSlot[] = [
   { id: 'bg-plenary', w: 1600, h: 900, where: '본회의 표결 결과 패널 배경', brief: '본회의장 전광판과 표결 버튼을 누르는 손들(얼굴 없음). 차가운 조명.' },
   { id: 'aide-ruling', w: 512, h: 512, where: '아침 브리핑 — 여당 진영 보좌관 초상', brief: '정장 차림의 가상 보좌관 상반신, 서류철을 든 모습. 청록 계열 소품. 실존 인물 닮지 않게.' },
   { id: 'aide-opposition', w: 512, h: 512, where: '아침 브리핑 — 야당 진영 보좌관 초상', brief: '정장 차림의 가상 보좌관 상반신, 태블릿을 든 모습. 호박색 계열 소품. 실존 인물 닮지 않게.' },
+  { id: 'bg-newspaper', w: 1600, h: 900, where: '아침 사건 창 맨 위 — 조간 신문 1면 머리(어둡게 덮이고 글자가 얹힘)', brief: '책상 위에 펼쳐진 조간 신문 더미와 커피잔, 새벽빛. 신문 글자는 판독 불가하게 흐릿하게. 위쪽 1/3에 제호·헤드라인 글자가 얹히므로 단순하게.' },
   { id: 'bill-judicial', w: 256, h: 256, where: '법안 카드 엠블럼 — 사법', brief: '저울과 법봉을 단순화한 엠블럼 아이콘. 투명 배경.' },
   { id: 'bill-procedural', w: 256, h: 256, where: '법안 카드 엠블럼 — 국회 절차', brief: '의사봉과 시계(토론 시간)를 단순화한 엠블럼 아이콘. 투명 배경.' },
   { id: 'bill-economic', w: 256, h: 256, where: '법안 카드 엠블럼 — 경제', brief: '주식 차트·건물을 단순화한 엠블럼 아이콘. 투명 배경.' },
@@ -78,6 +79,17 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `전략 회의 무대 배너 — ${r.home!.label}`,
       brief: `${r.home!.label}: ${r.home!.blurb}. 와이드 배너, 왼쪽은 글자가 얹히므로 어둡게. 실제 건물·로고를 그대로 쓰지 않는 가상의 공간.`,
     })),
+    ...(['ruling', 'opposition'] as const).filter((side) => sc.briefing?.[side]).map((side) => ({
+      id: `${sc.id}/brief-${side}`, w: 512, h: 512,
+      where: `아침 법안 보고 — ${p(side).name} ${sc.briefing![side].who.title} 초상 (원형으로 잘림)`,
+      brief: `${p(side).name} ${sc.briefing![side].who.title}의 상반신, 두툼한 법안 서류철을 들고 보고하러 온 모습. 실존 인물을 닮지 않은 가상의 얼굴. 넥타이·배지 등 소품에만 정당 색(${p(side).color}).`,
+    })),
+    ...(['ruling', 'opposition'] as const).flatMap((side) =>
+      Object.entries(sc.aides?.[side] ?? {}).map(([venue, aide]) => ({
+        id: `${sc.id}/aide-${side}-${venue}`, w: 512, h: 512,
+        where: `오늘의 일정 — ${p(side).name} ${aide!.title} 초상 (원형으로 잘림)`,
+        brief: `${p(side).name} ${aide!.title}의 상반신. 「${aide!.greeting}」라고 말하며 찾아온 모습. 실존 인물을 닮지 않은 가상의 얼굴. ${venue === 'office' ? '정당 색 없이 중립 톤(대통령실·캠프 인물).' : `넥타이·배지 등 소품에만 정당 색(${p(side).color}).`}`,
+      }))),
     ...sc.events.map((e) => ({
       id: `${sc.id}/event-${e.id}`, w: 1200, h: 675,
       where: `아침 브리핑 이벤트 카드 — ${e.title}`,

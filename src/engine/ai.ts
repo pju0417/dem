@@ -1,11 +1,17 @@
-import type { Action, GameState, Scenario, Side } from './types';
+import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { canUse, performAction } from './actions';
+import { canUse, log, performAction } from './actions';
+
+const ORDER_SAY: Partial<Record<Action['kind'], string>> = {
+  schedule: '오늘 본회의에 올립니다',
+  filibuster: '무제한 토론으로 막겠습니다',
+  amend: '수정안을 만들겠습니다',
+};
 import { getAt } from './paths';
 import { canRespond, issueById, respondIssue } from './media';
 
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
-function scoreGeneric(s: GameState, a: Action, side: Side): number {
+export function scoreGeneric(s: GameState, a: Action, side: Side): number {
   let score = 0;
   for (const e of a.effects) {
     if (e.delta === undefined) continue;
@@ -149,6 +155,25 @@ export interface TeammateOptions {
   respond: boolean;
   /** 하루 상정 상한 — 지휘하는 플레이어 몫으로 자리를 남긴다 */
   maxSchedule: number;
+  /** 동료 직함 — 방침을 받든 행동을 보고할 때 */
+  who?: string;
+}
+
+/**
+ * 플레이어가 법안 보고 때 정한 방침(stance)이 동료 AI의 손을 묶는다.
+ * 방침이 없으면(보고 단계가 없는 시나리오) 예전처럼 동료가 알아서 판단한다.
+ */
+export function stanceAllows(stance: BillStance | undefined, kind: Action['kind'], side: Side, amended?: boolean): boolean {
+  if (!stance) return true;
+  if (stance === 'hold' || stance === 'watch') return false;
+  if (side === 'ruling') {
+    if (kind === 'schedule') return stance === 'push' || (stance === 'amend' && !!amended);
+    if (kind === 'amend') return stance === 'amend';
+    return stance === 'push';
+  }
+  if (kind === 'filibuster') return stance === 'block';
+  if (kind === 'amend') return stance === 'amend';
+  return stance === 'block';
 }
 
 /**
@@ -163,13 +188,17 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
   const billScore = (a: Action, b: Scenario['bills'][number]): number => {
     const st = s.bills[b.id];
     const w = b.weight[side];
+    if (!stanceAllows(st.stance, a.kind, side, st.amended)) return 0;
     switch (a.kind) {
       case 'schedule':
         if (scheduled >= o.maxSchedule) return 0;
+        if (st.stance) return 7 + w + b.centristStance * 0.5; // 플레이어가 정한 방침은 지시로 받든다
         return 4 + w + b.centristStance * 1.5 - (b.centristStance < 0 && g.centrist < 45 ? 3 : 0);
       case 'filibuster':
+        if (st.stance) return 10 + w; // 「결사 저지」 지시는 무엇보다 먼저 — 민생 법안이어도 막는다
         return b.centristStance > 0 ? 0 : 4 + w - b.centristStance;
       case 'amend':
+        if (st.stance) return st.status === 'pending' && side === 'opposition' ? 0 : 5 + w;
         if (side === 'ruling') return b.centristStance < 0 ? 3 + w : 0;
         return st.status === 'pending' ? 0 : 3 + w;
       case 'challenge':
@@ -197,11 +226,18 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
         for (const b of sc.bills) {
           if (!canUse(sc, s, a, side, b.id)) continue;
           const score = billScore(a, b);
-          if (score > 0) cands.push({ score, cost: a.apCost, run: () => { performAction(sc, s, a, side, b.id, rng); if (a.kind === 'schedule') scheduled++; } });
+          if (score > 0) cands.push({ score, cost: a.apCost, run: () => {
+            if (s.bills[b.id].stance && o.who) log(s, `${o.who}: 지시하신 「${b.title}」 — ${ORDER_SAY[a.kind] ?? '오늘 움직입니다'}`, side);
+            performAction(sc, s, a, side, b.id, rng);
+            if (a.kind === 'schedule') scheduled++;
+          } });
         }
       } else if (canUse(sc, s, a, side)) {
         const score = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
-        if (score > 0) cands.push({ score, cost: a.apCost, run: () => performAction(sc, s, a, side, undefined, rng) });
+        if (score > 0) cands.push({ score, cost: a.apCost, run: () => {
+          if (a.kind === 'generic') log(s, `${s.parties[side].name}, ${a.label}`, side);
+          performAction(sc, s, a, side, undefined, rng);
+        } });
       }
     }
     const best = cands.filter((c) => c.score > 2).sort((x, y) => y.score - x.score + (rng.next() - 0.5) * 0.5)[0];
