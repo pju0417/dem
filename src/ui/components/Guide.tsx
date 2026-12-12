@@ -1,12 +1,12 @@
 /**
- * 플레이 안내·피드백 UI — 목표(예상 엔딩), 효과 미리보기, 결과 카드, 보좌관 조언, 첫 플레이 안내.
+ * 플레이 안내·피드백 UI — 목표(성과·정당성), 효과 미리보기, 결과 카드, 보좌관 조언, 첫 플레이 안내.
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, type DecisionResult } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { advise, metrics, QUADRANT_LABEL, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
+import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, Modal, Panel, SIDE_LABEL, thresholds } from './common';
 import { identity } from '../identity';
 
@@ -45,7 +45,7 @@ function AxisBar({ label, value, hint, color }: { label: string; value: number; 
   );
 }
 
-/** 지금 회기가 끝난다면 — 엔딩을 가르는 두 축과 예상 엔딩 */
+/** 목표 — 엔딩을 가르는 두 축(성과·정당성). 어떤 엔딩이 될지는 미리 알려 주지 않는다 */
 export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
   const color = s.parties[side].color;
@@ -54,7 +54,7 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   return (
     <Panel ornate className="p-3">
       <div className="flex items-center justify-between" data-testid="objective">
-        <span className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">🎯 목표 — 지금 회기가 끝난다면</span>
+        <span className="text-[11px] font-black tracking-[0.18em] text-lamp-dim">🎯 목표 — 성과와 정당성</span>
         <span className="text-[10px] text-ink-400">남은 날 {left}</span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-3">
@@ -66,11 +66,7 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
         />
         <AxisBar label="정당성" value={pv.legitimacy} color={color} hint="정당성 점수와 중도 신뢰의 평균. 무리수·스캔들에 깎임" />
       </div>
-      <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-black/30 px-2.5 py-2">
-        <span className="rounded px-1.5 py-0.5 text-[10px] font-black text-ink-950" style={{ background: '#f2dfa7' }}>{QUADRANT_LABEL[pv.quadrant]}</span>
-        <span className="min-w-0 flex-1 truncate text-sm font-black text-paper" title={pv.ending.body}>예상 엔딩 「{pv.ending.title}」</span>
-      </div>
-      <p className="mt-1 text-[10px] text-ink-400">둘 다 50을 넘기는 것이 최선의 결말 · 헌재 판단·회기 후 수사는 아직 반영 전</p>
+      <p className="mt-2 text-[10px] text-ink-400">회기가 끝나면 두 점수로 결말이 갈립니다 · 둘 다 50을 넘기는 것이 최선 · 헌재 판단·회기 후 수사는 아직 반영 전</p>
     </Panel>
   );
 }
@@ -337,7 +333,7 @@ export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <li><b className="text-paper">성과</b> — {side === 'ruling' ? '★표시된 법안을 통과시킬수록 오릅니다. 처음엔 0에서 시작합니다.' : '지금은 높지만, 여당 ★법안이 통과될 때마다 깎입니다. 막거나 수정시켜 지키세요.'}</li>
             <li><b className="text-paper">정당성</b> — 국민이 보기에 정당했는가. 중도 신뢰와 정당성 점수의 평균입니다.</li>
           </ul>
-          <p className="mt-2">화면 가운데 <b className="text-lamp">🎯 목표</b> 패널에 지금 기준 예상 엔딩이 늘 표시됩니다. 둘 다 50을 넘기면 최선입니다.</p>
+          <p className="mt-2">화면 가운데 <b className="text-lamp">🎯 목표</b> 패널에 지금의 성과·정당성 점수가 늘 표시됩니다. 둘 다 50을 넘기면 최선입니다. 어떤 결말이 될지는 회기가 끝나야 알 수 있습니다.</p>
         </>
       ),
     },

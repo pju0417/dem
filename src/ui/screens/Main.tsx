@@ -362,7 +362,7 @@ function ObjectiveLine({ sc, s }: { sc: Scenario; s: GameState }) {
   const pv = previewEnding(sc, s);
   return (
     <p className="mt-2 text-xs text-ink-300">
-      🎯 지금 기준 예상 엔딩 <b className="text-paper">「{pv.ending.title}」</b> · 성과 <b className={pv.performance >= 50 ? 'text-good' : 'text-bad'}>{pv.performance}</b> · 정당성 <b className={pv.legitimacy >= 50 ? 'text-good' : 'text-bad'}>{pv.legitimacy}</b>
+      🎯 지금 점수 — 성과 <b className={pv.performance >= 50 ? 'text-good' : 'text-bad'}>{pv.performance}</b> · 정당성 <b className={pv.legitimacy >= 50 ? 'text-good' : 'text-bad'}>{pv.legitimacy}</b>
     </p>
   );
 }
