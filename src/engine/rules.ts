@@ -32,40 +32,47 @@ export interface VoteResult {
   no: number;
   passed: boolean;
   needed: number;
-  breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number };
+  breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing: number };
 }
 
-function countIndependents(state: GameState, p: number, rng: Rng): number {
+/** 무소속 찬성표 — rng가 있으면 한 명씩 굴리고, 없으면 기댓값(예상 표 계산용) */
+function countIndependents(state: GameState, p: number, rng?: Rng): number {
+  const n = state.parties.independent.seats;
+  if (!rng) return Math.round(n * p);
   let yes = 0;
-  for (let i = 0; i < state.parties.independent.seats; i++) if (rng.chance(p)) yes++;
+  for (let i = 0; i < n; i++) if (rng.chance(p)) yes++;
   return yes;
 }
 
-/** 필리버스터 종결 표결 (재적 3/5) */
-export function clotureVote(state: GameState, totalSeats: number, rng: Rng): VoteResult {
+/** 면담 등으로 움직인 법안별 표 (+찬성 / −이탈) */
+export const swingOf = (state: GameState, billId?: string): number => (billId ? state.bills[billId]?.support ?? 0 : 0);
+
+/** 필리버스터 종결 표결 (재적 3/5). billId를 주면 그 법안에 대한 표 이동을 반영. rng가 없으면 예상치 */
+export function clotureVote(state: GameState, totalSeats: number, rng?: Rng, billId?: string): VoteResult {
   const r = state.parties.ruling;
   const defectors = Math.floor(rulingDefectors(r.gauges.unity) / 2);
   const rulingYes = r.seats - defectors;
   const ally = allyYesVotes(state.world.allyRelation, state.parties.ally.seats);
   const indep = countIndependents(state, clamp(r.gauges.centrist, 10, 90) / 100, rng);
-  const yes = rulingYes + ally + indep;
+  const swing = swingOf(state, billId);
+  const yes = Math.max(0, Math.min(totalSeats, rulingYes + ally + indep + swing));
   const needed = quorum.threeFifths(totalSeats);
   return {
     yes,
     no: totalSeats - yes,
     passed: yes >= needed,
     needed,
-    breakdown: { ruling: rulingYes, ally, independent: indep, opposition: 0, defectors },
+    breakdown: { ruling: rulingYes, ally, independent: indep, opposition: 0, defectors, swing },
   };
 }
 
-/** 법안 표결 (재적 과반 출석, 출석 과반 찬성 — 전원 출석 가정) */
+/** 법안 표결 (재적 과반 출석, 출석 과반 찬성 — 전원 출석 가정). rng가 없으면 예상치 */
 export function billVote(
   state: GameState,
   bill: Bill,
   totalSeats: number,
   amended: boolean,
-  rng: Rng,
+  rng?: Rng,
 ): VoteResult {
   const r = state.parties.ruling;
   const defectors = isControversial(bill) && !amended ? rulingDefectors(r.gauges.unity) : 0;
@@ -75,13 +82,23 @@ export function billVote(
   const indep = countIndependents(state, p, rng);
   // 수정안이거나 중도 반응이 좋은 법안은 야당 일부도 찬성
   const oppYes = amended ? Math.floor(state.parties.opposition.seats * 0.6) : bill.centristStance >= 2 ? Math.floor(state.parties.opposition.seats * 0.3) : 0;
-  const yes = rulingYes + ally + indep + oppYes;
+  const swing = swingOf(state, bill.id);
+  const yes = Math.max(0, Math.min(totalSeats, rulingYes + ally + indep + oppYes + swing));
   const needed = Math.floor(totalSeats / 2) + 1;
   return {
     yes,
     no: totalSeats - yes,
     passed: yes >= needed,
     needed,
-    breakdown: { ruling: rulingYes, ally, independent: indep, opposition: oppYes, defectors },
+    breakdown: { ruling: rulingYes, ally, independent: indep, opposition: oppYes, defectors, swing },
+  };
+}
+
+/** UI용 예상 표 계산 — 지금 표결하면 (무소속은 기댓값) */
+export function forecastBill(state: GameState, bill: Bill, totalSeats: number) {
+  const st = state.bills[bill.id];
+  return {
+    vote: billVote(state, bill, totalSeats, st.amended),
+    cloture: clotureVote(state, totalSeats, undefined, bill.id),
   };
 }

@@ -1,0 +1,1666 @@
+[
+  {
+    "id": "TR_whip",
+    "side": "ruling",
+    "venue": "assembly",
+    "who": {
+      "title": "법사위 간사",
+      "party": "ruling"
+    },
+    "topic": "재판소원법 — 우리 당 법조인 출신 의원들이 흔들립니다",
+    "bill": "B2",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B2.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭}, 법조인 출신 의원 세 분이 재판소원법 표결에서 빠지겠답니다.",
+      "'사실상 4심제'라는 야당 논리에 마음이 기운 것 같습니다. 이대로면 종결 표결이 위험합니다."
+    ],
+    "choices": [
+      {
+        "label": "제가 직접 한 분씩 만나 보겠습니다.",
+        "reply": "직접 나서 주시니 분위기가 달라졌습니다. 두 분이 돌아왔습니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          }
+        ],
+        "odds": 0.65,
+        "failReply": "오히려 '찍어 누른다'는 불만만 커졌습니다. 한 분은 공개 반대를 예고했습니다.",
+        "failEffects": [
+          {
+            "path": "bills.B2.support",
+            "delta": -1
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "적용 범위를 좁히는 수정도 검토하겠다고 전해 주세요.",
+        "reply": "그 말 한마디로 숨통이 트였습니다. 다만 강경 지지층은 '물러섰다'고 볼 겁니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "당론입니다. 이탈하면 공천에 반영된다고 하세요.",
+        "reply": "표는 잡히겠지만… 의원들 사이에 서운함이 쌓일 겁니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -4
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_whip",
+    "side": "opposition",
+    "venue": "assembly",
+    "who": {
+      "title": "법사위 간사",
+      "party": "opposition"
+    },
+    "topic": "재판소원법 — 여당 법조인 출신 의원들이 흔들립니다",
+    "bill": "B2",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B2.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭}, 여당 법조인 출신 세 명이 재판소원법에 회의적이라는 얘기가 돕니다.",
+      "심사에서 우리가 어떻게 하느냐에 따라 그 표가 빠질 수 있습니다."
+    ],
+    "choices": [
+      {
+        "label": "위헌 소지 질의를 그 의원들에게 집중하세요.",
+        "reply": "질의 다음 날, 두 명이 '신중론'을 공개했습니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": -3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          }
+        ],
+        "odds": 0.65,
+        "failReply": "'발목잡기 질의'라는 비판만 받았습니다. 여당은 오히려 뭉쳤습니다.",
+        "failEffects": [
+          {
+            "path": "bills.B2.support",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "적용 범위를 좁히면 협조할 수도 있다고 흘리세요.",
+        "reply": "여당 온건파가 반색합니다. 다만 강경 지지층은 '타협'으로 볼 겁니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "그 의원들 지역구에 반대 현수막을 거세요.",
+        "reply": "압박은 통했지만 '낙선 협박'이란 말이 나옵니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": -3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -4
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_indep",
+    "side": "ruling",
+    "venue": "assembly",
+    "who": {
+      "title": "무소속 의원",
+      "party": "independent"
+    },
+    "topic": "대법관 증원법 — 찬성표에 조건이 붙었습니다",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "종결 표결, 찬성할 수 있습니다. 다만 제 지역구 정비 구역을 주택공급 시범지구에 넣어 주시죠.",
+      "저 말고도 두어 분 더 같은 생각입니다."
+    ],
+    "choices": [
+      {
+        "label": "알겠습니다. 검토를 약속드리죠.",
+        "reply": "역시 말이 통하시네요.",
+        "effects": [],
+        "next": {
+          "line": "그런데… 이 얘기가 밖으로 새면 곤란하겠죠? 공개적으로 하실 겁니까, 조용히 하실 겁니까?",
+          "choices": [
+            {
+              "label": "공개적으로요. 지역 균형 차원이라고 설명하겠습니다.",
+              "reply": "그럼 저도 떳떳하게 찬성하겠습니다.",
+              "effects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "조용히 처리하죠.",
+              "reply": "좋습니다. 우린 아무 얘기도 안 한 겁니다.",
+              "effects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": 4
+                }
+              ],
+              "odds": 0.7,
+              "failReply": "다음 날 아침, '표 거래' 기사가 났습니다.",
+              "failEffects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "법안은 법안으로만 판단해 주십시오.",
+        "reply": "원칙은 좋지요. 그럼 저도 제 원칙대로 하겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "bills.B1.support",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_indep",
+    "side": "opposition",
+    "venue": "assembly",
+    "who": {
+      "title": "무소속 의원",
+      "party": "independent"
+    },
+    "topic": "대법관 증원법 — 반대표에 조건이 붙었습니다",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "종결 표결, 반대할 수 있습니다. 다만 제 지역 숙원 사업을 야당 공약에 넣어 주시죠.",
+      "저 말고도 두어 분 더 같은 생각입니다."
+    ],
+    "choices": [
+      {
+        "label": "알겠습니다. 검토를 약속드리죠.",
+        "reply": "역시 말이 통하시네요.",
+        "effects": [],
+        "next": {
+          "line": "그런데… 이 얘기가 밖으로 새면 곤란하겠죠? 공개적으로 하실 겁니까, 조용히 하실 겁니까?",
+          "choices": [
+            {
+              "label": "공개적으로요. 지역 균형 차원이라고 설명하겠습니다.",
+              "reply": "그럼 저도 떳떳하게 반대하겠습니다.",
+              "effects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": -3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "조용히 처리하죠.",
+              "reply": "좋습니다. 우린 아무 얘기도 안 한 겁니다.",
+              "effects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": -4
+                }
+              ],
+              "odds": 0.7,
+              "failReply": "다음 날 아침, '표 거래' 기사가 났습니다.",
+              "failEffects": [
+                {
+                  "path": "bills.B1.support",
+                  "delta": -1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "법안은 법안으로만 판단해 주십시오.",
+        "reply": "원칙은 좋지요. 그럼 저도 제 원칙대로 하겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "bills.B1.support",
+            "delta": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_ally",
+    "side": "ruling",
+    "venue": "backroom",
+    "who": {
+      "title": "바른길당 원내대표",
+      "party": "ally"
+    },
+    "topic": "종결선 180 — 협력정당이 조건을 내걸었습니다",
+    "apCost": 1,
+    "opening": [
+      "우리 14석 없이는 180이 안 된다는 거, 잘 아시죠?",
+      "이번엔 그냥은 못 갑니다. 우리 당 몫을 확실히 해 주셔야 합니다."
+    ],
+    "choices": [
+      {
+        "label": "상임위원장 한 자리, 약속드리겠습니다.",
+        "reply": "좋습니다. 종결 표결은 함께 가죠.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 12
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "재판소원법 수정에 귀당 의견을 반영하겠습니다.",
+        "reply": "정책으로 답해 주시니 우리도 명분이 섭니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 8
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "자리 거래는 없습니다. 법안으로 설득하겠습니다.",
+        "reply": "…그럼 저희도 법안만 보고 판단하겠습니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -6
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_ally",
+    "side": "opposition",
+    "venue": "backroom",
+    "who": {
+      "title": "바른길당 원내대표",
+      "party": "ally"
+    },
+    "topic": "종결선 180 — 협력정당이 흔들립니다",
+    "apCost": 1,
+    "opening": [
+      "여당이 우리를 '2중대' 취급하는 데 지쳤습니다.",
+      "다만 그냥 넘어갈 순 없죠. 야당이 우리에게 뭘 줄 수 있는지 들어 보겠습니다."
+    ],
+    "choices": [
+      {
+        "label": "다음 선거 연대, 약속드리겠습니다.",
+        "reply": "좋습니다. 종결 표결은 다시 생각해 보죠.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -12
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "재판소원법 대안에 귀당 의견을 함께 넣읍시다.",
+        "reply": "정책으로 답해 주시니 우리도 명분이 섭니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -8
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "자리 약속은 못 합니다. 법안으로 판단해 주십시오.",
+        "reply": "…그럼 저희도 법안만 보고 판단하겠습니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 6
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_senior",
+    "side": "ruling",
+    "venue": "backroom",
+    "who": {
+      "title": "야당 중진 의원",
+      "party": "opposition"
+    },
+    "topic": "필리버스터 요건 강화법을 접으면 — 비공개 제안",
+    "bill": "B3",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B3.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "오늘 얘기는 없던 걸로 하고 들으시오.",
+      "필리버스터 요건 강화법만 접으면, 우리 당도 민생 법안엔 필리버스터를 안 걸겠소."
+    ],
+    "choices": [
+      {
+        "label": "좋습니다. 강화법은 이번 회기에 올리지 않겠습니다.",
+        "reply": "현명하시오. 그 약속, 지키리다.",
+        "effects": [
+          {
+            "path": "bills.B3.status",
+            "set": "withheld"
+          },
+          {
+            "path": "world.filibusterTokens",
+            "delta": -1
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 5
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -5
+          }
+        ]
+      },
+      {
+        "label": "강화법은 못 접습니다. 대신 민생 법안 일정은 협의하죠.",
+        "reply": "흠… 일정 협의라.",
+        "effects": [],
+        "next": {
+          "line": "그걸로 우리 강경파를 달랠 수 있을지 모르겠소. 뭘 내놓겠소?",
+          "choices": [
+            {
+              "label": "아동수당법엔 귀당 수정 의견을 받겠습니다.",
+              "reply": "그 정도면 체면은 서겠군.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "더는 양보 못 합니다.",
+              "reply": "그럼 오늘 얘기는 없던 걸로 합시다.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "거래는 없습니다.",
+        "reply": "후회하실 거요.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_senior",
+    "side": "opposition",
+    "venue": "backroom",
+    "who": {
+      "title": "여당 중진 의원",
+      "party": "ruling"
+    },
+    "topic": "필리버스터를 내려놓으면 — 비공개 제안",
+    "bill": "B3",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B3.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "오늘 얘기는 없던 걸로 하고 들으시오.",
+      "필리버스터 몇 개만 내려놓으면, 요건 강화법은 내가 당내에서 접게 만들겠소."
+    ],
+    "choices": [
+      {
+        "label": "좋습니다. 민생 법안엔 필리버스터를 걸지 않겠습니다.",
+        "reply": "현명하시오. 그 약속, 지키리다.",
+        "effects": [
+          {
+            "path": "bills.B3.status",
+            "set": "withheld"
+          },
+          {
+            "path": "world.filibusterTokens",
+            "delta": -1
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 5
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -5
+          }
+        ]
+      },
+      {
+        "label": "필리버스터는 못 내려놓습니다. 대신 일정은 협의하죠.",
+        "reply": "흠… 일정 협의라.",
+        "effects": [],
+        "next": {
+          "line": "그걸로 우리 강경파를 달랠 수 있을지 모르겠소. 뭘 내놓겠소?",
+          "choices": [
+            {
+              "label": "아동수당법은 표결에 협조하겠습니다.",
+              "reply": "그 정도면 체면은 서겠군.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "더는 양보 못 합니다.",
+              "reply": "그럼 오늘 얘기는 없던 걸로 합시다.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "거래는 없습니다.",
+        "reply": "후회하실 거요.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_anchor",
+    "side": "ruling",
+    "venue": "media",
+    "who": {
+      "title": "시사 프로그램 앵커",
+      "org": "방송사"
+    },
+    "topic": "오늘 밤 생방송 — 어떤 법안으로 말하시겠습니까",
+    "apCost": 1,
+    "dayRange": [
+      1,
+      3
+    ],
+    "opening": [
+      "오늘 밤 9시 생방송입니다. 시간이 짧아 법안 하나만 집중해서 다루겠습니다.",
+      "어떤 걸로 하시겠습니까?"
+    ],
+    "choices": [
+      {
+        "label": "대법관 증원법이요. 재판 지연 문제를 정면으로 말하겠습니다.",
+        "reply": "센 주제네요. 시청률은 나오겠습니다.",
+        "effects": [],
+        "next": {
+          "line": "상대 패널로 야당 측 법학자가 나옵니다. '대법원을 장악하려 한다'고 몰아붙일 텐데요.",
+          "choices": [
+            {
+              "label": "숫자로 답하겠습니다. 대법관 한 명이 1년에 수천 건을 맡습니다.",
+              "reply": "토론이 끝나자 여론 반응이 괜찮습니다.",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                }
+              ],
+              "odds": 0.6,
+              "failReply": "말이 꼬였습니다. 그 장면만 잘린 영상이 돌고 있습니다.",
+              "failEffects": [
+                {
+                  "path": "world.media.self",
+                  "delta": -3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "'사법 개혁 반대는 기득권 지키기'라고 맞받겠습니다.",
+              "reply": "지지층은 환호했지만, 중도층은 고개를 저었습니다.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "아동수당 확대로 가겠습니다. 민생 얘기를 하죠.",
+        "reply": "안전한 선택이네요. 조용하지만 호감은 얻으실 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "world.media.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_anchor",
+    "side": "opposition",
+    "venue": "media",
+    "who": {
+      "title": "시사 프로그램 앵커",
+      "org": "방송사"
+    },
+    "topic": "오늘 밤 생방송 — 어떤 법안으로 말하시겠습니까",
+    "apCost": 1,
+    "dayRange": [
+      1,
+      3
+    ],
+    "opening": [
+      "오늘 밤 9시 생방송입니다. 시간이 짧아 법안 하나만 집중해서 다루겠습니다.",
+      "어떤 걸로 하시겠습니까?"
+    ],
+    "choices": [
+      {
+        "label": "대법관 증원법이요. 사법부 독립 문제를 정면으로 말하겠습니다.",
+        "reply": "센 주제네요. 시청률은 나오겠습니다.",
+        "effects": [],
+        "next": {
+          "line": "상대 패널로 여당 측 법학자가 나옵니다. '재판 지연을 외면한다'고 몰아붙일 텐데요.",
+          "choices": [
+            {
+              "label": "숫자로 답하겠습니다. 한 번에 열두 명, 임기 안에 대법관 과반이 바뀝니다.",
+              "reply": "토론이 끝나자 여론 반응이 괜찮습니다.",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                }
+              ],
+              "odds": 0.6,
+              "failReply": "말이 꼬였습니다. 그 장면만 잘린 영상이 돌고 있습니다.",
+              "failEffects": [
+                {
+                  "path": "world.media.self",
+                  "delta": -3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "'다수의 힘으로 법원까지 바꾸는 입법 독주'라고 맞받겠습니다.",
+              "reply": "지지층은 환호했지만, 중도층은 고개를 저었습니다.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "아동수당 확대로 가겠습니다. 민생 얘기를 하죠.",
+        "reply": "안전한 선택이네요. 조용하지만 호감은 얻으실 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "world.media.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_market",
+    "side": "ruling",
+    "venue": "street",
+    "who": {
+      "title": "전통시장 상인회장",
+      "org": "시민"
+    },
+    "topic": "\"정치 싸움 그만하고 민생부터\"",
+    "apCost": 1,
+    "opening": [
+      "국회는 매일 싸움 뉴스뿐입니다. 장사가 안 돼요.",
+      "집값이든 아이 키우는 돈이든, 우리 같은 사람한테 닿는 걸 먼저 해 주시면 안 됩니까?"
+    ],
+    "choices": [
+      {
+        "label": "민생 법안부터 처리하겠다고 여기서 약속드리겠습니다.",
+        "reply": "그 말씀, 꼭 기억하겠습니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 1
+          }
+        ]
+      },
+      {
+        "label": "사법 개혁이 결국 민생입니다. 조금만 기다려 주십시오.",
+        "reply": "…다들 그렇게 말씀하시더군요.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_market",
+    "side": "opposition",
+    "venue": "street",
+    "who": {
+      "title": "전통시장 상인회장",
+      "org": "시민"
+    },
+    "topic": "\"정치 싸움 그만하고 민생부터\"",
+    "apCost": 1,
+    "opening": [
+      "국회는 매일 싸움 뉴스뿐입니다. 장사가 안 돼요.",
+      "집값이든 아이 키우는 돈이든, 우리 같은 사람한테 닿는 걸 먼저 해 주시면 안 됩니까?"
+    ],
+    "choices": [
+      {
+        "label": "민생 법안은 협조하겠다고 여기서 약속드리겠습니다.",
+        "reply": "그 말씀, 꼭 기억하겠습니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 1
+          }
+        ]
+      },
+      {
+        "label": "악법을 막는 게 결국 민생입니다. 조금만 기다려 주십시오.",
+        "reply": "…다들 그렇게 말씀하시더군요.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TP_floor",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_president"
+    ],
+    "who": {
+      "title": "여당 원내대표",
+      "party": "ruling"
+    },
+    "topic": "대법관 증원법 종결 표결에 두세 표가 모자랍니다",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭}, 대법관 증원법 종결 표결에서 두세 표가 빕니다.",
+      "흔들리는 의원들에게 {호칭}께서 직접 전화 한 통만 해 주시면 됩니다."
+    ],
+    "choices": [
+      {
+        "label": "명단을 주세요. 오늘 밤 직접 전화하겠습니다.",
+        "reply": "통화 직후 두 분이 찬성으로 돌아섰습니다.",
+        "effects": [
+          {
+            "path": "bills.B1.support",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "'대통령실이 의원 개인을 압박한다'는 기사가 났습니다.",
+        "failEffects": [
+          {
+            "path": "bills.B1.support",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "국회 일은 국회가 정해야 합니다. 원내에 맡기겠습니다.",
+        "reply": "…알겠습니다. 저희 힘으로 해 보겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TH_floor",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "o_hopeful"
+    ],
+    "who": {
+      "title": "야당 원내대표",
+      "party": "opposition"
+    },
+    "topic": "대법관 증원법 종결 표결 — 여당에서 두세 표만 빠지면 됩니다",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭}, 대법관 증원법 종결 표결, 여당에서 두세 명만 빠지면 막을 수 있습니다.",
+      "{호칭}과 가까운 여당 의원들이 있지 않습니까. 한 번만 만나 주십시오."
+    ],
+    "choices": [
+      {
+        "label": "오늘 밤 직접 만나 보겠습니다.",
+        "reply": "만남 다음 날, 두 명이 '표결 불참'을 시사했습니다.",
+        "effects": [
+          {
+            "path": "bills.B1.support",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "'대권주자의 여당 의원 빼가기'라는 기사가 났습니다.",
+        "failEffects": [
+          {
+            "path": "bills.B1.support",
+            "delta": -1
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "개인적인 관계를 표결에 쓰고 싶지 않습니다.",
+        "reply": "…알겠습니다. 저희 힘으로 해 보겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TP_justice",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_president"
+    ],
+    "who": {
+      "title": "법무부 장관",
+      "org": "정부"
+    },
+    "topic": "재판소원법 — 정부 의견을 어떻게 낼까요",
+    "bill": "B2",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B2.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "국회가 재판소원법에 대한 정부 의견을 요청했습니다.",
+      "찬성 의견을 내면 여당엔 힘이 되지만, 대법원과 정면으로 부딪히게 됩니다."
+    ],
+    "choices": [
+      {
+        "label": "정부는 찬성합니다. 공식 의견으로 내세요.",
+        "reply": "알겠습니다. 여당 의원들도 한결 편하게 표결할 겁니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "취지엔 공감하되, 적용 범위를 좁히자는 보완 의견으로 내세요.",
+        "reply": "균형 잡힌 의견이라는 평가가 나올 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "bills.B2.support",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "국회가 판단할 일이라고만 답하세요.",
+        "reply": "중립을 지키는 셈이군요.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TH_scholar",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "o_hopeful"
+    ],
+    "who": {
+      "title": "헌법학자 자문단",
+      "org": "학계"
+    },
+    "topic": "재판소원법 — 반대 의견을 어떻게 낼까요",
+    "bill": "B2",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B2.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭} 이름으로 재판소원법에 대한 입장을 내 달라는 요청이 많습니다.",
+      "전면 반대는 지지층엔 힘이 되지만, '대안 없는 반대'라는 말을 들을 수 있습니다."
+    ],
+    "choices": [
+      {
+        "label": "전면 반대 의견서를 내겠습니다.",
+        "reply": "야당 의원들도 한결 단단하게 버틸 겁니다.",
+        "effects": [
+          {
+            "path": "bills.B2.support",
+            "delta": -3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "취지엔 공감하되, 적용 범위를 좁히자는 대안을 내겠습니다.",
+        "reply": "균형 잡힌 대안이라는 평가가 나올 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "bills.B2.support",
+            "delta": -1
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "국회 논의를 지켜보겠다고만 하겠습니다.",
+        "reply": "신중한 행보로 보일 겁니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TP_summit",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_president"
+    ],
+    "who": {
+      "title": "야당 대표",
+      "party": "opposition"
+    },
+    "topic": "영수회담 — 야당 대표와 마주 앉았습니다",
+    "bill": "B3",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B3.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "dayRange": [
+      2,
+      4
+    ],
+    "opening": [
+      "시간을 내 주셔서 고맙습니다. 길게 말하지 않겠습니다.",
+      "필리버스터 요건 강화법을 거둬 주십시오. 그러면 민생 법안은 저희가 협조하겠습니다."
+    ],
+    "choices": [
+      {
+        "label": "받아들이겠습니다. 강화법은 이번 회기에 처리하지 않겠습니다.",
+        "reply": "국민들이 반길 겁니다. 약속은 지키겠습니다.",
+        "effects": [
+          {
+            "path": "bills.B3.status",
+            "set": "withheld"
+          },
+          {
+            "path": "world.filibusterTokens",
+            "delta": -1
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 6
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -6
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "강화법은 거둘 수 없습니다. 대신 사법 법안 수정은 논의할 수 있습니다.",
+        "reply": "…그렇다면 어디까지 열어 두시겠습니까?",
+        "effects": [],
+        "next": {
+          "line": "말로만 하는 수정이라면 저희도 받을 수 없습니다.",
+          "choices": [
+            {
+              "label": "재판소원법 적용 범위를 좁히도록 당에 권하겠습니다.",
+              "reply": "그 정도면 당내를 설득해 볼 수 있겠습니다.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "말씀드릴 수 있는 건 여기까지입니다.",
+              "reply": "결국 사진만 찍고 가는군요.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "국회 일은 국회에서 푸십시오.",
+        "reply": "그 말씀, 그대로 국민께 전하겠습니다.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TH_summit",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "o_hopeful"
+    ],
+    "who": {
+      "title": "여당 대표",
+      "party": "ruling"
+    },
+    "topic": "여당 대표의 비공개 회동 — 거래를 제안해 왔습니다",
+    "bill": "B3",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B3.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "dayRange": [
+      2,
+      4
+    ],
+    "opening": [
+      "{호칭}, 정치는 결국 다음을 보는 것 아니겠습니까.",
+      "민생 법안 필리버스터만 거둬 주시면, 요건 강화법은 이번 회기에 올리지 않겠습니다."
+    ],
+    "choices": [
+      {
+        "label": "좋습니다. 민생 법안엔 필리버스터를 걸지 않도록 당을 설득하겠습니다.",
+        "reply": "국민들이 반길 겁니다. 약속은 지키겠습니다.",
+        "effects": [
+          {
+            "path": "bills.B3.status",
+            "set": "withheld"
+          },
+          {
+            "path": "world.filibusterTokens",
+            "delta": -1
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 6
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -6
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "필리버스터는 거둘 수 없습니다. 대신 사법 법안 수정이라면 논의할 수 있습니다.",
+        "reply": "…그렇다면 어디까지 열어 두시겠습니까?",
+        "effects": [],
+        "next": {
+          "line": "말로만 하는 수정이라면 저희도 받을 수 없습니다.",
+          "choices": [
+            {
+              "label": "재판소원법 범위만 좁히면 표결은 막지 않겠다고 당에 권하겠습니다.",
+              "reply": "그 정도면 당내를 설득해 볼 수 있겠습니다.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "말씀드릴 수 있는 건 여기까지입니다.",
+              "reply": "결국 사진만 찍고 가는군요.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "당의 일은 당 지도부와 말씀하십시오.",
+        "reply": "그 말씀, 그대로 국민께 전하겠습니다.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TP_court",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_president"
+    ],
+    "who": {
+      "title": "대법원장",
+      "org": "사법부"
+    },
+    "topic": "대법관 증원법 — 사법부 수장이 직접 우려를 전하러 왔습니다",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "사법부의 입장을 직접 말씀드리러 왔습니다.",
+      "한꺼번에 열두 명을 늘리면, 국민은 대법원을 '임명한 사람의 법원'으로 볼 겁니다."
+    ],
+    "choices": [
+      {
+        "label": "말씀 잘 들었습니다. 단계적으로 늘리는 안을 당에 권하겠습니다.",
+        "reply": "경청해 주셔서 감사합니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -4
+          }
+        ]
+      },
+      {
+        "label": "재판 지연으로 고통받는 국민이 먼저입니다.",
+        "reply": "…입장 차이를 확인했습니다.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TH_civic",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "o_hopeful"
+    ],
+    "who": {
+      "title": "시민사회 원로",
+      "org": "시민사회"
+    },
+    "topic": "\"광장으로 나와 달라\" — 주말 집회 연단 요청",
+    "bill": "B1",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "bills.B1.status",
+        "op": "in",
+        "value": [
+          "pending",
+          "scheduled",
+          "filibuster"
+        ]
+      }
+    ],
+    "opening": [
+      "{호칭}, 지금은 국회 안에서만 싸울 때가 아닙니다.",
+      "주말 집회 연단에 서 주십시오. 사람들이 {호칭}을 기다립니다."
+    ],
+    "choices": [
+      {
+        "label": "국회 안 싸움을 지키겠습니다. 단계적 증원 같은 대안도 함께 말하겠습니다.",
+        "reply": "…그 뜻도 존중하겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -4
+          }
+        ]
+      },
+      {
+        "label": "연단에 서겠습니다.",
+        "reply": "광장이 크게 술렁이겠군요.",
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  }
+]

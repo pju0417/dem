@@ -83,6 +83,15 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `행동 카드 — ${a.label.replace('⚠ ', '')} (${a.side === 'ruling' ? '여당' : '야당'})`,
       brief: `${a.description}${a.outOfProcedure ? ' (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자)' : ''}${a.covert ? ' (비공개 행동 — 누아르 톤, 얼굴 없는 손·실루엣)' : ''}`,
     })),
+    ...(sc.talks ?? []).map((t) => {
+      const party = t.who.party ? sc.parties.find((x) => x.role === t.who.party) : undefined;
+      const org = party ? `${party.name}(${party.color})` : t.who.org ?? '';
+      return {
+        id: `${sc.id}/talk-${t.id}`, w: 512, h: 512,
+        where: `면담 창·면담 요청 목록 초상 — ${org} ${t.who.title} (원형으로 잘림)`,
+        brief: `${org} ${t.who.title}의 상반신 초상. 「${t.topic}」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. ${party ? '배지·넥타이 등 소품에만 정당 색.' : '정당 색 없이 중립 톤.'}`,
+      };
+    }),
     ...(sc.issues ?? []).map((i) => ({
       id: `${sc.id}/issue-${i.id}`, w: 480, h: 270,
       where: `이슈 보드 카드 — ${i.title}${i.spawnOnly ? (i.id.startsWith('S_') ? ' (스캔들)' : ' (가짜뉴스)') : ''} · 없으면 outlet-${i.outlet} 사용`,

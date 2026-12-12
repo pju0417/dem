@@ -4,7 +4,7 @@ import { getScenario } from '../data/scenarios';
 import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
-const SAVE_KEY = 'jeongjoksu-save-v2';
+const SAVE_KEY = 'jeongjoksu-save-v3';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
 
 /** 방금 한 결정의 결과 — 결정마다 가운데 창으로 보여 준다 */
@@ -17,6 +17,14 @@ export interface DecisionResult {
   rows: Change[];
   /** 결과가 저녁에 나오는 행동이면 그 안내 */
   later?: string;
+}
+
+/** 방금 끝난 면담의 결과 — 대화 창 안에서 보여 준다 */
+export interface TalkResult {
+  id: number;
+  talkId: string;
+  lines: DecisionResult['lines'];
+  rows: Change[];
 }
 
 let resultSeq = 0;
@@ -41,6 +49,14 @@ interface Store {
   /** 방금 한 결정의 결과 */
   result?: DecisionResult;
   dismissResult: () => void;
+  talkResult?: TalkResult;
+  dismissTalk: () => void;
+  /** 자세히 보고 있는 법안 */
+  billInfo?: string;
+  openBill: (id?: string) => void;
+  /** 진행 중인 면담 창 */
+  talkOpen?: string;
+  openTalk: (id?: string) => void;
   /** 오늘 아침 시점의 수치 — 저녁 「오늘의 결산」 비교 기준 */
   dayBaseline?: Metrics;
   /** 처음 하는 사람용 안내 */
@@ -69,7 +85,7 @@ export const useGame = create<Store>((set, get) => ({
   screen: 'title',
   scenarioId: 's01-majority',
   tutorialOpen: false,
-  goTitle: () => set({ screen: 'title', game: undefined, result: undefined }),
+  goTitle: () => set({ screen: 'title', game: undefined, result: undefined, talkResult: undefined, billInfo: undefined }),
   pickScenario: (id) => set({ scenarioId: id, screen: 'side' }),
   pickSide: (side) => {
     const sc = getScenario(get().scenarioId);
@@ -92,6 +108,14 @@ export const useGame = create<Store>((set, get) => ({
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
     if (cmd.type === 'nextDay') patch.dayBaseline = metrics(sc, next);
+    if (cmd.type === 'talk' && next !== game) {
+      patch.talkResult = {
+        id: ++resultSeq,
+        talkId: cmd.talkId,
+        lines: next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side })),
+        rows: diffRows(metrics(sc, game), metrics(sc, next)),
+      };
+    }
     if (cmd.type === 'act' || cmd.type === 'respondIssue' || cmd.type === 'chooseEvent') {
       const title =
         cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.label.replace('⚠ ', '') ?? '행동'
@@ -109,6 +133,10 @@ export const useGame = create<Store>((set, get) => ({
     set(patch);
   },
   dismissResult: () => set({ result: undefined }),
+  dismissTalk: () => set({ talkResult: undefined }),
+  openBill: (id) => set({ billInfo: id }),
+  // 면담 창을 열면 법안 설명 창은 닫는다 (창이 겹치지 않게)
+  openTalk: (id) => set(id ? { talkOpen: id, billInfo: undefined } : { talkOpen: undefined, talkResult: undefined }),
   openTutorial: () => set({ tutorialOpen: true }),
   closeTutorial: () => {
     try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* 무시 */ }

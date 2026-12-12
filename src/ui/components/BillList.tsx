@@ -3,9 +3,11 @@ import { useState } from 'react';
 import type { GameState, Scenario } from '../../engine';
 import { Art } from '../art/Art';
 import { Stamp } from './common';
+import { Forecast } from './BillInfo';
+import { useGame } from '../../store/gameStore';
 
-const STANCE = ['중도층 매우 부정적', '중도층 부정적', '중도층 중립', '중도층 긍정적', '중도층 매우 긍정적'];
-const STANCE_COLOR = ['#E0576B', '#e88a7a', '#a3aab7', '#7fd0a8', '#4fbf8f'];
+export const STANCE = ['중도층 매우 부정적', '중도층 부정적', '중도층 중립', '중도층 긍정적', '중도층 매우 긍정적'];
+export const STANCE_COLOR = ['#E0576B', '#e88a7a', '#a3aab7', '#7fd0a8', '#4fbf8f'];
 export const CATEGORY: Record<string, { label: string; glyph: string; tint: string }> = {
   judicial: { label: '사법', glyph: '⚖', tint: '#5b6a8a' },
   procedural: { label: '국회 절차', glyph: '🔨', tint: '#6a5b8a' },
@@ -15,6 +17,7 @@ export const CATEGORY: Record<string, { label: string; glyph: string; tint: stri
 
 export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
   const [open, setOpen] = useState<string | null>(null);
+  const openBill = useGame((x) => x.openBill);
   const side = s.playerSide;
   const myColor = s.parties[side].color;
   return (
@@ -56,6 +59,16 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
                 </div>
               </div>
             </button>
+            <div className="flex items-center gap-2 border-t border-white/5 px-3 py-1.5">
+              <span className="min-w-0 flex-1"><Forecast sc={sc} s={s} bill={b} compact /></span>
+              <button
+                onClick={() => openBill(b.id)}
+                data-bill-info={b.id}
+                className="min-h-11 shrink-0 rounded-lg border border-lamp/30 px-2.5 text-[11px] font-black text-lamp transition hover:bg-lamp/10"
+              >
+                📖 정책 설명
+              </button>
+            </div>
             <AnimatePresence initial={false}>
               {isOpen && (
                 <motion.div

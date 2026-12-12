@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { issueById, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { availableTalks, issueById, playerCanTalk, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { ApGem, Button, ConfirmModal, Modal, Stamp } from './common';
+import { ApGem, Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
 import { IssueBoard } from './IssueBoard';
+import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
 import { actionChips } from '../feedback';
@@ -72,7 +73,8 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className={`grid gap-1 rounded-xl border border-white/10 bg-black/40 p-1 ${venues.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`} role="tablist">
             {venues.map((x) => {
               const mineHere = !role || role.controls.includes(x.key);
-              const n = all.filter((a) => (a.venue ?? 'assembly') === x.key && s.phase === 'strategy' && usable(a)).length;
+              const n = all.filter((a) => (a.venue ?? 'assembly') === x.key && s.phase === 'strategy' && usable(a)).length
+                + availableTalks(sc, s).filter((t) => t.venue === x.key && playerCanTalk(sc, s, t.id)).length;
               const alert = x.key === 'media' && issuesAgainstMe > 0;
               return (
                 <button
@@ -85,7 +87,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 >
                   <span className="text-base">{x.glyph}</span>
                   {x.label}
-                  {!mineHere && <span className="text-[9px] font-bold text-ink-400">동료</span>}
+                  {!mineHere && <span className="text-[9px] font-bold text-ink-400">{role?.nonpartisan ? SIDE_LABEL[s.playerSide] : '동료'}</span>}
                   {n > 0 && venue !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
                   {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[9px] text-white">{issuesAgainstMe}</span>}
                 </button>
@@ -101,8 +103,8 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>
           {!controlled && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
-              <div className="font-black text-paper">🤝 이 무대는 {role.teammate}(동료)가 맡고 있습니다</div>
-              <p className="mt-0.5 text-ink-400">동료는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
+              <div className="font-black text-paper">🤝 이 무대는 {role.nonpartisan ? role.teammate : `${role.teammate}(동료)`}가 맡고 있습니다</div>
+              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
               {teamToday.length > 0 && (
                 <ul className="mt-2 space-y-0.5 text-ink-300">
                   <li className="text-[10px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
@@ -111,6 +113,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               )}
             </div>
           )}
+          <TalkList sc={sc} s={s} venue={venue} />
           {venue === 'media' && (
             <div className="mt-2.5">
               <div className="mb-1.5 text-[11px] font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>

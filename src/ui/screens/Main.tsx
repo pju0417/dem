@@ -1,13 +1,15 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { getScenario } from '../../data/scenarios';
-import { approvalPreview, issueById, otherSide, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, issueById, otherSide, playerRole, previewEnding, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
 import { ActionPanel } from '../components/ActionPanel';
 import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
+import { BillInfo } from '../components/BillInfo';
+import { TalkModal } from '../components/Talk';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
 import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
@@ -72,13 +74,14 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
   const mine = side === s.playerSide;
   const base = useGame((x) => x.dayBaseline);
   const pre = mine ? 'me.' : 'op.';
+  const np = !!playerRole(getScenario(s.scenarioId), s)?.nonpartisan;
   const baseOf = (k: string) => (k === 'approval' ? base?.[mine ? 'approval' : 'opApproval']?.value : base?.[pre + k]?.value);
   return (
     <Panel className="p-3" style={mine ? { borderColor: `color-mix(in srgb, ${p.color} 45%, transparent)` } : undefined}>
       <div className="mb-2.5 flex items-center justify-between">
         <PartyChip name={p.name} color={p.color} />
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${mine ? 'bg-lamp text-ink-950' : 'bg-white/5 text-ink-400'}`}>
-          {SIDE_LABEL[side]}{mine ? ' · 나' : ' · 상대'}
+          {SIDE_LABEL[side]}{np ? '' : mine ? ' · 나' : ' · 상대'}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
@@ -165,7 +168,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
                 style={{ '--tw-ring-color': color } as CSSProperties}
               />
               <div className="relative flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
-                <div className="mb-0.5 text-[10px] font-black tracking-widest" style={{ color }}>{s.parties[side].name} 보좌관</div>
+                <div className="mb-0.5 text-[10px] font-black tracking-widest" style={{ color }}>{identity(sc, s).aide}</div>
                 <span className="font-bold" style={{ color }}>{identity(sc, s).honorific}, </span>
                 {ev.body[side]}
               </div>
@@ -307,6 +310,9 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
 }
 
 const WHO_TAG: Record<string, string> = { me: '나', mate: '동료', ally: '협력정당', rival: '상대', none: '' };
+/** 당적 없는 대통령: 동료·상대 대신 여당·야당 */
+const whoTag = (w: string, np: boolean, side: Side) =>
+  np && w === 'mate' ? SIDE_LABEL[side] : np && w === 'rival' ? SIDE_LABEL[otherSide(side)] : WHO_TAG[w];
 
 /** 헤더의 '나' — 맡은 인물 */
 function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -395,7 +401,7 @@ export function Main() {
           {today.length === 0 && <li className="text-ink-400">아직 없음</li>}
           {today.map((l, i) => {
             const w = whoDid(s, l, false);
-            const tag = WHO_TAG[w.who];
+            const tag = whoTag(w.who, identity(sc, s).nonpartisan, s.playerSide);
             const c = w.who === 'rival' ? s.parties[otherSide(s.playerSide)].color : w.who === 'ally' ? s.parties.ally.color : w.who === 'none' ? undefined : me.color;
             return (
               <li key={i} className={toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : ''}>
@@ -485,7 +491,7 @@ export function Main() {
         </section>
         <section>{situation}</section>
         <section className="space-y-3">
-          <SectionTitle className="mb-2">전략 회의 — {me.name}</SectionTitle>
+          <SectionTitle className="mb-2">전략 회의 — {identity(sc, s).nonpartisan ? identity(sc, s).role?.home?.label ?? identity(sc, s).title : me.name}</SectionTitle>
           <AdvisorBar sc={sc} s={s} />
           <ActionPanel sc={sc} s={s} />
           <div className="sticky bottom-12 pt-1">{endTurn}</div>
@@ -497,6 +503,8 @@ export function Main() {
       <EveningModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} />
       <ResultModal sc={sc} s={s} />
+      <TalkModal sc={sc} s={s} />
+      <BillInfo sc={sc} s={s} />
       <ConfirmModal
         open={leaving}
         title="처음 화면으로 갈까요?"

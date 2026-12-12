@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, createGame, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, createGame, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
@@ -265,5 +265,57 @@ describe('역할(인물) 플레이', () => {
         }
       }
     }
+  });
+});
+
+describe('면담·법안별 표', () => {
+  const startRole = (side: 'ruling' | 'opposition', role: string, seed = 5) => toStrategy(createGame(sc, side, seed, { role }));
+
+  it('면담은 AP를 쓰고, 효과를 적용하고, 한 판에 한 번만', () => {
+    const s = startRole('ruling', 'r_floor');
+    const t = availableTalks(sc, s).find((x) => x.id === 'TR_ally')!;
+    expect(t).toBeTruthy();
+    const next = reduce(sc, s, { type: 'talk', talkId: t.id, path: [0] });
+    expect(next.ap).toBe(s.ap - t.apCost);
+    expect(next.world.allyRelation).toBe(Math.min(100, s.world.allyRelation + 12));
+    expect(next.talksDone).toContain('TR_ally');
+    expect(next.lastTalk).toEqual({ id: 'TR_ally', path: [0], ok: true });
+    expect(next.log.at(-1)!.text).toMatch(/^\[면담 · /);
+    expect(reduce(sc, next, { type: 'talk', talkId: t.id, path: [0] })).toBe(next);
+  });
+
+  it('대화가 이어지는 선택은 끝까지 골라야 하고, 맡지 않은 무대·다른 역할의 면담은 못 한다', () => {
+    const s = startRole('ruling', 'r_floor');
+    expect(reduce(sc, s, { type: 'talk', talkId: 'TR_indep', path: [0] })).toBe(s); // 이어지는 대화에서 멈춤
+    expect(reduce(sc, s, { type: 'talk', talkId: 'TR_anchor', path: [1] })).toBe(s); // 언론은 당 대표 몫
+    expect(reduce(sc, s, { type: 'talk', talkId: 'TP_court', path: [0] })).toBe(s); // 대통령 전용
+    const ok = reduce(sc, s, { type: 'talk', talkId: 'TR_indep', path: [1] });
+    expect(ok.bills.B1.support).toBe(-1);
+  });
+
+  it('대통령은 협력정당 면담이 없고, 대통령실 면담이 있다', () => {
+    const s = startRole('ruling', 'r_president');
+    const ids = availableTalks(sc, s).map((t) => t.id);
+    expect(ids.some((id) => id.startsWith('TP_'))).toBe(true);
+    expect(ids).not.toContain('TR_ally');
+    expect(sc.roles!.find((r) => r.id === 'r_president')!.nonpartisan).toBe(true);
+  });
+
+  it('법안별 표 이동은 종결 표결에 더해지고, 음수도 된다', () => {
+    const s = createGame(sc, 'ruling', 3);
+    s.world.allyRelation = 60;
+    s.parties.ruling.gauges.unity = 80;
+    const base = clotureVote(s, 300, undefined, 'B1').yes;
+    applyEffect(s, { path: 'bills.B1.support', delta: -5 }, 'ruling');
+    expect(s.bills.B1.support).toBe(-5);
+    expect(clotureVote(s, 300, undefined, 'B1').yes).toBe(base - 5);
+    expect(clotureVote(s, 300, undefined, 'B2').yes).toBe(base);
+  });
+
+  it('보류된 법안은 상정할 수 없다', () => {
+    let s = startRole('ruling', 'r_floor');
+    s = structuredClone(s);
+    s.bills.B3.status = 'withheld';
+    expect(reduce(sc, s, { type: 'act', actionId: 'r_schedule', billId: 'B3' })).toBe(s);
   });
 });

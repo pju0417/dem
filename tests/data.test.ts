@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scenarios } from '../src/data/scenarios';
-import type { Side } from '../src/engine';
+import type { Side, TalkChoice } from '../src/engine';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 const QUADS = ['HH', 'HL', 'LH', 'LL'];
@@ -106,6 +106,55 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
     for (const so of [false, true]) expect(profile('ruling', so), `spawnOnly=${so}`).toBe(profile('opposition', so));
   });
 
+  it('모든 법안에 정책 설명(지금·바뀌면·영향·쟁점)이 있음', () => {
+    for (const b of sc.bills) {
+      for (const k of ['now', 'change', 'affected', 'why'] as const) expect(b.explainer?.[k], `${b.id} ${k}`).toBeTruthy();
+    }
+  });
+
+  it('면담: 참조가 올바르고, 선택지는 2개 이상, 확률은 마지막 대답에만', () => {
+    const ids = new Set<string>();
+    const walk = (id: string, cs: TalkChoice[]) => {
+      expect(cs.length, id).toBeGreaterThanOrEqual(2);
+      for (const c of cs) {
+        expect(c.reply, `${id} ${c.label}`).toBeTruthy();
+        if (c.next) {
+          expect(c.odds, `${id} ${c.label}: 이어지는 대답엔 확률 없음`).toBeUndefined();
+          walk(id, c.next.choices);
+        }
+        if (c.odds !== undefined) expect(c.failReply, `${id} 실패 대답`).toBeTruthy();
+      }
+    };
+    for (const t of sc.talks ?? []) {
+      expect(ids.has(t.id), t.id).toBe(false);
+      ids.add(t.id);
+      expect(t.who.party || t.who.org, `${t.id} 소속`).toBeTruthy();
+      if (t.bill) expect(sc.bills.some((b) => b.id === t.bill), t.id).toBe(true);
+      for (const r of t.roles ?? []) expect(sc.roles?.find((x) => x.id === r)?.side, `${t.id} ${r}`).toBe(t.side);
+      walk(t.id, t.choices);
+    }
+  });
+
+  it('면담은 양 진영 대칭 — 무대별 개수, 역할 짝별 개수', () => {
+    const talks = sc.talks ?? [];
+    const venues = [...new Set(talks.map((t) => t.venue))];
+    for (const v of venues) {
+      const n = (side: Side) => talks.filter((t) => t.side === side && t.venue === v && !t.roles).length;
+      expect(n('opposition'), `무대 ${v}`).toBe(n('ruling'));
+    }
+    if (!sc.roles) return;
+    const rolesOf = (side: Side) => sc.roles!.filter((r) => r.side === side);
+    const count = (id: string) => {
+      const r = sc.roles!.find((x) => x.id === id)!;
+      return talks.filter((t) => t.side === r.side && (t.roles ? t.roles.includes(id) : r.controls.includes(t.venue))).length;
+    };
+    rolesOf('ruling').forEach((r, i) => {
+      const o = rolesOf('opposition')[i];
+      expect(count(o.id), `${r.id}↔${o.id}`).toBe(count(r.id));
+      expect(count(r.id), `${r.id}는 면담이 있어야 함`).toBeGreaterThan(0);
+    });
+  });
+
   it('실제 기록 카드에는 출처와 날짜', () => {
     for (const r of sc.realityCards) {
       expect(r.source).toBeTruthy();
@@ -115,7 +164,7 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
 
   it('게임 콘텐츠에 실제 정당명이 없음 (실제 기록 카드 제외)', () => {
     const banned = ['더불어민주당', '민주당', '국민의힘', '조국혁신당', '진보당', '개혁신당'];
-    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary, sc.issues ?? []]);
+    const text = JSON.stringify([sc.parties, sc.bills, sc.actions, sc.events, sc.endings, sc.sideIntro, sc.summary, sc.issues ?? [], sc.talks ?? []]);
     for (const w of banned) expect(text.includes(w), w).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ import { aiPickChoice, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeamma
 import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, roleAllows, roleById, teammateAllows } from './roles';
+import { availableTalks, followPath, runTalk } from './talks';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
 
@@ -36,6 +37,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     votes: [],
     issues: [],
     covertOps: [],
+    talksDone: [],
     rngState: seed | 0,
   };
   if (sc.media) s.world.media = { ...sc.media.start };
@@ -89,6 +91,7 @@ function snapshot(s: GameState): Record<Side, Gauges> {
 
 function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'strategy';
+  s.lastTalk = undefined;
   s.ap = roleById(sc, s.playerRole)?.ap ?? sc.apPerDay;
   s.usedToday = [];
   s.agenda = [];
@@ -147,7 +150,7 @@ function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
 /** 필버 종결 표결 후 통과 시 법안 표결까지 */
 function clotureAndVote(sc: Scenario, s: GameState, id: string, rng: Rng): boolean {
   const bill = billById(sc, id);
-  const c = clotureVote(s, sc.totalSeats, rng);
+  const c = clotureVote(s, sc.totalSeats, rng, id);
   s.votes.push({ day: s.day, billId: id, kind: 'cloture', yes: c.yes, needed: c.needed, passed: c.passed, breakdown: c.breakdown });
   if (c.passed) {
     log(s, `「${bill.title}」 필리버스터 종결 — 찬성 ${c.yes} (기준 ${c.needed})`, 'ruling');
@@ -271,6 +274,16 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       respondIssue(sc, s, cmd.issueId, cmd.index, player);
       break;
     }
+    case 'talk': {
+      if (s.phase !== 'strategy') return prev;
+      const t = availableTalks(sc, s).find((x) => x.id === cmd.talkId);
+      if (!t || t.apCost > s.ap) return prev;
+      const chosen = followPath(s, t, cmd.path);
+      if (!chosen) return prev;
+      s.ap -= t.apCost;
+      runTalk(s, t, chosen, cmd.path, rng);
+      break;
+    }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
@@ -305,6 +318,13 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
 export function playerCanRespond(sc: Scenario, s: GameState, issueId: string, index: number): boolean {
   if (s.phase !== 'strategy' || !playerHandlesMedia(sc, s) || !canRespond(sc, s, issueId, index, s.playerSide)) return false;
   return sc.issues!.find((i) => i.id === issueId)!.responses[s.playerSide][index].apCost <= s.ap;
+}
+
+/** UI용: 지금 이 면담을 시작할 수 있는지 (AP 포함) */
+export function playerCanTalk(sc: Scenario, s: GameState, talkId: string): boolean {
+  if (s.phase !== 'strategy') return false;
+  const t = availableTalks(sc, s).find((x) => x.id === talkId);
+  return !!t && t.apCost <= s.ap;
 }
 
 /** UI용: 플레이어가 지금 쓸 수 있는지 */

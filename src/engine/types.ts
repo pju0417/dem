@@ -40,6 +40,10 @@ export interface Role {
   teammateAp?: number;
   /** office 무대의 이름·아이콘·설명 */
   home?: { label: string; glyph: string; blurb: string };
+  /** 당적이 없는 인물(대통령 등) — 화면에서 '우리 편·동료' 대신 여당/야당과 당 이름으로 부른다 */
+  nonpartisan?: boolean;
+  /** 아침 브리핑을 하는 참모 (없으면 '정당명 보좌관') */
+  aide?: string;
 }
 
 /**
@@ -76,6 +80,17 @@ export interface Bill {
   argumentsFor: string[];
   argumentsAgainst: string[];
   onPass?: Effect[];
+  /** 정책 설명 — 법안 자세히 보기 */
+  explainer?: {
+    /** 지금은 어떻게 돼 있나 */
+    now: string;
+    /** 통과되면 무엇이 바뀌나 */
+    change: string;
+    /** 누가 영향을 받나 */
+    affected: string;
+    /** 왜 지금 쟁점인가 */
+    why: string;
+  };
 }
 
 /** 엔진이 특별 처리하는 행동 종류. 'generic'은 effects만 적용 */
@@ -140,6 +155,50 @@ export interface EventCard {
   /** 이 역할에게는 나오지 않는 사건 (그 인물의 일이 아닌 경우) */
   excludeRoles?: string[];
   choices: Partial<Record<Side, EventChoice[]>>;
+}
+
+/**
+ * ── 면담(대화) ──
+ * 전략 회의 중 인물을 만나 말로 주고받는 장면. 한 판에 한 번씩, AP를 쓴다.
+ * 선택지는 내가 하는 말이고, next가 있으면 대화가 한 번 더 이어진다(최대 2단계).
+ * odds가 있는 마지막 선택은 확률로 성공/실패가 갈린다.
+ * 법안별 표 이동은 bills.<id>.support (+면 찬성표, −면 이탈표) 효과로.
+ */
+export interface TalkChoice {
+  /** 내가 하는 말 */
+  label: string;
+  /** 상대의 대답 */
+  reply: string;
+  effects: Effect[];
+  /** 이 조건을 만족할 때만 고를 수 있음 */
+  requires?: Condition[];
+  /** 성공 확률(0–1). 마지막 선택에만 */
+  odds?: number;
+  failReply?: string;
+  failEffects?: Effect[];
+  /** 대화가 이어지면 상대의 다음 말과 내 다음 선택 */
+  next?: { line: string; choices: TalkChoice[] };
+}
+
+export interface TalkCard {
+  id: string;
+  side: Side;
+  /** 이 무대 탭에 나온다 */
+  venue: Venue;
+  /** 이 역할만 (없으면 그 무대를 맡은 역할, 역할 없는 판이면 누구나) */
+  roles?: string[];
+  /** 만나는 사람 — 직함과 소속(실명 금지). 정당 소속이 아니면 org(정부·사법부·시민사회 등) */
+  who: { title: string; party?: PartyRole; org?: string };
+  /** 무슨 일로 — 한 줄 */
+  topic: string;
+  /** 관련 법안 */
+  bill?: string;
+  apCost: number;
+  trigger?: Condition[];
+  dayRange?: [number, number];
+  /** 상대의 첫마디 (여러 줄) */
+  opening: string[];
+  choices: TalkChoice[];
 }
 
 /** ── 미디어 시스템 (시나리오 JSON의 media 블록으로 켬) ── */
@@ -248,6 +307,8 @@ export interface Scenario {
   issues?: IssueCard[];
   /** 플레이어가 고를 수 있는 인물(역할). 없으면 진영 전체를 직접 지휘 */
   roles?: Role[];
+  /** 면담(대화) 장면 */
+  talks?: TalkCard[];
 }
 
 export type BillStatus =
@@ -264,6 +325,8 @@ export interface BillState {
   challenged?: boolean;
   struck?: boolean;
   forced?: boolean;
+  /** 면담 등으로 움직인 이 법안의 표 (+찬성 / −이탈). 법안·종결 표결에 더해진다 */
+  support?: number;
 }
 
 export interface PartyState extends PartyConfig {
@@ -296,7 +359,7 @@ export interface VoteRecord {
   yes: number;
   needed: number;
   passed: boolean;
-  breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number };
+  breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing?: number };
 }
 
 export interface GameState {
@@ -324,6 +387,10 @@ export interface GameState {
   /** 진행 중인 뉴스 이슈 */
   issues: ActiveIssue[];
   covertOps: CovertOp[];
+  /** 끝낸 면담 */
+  talksDone: string[];
+  /** 방금 끝낸 면담 — 고른 길과 성공 여부 (UI가 마지막 대답을 보여 줌) */
+  lastTalk?: { id: string; path: number[]; ok: boolean };
   rngState: number;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
@@ -333,5 +400,6 @@ export type Command =
   | { type: 'chooseEvent'; index: number }
   | { type: 'act'; actionId: string; billId?: string }
   | { type: 'respondIssue'; issueId: string; index: number }
+  | { type: 'talk'; talkId: string; path: number[] }
   | { type: 'endStrategy' }
   | { type: 'nextDay' };

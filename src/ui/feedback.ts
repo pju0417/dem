@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { approvalPreview, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -17,7 +17,7 @@ export interface Chip {
 const GAUGE: Record<string, string> = { approval: '지지율', centrist: '중도 신뢰', base: '지지층 결집', unity: '당내 결속' };
 
 /** 효과 경로 → (이름, 플레이어 기준 +가 좋은가) */
-export function describePath(path: string, actor: Side, player: Side): { label: string; sign: 1 | -1 } | null {
+export function describePath(path: string, actor: Side, player: Side, sc?: Scenario): { label: string; sign: 1 | -1 } | null {
   const abs = path.split('.').map((p) => (p === 'self' ? actor : p === 'other' ? otherSide(actor) : p));
   const whose = (side: string) => (side === player ? '' : '상대 ');
   const mine = (side: string): 1 | -1 => (side === player ? 1 : -1);
@@ -30,14 +30,23 @@ export function describePath(path: string, actor: Side, player: Side): { label: 
     if (abs[1] === 'filibusterTokens') return { label: '필버 토큰', sign: player === 'opposition' ? 1 : -1 };
   }
   if (abs[0] === 'ap') return { label: '행동력', sign: 1 };
+  // 법안별 표 이동 — 여당엔 +가 찬성표, 야당엔 −가 이탈표
+  if (abs[0] === 'bills' && abs[2] === 'support') return { label: `「${billTitle(sc, abs[1])}」 표`, sign: player === 'ruling' ? 1 : -1 };
   return null;
 }
 
-export function effectChips(effects: Effect[] | undefined, actor: Side, player: Side): Chip[] {
+const billTitle = (sc: Scenario | undefined, id: string) => sc?.bills.find((b) => b.id === id)?.title ?? id;
+
+export function effectChips(effects: Effect[] | undefined, actor: Side, player: Side, sc?: Scenario): Chip[] {
   const out: Chip[] = [];
   for (const e of effects ?? []) {
+    const bill = e.path.match(/^bills\.(\w+)\.status$/);
+    if (bill && e.set === 'withheld') {
+      out.push({ label: `「${billTitle(sc, bill[1])}」 이번 회기 보류`, good: player === 'opposition' });
+      continue;
+    }
     if (e.delta === undefined || e.delta === 0) continue;
-    const d = describePath(e.path, actor, player);
+    const d = describePath(e.path, actor, player, sc);
     if (!d) continue;
     out.push({ label: d.label, delta: e.delta, good: e.delta * d.sign > 0 });
   }
@@ -84,6 +93,10 @@ export function metrics(sc: Scenario, s: GameState): Metrics {
   }
   m.ally = { label: '협력정당 관계', value: s.world.allyRelation, sign: me === 'ruling' ? 1 : -1, max: 100 };
   m.tokens = { label: '필버 토큰', value: s.world.filibusterTokens, sign: me === 'opposition' ? 1 : -1, max: Math.max(5, s.world.filibusterTokens) };
+  // 면담 등으로 움직인 법안별 표 — 내 편으로 온 표가 +
+  for (const b of sc.bills) {
+    m[`swing.${b.id}`] = { label: `${b.title} 표`, value: (s.bills[b.id].support ?? 0) * (me === 'ruling' ? 1 : -1), sign: 1, max: 8 };
+  }
   if (s.world.media) {
     m.media = { label: '언론 주도권', value: s.world.media[me], sign: 1, max: 100 };
     m.opMedia = { label: '상대 언론 주도권', value: s.world.media[op], sign: -1, max: 100 };
@@ -134,7 +147,9 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const me = s.playerSide;
   const g = s.parties[me].gauges;
   const role = playerRole(sc, s);
-  const mate = role ? `${role.teammate}(동료)` : '';
+  const np = !!role?.nonpartisan;
+  const camp = np ? (me === 'ruling' ? '여당' : '야당') : '우리';
+  const mate = role ? (np ? role.teammate : `${role.teammate}(동료)`) : '';
   const out: Advice[] = [];
   // 플레이어가 직접 쓸 수 있는 카드만 추천한다 — 「무대 › 카드」
   const mine = sc.actions.filter((a) => roleAllows(sc, s, a) && !a.outOfProcedure && !a.covert);
@@ -167,16 +182,28 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     if (s.world.allyRelation >= 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래로 떨어뜨리면 여당의 종결선(180)이 무너집니다.${shake ? ` ${shake}로 흔드세요.` : ''}`, tone: 'tip' });
   }
   const unity = raising('self.gauges.unity');
-  if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 표결에서 우리 쪽 이탈표가 나옵니다.${unity ? ` ${unity}로 다잡으세요.` : ''}`, tone: 'urgent' });
+  if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 표결에서 ${np ? '여당' : '우리 쪽'} 이탈표가 나옵니다.${unity ? ` ${unity}로 다잡으세요.` : ''}`, tone: 'urgent' });
   if (against.length) {
     out.push(playerHandlesMedia(sc, s)
-      ? { text: `우리를 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.`, tone: 'urgent' }
-      : { text: `우리를 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${mate}가 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
+      ? { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.`, tone: 'urgent' }
+      : { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${mate}가 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
   }
   const centrist = raising('self.gauges.centrist');
   if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요.${centrist ? ` ${centrist}가 도움이 됩니다.` : ''}`, tone: 'tip' });
+  const talks = availableTalks(sc, s).filter((t) => t.apCost <= s.ap);
+  if (talks.length && out.length < 2) {
+    const t = talks.find((x) => x.bill) ?? talks[0];
+    out.push({ text: `${venueName(t.venue, role)}에 면담 요청이 ${talks.length}건 있습니다. ${josa(t.who.title, '이', '가')} 만나자고 합니다 — 「${t.topic}」`, tone: 'tip' });
+  }
   if (out.length === 0) out.push({ text: `남은 행동력 ${s.ap}. 게이지가 낮은 곳을 보강하거나, 준비가 됐으면 본회의를 여세요.`, tone: 'tip' });
   return out.slice(0, 2);
+}
+
+/** 받침에 따라 조사 고르기 */
+export function josa(word: string, withFinal: string, without: string) {
+  const c = word.charCodeAt(word.length - 1);
+  const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+  return word + (has ? withFinal : without);
 }
 
 const VENUE_NAME: Record<string, string> = { assembly: '국회', media: '언론', street: '광장', backroom: '회동·밀실', office: '집무실' };
@@ -191,9 +218,11 @@ export type Who = 'me' | 'mate' | 'ally' | 'rival' | 'none';
  * 문장 앞의 「[사건 제목]」과 「정당명:」「정당명,」 머리말은 떼고, 그 정당으로 주인을 정한다.
  * 머리말이 없으면 fallbackSide(기록의 진영)로 판단하고, 그것도 없으면 'none'.
  */
-export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; side?: Side }, useSide = true): { who: Who; text: string; choice: boolean } {
-  // 「[사건 제목] …」은 아침 사건에 대한 선택
-  const choice = /^\[[^\]]*\]/.test(l.text) && !l.text.startsWith('[속보]');
+export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; side?: Side }, useSide = true): { who: Who; text: string; badge?: string } {
+  // 「[사건 제목] …」은 아침 사건에 대한 선택, 「[면담 · 직함] …」은 면담에서 한 말
+  const head = l.text.match(/^\[([^\]]*)\]/)?.[1];
+  const choice = !!head && head !== '속보';
+  const badge = !choice ? undefined : head!.startsWith('면담') ? head!.replace(/^면담 · /, '면담: ') : '아침 선택';
   let text = l.text.replace(/^\[[^\]]*\]\s*/, '');
   const me = s.playerSide;
   const names: [Who, string][] = [
@@ -212,7 +241,7 @@ export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; si
   if (who === 'none' && choice && (!l.side || l.side === me)) who = 'me';
   if (who === 'me' && l.byTeammate) who = 'mate';
   if (l.text.startsWith('[속보]')) text = l.text;
-  return { who, text, choice };
+  return { who, text, badge };
 }
 
 /** 기록의 좋고 나쁨은 기록된 진영 기준 — 플레이어 기준으로 뒤집어 보여 준다 */

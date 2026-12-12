@@ -2,14 +2,37 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { createGame, playerCanRespond, playerCanUse, reduce, type Command, type GameState, type Scenario, type Side } from '../src/engine';
+import { availableTalks, choiceOpen, createGame, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { scenarios } from '../src/data/scenarios';
 
 type Policy = 'random' | 'greedy';
 const N = Number(process.argv[2] ?? 1000);
 
-type Move = { actionId: string; billId?: string } | { issueId: string; index: number };
+type Move = { actionId: string; billId?: string } | { issueId: string; index: number } | { talkId: string; path: number[]; leaf: TalkChoice[] };
+
+/** 면담의 끝까지 가는 모든 길 */
+function talkPaths(s: GameState, choices: TalkChoice[], prefix: number[] = [], trail: TalkChoice[] = []): { path: number[]; leaf: TalkChoice[] }[] {
+  return choices.flatMap((c, i) => {
+    if (!choiceOpen(s, c)) return [];
+    const path = [...prefix, i];
+    return c.next ? talkPaths(s, c.next.choices, path, [...trail, c]) : [{ path, leaf: [...trail, c] }];
+  });
+}
+
+/** 면담 효과의 대략적 가치 (플레이어 기준) */
+function effectValue(effects: Effect[] | undefined, side: Side): number {
+  let v = 0;
+  for (const e of effects ?? []) {
+    const d = e.delta ?? 0;
+    if (/^self\.|\.self$/.test(e.path)) v += d;
+    else if (e.path === 'world.allyRelation') v += d * (side === 'ruling' ? 0.8 : -0.8);
+    else if (e.path === 'world.filibusterTokens') v += d * (side === 'opposition' ? 4 : -4);
+    else if (/^bills\.\w+\.support$/.test(e.path)) v += d * 1.5 * (side === 'ruling' ? 1 : -1);
+    else if (/^bills\.\w+\.status$/.test(e.path) && e.set === 'withheld') v += side === 'ruling' ? -3 : 3;
+  }
+  return v;
+}
 
 function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
   const moves: Move[] = [];
@@ -18,6 +41,10 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     card.responses[s.playerSide].forEach((_, index) => {
       if (playerCanRespond(sc, s, live.id, index)) moves.push({ issueId: live.id, index });
     });
+  }
+  for (const t of availableTalks(sc, s)) {
+    if (!playerCanTalk(sc, s, t.id)) continue;
+    for (const p of talkPaths(s, t.choices)) moves.push({ talkId: t.id, ...p });
   }
   for (const a of sc.actions) {
     if (a.side !== s.playerSide || a.outOfProcedure) continue;
@@ -33,6 +60,13 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   const side = s.playerSide;
   const live = (id: string) => s.issues.find((i) => i.id === id)?.heat ?? 0;
   const score = (m: Move) => {
+    if ('talkId' in m) {
+      const chosen = m.leaf;
+      const last = chosen[chosen.length - 1];
+      const pre = chosen.slice(0, -1).reduce((a, c) => a + effectValue(c.effects, side), 0);
+      const p = last.odds ?? 1;
+      return rng.next() + 2 + (pre + p * effectValue(last.effects, side) + (1 - p) * effectValue(last.failEffects, side)) / 2;
+    }
     if ('issueId' in m) {
       const card = sc.issues!.find((i) => i.id === m.issueId)!;
       const r = card.responses[side][m.index];
@@ -84,7 +118,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         continue;
       }
       const m = policy === 'random' ? moves[Math.floor(rng.next() * moves.length)] : greedyPick(sc, s, moves, rng);
-      const cmd: Command = 'issueId' in m ? { type: 'respondIssue', ...m } : { type: 'act', ...m };
+      const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m } : { type: 'act', ...m };
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
       s = reduce(sc, s, { type: 'nextDay' });

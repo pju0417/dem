@@ -58,7 +58,7 @@ export function RoleSelect() {
                 className="min-h-12 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 text-lg font-bold text-paper outline-none placeholder:text-sm placeholder:font-normal placeholder:text-ink-400 focus:border-lamp/60"
               />
               <span className="text-sm text-ink-300">
-                → <b className="text-paper">{party.name} {role.title}{name.trim() ? ` ${name.trim()}` : ''}</b>
+                → <b className="text-paper">{role.nonpartisan ? '' : `${party.name} `}{role.title}{name.trim() ? ` ${name.trim()}` : ''}</b>
               </span>
             </div>
           </Panel>
@@ -107,7 +107,7 @@ function RoleCard({ sc, r, i, color, active, onPick }: {
             return <span key={v} className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] font-bold text-paper">{info.glyph} {info.label}</span>;
           })}
         </div>
-        <div className="text-[11px] text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>(동료)가 움직임</div>
+        <div className="text-[11px] text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>{r.nonpartisan ? '가' : '(동료)가'} 움직임{r.nonpartisan && <> · 당적 없음</>}</div>
         {own.length > 0 && (
           <div className="flex flex-wrap gap-1">
             <span className="text-[10px] font-black text-lamp-dim">전용 카드</span>

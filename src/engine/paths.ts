@@ -40,7 +40,8 @@ export function applyEffect(state: GameState, effect: Effect, side: Side): void 
   } else if (effect.delta !== undefined) {
     const prev = typeof cur[last] === 'number' ? (cur[last] as number) : 0;
     const next = prev + effect.delta;
-    cur[last] = isGaugeLike(keys) ? clamp(next) : Math.max(0, next);
+    // 법안별 표 이동은 음수(이탈표)도 가능, ±30표로 제한
+    cur[last] = isGaugeLike(keys) ? clamp(next) : keys[0] === 'bills' && last === 'support' ? clamp(next, -30, 30) : Math.max(0, next);
   }
 }
 

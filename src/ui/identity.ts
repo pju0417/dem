@@ -12,17 +12,30 @@ export interface Identity {
   /** 직접 맡지 않은 무대를 맡는 동료 */
   teammate?: string;
   portrait: string;
+  /** 당적 없는 인물(대통령) — '우리 편·동료' 대신 여당/야당과 당 이름으로 부른다 */
+  nonpartisan: boolean;
+  /** 우리 진영을 부르는 말: '우리' 또는 '여당' */
+  camp: string;
+  /** 동료를 부르는 말: '원내대표(동료)' 또는 '여당 지도부' */
+  mate: string;
+  /** 아침 브리핑하는 참모 */
+  aide: string;
 }
 
 export function identity(sc: Scenario, s: GameState): Identity {
   const role = playerRole(sc, s);
   const party = s.parties[s.playerSide].name;
+  const np = !!role?.nonpartisan;
   return {
     role,
-    title: role ? `${party} ${role.title}` : `${party} 지도부`,
+    title: role ? (np ? role.title : `${party} ${role.title}`) : `${party} 지도부`,
     name: s.playerName,
     honorific: role?.honorific ?? '대표님',
     teammate: role?.teammate,
     portrait: role ? `${sc.id}/role-${role.id}` : `aide-${s.playerSide}`,
+    nonpartisan: np,
+    camp: np ? (s.playerSide === 'ruling' ? '여당' : '야당') : '우리',
+    mate: role ? (np ? role.teammate : `${role.teammate}(동료)`) : '',
+    aide: role?.aide ?? `${party} 보좌관`,
   };
 }

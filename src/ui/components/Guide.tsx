@@ -86,7 +86,7 @@ export function AdvisorBar({ sc, s }: { sc: Scenario; s: GameState }) {
     <div className="flex gap-2.5 rounded-xl border border-lamp/25 bg-black/45 p-2.5" data-testid="advisor">
       <Art id={`aide-${side}`} tint={color} glyph="🕴" size="512²" className="h-10 w-10 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="text-[10px] font-black tracking-widest" style={{ color }}>보좌관</div>
+        <div className="text-[10px] font-black tracking-widest" style={{ color }}>{identity(sc, s).role?.aide ?? '보좌관'}</div>
         {list.map((a, i) => (
           <p key={i} className={`text-xs leading-snug ${a.tone === 'urgent' ? 'text-paper' : 'text-ink-300'}`}>
             {a.tone === 'urgent' ? '❗ ' : a.tone === 'done' ? '✅ ' : '💡 '}
@@ -201,19 +201,21 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   const me = s.parties[s.playerSide];
   const rival = s.parties[otherSide(s.playerSide)];
   const ally = s.parties.ally;
+  const np = who.nonpartisan;
   const HEAD: Record<Who, { label: string; sub?: string; color: string }> = {
-    me: { label: '나', sub: `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
-    mate: { label: '우리 편 동료', sub: `${me.name} ${who.teammate ?? ''}`, color: me.color },
+    me: { label: '나', sub: np ? who.title : `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
+    // 당적 없는 대통령: 여당/야당과 당 이름으로만
+    mate: np ? { label: SIDE_LABEL[s.playerSide], sub: `${me.name} 지도부`, color: me.color } : { label: '우리 편 동료', sub: `${me.name} ${who.teammate ?? ''}`, color: me.color },
     ally: { label: '협력정당', sub: ally.name, color: ally.color },
-    rival: { label: '상대', sub: `${rival.name} · ${SIDE_LABEL[otherSide(s.playerSide)]}`, color: rival.color },
+    rival: np ? { label: SIDE_LABEL[otherSide(s.playerSide)], sub: rival.name, color: rival.color } : { label: '상대', sub: `${rival.name} · ${SIDE_LABEL[otherSide(s.playerSide)]}`, color: rival.color },
     none: { label: '국회', color: '#a3aab7' },
   };
-  const groups = new Map<Who, { text: string; tone?: string; choice: boolean }[]>();
+  const groups = new Map<Who, { text: string; tone?: string; badge?: string }[]>();
   for (const l of lines) {
     const w = whoDid(s, l, useSide);
     if (skip && w.who === 'me' && w.text === skip) continue; // 제목과 같은 내 선택은 생략
     if (!groups.has(w.who)) groups.set(w.who, []);
-    groups.get(w.who)!.push({ text: w.text, tone: toneFor(s, l), choice: w.choice });
+    groups.get(w.who)!.push({ text: w.text, tone: toneFor(s, l), badge: w.badge });
   }
   if (groups.size === 0) return null;
   const order: Who[] = ['me', 'mate', 'ally', 'rival', 'none'];
@@ -232,7 +234,7 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
             <ul className="space-y-0.5 px-3 py-2 text-sm">
               {groups.get(w)!.map((l) => (
                 <motion.li key={k} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k++ * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
-                  ▸ {l.choice && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">아침 선택</span>}{l.text}
+                  ▸ {l.badge && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{l.badge}</span>}{l.text}
                 </motion.li>
               ))}
             </ul>
@@ -329,7 +331,7 @@ export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
       title: `당신은 ${who.title}${who.name ? ` ${who.name}` : ''}`,
       body: (
         <>
-          <p>{sc.days}일짜리 회기 동안 {SIDE_LABEL[side]}을 이끕니다. 회기가 끝나면 두 가지 점수로 엔딩이 갈립니다.</p>
+          <p>{sc.days}일짜리 회기 동안 {who.nonpartisan ? `국정을 이끌며 ${SIDE_LABEL[side]}을 뒷받침합니다` : `${SIDE_LABEL[side]}을 이끕니다`}. 회기가 끝나면 두 가지 점수로 엔딩이 갈립니다.</p>
           {who.role && <p className="mt-2 rounded-lg bg-black/30 p-2 text-ink-300">{who.role.playstyle}</p>}
           <ul className="mt-2 space-y-1.5">
             <li><b className="text-paper">성과</b> — {side === 'ruling' ? '★표시된 법안을 통과시킬수록 오릅니다. 처음엔 0에서 시작합니다.' : '지금은 높지만, 여당 ★법안이 통과될 때마다 깎입니다. 막거나 수정시켜 지키세요.'}</li>
@@ -367,7 +369,7 @@ export function HelpModal({ sc, s }: { sc: Scenario; s: GameState }) {
       body: (
         <>
           <p>모든 카드와 선택지에 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록 칩</span>(나에게 이득)과 <span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨간 칩</span>(손해)이 붙어 있습니다.</p>
-          <p className="mt-2">행동을 쓰면 오른쪽 위에 <b className="text-paper">결과 카드</b>가 뜨고, 저녁 뉴스에서 <b className="text-paper">오늘의 결산</b>을 보여 줍니다. 막히면 <b className="text-paper">보좌관</b>의 조언을 보세요.</p>
+          <p className="mt-2">행동을 쓰면 오른쪽 위에 <b className="text-paper">결과 카드</b>가 뜨고, 저녁 뉴스에서 <b className="text-paper">오늘의 결산</b>을 보여 줍니다. 면담 요청이 오면 <b className="text-paper">🗣 만나서 대화로</b> 법안 표를 움직일 수 있습니다. 막히면 <b className="text-paper">{who.role?.aide ?? '보좌관'}</b>의 조언을 보세요.</p>
           <p className="mt-2 text-ink-400">⚠ 절차 밖 행동과 🕶 비공개 거래는 효과가 크지만, 들키거나 역풍을 맞으면 특수 엔딩으로 갑니다.</p>
         </>
       ),
