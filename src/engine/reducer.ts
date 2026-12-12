@@ -153,7 +153,7 @@ function clotureAndVote(sc: Scenario, s: GameState, id: string, rng: Rng): boole
   const c = clotureVote(s, sc.totalSeats, rng, id);
   s.votes.push({ day: s.day, billId: id, kind: 'cloture', yes: c.yes, needed: c.needed, passed: c.passed, breakdown: c.breakdown });
   if (c.passed) {
-    log(s, `「${bill.title}」 필리버스터 종결 — 찬성 ${c.yes} (기준 ${c.needed})`, 'ruling');
+    log(s, `「${bill.title}」 필리버스터 종결 — 찬성 ${c.yes} (기준 ${c.needed})`, 'ruling', 'good');
     s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling - 2);
     voteOn(sc, s, id, rng);
     return true;
@@ -173,7 +173,7 @@ function startFilibuster(sc: Scenario, s: GameState, id: string) {
     o.centrist = clamp(o.centrist - 4);
     s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition - 3);
   }
-  log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition');
+  log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition', 'good');
 }
 
 export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {

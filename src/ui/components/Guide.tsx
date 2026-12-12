@@ -218,6 +218,9 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   let k = 0;
   return (
     <div className={`space-y-2 ${className}`} data-testid="who-lines">
+      <p className="text-[10px] text-ink-400">
+        <span className="font-black text-good">👍 유리</span> · <span className="font-black text-bad">👎 불리</span> — 어느 칸에 있든 <b className="text-ink-300">나({np ? who.title : me.name})</b>에게 좋은 일인지 나쁜 일인지입니다.
+      </p>
       {order.filter((w) => groups.has(w)).map((w) => {
         const h = HEAD[w];
         return (
@@ -229,8 +232,11 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
             </div>
             <ul className="space-y-0.5 px-3 py-2 text-sm">
               {groups.get(w)!.map((l) => (
-                <motion.li key={k} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k++ * 0.08 }} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}>
-                  ▸ {l.badge && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{l.badge}</span>}{l.text}
+                <motion.li key={k} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + k++ * 0.08 }} className="flex items-start gap-1.5 text-ink-300">
+                  {l.tone === 'good' ? <span className="mt-0.5 shrink-0 rounded bg-good/15 px-1 text-[10px] font-black text-good" data-tone="good">👍 유리</span>
+                    : l.tone === 'bad' ? <span className="mt-0.5 shrink-0 rounded bg-bad/15 px-1 text-[10px] font-black text-bad" data-tone="bad">👎 불리</span>
+                    : <span className="shrink-0 text-ink-400">▸</span>}
+                  <span>{l.badge && <span className="mr-1 rounded bg-white/10 px-1 text-[10px] font-black text-lamp-dim">{l.badge}</span>}{l.text}</span>
                 </motion.li>
               ))}
             </ul>
