@@ -20,7 +20,7 @@ export interface ArtSlot {
 
 /** 공통 그림 규칙 — 모든 슬롯에 적용 */
 export const ART_RULES = [
-  '실존 인물의 얼굴·실명·실제 정당 로고·실제 정당 색(파랑·빨강 계열 상징색)을 쓰지 않는다. 인물은 뒷모습·실루엣·얼굴이 드러나지 않는 구도.',
+  '실존 인물의 얼굴·실명·실제 정당 로고·실제 정당 색(파랑·빨강 계열 상징색)을 쓰지 않는다. 초상 슬롯은 창작 인물의 얼굴을 그릴 수 있으며, 장면 속 인물은 뒷모습·실루엣·얼굴이 드러나지 않는 구도로 그린다.',
   '실제 국회의사당을 그대로 묘사하지 않고, 돔 지붕의 가상 의사당으로 각색한다.',
   '정당 색은 한결당 #1F8A8A(청록), 바른길당 #7B5EA7(보라), 새솔당 #D98E04(호박색), 무소속 #8A8A8A(회색)만 사용.',
   '톤: 밤의 본회의장 — 짙은 먹색 배경, 따뜻한 조명, 절제된 회화풍 2D 일러스트. 글자(텍스트)는 그림에 넣지 않는다(UI가 얹힘).',
@@ -63,11 +63,16 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `진영 선택 카드 — ${p(side).name}`,
       brief: `${p(side).name}(${p(side).color}) 당사 상황실 혹은 원내대표실. 깃발·현수막 색만 정당 색, 로고·글자 없음. 인물은 뒷모습.`,
     })),
-    ...(sc.roles ?? []).map((r) => ({
-      id: `${sc.id}/role-${r.id}`, w: 768, h: 1024,
-      where: `인물 선택 카드·헤더 초상 — ${p(r.side).name} ${r.title}`,
-      brief: `${p(r.side).name}(${p(r.side).color}) ${r.title}의 상반신. ${r.summary} 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. 넥타이·배지 등 소품에만 정당 색. 헤더에서는 원형으로 잘려 쓰이므로 얼굴(또는 상체)을 위쪽 가운데에.`,
-    })),
+    ...(sc.roles ?? []).map((r) => {
+      const party = p(r.side);
+      const title = r.nonpartisan ? r.title : `${party.name} ${r.title}`;
+      const color = r.nonpartisan ? '당적 없는 인물의 초상은 중립 톤.' : `넥타이·배지 등 소품에만 정당 색(${party.color}).`;
+      return {
+        id: `${sc.id}/role-${r.id}`, w: 768, h: 768,
+        where: `인물 선택 카드·헤더 초상 — ${title}`,
+        brief: `${title}의 상반신. ${r.summary} 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. ${color} 헤더에서는 원형으로 잘려 쓰이므로 얼굴(또는 상체)을 위쪽 가운데에.`,
+      };
+    }),
     ...(sc.roles ?? []).filter((r) => r.home).map((r) => ({
       id: `${sc.id}/home-${r.id}`, w: 1200, h: 300,
       where: `전략 회의 무대 배너 — ${r.home!.label}`,

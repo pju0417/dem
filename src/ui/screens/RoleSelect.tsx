@@ -92,7 +92,7 @@ function RoleCard({ sc, r, i, color, active, onPick }: {
       className={`panel flex flex-col overflow-hidden text-left transition ${active ? '-translate-y-1' : 'opacity-80 hover:opacity-100'}`}
       style={active ? { borderColor: color, boxShadow: `0 0 0 2px ${color}, 0 20px 40px -20px ${color}` } as CSSProperties : undefined}
     >
-      <Art id={`${sc.id}/role-${r.id}`} tint={color} glyph={r.home?.glyph ?? '🕴'} size="768×1024" className="aspect-[4/3] w-full">
+      <Art id={`${sc.id}/role-${r.id}`} tint={color} glyph={r.home?.glyph ?? '🕴'} size="768²" position="center 12%" className="aspect-[4/3] w-full">
         <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
         <h2 className="absolute bottom-2 left-4 text-2xl font-black text-white drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]">{r.title}</h2>
         {active && <span className="absolute right-3 top-3 rounded-full bg-lamp px-2 py-0.5 text-[11px] font-black text-ink-950">선택</span>}
