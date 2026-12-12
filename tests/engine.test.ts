@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, buildEpilogue, createGame, epilogueOutcome, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
@@ -358,34 +358,49 @@ describe('에필로그 (다음 총선 장면)', () => {
     expect(epilogueOutcome({ ruling: 140, opposition: 130, others: 30 })).toMatchObject({ tier: 'plurality', close: true, margin: 10 });
   });
 
-  it('양 진영 모두 이긴 장면·진 장면이 있고, 컷마다 자막이 1줄 이상', () => {
-    for (const side of ['ruling', 'opposition'] as const) {
-      const mine = side === 'ruling';
-      const win = buildEpilogue(sc, withEnding(side, mine ? 170 : 100, mine ? 100 : 170));
-      const lose = buildEpilogue(sc, withEnding(side, mine ? 100 : 170, mine ? 170 : 100));
-      const close = buildEpilogue(sc, withEnding(side, 136, 134));
-      expect(win.map((c) => c.id)).toContain('win');
-      expect(lose.map((c) => c.id)).toContain('lose');
-      expect(close.map((c) => c.id)).toContain('close');
-      expect(win.find((c) => c.id === 'win')!.art).toBe(`${sc.id}/epilogue-win-${side}`);
-      for (const cuts of [win, lose, close]) {
-        expect(cuts.filter((c) => c.reveal)).toHaveLength(1);
-        for (const c of cuts) {
-          expect(c.lines.length).toBeGreaterThan(0);
-          for (const l of c.lines) expect(l).not.toMatch(/[{}]/);
-        }
+  it('내 의석이 늘면 환호, 줄면 침묵, 그대로면 1당 여부로 — 양 진영 대칭', () => {
+    const cases: [side: 'ruling' | 'opposition', r: number, o: number, cut: string][] = [
+      ['ruling', 180, 90, 'win'], ['ruling', 150, 120, 'lose'], ['ruling', 169, 101, 'hold'],
+      ['opposition', 150, 125, 'win'], ['opposition', 170, 95, 'lose'], ['opposition', 170, 108, 'stall'],
+      ['ruling', 136, 134, 'close'], ['opposition', 136, 134, 'close'],
+    ];
+    for (const [side, r, o, cut] of cases) {
+      const cuts = buildEpilogue(sc, withEnding(side, r, o));
+      expect(cuts.map((c) => c.id), `${side} ${r}/${o}`).toContain(cut);
+      expect(cuts.filter((c) => c.reveal)).toHaveLength(1);
+      for (const c of cuts) {
+        expect(c.lines.length).toBeGreaterThan(0);
+        for (const l of c.lines) expect(l).not.toMatch(/[{}]/);
       }
     }
+    expect(buildEpilogue(sc, withEnding('opposition', 150, 125)).find((c) => c.id === 'win')!.art).toBe(`${sc.id}/epilogue-win-opposition`);
+    expect(buildEpilogue(sc, withEnding('opposition', 170, 108)).find((c) => c.id === 'stall')!.art).toBe(`${sc.id}/epilogue-lose-opposition`);
   });
 
-  it('조사·이름 치환', () => {
-    const cuts = buildEpilogue(sc, withEnding('opposition', 100, 170));
-    const all = cuts.flatMap((c) => c.lines).join('\n');
-    expect(all).toContain('새솔당과 한결당의 유세차');
-    expect(all).toContain('새솔당 170석. 단독 과반이다.');
-    const lose = buildEpilogue(sc, withEnding('ruling', 120, 150)).flatMap((c) => c.lines).join('\n');
-    expect(lose).toContain('한결당은 120석에 그쳤다.');
-    expect(lose).toContain('새솔당이 150석으로 제1당이 됐다.');
+  it('조사·이름·의석 변화 치환', () => {
+    const up = buildEpilogue(sc, withEnding('opposition', 100, 170)).flatMap((c) => c.lines).join('\n');
+    expect(up).toContain('새솔당과 한결당의 유세차');
+    expect(up).toContain('새솔당 170석. 지금보다 63석 늘었다.');
+    expect(up).toContain('단독 과반이다.');
+    const down = buildEpilogue(sc, withEnding('ruling', 120, 150)).flatMap((c) => c.lines).join('\n');
+    expect(down).toContain('한결당 120석. 지금보다 48석 줄었다.');
+    expect(down).toContain('새솔당이 150석으로 제1당이 됐다.');
+  });
+
+  it('다음 총선 의석은 정당성 축과 같은 방향 — 정당성 낮으면 늘지 않고, 높으면 줄지 않음', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      const s = createGame(sc, side, 1);
+      const now = startSeats(sc)[side];
+      // 지지율은 크게 올랐지만 중도·정당성은 무너진 경우
+      s.parties[side].gauges.approval = 70; s.parties[side].gauges.centrist = 20; s.world.legitimacy[side] = 25;
+      expect(projectSeats(sc, s)[side]).toBeLessThanOrEqual(now);
+      // 지지율은 떨어졌지만 중도·정당성은 높은 경우
+      s.parties[side].gauges.approval = 20; s.parties[side].gauges.centrist = 75; s.world.legitimacy[side] = 80;
+      expect(projectSeats(sc, s)[side]).toBeGreaterThanOrEqual(now);
+      const p = projectSeats(sc, s);
+      expect(p.ruling + p.opposition + p.others).toBe(sc.totalSeats);
+      expect(p.others).toBeGreaterThanOrEqual(5);
+    }
   });
 
   it('대통령(당적 없음)은 정부 시점 자막', () => {

@@ -326,10 +326,14 @@ export interface EpilogueWhen {
   quadrant?: Quadrant[];
   /** 당적 없는 인물(대통령 등)로 플레이했는가 */
   nonpartisan?: boolean;
+  /** 내 진영 의석이 지금보다 늘었나·줄었나·그대로인가 */
+  trend?: SeatTrend[];
 }
 
+export type SeatTrend = 'up' | 'down' | 'same';
+
 export interface EpilogueLine {
-  /** 치환: {me} {them} {winner} {loser} {winnerSeats} {loserSeats} {others} {margin} {title}. 조사: {me|은} 처럼 받침 있는 형태를 적으면 자동 선택 */
+  /** 치환: {me} {them} {winner} {loser} {winnerSeats} {loserSeats} {others} {margin} {mySeats} {myDelta}(늘거나 준 의석 수) {nowSeats}(지금 의석) {title}. 조사: {me|은} 처럼 받침 있는 형태를 적으면 자동 선택 */
   text: string;
   when?: EpilogueWhen;
 }

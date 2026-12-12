@@ -107,7 +107,7 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
       where: `엔딩 화면 상단 — ${e.title}`,
       brief: `${e.body.slice(0, 90)}…`,
     })),
-    ...(sc.epilogue ?? []).flatMap((shot) => {
+    ...(sc.epilogue ?? []).filter((shot, i, all) => all.findIndex((x) => (x.art ?? x.id) === (shot.art ?? shot.id)) === i).flatMap((shot) => {
       const art = shot.art ?? shot.id;
       const sides = art.includes('{side}') ? (['ruling', 'opposition'] as const) : [null];
       return sides.map((side) => ({

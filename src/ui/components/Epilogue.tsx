@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { buildEpilogue, epilogueOutcome } from '../../engine';
+import { buildEpilogue, epilogueOutcome, startSeats } from '../../engine';
 import type { GameState, Scenario } from '../../engine/types';
 import { Art } from '../art/Art';
+import { getScenario } from '../../data/scenarios';
 
 /** 자막 한 줄이 머무는 시간(ms) — 글자 수에 비례 */
 const lineMs = (t: string) => Math.max(3000, 1600 + t.length * 70);
@@ -33,17 +34,28 @@ export function SeatReveal({ s, total, animate }: { s: GameState; total: number;
   const pr = s.parties.ruling;
   const po = s.parties.opposition;
   const pct = (n: number) => `${(n / total) * 100}%`;
+  const now = startSeats(getScenario(s.scenarioId));
+  const change = (side: 'ruling' | 'opposition') => {
+    const d = seats[side] - now[side];
+    return (
+      <div className={`text-xs font-bold tabular-nums ${d > 0 ? 'text-good' : d < 0 ? 'text-bad' : 'text-ink-400'}`} data-seat-change={side}>
+        지금 {now[side]} → {d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : '변동 없음'}
+      </div>
+    );
+  };
   return (
     <div className="w-full max-w-xl rounded-xl border border-white/10 bg-ink-950/80 p-3 shadow-2xl sm:p-4" data-epilogue-reveal>
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-xs font-black sm:text-sm" style={{ color: pr.color }}>{pr.name}</div>
           <div className="text-3xl font-black tabular-nums text-paper sm:text-5xl">{r}<span className="ml-0.5 text-base text-ink-400 sm:text-lg">석</span></div>
+          {!animate || r === seats.ruling ? change('ruling') : <div className="text-xs">&nbsp;</div>}
         </div>
         <div className="pb-1 text-[12px] font-bold tracking-widest text-ink-400 sm:text-xs">예상 의석 · 재적 {total}</div>
         <div className="text-right">
           <div className="text-xs font-black sm:text-sm" style={{ color: po.color }}>{po.name}</div>
           <div className="text-3xl font-black tabular-nums text-paper sm:text-5xl">{o}<span className="ml-0.5 text-base text-ink-400 sm:text-lg">석</span></div>
+          {!animate || o === seats.opposition ? change('opposition') : <div className="text-xs">&nbsp;</div>}
         </div>
       </div>
       <div className="relative mt-3 h-4 overflow-hidden rounded-full bg-white/10 sm:h-5">

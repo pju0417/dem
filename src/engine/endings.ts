@@ -1,4 +1,4 @@
-import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, Quadrant, Scenario, SeatTier, Side } from './types';
+import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, Quadrant, Scenario, SeatTier, SeatTrend, Side } from './types';
 import { Rng } from './rng';
 import { checkAll } from './paths';
 import { log } from './actions';
@@ -48,12 +48,42 @@ export function quadrantOf(perf: number, legit: number): Quadrant {
   return `${perf >= 50 ? 'H' : 'L'}${legit >= 50 ? 'H' : 'L'}` as Quadrant;
 }
 
-export function projectSeats(s: GameState): Record<Side | 'others', number> {
-  const r = s.parties.ruling.gauges.approval;
-  const o = s.parties.opposition.gauges.approval;
-  const others = 30;
-  const ruling = Math.round(((300 - others) * r) / Math.max(1, r + o));
-  return { ruling, opposition: 300 - others - ruling, others };
+/** 지금 의석 (시나리오 시작 의석) */
+export function startSeats(sc: Scenario): Record<Side, number> {
+  const seat = (role: string) => sc.parties.find((p) => p.role === role)?.seats ?? 0;
+  return { ruling: seat('ruling'), opposition: seat('opposition') };
+}
+
+/**
+ * 다음 총선 의석 예측 — 당마다 따로 계산한다(제로섬 아님, 남는 의석은 군소정당·무소속 몫).
+ * 방향은 그 당의 정당성 축(엔딩의 정당성 = 정당성 점수·중도 신뢰 평균)이 50을 넘었는지로 정하고,
+ * 지지율이 회기 동안 오르내린 만큼 폭을 더한다. 지지율 때문에 방향이 뒤집히면 현상 유지 —
+ * 「중도층이 돌아섰다」는 엔딩과 「의석이 늘었다」는 에필로그가 함께 나오지 않게.
+ */
+export function projectSeats(sc: Scenario, s: GameState): Record<Side | 'others', number> {
+  const start = startSeats(sc);
+  const K = 1.5;
+  const change = (side: Side) => {
+    const startApproval = sc.parties.find((p) => p.role === side)?.gauges?.approval ?? s.parties[side].gauges.approval;
+    const dir = legitimacyOf(s, side) - 50;
+    const d = K * dir + K * 0.3 * (s.parties[side].gauges.approval - startApproval);
+    if (dir >= 0 ? d < 0 : d > 0) return 0;
+    return d;
+  };
+  let r = Math.max(20, start.ruling + change('ruling'));
+  let o = Math.max(20, start.opposition + change('opposition'));
+  // 군소정당·무소속 몫은 최소 5석 — 두 당이 함께 늘면 늘어난 만큼 비율로 줄인다
+  const cap = sc.totalSeats - 5;
+  if (r + o > cap) {
+    const over = r + o - cap;
+    const gr = Math.max(0, r - start.ruling);
+    const go = Math.max(0, o - start.opposition);
+    r -= (over * gr) / (gr + go || 1);
+    o -= (over * go) / (gr + go || 1);
+  }
+  const ruling = Math.round(r);
+  const opposition = Math.round(o);
+  return { ruling, opposition, others: sc.totalSeats - ruling - opposition };
 }
 
 export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Quadrant): Ending {
@@ -73,7 +103,7 @@ export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   const legitimacy = legitimacyOf(s, side);
   const quadrant = quadrantOf(performance, legitimacy);
   const ending = selectEnding(sc, s, side, quadrant);
-  return { endingId: ending.id, performance, legitimacy, quadrant, projectedSeats: projectSeats(s) };
+  return { endingId: ending.id, performance, legitimacy, quadrant, projectedSeats: projectSeats(sc, s) };
 }
 
 /** UI용: 지금 회기가 끝난다면 — 헌재 판정·회기 후 수사는 반영하지 않은 현재 추정치 */
@@ -99,6 +129,9 @@ export function epilogueOutcome(seats: Record<Side | 'others', number>, total = 
   return { winner, loser, tier, close: margin < 20, margin };
 }
 
+/** 의석 변화의 방향 — 2석 이하는 그대로로 본다 */
+export const seatTrend = (delta: number): SeatTrend => (delta > 2 ? 'up' : delta < -2 ? 'down' : 'same');
+
 /** 받침에 따라 조사 고르기 — `은`→은/는, `이`→이/가, `을`→을/를, `과`→과/와, `으로`→으로/로 */
 const JOSA: Record<string, [string, string]> = { 은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 으로: ['으로', '로'], 이다: ['이다', '다'] };
 function withJosa(word: string, j?: string) {
@@ -112,8 +145,9 @@ function withJosa(word: string, j?: string) {
   return word + (has ? pair[0] : pair[1]);
 }
 
-function epilogueMatch(w: EpilogueWhen | undefined, ctx: { me: Side; out: EpilogueOutcome; quadrant: Quadrant; nonpartisan: boolean }) {
+function epilogueMatch(w: EpilogueWhen | undefined, ctx: { me: Side; out: EpilogueOutcome; quadrant: Quadrant; nonpartisan: boolean; trend: SeatTrend }) {
   if (!w) return true;
+  if (w.trend && !w.trend.includes(ctx.trend)) return false;
   if (w.winner && (w.winner === 'me') !== (ctx.out.winner === ctx.me)) return false;
   if (w.close !== undefined && w.close !== ctx.out.close) return false;
   if (w.tier && !w.tier.includes(ctx.out.tier)) return false;
@@ -136,7 +170,9 @@ export function buildEpilogue(sc: Scenario, s: GameState): EpilogueCut[] {
   const me = s.playerSide;
   const out = epilogueOutcome(seats, sc.totalSeats);
   const role = sc.roles?.find((r) => r.id === s.playerRole);
-  const ctx = { me, out, quadrant: s.ending.quadrant, nonpartisan: !!role?.nonpartisan };
+  const now = startSeats(sc)[me];
+  const delta = seats[me] - now;
+  const ctx = { me, out, quadrant: s.ending.quadrant, nonpartisan: !!role?.nonpartisan, trend: seatTrend(delta) };
   const vars: Record<string, string> = {
     me: s.parties[me].name,
     them: s.parties[me === 'ruling' ? 'opposition' : 'ruling'].name,
@@ -146,6 +182,9 @@ export function buildEpilogue(sc: Scenario, s: GameState): EpilogueCut[] {
     loserSeats: `${seats[out.loser]}석`,
     others: `${seats.others}석`,
     margin: `${out.margin}석`,
+    mySeats: `${seats[me]}석`,
+    myDelta: `${Math.abs(delta)}석`,
+    nowSeats: `${now}석`,
     title: role?.title ?? '지도부',
   };
   const fill = (t: string) => t.replace(/\{(\w+)(?:\|([^}]+))?\}/g, (m, k: string, j?: string) => (k in vars ? withJosa(vars[k], j) : m));
