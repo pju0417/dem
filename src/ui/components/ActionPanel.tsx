@@ -173,7 +173,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
                   <span className="mt-1 block text-[11px] leading-snug text-ink-300">{a.description}</span>
-                  <EffectChips chips={actionChips(sc, a, s.playerSide)} className="mt-1.5" />
+                  <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[10px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})
@@ -236,7 +236,7 @@ function BillPicker({
           <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">대상 법안 선택</p>
           <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
           <p className="mt-1 text-sm text-ink-300">{action.description}</p>
-          <EffectChips chips={actionChips(sc, action, side)} className="mt-2" size="md" />
+          <EffectChips chips={actionChips(sc, action, side, s)} className="mt-2" size="md" />
           <div className="mt-4 space-y-2">
             {bills.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">지금 고를 수 있는 법안이 없습니다.</p>}
             {bills.map((b) => (

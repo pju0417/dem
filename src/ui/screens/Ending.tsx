@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
 import { otherSide } from '../../engine';
@@ -6,7 +7,7 @@ import { Art } from '../art/Art';
 import { identity } from '../identity';
 import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
-import { EpilogueScene } from '../components/Epilogue';
+import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
@@ -46,8 +47,13 @@ const GRADE: Record<string, { label: string; color: string }> = {
 
 export function Ending() {
   const { game: s, scenarioId, pickSide, goTitle } = useGame();
-  if (!s?.ending) return null;
   const sc = getScenario(scenarioId);
+  const hasFilm = !!sc.epilogue?.length;
+  // 에필로그 장면을 먼저 전체 화면으로 보여 주고, 끝나면 결과 화면
+  const [film, setFilm] = useState(hasFilm);
+  const closeFilm = useCallback(() => { setFilm(false); window.scrollTo(0, 0); }, []);
+  if (!s?.ending) return null;
+  if (film) return <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
   const e = s.ending;
   const ending = sc.endings.find((x) => x.id === e.endingId)!;
   const me = s.parties[s.playerSide];
@@ -91,34 +97,38 @@ export function Ending() {
       </Art>
 
       <div className="mx-auto max-w-4xl px-5 pb-12">
-        {sc.epilogue?.length ? <EpilogueScene sc={sc} s={s} /> : null}
-
-        <div className={`mt-6 grid items-center gap-4 ${sc.epilogue?.length ? '' : 'md:grid-cols-2'}`}>
-          <Panel ornate className="flex flex-col items-center gap-4 p-4 sm:flex-row sm:justify-center sm:gap-10">
+        <div className="mt-6 grid items-center gap-4 md:grid-cols-2">
+          <Panel ornate className="flex flex-col items-center p-4">
             <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
-            <div className="flex gap-8 text-center sm:flex-col sm:gap-4">
-              <div className="text-[11px] font-black tracking-[0.25em] text-lamp-dim">회기 평가</div>
+            <div className="mt-2 flex gap-8 text-center">
               <div><div className="text-[11px] font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
               <div><div className="text-[11px] font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
-          {!sc.epilogue?.length && (
-            <Panel ornate className="p-4">
-              <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
-              <Hemicycle
-                groups={[
-                  { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
-                  { key: 'x', color: '#5d6472', seats: seats.others },
-                  { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
-                ]}
-                thresholds={thresholds(300)}
-              />
-              <p className="text-center text-sm text-ink-300">
-                <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
-                <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
-              </p>
-            </Panel>
-          )}
+          <Panel ornate className="p-4">
+            <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
+            {hasFilm ? (
+              <div className="mt-3 flex flex-col items-center gap-3">
+                <SeatReveal s={s} total={sc.totalSeats} animate={false} />
+                <Button variant="ghost" onClick={() => setFilm(true)} data-testid="replay-epilogue">▶ 에필로그 장면 다시 보기</Button>
+              </div>
+            ) : (
+              <>
+                <Hemicycle
+                  groups={[
+                    { key: 'r', color: s.parties.ruling.color, seats: seats.ruling },
+                    { key: 'x', color: '#5d6472', seats: seats.others },
+                    { key: 'o', color: s.parties.opposition.color, seats: seats.opposition },
+                  ]}
+                  thresholds={thresholds(300)}
+                />
+                <p className="text-center text-sm text-ink-300">
+                  <b style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</b> ·{' '}
+                  <b style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</b> · 기타 {seats.others}
+                </p>
+              </>
+            )}
+          </Panel>
         </div>
 
         <section className="mt-10">

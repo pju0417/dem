@@ -173,7 +173,8 @@ function startFilibuster(sc: Scenario, s: GameState, id: string) {
     o.centrist = clamp(o.centrist - 4);
     s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition - 3);
   }
-  log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition', 'good');
+  if (s.flags.filibusterWeakened) log(s, `「${bill.title}」 무제한 토론 돌입 — 개정 국회법에 따라 오늘 바로 종결 표결`, 'opposition');
+  else log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition', 'good');
 }
 
 export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
@@ -204,10 +205,7 @@ export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
     slots--;
     if (s.filibusterTargets.includes(id) && !st.amended) {
       startFilibuster(sc, s, id);
-      if (s.flags.filibusterWeakened) {
-        log(s, '강화된 국회법에 따라 당일 종결 표결 진행', 'ruling');
-        clotureAndVote(sc, s, id, rng);
-      }
+      if (s.flags.filibusterWeakened) clotureAndVote(sc, s, id, rng);
       slots = 0;
     } else {
       voteOn(sc, s, id, rng);

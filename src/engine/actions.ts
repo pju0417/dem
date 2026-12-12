@@ -101,7 +101,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
         log(s, `${s.parties.ally.name}, 여당과 거리 두기 — 협력 관계 흔들려`, side, 'good');
       } else {
         s.world.legitimacy[side] = clamp(s.world.legitimacy[side] - 3);
-        log(s, `${s.parties.ally.name} 설득 실패 — "정치 공작" 비판`, side, 'bad');
+        log(s, `${s.parties[side].name}, ${s.parties.ally.name} 설득 실패 — "정치 공작" 비판 받아`, side, 'bad');
       }
       break;
     case 'challenge':

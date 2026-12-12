@@ -99,6 +99,31 @@ describe('턴 진행', () => {
     expect(['passed', 'filibuster']).toContain(s.bills[target].status);
   });
 
+  it('필버 약화 법안 통과 후: 하루 멈춤 대신 당일 종결 표결로 기록', () => {
+    let s = toStrategy(createGame(sc, 'opposition', 5));
+    s.flags.filibusterWeakened = true;
+    const target = s.agenda[0];
+    s = reduce(sc, s, { type: 'act', actionId: 'o_filibuster', billId: target });
+    s = reduce(sc, s, { type: 'endStrategy' });
+    const today = s.log.filter((l) => l.day === 1).map((l) => l.text);
+    expect(today.some((t) => t.includes('하루 멈춰'))).toBe(false);
+    expect(today.some((t) => t.includes('오늘 바로 종결 표결'))).toBe(true);
+    expect(s.votes.some((v) => v.day === 1 && v.kind === 'cloture' && v.billId === target)).toBe(true);
+  });
+
+  it('협력정당 설득 실패 기록은 설득한 진영 이름으로 시작', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      let s = toStrategy(createGame(sc, 'opposition', seed));
+      s = reduce(sc, s, { type: 'act', actionId: 'o_persuade' });
+      const l = s.log.find((x) => x.text.includes('설득 실패'));
+      if (!l) continue;
+      expect(l.text.startsWith(s.parties.opposition.name)).toBe(true);
+      expect(l.side).toBe('opposition');
+      return;
+    }
+    throw new Error('설득 실패 사례를 찾지 못함');
+  });
+
   it('AP가 모자라면 행동 거부', () => {
     let s = toStrategy(createGame(sc, 'ruling', 9));
     s = reduce(sc, s, { type: 'act', actionId: 'r_amend', billId: 'B1' });

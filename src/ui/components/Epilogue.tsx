@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { buildEpilogue, epilogueOutcome } from '../../engine';
 import type { GameState, Scenario } from '../../engine/types';
 import { Art } from '../art/Art';
@@ -26,7 +26,7 @@ function useCountUp(target: number, run: boolean, ms = REVEAL_MS) {
 }
 
 /** 개표 방송식 의석 공개 막대 — 여당(왼쪽) · 기타 · 야당(오른쪽), 과반선 표시 */
-function SeatReveal({ s, total, animate }: { s: GameState; total: number; animate: boolean }) {
+export function SeatReveal({ s, total, animate }: { s: GameState; total: number; animate: boolean }) {
   const seats = s.ending!.projectedSeats;
   const r = useCountUp(seats.ruling, animate);
   const o = useCountUp(seats.opposition, animate);
@@ -60,16 +60,32 @@ function SeatReveal({ s, total, animate }: { s: GameState; total: number; animat
   );
 }
 
-export function EpilogueScene({ sc, s }: { sc: Scenario; s: GameState }) {
+/** 자막 한 줄 — 문장마다 줄을 나누고, 한 문장 안에서는 줄 길이를 고르게 */
+function Subtitle({ text }: { text: string }) {
+  const parts = text.split(/(?<=[.?!])\s+/);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i} className="block" style={{ textWrap: 'balance' }}>
+          {/* 따옴표로 묶인 짧은 말은 한 줄에 */}
+          {p.split(/('[^']+'[^\s]*)/).map((seg, j) => (j % 2 && seg.length <= 12 ? <span key={j} className="whitespace-nowrap">{seg}</span> : seg))}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 엔딩 에필로그 — 화면 전체를 덮는 영화식 장면. 끝나거나 건너뛰면 onDone.
+ * 컷마다 그림 + 레터박스 + 자막, 개표 컷에서 의석 공개.
+ */
+export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; onDone: () => void }) {
   const cuts = useMemo(() => buildEpilogue(sc, s), [sc, s]);
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.55 });
   const [cut, setCut] = useState(0);
   const [line, setLine] = useState(0);
-  const [done, setDone] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [ending, setEnding] = useState(false);
   const revealAt = cuts.findIndex((c) => c.reveal);
-  const revealed = revealAt >= 0 && cut >= revealAt;
   const seats = s.ending!.projectedSeats;
   const out = epilogueOutcome(seats, sc.totalSeats);
   const tint = s.parties[out.winner].color;
@@ -78,149 +94,130 @@ export function EpilogueScene({ sc, s }: { sc: Scenario; s: GameState }) {
   const lastCut = cut === cuts.length - 1;
   const lastLine = current ? line === current.lines.length - 1 : true;
 
+  const finish = () => { setEnding(true); setTimeout(onDone, 900); };
   const advance = () => {
-    if (!current) return;
+    if (!current || ending) return;
     if (!lastLine) setLine(line + 1);
     else if (!lastCut) { setCut(cut + 1); setLine(0); }
-    else setDone(true);
+    else finish();
   };
-  const skip = () => { setCut(cuts.length - 1); setLine(cuts[cuts.length - 1].lines.length - 1); setDone(true); };
-  const replay = () => { setCut(0); setLine(0); setDone(false); setPaused(false); };
 
   useEffect(() => {
-    if (!inView || done || paused || !current) return;
+    if (paused || !current || ending) return;
     const extra = current.reveal && line === 0 ? REVEAL_MS : 0;
     const t = setTimeout(advance, lineMs(current.lines[line]) + extra);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, done, paused, cut, line]);
+  }, [paused, cut, line, ending]);
 
+  // 장면 동안 뒤 화면 스크롤 막기 + 키보드 조작
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finish();
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); advance(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  useEffect(() => { if (!current) onDone(); }, [current, onDone]);
   if (!current) return null;
-  const started = inView;
 
   return (
-    <section className="mt-8" data-epilogue>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-black tracking-[0.3em] text-lamp">EPILOGUE · 다음 총선</h2>
+    <motion.div
+      className="fixed inset-0 z-[80] cursor-pointer select-none overflow-hidden bg-black"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: ending ? 0 : 1 }}
+      transition={{ duration: ending ? 0.9 : 0.8 }}
+      onClick={advance}
+      role="dialog"
+      aria-modal="true"
+      aria-label="에필로그 — 다음 총선. 화면을 누르면 다음 자막"
+      data-epilogue
+    >
+      {/* 컷: 느린 줌 + 교차 페이드 */}
+      <AnimatePresence initial={false}>
+        <motion.div key={current.id} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }}>
+          <motion.div className="absolute inset-0" initial={{ scale: 1.02 }} animate={{ scale: 1.1 }} transition={{ duration: 16, ease: 'linear' }}>
+            <Art id={current.art} tint={current.id === 'close' ? '#4a5160' : tint} size="1920×1080" className="h-full w-full" />
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/85" />
+
+      {/* 레터박스 */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[9vh] items-center justify-between bg-black px-4 sm:px-6">
+        <span className="text-[10px] font-black tracking-[0.35em] text-lamp/80 sm:text-xs">EPILOGUE · 다음 총선</span>
+        {import.meta.env.DEV && <span className="hidden truncate font-mono text-[10px] text-white/35 sm:block">🖼 {current.art} · 1920×1080</span>}
         <div className="flex items-center gap-1.5" aria-hidden>
           {cuts.map((c, i) => (
             <span key={c.id} className={`h-1.5 rounded-full transition-all ${i === cut ? 'w-6 bg-lamp' : i < cut ? 'w-1.5 bg-lamp/60' : 'w-1.5 bg-white/20'}`} />
           ))}
         </div>
       </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[9vh] bg-black" />
 
-      <div
-        ref={ref}
-        role="button"
-        tabIndex={0}
-        aria-label="에필로그 장면 — 눌러서 다음 자막"
-        onClick={() => (done ? null : advance())}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!done) advance(); } }}
-        className="relative aspect-square w-full cursor-pointer select-none overflow-hidden rounded-xl bg-black ring-1 ring-white/10 sm:aspect-video"
-      >
-        {/* 컷: 느린 줌 + 교차 페이드 */}
-        <AnimatePresence initial={false}>
-          <motion.div
-            key={current.id}
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: started ? 1 : 0.35 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.2 }}
-          >
-            <motion.div
-              className="absolute inset-0"
-              initial={{ scale: 1.02 }}
-              animate={{ scale: started ? 1.1 : 1.02 }}
-              transition={{ duration: 14, ease: 'linear' }}
-            >
-              <Art id={current.art} tint={current.id === 'close' ? '#4a5160' : tint} size="1920×1080" className="h-full w-full" />
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/80" />
-
-        {/* 레터박스 */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[8%] items-center bg-black px-3">
-          {import.meta.env.DEV && <span className="truncate font-mono text-[10px] text-white/40">🖼 {current.art} · 1920×1080</span>}
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[8%] bg-black" />
-
-        {/* 공개 이후 상단 고정 의석 칩 */}
-        <AnimatePresence>
-          {revealed && cut > revealAt && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="absolute left-3 top-[10%] rounded-md bg-black/70 px-2.5 py-1 text-xs font-black tabular-nums sm:text-sm"
-            >
-              <span style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</span>
-              <span className="text-ink-400"> · 기타 {seats.others} · </span>
-              <span style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* 개표 컷: 의석 공개 */}
-        <AnimatePresence>
-          {current.reveal && started && (
-            <motion.div
-              key="reveal"
-              className="absolute inset-x-0 top-[14%] flex justify-center px-3 sm:top-[18%]"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ delay: 0.4, duration: 0.6 }}
-            >
-              <SeatReveal s={s} total={sc.totalSeats} animate />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* 자막 */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[10%] flex min-h-[4.5rem] items-end justify-center px-5 sm:px-12">
-          <AnimatePresence mode="wait">
-            {started && (
-              <motion.p
-                key={`${cut}-${line}`}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.5 }}
-                className="max-w-3xl text-center text-base font-bold leading-relaxed text-white sm:text-2xl"
-                style={{ textShadow: '0 2px 6px rgb(0 0 0 / 0.95), 0 0 24px rgb(0 0 0 / 0.8)' }}
-                data-epilogue-line
-              >
-                {current.lines[line]}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* 조작 */}
-        <div className="absolute bottom-0 right-0 flex h-[8%] min-h-11 items-center gap-1 pr-1.5" onClick={(e) => e.stopPropagation()}>
-          {done ? (
-            <button className="min-h-11 rounded-md px-3 text-xs font-bold text-ink-300 hover:text-paper" onClick={replay}>↻ 다시 보기</button>
-          ) : (
-            <>
-              <button className="min-h-11 min-w-11 rounded-md px-2 text-xs font-bold text-ink-400 hover:text-paper" onClick={() => setPaused(!paused)} aria-label={paused ? '재생' : '일시정지'}>
-                {paused ? '▶' : '❚❚'}
-              </button>
-              <button className="min-h-11 rounded-md px-3 text-xs font-bold text-ink-400 hover:text-paper" onClick={skip}>건너뛰기 ⏭</button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* 장면이 끝나면 결과 요약 */}
+      {/* 공개 이후 남는 의석 칩 */}
       <AnimatePresence>
-        {done && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex justify-center">
-            <SeatReveal s={s} total={sc.totalSeats} animate={false} />
+        {revealAt >= 0 && cut > revealAt && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="absolute left-4 top-[calc(9vh+0.75rem)] rounded-md bg-black/70 px-2.5 py-1 text-xs font-black tabular-nums sm:left-6 sm:text-sm"
+          >
+            <span style={{ color: s.parties.ruling.color }}>{s.parties.ruling.name} {seats.ruling}</span>
+            <span className="text-ink-400"> · 기타 {seats.others} · </span>
+            <span style={{ color: s.parties.opposition.color }}>{s.parties.opposition.name} {seats.opposition}</span>
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+
+      {/* 개표 컷: 의석 공개 */}
+      <AnimatePresence>
+        {current.reveal && (
+          <motion.div
+            key="reveal"
+            className="absolute inset-x-0 top-[16vh] flex justify-center px-4 sm:top-[20vh]"
+            initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            transition={{ delay: 0.4, duration: 0.6 }}
+          >
+            <SeatReveal s={s} total={sc.totalSeats} animate />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 자막 */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(9vh+1.25rem)] flex min-h-[5rem] items-end justify-center px-6 sm:bottom-[calc(9vh+2rem)] sm:px-16">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={`${cut}-${line}`}
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="max-w-4xl text-center text-lg font-bold leading-relaxed text-white sm:text-3xl sm:leading-snug"
+            style={{ textShadow: '0 2px 6px rgb(0 0 0 / 0.95), 0 0 24px rgb(0 0 0 / 0.8)' }}
+            data-epilogue-line
+          >
+            <Subtitle text={current.lines[line]} />
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      {/* 조작 */}
+      <div className="absolute bottom-0 right-0 flex h-[9vh] min-h-11 items-center gap-1 pr-2 sm:pr-4" onClick={(e) => e.stopPropagation()}>
+        <button className="min-h-11 min-w-11 rounded-md px-2 text-sm font-bold text-ink-400 hover:text-paper" onClick={() => setPaused(!paused)} aria-label={paused ? '재생' : '일시정지'}>
+          {paused ? '▶' : '❚❚'}
+        </button>
+        <button className="min-h-11 rounded-md px-3 text-sm font-bold text-ink-400 hover:text-paper" onClick={finish} data-epilogue-skip>
+          건너뛰기 ⏭
+        </button>
+      </div>
+      <div className="pointer-events-none absolute bottom-0 left-4 flex h-[9vh] items-center text-[10px] text-ink-400 sm:left-6 sm:text-xs">
+        화면을 누르면 다음 자막
+      </div>
+    </motion.div>
   );
 }

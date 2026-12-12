@@ -54,7 +54,7 @@ export function effectChips(effects: Effect[] | undefined, actor: Side, player: 
 }
 
 /** 엔진이 따로 처리하는 행동 종류의 결과 설명 */
-export function actionChips(sc: Scenario, a: Action, player: Side): Chip[] {
+export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState): Chip[] {
   const special: Record<string, Chip[]> = {
     schedule: [{ label: '오늘 저녁 본회의 표결에 올림', good: true }],
     filibuster: [{ label: '오늘 표결 저지 · 내일 종결 180표 넘으면 처리됨', good: true }],
@@ -64,6 +64,7 @@ export function actionChips(sc: Scenario, a: Action, player: Side): Chip[] {
     forcePass: [{ label: '즉시 가결 선포', good: true }, { label: '절차 하자 — 정당성 큰 타격', good: false }],
     occupy: [{ label: '오늘 표결 물리적 저지', good: true }, { label: '절차 위반 — 정당성 큰 타격', good: false }],
   };
+  if (s?.flags.filibusterWeakened) special.filibuster = [{ label: '개정 국회법: 오늘 바로 종결 표결 — 180표 못 넘으면 하루 저지', good: true }];
   const chips = [...(special[a.kind] ?? []), ...effectChips(a.effects, a.side, player)];
   if (a.tokenCost) chips.push({ label: '필버 토큰', delta: -a.tokenCost, good: false });
   if (a.smokescreen) chips.push({ label: `우리 겨냥 이슈 열기 −${a.smokescreen}`, good: true });
