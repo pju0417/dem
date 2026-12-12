@@ -103,6 +103,35 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
   );
 }
 
+/** 의석 — 한 줄짜리 띠 (의석은 회기 내내 거의 변하지 않으므로 작게) */
+function SeatBar({ sc, s }: { sc: Scenario; s: GameState }) {
+  const groups = seatGroups(sc, s);
+  const marks = thresholds(sc.totalSeats).slice(0, 2);
+  const pct = (n: number) => `${(n / sc.totalSeats) * 100}%`;
+  return (
+    <div data-testid="seat-bar">
+      <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-ink-400">
+        <span>의석 {sc.totalSeats}</span>
+        <span>과반 {marks[0].at} · 필버 종결 {marks[1].at}</span>
+      </div>
+      <div className="relative mt-1.5 h-2.5">
+        <div className="flex h-full overflow-hidden rounded-full">
+          {groups.map((g) => <span key={g.key} style={{ width: pct(g.seats), background: g.color }} title={`${g.label} ${g.seats}`} />)}
+        </div>
+        {marks.map((m) => <span key={m.at} className="absolute -inset-y-1 w-0.5 rounded bg-lamp" style={{ left: pct(m.at) }} title={`${m.label} ${m.at}`} />)}
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] text-ink-300">
+        {groups.map((g) => (
+          <span key={g.key} className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: g.color }} />
+            {g.label} <b className="text-paper">{g.seats}</b>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function VoteBoard({ sc, s }: { sc: Scenario; s: GameState }) {
   const today = s.votes.filter((v) => v.day === s.day);
   const stalled = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster' && !today.some((v) => v.billId === b.id));
@@ -369,16 +398,8 @@ export function Main() {
   const situation = (
     <div className="space-y-3">
       <ObjectivePanel sc={sc} s={s} />
-      <Panel ornate className="p-3">
-        <Hemicycle className="mx-auto block max-w-md" groups={seatGroups(sc, s)} thresholds={thresholds(sc.totalSeats)} />
-        <div className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-ink-300">
-          {(['ruling', 'ally', 'independent', 'opposition'] as const).map((r) => (
-            <span key={r} className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.parties[r].color }} />
-              {s.parties[r].name} <b className="text-paper">{s.parties[r].seats}</b>
-            </span>
-          ))}
-        </div>
+      <Panel className="p-3">
+        <SeatBar sc={sc} s={s} />
         {s.world.media && <div className="mt-3 rounded-lg border border-white/5 bg-black/30 p-2.5"><MediaMeter s={s} /></div>}
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
