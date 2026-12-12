@@ -103,6 +103,8 @@ export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; on
   const tint = s.parties[out.winner].color;
 
   const current = cuts[cut];
+  // 의석은 개표 컷의 마지막 자막에서 공개 — 그 전까지는 숫자를 보이지 않는다
+  const revealNow = !!current?.reveal && line === current.lines.length - 1;
   const lastCut = cut === cuts.length - 1;
   const lastLine = current ? line === current.lines.length - 1 : true;
 
@@ -116,7 +118,7 @@ export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; on
 
   useEffect(() => {
     if (paused || !current || ending) return;
-    const extra = current.reveal && line === 0 ? REVEAL_MS : 0;
+    const extra = revealNow ? REVEAL_MS : 0;
     const t = setTimeout(advance, lineMs(current.lines[line]) + extra);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,12 +192,12 @@ export function EpilogueFilm({ sc, s, onDone }: { sc: Scenario; s: GameState; on
 
       {/* 개표 컷: 의석 공개 */}
       <AnimatePresence>
-        {current.reveal && (
+        {revealNow && (
           <motion.div
             key="reveal"
             className="absolute inset-x-0 top-[16vh] flex justify-center px-4 sm:top-[20vh]"
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
+            transition={{ delay: 0.2, duration: 0.6 }}
           >
             <SeatReveal s={s} total={sc.totalSeats} animate />
           </motion.div>
