@@ -11,3 +11,5 @@ export { scoreGeneric, stanceAllows } from './ai';
 export { briefEffects } from './reducer';
 export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById } from './night';
 export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak } from './chapters';
+export { affordAction, affordTalk, affordResponse } from './reducer';
+export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, type TimeCost } from './clock';

@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -161,7 +161,14 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const raising = (path: string, sign = 1) =>
     mine.filter((a) => a.effects.some((e) => e.path === path && (e.delta ?? 0) * sign > 0)).slice(0, 2).map(where).join(' 또는 ');
   const against = s.issues.filter((i) => issueById(sc, i.id)?.against === me);
-  if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
+  // 시간 모드: 마감 시각 안내
+  const deadline = (a: Action) => {
+    const d = deadlineOf(sc, a.kind);
+    return d !== undefined && s.clock ? ` (마감 ${hhmm(d)})` : '';
+  };
+  if (sc.clock && s.clock) {
+    if (s.clock.now >= dayEnd(sc, s)) return [{ text: `${hhmm(s.clock.now)} — 밤샘 중입니다. 더 일할수록 내일 늦게 시작해요. 「오늘 일 마치기」로 하루를 닫으세요.`, tone: 'done' }];
+  } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
   if (me === 'ruling') {
     const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
     const carried = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster').length;
@@ -169,7 +176,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     if (sched && s.agenda.length + carried < sc.floorSlotsPerDay && pending.length > 0)
       out.push({
         text: s.agenda.length === 0
-          ? `아직 오늘 올린 법안이 없습니다. ${where(sched)}로 올려야 오늘 표결합니다. (성과는 법안 통과로 쌓여요)`
+          ? `아직 오늘 올린 법안이 없습니다. ${where(sched)}로 올려야 오늘 표결합니다${deadline(sched)}. (성과는 법안 통과로 쌓여요)`
           : `본회의 자리가 하나 남았습니다. ${where(sched)}로 한 건 더 올릴 수 있어요.`,
         tone: s.agenda.length === 0 ? 'urgent' : 'tip',
       });
@@ -180,7 +187,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     const fil = mine.find((a) => a.kind === 'filibuster');
     if (hot.length && fil && s.world.filibusterTokens > 0) {
       const t = sc.bills.find((b) => b.id === hot[0])!;
-      out.push({ text: `여당이 「${t.title}」 상정 — ${where(fil)}로 오늘 표결을 막을 수 있어요. (통과되면 우리 성과가 깎여요)`, tone: 'urgent' });
+      out.push({ text: `여당이 「${t.title}」 상정 — ${where(fil)}로 오늘 표결을 막을 수 있어요${deadline(fil)}. (통과되면 우리 성과가 깎여요)`, tone: 'urgent' });
     }
     const shake = mine.filter((a) => a.kind === 'persuadeAlly' || a.effects.some((e) => e.path === 'world.allyRelation' && (e.delta ?? 0) < 0)).slice(0, 2).map(where).join(' 또는 ');
     if (s.world.allyRelation >= 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래로 떨어뜨리면 여당의 종결선(180)이 무너집니다.${shake ? ` ${shake}로 흔드세요.` : ''}`, tone: 'tip' });
@@ -194,12 +201,16 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   }
   const centrist = raising('self.gauges.centrist');
   if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요.${centrist ? ` ${centrist}가 도움이 됩니다.` : ''}`, tone: 'tip' });
-  const talks = availableTalks(sc, s).filter((t) => t.apCost <= s.ap);
+  const talks = availableTalks(sc, s).filter((t) => affordTalk(sc, s, t));
   if (talks.length && out.length < 2) {
     const t = talks.find((x) => x.bill) ?? talks[0];
     out.push({ text: `${venueName(t.venue, role)}에 면담 요청이 ${talks.length}건 있습니다. ${josa(t.who.title, '이', '가')} 만나자고 합니다 — 「${t.topic}」`, tone: 'tip' });
   }
-  if (out.length === 0) out.push({ text: `남은 행동력 ${s.ap}. 게이지가 낮은 곳을 보강하거나, 준비가 됐으면 본회의를 여세요.`, tone: 'tip' });
+  if (out.length === 0) {
+    out.push(sc.clock && s.clock
+      ? { text: `지금 ${hhmm(s.clock.now)}, 남은 시간 ${duration(Math.max(0, dayEnd(sc, s) - s.clock.now))}. 게이지가 낮은 곳을 보강하거나, 할 일을 마쳤으면 하루를 닫으세요.`, tone: 'tip' }
+      : { text: `남은 행동력 ${s.ap}. 게이지가 낮은 곳을 보강하거나, 준비가 됐으면 본회의를 여세요.`, tone: 'tip' });
+  }
   return out.slice(0, 2);
 }
 

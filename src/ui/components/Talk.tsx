@@ -1,12 +1,13 @@
 /** 면담 — 사람을 만나 말로 주고받는 장면 */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { availableTalks, choiceOpen, otherSide, playerCanTalk, talkById, type GameState, type Scenario, type TalkCard, type TalkChoice, type Venue } from '../../engine';
+import { availableTalks, choiceOpen, otherSide, playerCanTalk, talkById, type GameState, type Scenario, type TalkCard, type TalkChoice, type Venue, talkCost } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips, type Chip } from '../feedback';
 import { identity } from '../identity';
-import { ApGem, Button, Modal } from './common';
+import { Button, Modal } from './common';
+import { CostTag } from './Clock';
 import { ChangeRows, EffectChips } from './Guide';
 
 const ORG_GLYPH: Record<string, string> = { 정부: '🏛', 사법부: '⚖', 방송사: '🎥', 시민: '🧺', 시민사회: '📣', 학계: '📚' };
@@ -75,7 +76,7 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
                 {bill && <span className="mt-0.5 block text-xs text-lamp-dim">📜 {bill.title}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="flex gap-1">{Array.from({ length: t.apCost }).map((_, i) => <ApGem key={i} filled color={w.color} size={10} />)}</span>
+                <CostTag sc={sc} s={s} apCost={t.apCost} cost={sc.clock && s.clock ? talkCost(sc, s, t) : undefined} color={w.color} />
                 <span className="text-xs font-black text-lamp">만나기 ▶</span>
               </span>
             </button>
@@ -249,7 +250,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
               })}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-400">
-              <span className="flex items-center gap-1">행동력 {Array.from({ length: t.apCost }).map((_, k) => <ApGem key={k} filled color={myColor} size={10} />)} — 마지막 대답을 고를 때 씁니다</span>
+              <span className="flex items-center gap-1">{sc.clock ? '시간' : '행동력'} <CostTag sc={sc} s={s} apCost={t.apCost} cost={sc.clock && s.clock ? talkCost(sc, s, t) : undefined} color={myColor} /> — 마지막 대답을 고를 때 씁니다</span>
               <button className="min-h-11 rounded-lg px-3 font-bold text-ink-300 hover:text-paper" onClick={() => close(undefined)}>나중에 ✕</button>
             </div>
           </>

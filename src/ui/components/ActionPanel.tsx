@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { availableTalks, issueById, playerCanTalk, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { ApGem, Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
+import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
 import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
 import { actionChips } from '../feedback';
+import { CostTag, TimeWarnings } from './Clock';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
   { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
@@ -160,7 +161,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 >
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
                   <div className="absolute left-2 top-2 flex gap-1.5 rounded-full bg-black/70 px-2 py-1.5">
-                    {Array.from({ length: a.apCost }).map((_, i) => <ApGem key={i} filled color={accent} size={9} />)}
+                    <CostTag sc={sc} s={s} apCost={a.apCost} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} color={accent} size={9} />
                     {a.tokenCost ? <span className="ml-0.5 text-[12px] font-black leading-none text-lamp">+🎙</span> : null}
                   </div>
                   {covert && (
@@ -174,6 +175,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
                   <span className="mt-1 block text-xs leading-snug text-ink-300">{a.description}</span>
                   <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
+                  {ok && <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} kind={a.kind} />}
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})

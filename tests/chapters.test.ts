@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
-import { apPerDay, createGame, reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { apPerDay, dayEnd, createGame, reduce, type GameState, type Scenario, type Side } from '../src/engine';
 import { CHAPTER_SLOTS, chapterStart, clearCheckpoints, readSlot, writeChapterStart, type KV } from '../src/store/saves';
 
 const variants = scenarios.flatMap((s) => scenarioModes(s.id).map((m) => getScenario(s.id, m))).filter((s) => s.chapters?.length);
@@ -104,22 +104,38 @@ describe('장 진행 (S01 심화판)', () => {
     expect(reduce(sc, s, { type: 'chooseTransition', index: 1 })).toEqual(n);
   });
 
-  it('하루 행동을 늘리는 방향을 고르면 다음 장 내내 행동력이 는다', () => {
+  it('시간을 늘리는 방향을 고르면 다음 장 내내 하루가 길어진다', () => {
     for (const side of SIDES) {
       const s = reduce(sc, play(side), { type: 'nextDay' });
-      const i = ch1.transition![side].choices.findIndex((c) => c.rules?.apPerDay);
+      const i = ch1.transition![side].choices.findIndex((c) => c.rules?.extraMinutes);
       expect(i).toBeGreaterThanOrEqual(0);
-      let n = reduce(sc, s, { type: 'chooseTransition', index: i });
-      const want = ch1.transition![side].choices[i].rules!.apPerDay;
-      expect(apPerDay(sc, n)).toBe(want);
-      while (n.phase === 'morning') n = n.currentEventId ? reduce(sc, n, { type: 'chooseEvent', index: 0 }) : reduce(sc, n, { type: 'brief', billId: n.briefs![0], index: 0 });
-      expect(n.phase).toBe('strategy');
-      expect(n.ap).toBe(want);
-      // 다음 날에도
-      n = reduce(sc, reduce(sc, toEvening(sc, n), { type: 'nextDay' }), { type: 'nextDay' });
-      while (n.phase === 'morning') n = n.currentEventId ? reduce(sc, n, { type: 'chooseEvent', index: 0 }) : reduce(sc, n, { type: 'brief', billId: n.briefs![0], index: 0 });
-      if (n.phase === 'strategy') expect(n.ap).toBe(want);
+      const n = reduce(sc, s, { type: 'chooseTransition', index: i });
+      expect(dayEnd(sc, n)).toBe(sc.clock!.end + ch1.transition![side].choices[i].rules!.extraMinutes!);
     }
+  });
+
+  it('장 규칙의 하루 행동력 (AP 판)', () => {
+    // 시계를 끈 판에서 방향 선택이 행동력을 바꾸는지
+    const ap: Scenario = {
+      ...sc,
+      clock: undefined,
+      chapters: sc.chapters!.map((c) => ({
+        ...c,
+        transition: c.transition && {
+          ruling: { ...c.transition.ruling, choices: c.transition.ruling.choices.map((x) => ({ ...x, rules: { apPerDay: 5 } })) },
+          opposition: { ...c.transition.opposition, choices: c.transition.opposition.choices.map((x) => ({ ...x, rules: { apPerDay: 5 } })) },
+        },
+      })),
+    };
+    let n = createGame(ap, 'ruling', 9);
+    for (let g = 0; g < 80 && n.phase !== 'interlude'; g++) {
+      n = toEvening(ap, n);
+      if (n.phase === 'evening') n = reduce(ap, n, { type: 'nextDay' });
+    }
+    n = reduce(ap, n, { type: 'chooseTransition', index: 0 });
+    expect(apPerDay(ap, n)).toBe(5);
+    while (n.phase === 'morning') n = n.currentEventId ? reduce(ap, n, { type: 'chooseEvent', index: 0 }) : reduce(ap, n, { type: 'brief', billId: n.briefs![0], index: 0 });
+    expect(n.ap).toBe(5);
   });
 
   it('마지막 장이 끝나면 엔딩 — 마지막 장 목표도 판정된다', () => {

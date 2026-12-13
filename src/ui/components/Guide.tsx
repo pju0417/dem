@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
+import { hhmm, otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
@@ -360,8 +360,17 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
       body: (
         <ol className="space-y-2">
           <li><b className="text-paper">① 아침 브리핑</b> — 사건이 터집니다. 선택지마다 무엇이 오르고 내리는지 표시됩니다.</li>
-          <li><b className="text-paper">② 전략 회의</b> — 행동력(AP, 하루 {sc.apPerDay}개)으로 행동 카드를 씁니다. 국회·언론·광장·회동 네 무대가 있습니다.</li>
-          <li><b className="text-paper">③ 본회의·뉴스</b> — 「본회의 열기」를 누르면 상대가 움직이고, 상정된 법안이 표결되고, 하루 결산이 나옵니다.</li>
+          {sc.clock ? (
+            <>
+              <li><b className="text-paper">② 하루 일과</b> — 행동력 대신 <b className="text-paper">시간</b>을 씁니다({hhmm(sc.clock.start)}~{hhmm(sc.clock.end)}). 행동·면담·이슈 대응마다 걸리는 시간과 이동 시간이 있고, 회의·본회의 같은 고정 일정은 제시각에 그 자리에 있어야 참석입니다. 상정·필리버스터는 본회의 시작({hhmm(sc.clock.deadlines?.schedule ?? 840)}) 전에 끝내야 합니다. 밤늦게까지 일하면 다음 날 늦게 시작합니다.</li>
+              <li><b className="text-paper">③ 본회의·뉴스</b> — 「오늘 일 마치기」를 누르면 상대가 움직이고, 상정된 법안이 표결되고, 하루 결산이 나옵니다.</li>
+            </>
+          ) : (
+            <>
+              <li><b className="text-paper">② 전략 회의</b> — 행동력(AP, 하루 {sc.apPerDay}개)으로 행동 카드를 씁니다. 국회·언론·광장·회동 네 무대가 있습니다.</li>
+              <li><b className="text-paper">③ 본회의·뉴스</b> — 「본회의 열기」를 누르면 상대가 움직이고, 상정된 법안이 표결되고, 하루 결산이 나옵니다.</li>
+            </>
+          )}
         </ol>
       ),
     },

@@ -19,6 +19,7 @@ import { ApGem, Button, ConfirmModal, InfoButton, InfoText, Modal, Panel, Stamp,
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
 import { ChapterCard, ChapterInterlude, ChapterTag } from '../components/Chapters';
+import { ClockChip, DayPlan } from '../components/Clock';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -590,13 +591,14 @@ export function Main() {
 
   const endTurn = (
     <Button className="w-full text-base" shine color={me.color} disabled={s.phase !== 'strategy'} onClick={() => dispatch({ type: 'endStrategy' })}>
-      전략 회의 마치고 본회의 열기 ▶
+      {sc.clock ? '오늘 일 마치기 — 저녁 뉴스로 ▶' : '전략 회의 마치고 본회의 열기 ▶'}
     </Button>
   );
 
   // 오늘의 일정(측근 제안) + 직접 지시(모든 카드). 측근 설정이 없는 시나리오는 카드만.
   const agenda = sc.aides ? (
     <div className="space-y-3">
+      <DayPlan sc={sc} s={s} color={me.color} />
       <SectionTitle>🗓 오늘의 일정</SectionTitle>
       <AgendaHub sc={sc} s={s} />
       <button
@@ -611,7 +613,10 @@ export function Main() {
       {direct && <ActionPanel sc={sc} s={s} />}
     </div>
   ) : (
-    <ActionPanel sc={sc} s={s} />
+    <div className="space-y-3">
+      <DayPlan sc={sc} s={s} color={me.color} />
+      <ActionPanel sc={sc} s={s} />
+    </div>
   );
 
   return (
@@ -630,10 +635,10 @@ export function Main() {
           <ChapterTag sc={sc} s={s} />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <ApprovalBoard sc={sc} s={s} />
-            <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 sm:gap-2 sm:px-3" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
+            {sc.clock ? <ClockChip sc={sc} s={s} color={me.color} /> : <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 sm:gap-2 sm:px-3" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
               <span className="hidden text-xs font-black tracking-widest text-ink-300 sm:inline">AP</span>
               {Array.from({ length: Math.max(sc.apPerDay, s.ap) }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={i >= sc.apPerDay ? '#8B7FA8' : me.color} size={12} />)}
-            </span>
+            </span>}
             <GlossaryButton sc={sc} className="hidden sm:flex" />
             <SavesButton className="hidden sm:flex" />
             <button

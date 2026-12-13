@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { issueById, playerCanRespond, type GameState, type Outlet, type Scenario } from '../../engine';
+import { issueById, playerCanRespond, type GameState, type Outlet, type Scenario, issueCost } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { ApGem } from './common';
+import { CostTag } from './Clock';
 import { EffectChips } from './Guide';
 import { effectChips } from '../feedback';
 
@@ -75,7 +75,7 @@ export function IssueBoard({ sc, s }: { sc: Scenario; s: GameState }) {
                       className="btn-ghost flex min-h-11 flex-col items-start justify-center gap-1 px-3 py-1.5 text-left text-xs"
                     >
                       <span className="flex items-center gap-2">
-                        <span className="flex gap-1">{Array.from({ length: r.apCost }).map((_, k) => <ApGem key={k} filled color={color} size={8} />)}</span>
+                        <CostTag sc={sc} s={s} apCost={r.apCost} cost={sc.clock && s.clock ? issueCost(sc, s, r) : undefined} color={color} size={8} />
                         {r.label}
                       </span>
                       <EffectChips

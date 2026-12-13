@@ -115,9 +115,9 @@
               {
                 "id": "r_speed",
                 "label": "속도전",
-                "desc": "남은 법안을 몰아서 처리한다. 하루 행동 +1(4개). 대신 '독주' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
+                "desc": "남은 법안을 몰아서 처리한다. 매일 2시간 더 일한다(23시 → 01시). 대신 '독주' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
                 "rules": {
-                  "apPerDay": 4
+                  "extraMinutes": 120
                 },
                 "effects": [
                   {
@@ -179,9 +179,9 @@
               {
                 "id": "o_fight",
                 "label": "원내 총력전",
-                "desc": "모든 절차 수단을 동원한다. 하루 행동 +1(4개). 대신 '발목잡기' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
+                "desc": "모든 절차 수단을 동원한다. 매일 2시간 더 일한다(23시 → 01시). 대신 '발목잡기' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
                 "rules": {
-                  "apPerDay": 4
+                  "extraMinutes": 120
                 },
                 "effects": [
                   {
@@ -322,7 +322,306 @@
           ]
         }
       }
-    ]
+    ],
+    "clock": {
+      "start": 420,
+      "end": 1380,
+      "overtime": 120,
+      "perAp": {
+        "action": 150,
+        "talk": 60,
+        "issue": 45
+      },
+      "places": [
+        {
+          "id": "hall",
+          "name": "국회 본관",
+          "glyph": "🏛"
+        },
+        {
+          "id": "party",
+          "name": "당사",
+          "glyph": "🚩"
+        },
+        {
+          "id": "media",
+          "name": "방송국",
+          "glyph": "📺"
+        },
+        {
+          "id": "street",
+          "name": "광장",
+          "glyph": "📣"
+        },
+        {
+          "id": "backroom",
+          "name": "비공개 회동 장소",
+          "glyph": "🚪"
+        }
+      ],
+      "travel": [
+        [
+          "hall",
+          "party",
+          15
+        ],
+        [
+          "hall",
+          "media",
+          30
+        ],
+        [
+          "hall",
+          "street",
+          25
+        ],
+        [
+          "hall",
+          "backroom",
+          15
+        ],
+        [
+          "hall",
+          "office",
+          30
+        ],
+        [
+          "party",
+          "media",
+          30
+        ],
+        [
+          "party",
+          "street",
+          20
+        ],
+        [
+          "party",
+          "backroom",
+          15
+        ],
+        [
+          "party",
+          "office",
+          25
+        ],
+        [
+          "media",
+          "street",
+          35
+        ],
+        [
+          "media",
+          "backroom",
+          30
+        ],
+        [
+          "media",
+          "office",
+          30
+        ],
+        [
+          "street",
+          "backroom",
+          30
+        ],
+        [
+          "street",
+          "office",
+          30
+        ],
+        [
+          "backroom",
+          "office",
+          25
+        ]
+      ],
+      "travelDefault": 30,
+      "venuePlace": {
+        "assembly": "hall",
+        "media": "media",
+        "street": "street",
+        "backroom": "backroom",
+        "office": "office"
+      },
+      "deadlines": {
+        "schedule": 840,
+        "filibuster": 840
+      },
+      "fixed": [
+        {
+          "id": "am_floor",
+          "at": 540,
+          "minutes": 60,
+          "place": "hall",
+          "label": "원내대책회의",
+          "roles": [
+            "r_floor",
+            "o_floor"
+          ],
+          "present": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            }
+          ],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "presentText": "09:00 원내대책회의 주재 — 오늘 전략 공유",
+          "absentText": "원내대책회의에 원내대표 불참 — \"사령탑이 안 보인다\""
+        },
+        {
+          "id": "am_leader",
+          "at": 540,
+          "minutes": 60,
+          "place": "party",
+          "label": "최고위원회의",
+          "roles": [
+            "r_leader",
+            "o_leader"
+          ],
+          "present": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            }
+          ],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "presentText": "09:00 최고위원회의 주재 — 당 메시지 정리",
+          "absentText": "최고위원회의에 대표 불참 — 메시지가 엇갈린다"
+        },
+        {
+          "id": "am_pres",
+          "at": 540,
+          "minutes": 60,
+          "place": "office",
+          "label": "수석비서관회의",
+          "roles": [
+            "r_president"
+          ],
+          "present": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            }
+          ],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "presentText": "09:00 수석비서관회의 주재 — 국정 과제 점검",
+          "absentText": "수석비서관회의 취소 — 참모진 혼선"
+        },
+        {
+          "id": "am_hope",
+          "at": 540,
+          "minutes": 60,
+          "place": "office",
+          "label": "캠프 아침 회의",
+          "roles": [
+            "o_hopeful"
+          ],
+          "present": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            }
+          ],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "presentText": "09:00 캠프 아침 회의 — 오늘 메시지 확정",
+          "absentText": "캠프 아침 회의 건너뜀 — 측근들 혼선"
+        },
+        {
+          "id": "plenary",
+          "at": 840,
+          "minutes": 90,
+          "place": "hall",
+          "label": "본회의",
+          "roles": [
+            "r_floor",
+            "o_floor",
+            "r_leader",
+            "o_leader",
+            "o_hopeful"
+          ],
+          "present": [],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ],
+          "presentText": "14:00 본회의 참석 — 표결 자리 지킴",
+          "absentText": "본회의 표결 불참 — 빈자리가 카메라에 잡혔다"
+        },
+        {
+          "id": "cabinet",
+          "at": 840,
+          "minutes": 60,
+          "place": "office",
+          "label": "국무회의",
+          "roles": [
+            "r_president"
+          ],
+          "present": [],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ],
+          "presentText": "14:00 국무회의 주재",
+          "absentText": "국무회의 연기 — \"국정 공백\" 지적"
+        },
+        {
+          "id": "caucus",
+          "at": 1080,
+          "minutes": 60,
+          "place": "hall",
+          "label": "의원총회",
+          "roles": [
+            "r_floor",
+            "o_floor",
+            "r_leader",
+            "o_leader"
+          ],
+          "present": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            }
+          ],
+          "absent": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "presentText": "18:00 의원총회 — 의원들 표 단속",
+          "absentText": "의원총회에 지도부 불참 — 의원들 불만"
+        }
+      ],
+      "kindMinutes": {
+        "schedule": 60,
+        "filibuster": 60
+      }
+    }
   },
   "patch": {
     "issues": {

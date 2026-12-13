@@ -120,6 +120,8 @@ export interface Action {
   label: string;
   description: string;
   apCost: number;
+  /** 시간 모드: 걸리는 분 (없으면 apCost × 시계의 분 단위) */
+  minutes?: number;
   tokenCost?: number;
   target?: 'pendingBill' | 'scheduledBill' | 'passedBill' | 'amendableBill';
   requires?: Condition[];
@@ -208,6 +210,8 @@ export interface TalkCard {
   /** 관련 법안 */
   bill?: string;
   apCost: number;
+  /** 시간 모드: 걸리는 분 */
+  minutes?: number;
   trigger?: Condition[];
   dayRange?: [number, number];
   /** 상대의 첫마디 (여러 줄) */
@@ -221,6 +225,8 @@ export type Outlet = 'broadcast' | 'paper' | 'online' | 'sns';
 export interface IssueResponse {
   label: string;
   apCost: number;
+  /** 시간 모드: 걸리는 분 */
+  minutes?: number;
   effects: Effect[];
   /** true면 이슈가 정리되어 사라짐 */
   resolve?: boolean;
@@ -343,12 +349,70 @@ export interface Scenario {
   tutorial?: TutorialPage[];
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
+  /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
+  clock?: ClockRules;
   /** 장(章) 구조 — 있으면 회기를 여러 장으로 나누고, 장 사이에 결산과 방향 선택(막간)을 둔다. 날 수 합 = days */
   chapters?: ChapterConfig[];
 }
 
+/** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
+export interface ClockRules {
+  /** 하루 시작·끝 */
+  start: number;
+  end: number;
+  /** 끝 시각을 넘겨 일할 수 있는 분 (밤샘). 넘긴 만큼 다음 날 늦게 시작 */
+  overtime: number;
+  /** 분이 따로 없을 때: 행동·면담·이슈 대응의 AP 1당 분 */
+  perAp: { action: number; talk: number; issue: number };
+  /** 행동 종류별 분 (행동에 minutes가 없을 때 perAp보다 우선) — 예: 상정 신청은 짧다 */
+  kindMinutes?: Partial<Record<ActionKind, number>>;
+  places: ClockPlace[];
+  /** 이동 분 — [장소, 장소, 분]. 없는 쌍은 travelDefault */
+  travel: [string, string, number][];
+  travelDefault: number;
+  /** 무대 → 장소 (office는 역할의 집무실 = 장소 id 'office') */
+  venuePlace: Partial<Record<Venue, string>>;
+  /** 고정 일정 — 그 시각에 그 자리에 가면 참석, 아니면 불참 */
+  fixed: FixedSlot[];
+  /** 행동 종류별 마감 시각 — 이 시각까지 끝내야 오늘 본회의에 들어간다 */
+  deadlines?: Partial<Record<ActionKind, number>>;
+}
+
+export interface ClockPlace {
+  id: string;
+  name: string;
+  glyph: string;
+}
+
+export interface FixedSlot {
+  id: string;
+  at: number;
+  minutes: number;
+  place: string;
+  label: string;
+  /** 이 역할만 (없으면 모두) */
+  roles?: string[];
+  present?: Effect[];
+  absent?: Effect[];
+  /** 참석·불참 결과 기록 */
+  presentText?: string;
+  absentText?: string;
+}
+
+/** 오늘 하루의 시계 */
+export interface DayClock {
+  now: number;
+  place: string;
+  attended: string[];
+  missed: string[];
+  /** 어젯밤 밤샘으로 늦게 시작한 분 */
+  late: number;
+}
+
 /** 장마다 바꿀 수 있는 기본 규칙 */
 export interface ChapterRules {
+  /** 시간 모드 — 하루에 더 쓰는 분 (일찍 나와 늦게까지) */
+  extraMinutes?: number;
   /** 하루 행동력 (역할의 ap보다 우선) */
   apPerDay?: number;
   /** 하루 본회의 상정 수 */
@@ -793,6 +857,8 @@ export interface GameState {
   night?: NightState;
   /** 장 구조 상태 (시나리오에 chapters가 있을 때) */
   chapter?: ChapterState;
+  /** 시간 모드: 오늘의 시계 (전략 회의 동안) */
+  clock?: DayClock;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -806,6 +872,7 @@ export type Command =
   | { type: 'endStrategy' }
   | { type: 'nextDay' }
   | { type: 'chooseTransition'; index: number }
+  | { type: 'attend'; slotId: string }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };

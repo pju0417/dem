@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, chapterEndDay, otherSide, previewEnding, type GameState, type Scenario } from '../../engine';
+import { apPerDay, chapterEndDay, dayEnd, duration, hhmm, otherSide, previewEnding, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
@@ -56,7 +56,10 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
               </ul>
             </section>
           )}
-          {ap !== sc.apPerDay && <p className="mt-3 text-xs font-bold text-lamp">이번 장 하루 행동 {ap}개</p>}
+          {!sc.clock && ap !== sc.apPerDay && <p className="mt-3 text-xs font-bold text-lamp">이번 장 하루 행동 {ap}개</p>}
+          {sc.clock && !!s.chapter?.rules?.extraMinutes && (
+            <p className="mt-3 text-xs font-bold text-lamp">이번 장은 매일 {duration(s.chapter.rules.extraMinutes)} 더 일합니다 — {hhmm(dayEnd(sc, s))}까지</p>
+          )}
           <Button className="mt-6 w-full text-base" shine color={color} data-testid="chapter-start" onClick={close}>
             {title} 시작 ▶
           </Button>

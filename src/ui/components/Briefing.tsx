@@ -6,13 +6,13 @@ import { motion } from 'framer-motion';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import {
   availableTalks, briefEffects, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, scoreGeneric, stanceAllows,
-  type Action, type GameState, type Scenario, type Venue,
-} from '../../engine';
+  actionCost, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { actionChips, effectChips } from '../feedback';
 import { identity } from '../identity';
 import { ApGem, Button, ConfirmModal, Modal } from './common';
+import { CostTag, TimeWarnings } from './Clock';
 import { CATEGORY, STANCE, STANCE_COLOR } from './BillList';
 import { EffectChips } from './Guide';
 import { IssueBoard } from './IssueBoard';
@@ -274,7 +274,7 @@ function AideModal({ sc, s, venue, onClose }: { sc: Scenario; s: GameState; venu
             <div className="mt-4 space-y-2.5">
               {props.length === 0 && (
                 <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">
-                  {s.ap > 0 ? '오늘 여기서 더 할 수 있는 일은 없습니다.' : '오늘 행동력을 다 썼습니다.'}
+                  {sc.clock ? '지금 시간으로는 여기서 더 할 수 있는 일이 없습니다.' : s.ap > 0 ? '오늘 여기서 더 할 수 있는 일은 없습니다.' : '오늘 행동력을 다 썼습니다.'}
                 </p>
               )}
               {props.map((p, i) => {
@@ -296,8 +296,9 @@ function AideModal({ sc, s, venue, onClose }: { sc: Scenario; s: GameState; venu
                       </span>
                       <span className="mt-0.5 block text-sm leading-snug text-ink-300">{p.a.description}</span>
                       <EffectChips chips={actionChips(sc, p.a, side, s)} className="mt-1.5" />
+                      <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, p.a) : undefined} kind={p.a.kind} />
                     </span>
-                    <span className="flex shrink-0 gap-1 pt-1">{Array.from({ length: p.a.apCost }).map((_, k) => <ApGem key={k} filled color={accent} size={10} />)}</span>
+                    <span className="flex shrink-0 gap-1 pt-1"><CostTag sc={sc} s={s} apCost={p.a.apCost} cost={sc.clock && s.clock ? actionCost(sc, s, p.a) : undefined} color={accent} /></span>
                   </button>
                 );
               })}

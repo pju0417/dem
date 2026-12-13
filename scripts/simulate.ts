@@ -2,7 +2,7 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -112,7 +112,7 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
 function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
-  for (let guard = 0; guard < 200 && s.phase !== 'ended'; guard++) {
+  for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
     if (s.phase === 'morning' && !s.currentEventId && s.briefs?.length) {
       // 법안 보고: greedy는 무게가 큰 법안일수록 강하게(0 밀자·저지 / 1 수정 / 2 지켜보기)
       const billId = s.briefs[0];
@@ -134,6 +134,29 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         continue;
       }
       const m = policy === 'random' ? moves[Math.floor(rng.next() * moves.length)] : greedyPick(sc, s, moves, rng);
+      if (sc.clock) {
+        // 시간 모드: 마감이 있는 일(상정·필버)을 이 일 뒤로 미루면 못 하게 될 때, greedy는 마감 일부터
+        const costOf = (x: Move) => 'talkId' in x ? talkCost(sc, s, sc.talks!.find((t) => t.id === x.talkId)!)
+          : 'issueId' in x ? issueCost(sc, s, sc.issues!.find((i) => i.id === x.issueId)!.responses[side][x.index])
+          : actionCost(sc, s, sc.actions.find((a) => a.id === x.actionId)!);
+        const dl = (x: Move) => ('actionId' in x ? deadlineOf(sc, sc.actions.find((a) => a.id === x.actionId)!.kind) : undefined);
+        if (policy === 'greedy' && dl(m) === undefined) {
+          const urgent = moves.find((x) => { const d = dl(x); return d !== undefined && s.clock!.now + costOf(m).total + costOf(x).total > d; });
+          if (urgent) {
+            s = reduce(sc, s, { type: 'act', ...(urgent as { actionId: string; billId?: string }) });
+            continue;
+          }
+        }
+        // 이 일 때문에 빠지게 될 일정이 있으면 greedy는 먼저 일정에 간다, random은 반반
+        const cost = 'talkId' in m ? talkCost(sc, s, sc.talks!.find((t) => t.id === m.talkId)!)
+          : 'issueId' in m ? issueCost(sc, s, sc.issues!.find((i) => i.id === m.issueId)!.responses[side][m.index])
+          : actionCost(sc, s, sc.actions.find((a) => a.id === m.actionId)!);
+        const next = upcomingSlots(sc, s).find((f) => canAttend(sc, s, f));
+        if (next && wouldMiss(sc, s, cost).some((f) => f.id === next.id) && (policy === 'greedy' || rng.chance(0.5))) {
+          s = reduce(sc, s, { type: 'attend', slotId: next.id });
+          continue;
+        }
+      }
       const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m } : { type: 'act', ...m };
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
@@ -201,6 +224,16 @@ function simulateNight(sc: Scenario) {
 // 두 번째 인자로 모드를 고를 수 있다: npm run simulate -- 1000 student
 const MODE = process.argv[3] as GameMode | undefined;
 const variants = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)));
+
+// TRACE=역할id 이면 그 역할 greedy 한 판의 기록을 시각과 함께 찍고 끝낸다: TRACE=r_floor npm run simulate -- 1 adult
+if (process.env.TRACE) {
+  const sc = variants[0];
+  const role = sc.roles?.find((r) => r.id === process.env.TRACE);
+  const s = playOnce(sc, role?.side ?? 'ruling', (process.env.POLICY as Policy) ?? 'greedy', Number(process.env.SEED ?? 1), role?.id);
+  for (const l of s.log) console.log(`D${l.day} ${l.at !== undefined ? hhmm(l.at) : '     '} ${l.side === s.playerSide ? '★' : ' '} ${l.text}`);
+  console.log(s.ending);
+  process.exit(0);
+}
 
 for (const sc of variants) {
   console.log(`\n=== ${sc.title}${sc.mode && sc.mode !== 'standard' ? ` [${sc.mode}]` : ''} (${N}판씩) ===`);

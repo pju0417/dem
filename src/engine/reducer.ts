@@ -1,4 +1,4 @@
-import type { Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
+import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
@@ -9,6 +9,7 @@ import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
+import { actionCost, attend, canAttend, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost } from './clock';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -126,7 +127,8 @@ function snapshot(s: GameState): Record<Side, Gauges> {
 function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'strategy';
   s.lastTalk = undefined;
-  s.ap = apPerDay(sc, s);
+  s.ap = sc.clock ? 0 : apPerDay(sc, s);
+  if (sc.clock) startClock(sc, s);
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
@@ -355,31 +357,51 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'act': {
       if (s.phase !== 'strategy') return prev;
       const action = sc.actions.find((a) => a.id === cmd.actionId);
-      if (!action || action.apCost > s.ap || !roleAllows(sc, s, action) || !canUse(sc, s, action, player, cmd.billId)) return prev;
-      s.ap -= action.apCost;
-      performAction(sc, s, action, player, cmd.billId, rng);
+      if (!action || !affordAction(sc, s, action) || !roleAllows(sc, s, action) || !canUse(sc, s, action, player, cmd.billId)) return prev;
+      const from = s.log.length;
+      if (sc.clock) {
+        const cost = actionCost(sc, s, action);
+        performAction(sc, s, action, player, cmd.billId, rng);
+        spend(sc, s, cost, from);
+      } else {
+        s.ap -= action.apCost;
+        performAction(sc, s, action, player, cmd.billId, rng);
+      }
       break;
     }
     case 'respondIssue': {
       if (s.phase !== 'strategy' || !playerHandlesMedia(sc, s) || !canRespond(sc, s, cmd.issueId, cmd.index, player)) return prev;
-      const cost = sc.issues!.find((i) => i.id === cmd.issueId)!.responses[player][cmd.index].apCost;
-      if (cost > s.ap) return prev;
-      s.ap -= cost;
+      const r = sc.issues!.find((i) => i.id === cmd.issueId)!.responses[player][cmd.index];
+      if (!affordResponse(sc, s, r)) return prev;
+      const from = s.log.length;
+      if (!sc.clock) s.ap -= r.apCost;
       respondIssue(sc, s, cmd.issueId, cmd.index, player);
+      if (sc.clock) spend(sc, s, issueCost(sc, s, r), from);
       break;
     }
     case 'talk': {
       if (s.phase !== 'strategy') return prev;
       const t = availableTalks(sc, s).find((x) => x.id === cmd.talkId);
-      if (!t || t.apCost > s.ap) return prev;
+      if (!t || !affordTalk(sc, s, t)) return prev;
       const chosen = followPath(s, t, cmd.path);
       if (!chosen) return prev;
-      s.ap -= t.apCost;
+      const cost = sc.clock ? talkCost(sc, s, t) : undefined;
+      const from = s.log.length;
+      if (!cost) s.ap -= t.apCost;
       runTalk(s, t, chosen, cmd.path, rng);
+      if (cost) spend(sc, s, cost, from);
+      break;
+    }
+    case 'attend': {
+      if (s.phase !== 'strategy' || !sc.clock || !s.clock) return prev;
+      const f = slotsFor(sc, s).find((x) => x.id === cmd.slotId);
+      if (!f || !canAttend(sc, s, f)) return prev;
+      attend(sc, s, f);
       break;
     }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
+      if (sc.clock && s.clock) closeClock(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       const floorFrom = s.log.length;
       resolveFloor(sc, s, rng);
@@ -429,19 +451,32 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
 /** UI용: 플레이어가 지금 이 이슈 대응을 쓸 수 있는지 */
 export function playerCanRespond(sc: Scenario, s: GameState, issueId: string, index: number): boolean {
   if (s.phase !== 'strategy' || !playerHandlesMedia(sc, s) || !canRespond(sc, s, issueId, index, s.playerSide)) return false;
-  return sc.issues!.find((i) => i.id === issueId)!.responses[s.playerSide][index].apCost <= s.ap;
+  return affordResponse(sc, s, sc.issues!.find((i) => i.id === issueId)!.responses[s.playerSide][index]);
 }
 
 /** UI용: 지금 이 면담을 시작할 수 있는지 (AP 포함) */
 export function playerCanTalk(sc: Scenario, s: GameState, talkId: string): boolean {
   if (s.phase !== 'strategy') return false;
   const t = availableTalks(sc, s).find((x) => x.id === talkId);
-  return !!t && t.apCost <= s.ap;
+  return !!t && affordTalk(sc, s, t);
 }
 
 /** UI용: 플레이어가 지금 쓸 수 있는지 */
 export function playerCanUse(sc: Scenario, s: GameState, actionId: string, billId?: string): boolean {
   const a = sc.actions.find((x) => x.id === actionId);
-  if (!a || s.phase !== 'strategy' || a.apCost > s.ap || !roleAllows(sc, s, a)) return false;
+  if (!a || s.phase !== 'strategy' || !affordAction(sc, s, a) || !roleAllows(sc, s, a)) return false;
   return canUse(sc, s, a, s.playerSide, billId);
+}
+
+/** 이 행동을 할 여유가 있나 — 시간 모드면 남은 시간·마감, 아니면 AP */
+export function affordAction(sc: Scenario, s: GameState, a: Action): boolean {
+  return sc.clock ? !!s.clock && canSpend(sc, s, actionCost(sc, s, a), a.kind) : a.apCost <= s.ap;
+}
+
+export function affordTalk(sc: Scenario, s: GameState, t: TalkCard): boolean {
+  return sc.clock ? !!s.clock && canSpend(sc, s, talkCost(sc, s, t)) : t.apCost <= s.ap;
+}
+
+export function affordResponse(sc: Scenario, s: GameState, r: IssueResponse): boolean {
+  return sc.clock ? !!s.clock && canSpend(sc, s, issueCost(sc, s, r)) : r.apCost <= s.ap;
 }
