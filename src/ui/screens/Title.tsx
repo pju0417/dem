@@ -1,9 +1,12 @@
 import { motion } from 'framer-motion';
-import { scenarios, showUpcoming, upcoming } from '../../data/scenarios';
+import { scenarios as all, showUpcoming, unreleased, upcoming } from '../../data/scenarios';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, SectionTitle, seatGroups, thresholds } from '../components/common';
+
+const preview = import.meta.env.DEV || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('preview'));
+const scenarios = all.filter((s) => preview || !unreleased.includes(s.id));
 
 export function Title() {
   const { pickScenario, resume, hasSave } = useGame();
