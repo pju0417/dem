@@ -169,9 +169,13 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (sc.clock && s.clock) {
     if (s.clock.now >= dayEnd(sc, s)) return [{ text: `${hhmm(s.clock.now)} — 밤샘 중입니다. 더 일할수록 내일 늦게 시작해요. 「오늘 일 마치기」로 하루를 닫으세요.`, tone: 'done' }];
   } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
+  const live = s.director?.live ? sc.surprises?.find((x) => x.id === s.director!.live!.id) : undefined;
+  if (live) out.push({ text: `⚡ 돌발 「${live.title}」 — ${hhmm(s.director!.live!.deadline)}까지 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
   if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.`, tone: 'urgent' });
-  if (me === 'ruling') {
+  if (s.director?.floorSuspended) {
+    out.push({ text: '오늘은 돌발 사태로 본회의 표결이 없습니다 — 상정·필리버스터는 내일로 미루고, 관계·여론을 다지는 날로 쓰세요.', tone: 'tip' });
+  } else if (me === 'ruling') {
     const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
     const carried = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster').length;
     const sched = mine.find((a) => a.kind === 'schedule');
@@ -246,7 +250,7 @@ export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; si
   // 「[사건 제목] …」은 아침 사건에 대한 선택, 「[면담 · 직함] …」은 면담에서 한 말
   const head = l.text.match(/^\[([^\]]*)\]/)?.[1];
   const choice = !!head && head !== '속보';
-  const badge = !choice ? undefined : head!.startsWith('면담') ? head!.replace(/^면담 · /, '면담: ') : '아침 선택';
+  const badge = !choice ? undefined : head!.startsWith('면담') ? head!.replace(/^면담 · /, '면담: ') : head!.startsWith('⚡') ? '돌발 대응' : '아침 선택';
   let text = l.text.replace(/^\[[^\]]*\]\s*/, '');
   const me = s.playerSide;
   const names: [Who, string][] = [

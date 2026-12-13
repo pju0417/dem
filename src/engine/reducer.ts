@@ -10,6 +10,7 @@ import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } 
 import { availableTalks, followPath, runTalk } from './talks';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
 import { actionCost, attend, canAttend, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost } from './clock';
+import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
@@ -53,6 +54,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   }
   initChapters(sc, s);
   initMembers(sc, s);
+  initDirector(sc, s);
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -132,6 +134,8 @@ function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.ap = sc.clock ? 0 : apPerDay(sc, s);
   if (sc.clock) startClock(sc, s);
   startMembersDay(sc, s, rng);
+  planSurprise(sc, s, rng);
+  if (sc.clock) tickSurprise(sc, s, rng);
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
@@ -242,6 +246,11 @@ function startFilibuster(sc: Scenario, s: GameState, id: string) {
 }
 
 export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
+  if (s.director?.floorSuspended) {
+    for (const id of s.agenda) if (s.bills[id].status === 'scheduled') s.bills[id].status = 'pending';
+    log(s, '돌발 사태로 오늘 본회의 표결 중단 — 상정 법안은 다시 대기');
+    return;
+  }
   if (s.flags.occupyToday) {
     s.flags.occupyToday = false;
     for (const id of s.agenda) if (s.bills[id].status === 'scheduled') s.bills[id].status = 'pending';
@@ -410,9 +419,14 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
     }
+    case 'answerSurprise': {
+      if (!answerSurprise(sc, s, cmd.index, rng)) return prev;
+      break;
+    }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
       if (sc.clock && s.clock) closeClock(sc, s);
+      closeSurprise(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       const floorFrom = s.log.length;
       resolveFloor(sc, s, rng);
@@ -445,6 +459,8 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       break;
     }
   }
+  // 시간이 흐른 명령 뒤에는 돌발 시각·마감을 확인한다
+  if (s.phase === 'strategy' && sc.clock && cmd.type !== 'answerSurprise') tickSurprise(sc, s, rng);
   s.rngState = rng.state;
   return s;
 }
@@ -457,6 +473,7 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
     log(s, `${s.parties.ally.name}, "법안마다 따로 판단" — 협력 관계 ${decay} 식음`, 'opposition');
   }
   expirePromises(sc, s, s.day);
+  coolDown(sc, s);
   s.day += 1;
   startMorning(sc, s, rng);
 }

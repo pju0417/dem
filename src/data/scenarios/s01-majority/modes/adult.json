@@ -1739,6 +1739,843 @@
           ]
         ]
       }
+    },
+    "surprises": [
+      {
+        "id": "X_fire",
+        "title": "대형 물류창고 화재 — 「국회는 싸움 멈추라」",
+        "kind": "재난",
+        "glyph": "🔥",
+        "window": [
+          600,
+          960
+        ],
+        "respondWithin": 150,
+        "suspendFloor": true,
+        "body": {
+          "ruling": "수도권 물류창고에서 큰불이 나 사상자가 많다. 국회의장이 오늘 본회의 표결을 미뤘다. 여론은 「정쟁 멈추라」 한목소리다. 먼저 일정을 양보하는 쪽이 점수를 딴다.",
+          "opposition": "수도권 물류창고에서 큰불이 나 사상자가 많다. 국회의장이 오늘 본회의 표결을 미뤘다. 여론은 「정쟁 멈추라」 한목소리다. 먼저 장외 공세를 거두는 쪽이 점수를 딴다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "쟁점 법안 일정 양보 — 현장으로",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "minutes": 120
+            },
+            {
+              "label": "애도 성명만 낸다",
+              "effects": [],
+              "minutes": 20
+            },
+            {
+              "label": "「민생 위해 법안은 예정대로」",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ],
+              "minutes": 30
+            }
+          ],
+          "opposition": [
+            {
+              "label": "장외 공세 중단 — 현장으로",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "minutes": 120
+            },
+            {
+              "label": "애도 성명만 낸다",
+              "effects": [],
+              "minutes": 20
+            },
+            {
+              "label": "「정부 안전 관리 실패」 공세",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ],
+              "minutes": 30
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_fx",
+        "title": "환율 급등·증시 급락",
+        "kind": "경제",
+        "glyph": "📉",
+        "window": [
+          540,
+          900
+        ],
+        "respondWithin": 180,
+        "body": {
+          "ruling": "밤사이 환율이 치솟고 증시가 급락했다. 「경제부터 챙기라」는 압박이 여당에 몰린다.",
+          "opposition": "밤사이 환율이 치솟고 증시가 급락했다. 「발목 잡지 말고 경제부터」라는 말이 야당에도 날아온다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "여야 경제 비상회의 제안",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 60
+            },
+            {
+              "label": "「야당 발목잡기 탓」 공세",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "입장 없음",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 0
+            }
+          ],
+          "opposition": [
+            {
+              "label": "초당적 경제 대응 수용",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 60
+            },
+            {
+              "label": "「정부 경제 실정」 공세",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "입장 없음",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 0
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 2,
+          "opposition": 2
+        }
+      },
+      {
+        "id": "X_probe_r",
+        "title": "검찰, 여당 핵심 인사 압수수색",
+        "kind": "수사",
+        "glyph": "🔍",
+        "window": [
+          600,
+          960
+        ],
+        "respondWithin": 150,
+        "helps": "opposition",
+        "body": {
+          "ruling": "검찰이 우리 당 핵심 인사의 사무실을 압수수색했다. 지지층은 「정치 수사」라며 들끓고, 중도는 지켜보고 있다.",
+          "opposition": "검찰이 여당 핵심 인사의 사무실을 압수수색했다. 공세를 올릴 기회지만, 지나치면 「수사로 정치한다」는 역풍이 분다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "「정치 수사」 규탄 — 지지층 결집",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「성실히 협조」 유감 표명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ],
+              "minutes": 40
+            }
+          ],
+          "opposition": [
+            {
+              "label": "총공세 — 특검 거론",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "other.gauges.centrist",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「수사 지켜보겠다」 절제",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ],
+              "minutes": 20
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_probe_o",
+        "title": "법원, 야당 지도부 관련 사건 유죄 판결",
+        "kind": "수사",
+        "glyph": "⚖",
+        "window": [
+          600,
+          960
+        ],
+        "respondWithin": 150,
+        "helps": "ruling",
+        "body": {
+          "ruling": "법원이 야당 지도부와 얽힌 사건에 유죄를 선고했다. 공세를 올릴 기회지만, 지나치면 「판결로 정치한다」는 역풍이 분다.",
+          "opposition": "법원이 우리 당 지도부와 얽힌 사건에 유죄를 선고했다. 지지층은 「정치 판결」이라며 들끓고, 중도는 지켜보고 있다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "총공세 — 사퇴 요구",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "other.gauges.centrist",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「판결 존중」 절제",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ],
+              "minutes": 20
+            }
+          ],
+          "opposition": [
+            {
+              "label": "「정치 판결」 규탄 — 지지층 결집",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「항소심에서 다투겠다」 유감 표명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ],
+              "minutes": 40
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_border",
+        "title": "접경 지역 군사 긴장 고조",
+        "kind": "안보",
+        "glyph": "🛡",
+        "window": [
+          540,
+          1020
+        ],
+        "respondWithin": 180,
+        "body": {
+          "ruling": "접경 지역에서 포격 경고가 오갔다. 국회의장이 초당적 결의안을 제안했다. 받으면 대치가 잠시 멎는다.",
+          "opposition": "접경 지역에서 포격 경고가 오갔다. 국회의장이 초당적 결의안을 제안했다. 받으면 대치가 잠시 멎는다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "초당적 결의안 동참",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 60
+            },
+            {
+              "label": "「안보 위기에 야당 협조하라」 압박",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "minutes": 30
+            }
+          ],
+          "opposition": [
+            {
+              "label": "초당적 결의안 동참",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 60
+            },
+            {
+              "label": "「정부 대응 부실」 추궁",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "minutes": 30
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_rebel_r",
+        "title": "여당 중진, 공개 반기",
+        "kind": "내분",
+        "glyph": "🗡",
+        "window": [
+          600,
+          1020
+        ],
+        "respondWithin": 180,
+        "helps": "opposition",
+        "body": {
+          "ruling": "우리 당 4선 중진이 라디오에 나와 「지도부가 당을 망친다」고 했다. 소장파 몇이 동조할 기미다.",
+          "opposition": "여당 4선 중진이 라디오에서 자기 당 지도부를 정면으로 들이받았다. 여당 균열을 키울지, 조용히 지켜볼지."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "직접 찾아가 달래기",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            },
+            {
+              "label": "윤리위 회부 — 기강 잡기",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "무시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -4
+                }
+              ],
+              "minutes": 0
+            }
+          ],
+          "opposition": [
+            {
+              "label": "「여당도 인정한 독주」 공세",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "other.gauges.unity",
+                  "delta": -2
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "논평 자제",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "minutes": 0
+            },
+            {
+              "label": "물밑 접촉 — 연대 타진",
+              "effects": [
+                {
+                  "path": "other.gauges.unity",
+                  "delta": -3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 2,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_rebel_o",
+        "title": "야당 중진, 공개 반기",
+        "kind": "내분",
+        "glyph": "🗡",
+        "window": [
+          600,
+          1020
+        ],
+        "respondWithin": 180,
+        "helps": "ruling",
+        "body": {
+          "ruling": "야당 4선 중진이 라디오에서 자기 당 지도부를 정면으로 들이받았다. 야당 균열을 키울지, 조용히 지켜볼지.",
+          "opposition": "우리 당 4선 중진이 라디오에 나와 「지도부가 당을 망친다」고 했다. 온건파 몇이 동조할 기미다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "「야당도 인정한 발목잡기」 공세",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "other.gauges.unity",
+                  "delta": -2
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "논평 자제",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "minutes": 0
+            },
+            {
+              "label": "물밑 접촉 — 연대 타진",
+              "effects": [
+                {
+                  "path": "other.gauges.unity",
+                  "delta": -3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            }
+          ],
+          "opposition": [
+            {
+              "label": "직접 찾아가 달래기",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            },
+            {
+              "label": "윤리위 회부 — 기강 잡기",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "무시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -4
+                }
+              ],
+              "minutes": 0
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 2
+        }
+      },
+      {
+        "id": "X_trust",
+        "title": "「국회 신뢰도 역대 최저」 여론조사",
+        "kind": "여론",
+        "glyph": "📊",
+        "window": [
+          540,
+          840
+        ],
+        "respondWithin": 150,
+        "onFire": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -3
+          }
+        ],
+        "body": {
+          "ruling": "국회를 믿는다는 응답이 한 자릿수로 떨어졌다. 양당 모두 정당성이 깎였다. 먼저 고개를 숙이는 쪽이 만회한다.",
+          "opposition": "국회를 믿는다는 응답이 한 자릿수로 떨어졌다. 양당 모두 정당성이 깎였다. 먼저 고개를 숙이는 쪽이 만회한다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "다수당으로서 먼저 사과",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「발목 잡는 야당 탓」",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "minutes": 20
+            }
+          ],
+          "opposition": [
+            {
+              "label": "제1야당으로서 먼저 사과",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "minutes": 40
+            },
+            {
+              "label": "「독주하는 여당 탓」",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "minutes": 20
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      },
+      {
+        "id": "X_ally",
+        "title": "바른길당 내분 — 대표 전격 교체",
+        "kind": "협력정당",
+        "glyph": "🔄",
+        "window": [
+          600,
+          1020
+        ],
+        "respondWithin": 180,
+        "onFire": [
+          {
+            "path": "world.allyRelation",
+            "set": 50
+          }
+        ],
+        "body": {
+          "ruling": "협력정당 바른길당 대표가 내분 끝에 물러났다. 새 대표는 「법안마다 따로 판단」을 내걸었다. 협력 관계가 처음부터 다시다(50).",
+          "opposition": "여당의 협력정당 바른길당 대표가 내분 끝에 물러났다. 새 대표는 「법안마다 따로 판단」을 내걸었다. 균열을 벌릴 기회다(관계 50)."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "새 대표 예방 — 협력 재확인",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 8
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            },
+            {
+              "label": "관망한다",
+              "effects": [],
+              "minutes": 0
+            }
+          ],
+          "opposition": [
+            {
+              "label": "새 대표와 정책 연대 제안",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": -8
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 90
+            },
+            {
+              "label": "관망한다",
+              "effects": [],
+              "minutes": 0
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 1,
+          "opposition": 1
+        }
+      }
+    ],
+    "director": {
+      "base": 0.25,
+      "perTension": 0.006,
+      "minGap": 1,
+      "maxGap": 3,
+      "comebackGap": 15,
+      "decay": 0.3,
+      "tension": {
+        "filibuster": 15,
+        "outOfProcedure": 30,
+        "street": 6
+      }
     }
   },
   "patch": {

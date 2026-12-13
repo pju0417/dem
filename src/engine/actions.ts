@@ -4,6 +4,7 @@ import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { clamp } from './rules';
 import { applyActionMedia } from './media';
+import { noteTension } from './surprises';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -59,6 +60,7 @@ function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
   s.usedToday.push(action.id);
+  noteTension(sc, s, action);
   if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
   const bill = billId ? billById(sc, billId) : undefined;
   const st = billId ? s.bills[billId] : undefined;

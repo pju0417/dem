@@ -76,6 +76,9 @@ interface Store {
   /** 진행 중인 면담 창 */
   talkOpen?: string;
   openTalk: (id?: string) => void;
+  /** 「나중에」로 접어 둔 돌발 */
+  surpriseHidden?: string;
+  hideSurprise: (id?: string) => void;
   /** 찾아가는 중인 의원 */
   memberOpen?: string;
   openMember: (id?: string) => void;
@@ -192,6 +195,7 @@ export const useGame = create<Store>((set, get) => ({
   openBill: (id) => set({ billInfo: id }),
   // 면담 창을 열면 법안 설명 창은 닫는다 (창이 겹치지 않게)
   openTalk: (id) => set(id ? { talkOpen: id, billInfo: undefined } : { talkOpen: undefined, talkResult: undefined }),
+  hideSurprise: (id) => set({ surpriseHidden: id }),
   openMember: (id) => set(id ? { memberOpen: id, billInfo: undefined } : { memberOpen: undefined }),
   openTutorial: () => set({ tutorialOpen: true }),
   glossaryOpen: false,

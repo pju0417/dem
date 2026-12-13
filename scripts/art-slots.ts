@@ -5,7 +5,7 @@
  */
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { scenarios, upcoming } from '../src/data/scenarios';
+import { getScenario, scenarioModes, scenarios, upcoming } from '../src/data/scenarios';
 import { ART_RULES, GLOBAL_SLOTS, coverSlot, scenarioSlots, type ArtSlot } from '../src/ui/art/slots';
 
 const ART_DIR = 'src/assets/art';
@@ -15,7 +15,12 @@ const filled = (id: string) => EXTS.some((e) => existsSync(join(ART_DIR, `${id}.
 const groups: [string, ArtSlot[]][] = [
   ['공통 (배경·초상·엠블럼)', GLOBAL_SLOTS],
   ['연대기 표지 (준비 중 시나리오)', upcoming.map((u) => coverSlot(u.year, u.title))],
-  ...scenarios.map((sc) => [`시나리오 — ${sc.title} (${sc.id})`, scenarioSlots(sc)] as [string, ArtSlot[]]),
+  // 모드(학생·심화)에만 있는 법안·사건·의원·돌발도 넣는다 — 같은 id는 한 번만
+  ...scenarios.map((sc) => {
+    const seen = new Set<string>();
+    const slots = [...scenarioModes(sc.id)].sort((a, b) => (a === 'standard' ? -1 : b === 'standard' ? 1 : 0)).flatMap((m) => scenarioSlots(getScenario(sc.id, m))).filter((x) => !seen.has(x.id) && !!seen.add(x.id));
+    return [`시나리오 — ${sc.title} (${sc.id})`, slots] as [string, ArtSlot[]];
+  }),
 ];
 
 const all = groups.flatMap(([, s]) => s);

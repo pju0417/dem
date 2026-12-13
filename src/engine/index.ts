@@ -17,3 +17,4 @@ export {
   membersOn, memberById, isOurs, wantedStance, leanOn, memberSwing, wavering, regionName, seniorityLabel, memberLabel, memberDay, memberPlace, reachMember,
   approachById, promiseKindsFor, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep,
 } from './members';
+export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';

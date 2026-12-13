@@ -351,6 +351,9 @@ export interface Scenario {
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
   clock?: ClockRules;
+  /** 돌발 이벤트 — 하루 중간에 끼어드는 사건. director가 있어야 나온다 */
+  surprises?: SurpriseCard[];
+  director?: DirectorRules;
   /** 의원 명부 — 표를 「사람」으로. 있으면 의원을 찾아가 설득할 수 있다 (시간 모드 필요) */
   members?: MemberConfig[];
   memberRules?: MemberRules;
@@ -412,6 +415,71 @@ export interface DayClock {
   missed: string[];
   /** 어젯밤 밤샘으로 늦게 시작한 분 */
   late: number;
+}
+
+/** ── 돌발 이벤트 ── 행동 사이에 끼어드는 사건. 양 진영 모두 반응하고, 마감까지 입장을 안 내면 기본값 */
+export interface SurpriseChoice {
+  label: string;
+  effects: Effect[];
+  /** 대응에 드는 분 (시간 모드) */
+  minutes?: number;
+  /** 결과 기록 (없으면 「[제목] 고른 말」) */
+  log?: string;
+}
+
+export interface SurpriseCard {
+  id: string;
+  title: string;
+  /** 종류 표시 — 재난·경제·수사·안보·내분·여론·협력정당 */
+  kind: string;
+  glyph: string;
+  body: Record<Side, string>;
+  /** 이 장들에서만 (없으면 모든 장) */
+  chapters?: string[];
+  dayRange?: [number, number];
+  /** 터지는 시각 범위 (분) */
+  window: [number, number];
+  /** 터진 뒤 이 분 안에 입장을 내야 한다 */
+  respondWithin: number;
+  weight?: number;
+  /** 판세 보정 — 이 진영이 크게 뒤질 때 더 잘 나온다 */
+  helps?: Side;
+  /** 터지는 순간 양쪽에 같이 일어나는 일 (self = 각 진영) */
+  onFire?: Effect[];
+  /** 그날 본회의 표결이 멈춘다 */
+  suspendFloor?: boolean;
+  choices: Record<Side, SurpriseChoice[]>;
+  /** 마감까지 고르지 않으면 이 선택지 (진영별 index) */
+  silence: Record<Side, number>;
+}
+
+export interface DirectorRules {
+  /** 기본 확률 (하루) */
+  base: number;
+  /** 긴장도 1당 더해지는 확률 */
+  perTension: number;
+  /** 돌발 사이 최소 간격(일) — 1이면 연달아 두 날은 안 된다 */
+  minGap: number;
+  /** 이만큼 돌발이 없으면 반드시 하나 */
+  maxGap: number;
+  /** 판세(지지율·정당성 평균) 차이가 이만큼이면 뒤진 쪽을 돕는 돌발 무게 ×2 */
+  comebackGap: number;
+  /** 긴장도: 하루마다 줄어드는 비율, 필리버스터·⚠·장외 행동마다 오르는 값 */
+  decay: number;
+  tension: { filibuster: number; outOfProcedure: number; street: number };
+}
+
+export interface DirectorState {
+  tension: number;
+  /** 마지막 돌발이 터진 날 (없으면 0) */
+  lastDay: number;
+  seen: string[];
+  /** 오늘 예정된 돌발 — 이 시각이 지나면 터진다 */
+  scheduled?: { id: string; at: number };
+  /** 터져서 플레이어 입장을 기다리는 돌발 */
+  live?: { id: string; at: number; deadline: number };
+  /** 오늘 본회의가 멈췄나 */
+  floorSuspended?: boolean;
 }
 
 /** ── 의원 명부 ── 실명 없이 직함·선수·권역으로만 부른다 */
@@ -961,6 +1029,8 @@ export interface GameState {
   chapter?: ChapterState;
   /** 시간 모드: 오늘의 시계 (전략 회의 동안) */
   clock?: DayClock;
+  /** 돌발 감독 상태 */
+  director?: DirectorState;
   /** 의원 명부 상태 */
   members?: Record<string, MemberState>;
   /** 약속 장부 */
@@ -981,6 +1051,7 @@ export type Command =
   | { type: 'attend'; slotId: string }
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
   | { type: 'keepPromise'; promiseId: string }
+  | { type: 'answerSurprise'; index: number }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };

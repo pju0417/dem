@@ -115,6 +115,11 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
         brief: `${org} ${t.who.title}의 상반신 초상. 「${t.topic}」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. ${party ? '배지·넥타이 등 소품에만 정당 색.' : '정당 색 없이 중립 톤.'}`,
       };
     }),
+    ...(sc.surprises ?? []).map((x) => ({
+      id: `${sc.id}/surprise-${x.id}`, w: 1200, h: 675,
+      where: `돌발 이벤트 창 맨 위 — ${x.kind} · ${x.title}`,
+      brief: `「${x.title}」 속보 장면. ${x.body.ruling.slice(0, 70)}… 인물은 실루엣·뒷모습, 긴박한 조명.`,
+    })),
     ...(sc.members ?? []).map((m) => {
       const party = sc.parties.find((x) => x.role === m.party)!;
       const sen = m.seniority <= 1 ? '초선' : `${m.seniority}선`;

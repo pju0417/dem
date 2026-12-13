@@ -21,6 +21,7 @@ import { SavesButton } from '../components/Saves';
 import { ChapterCard, ChapterInterlude, ChapterTag } from '../components/Chapters';
 import { ClockChip, DayPlan } from '../components/Clock';
 import { MemberModal, MemberRoster } from '../components/Members';
+import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -599,6 +600,7 @@ export function Main() {
   // 오늘의 일정(측근 제안) + 직접 지시(모든 카드). 측근 설정이 없는 시나리오는 카드만.
   const agenda = sc.aides ? (
     <div className="space-y-3">
+      <SurpriseBanner sc={sc} s={s} />
       <DayPlan sc={sc} s={s} color={me.color} />
       <MemberRoster sc={sc} s={s} color={me.color} />
       <SectionTitle>🗓 오늘의 일정</SectionTitle>
@@ -616,6 +618,7 @@ export function Main() {
     </div>
   ) : (
     <div className="space-y-3">
+      <SurpriseBanner sc={sc} s={s} />
       <DayPlan sc={sc} s={s} color={me.color} />
       <MemberRoster sc={sc} s={s} color={me.color} />
       <ActionPanel sc={sc} s={s} />
@@ -672,6 +675,7 @@ export function Main() {
               >
                 {label}
                 {k === 'actions' && s.phase === 'strategy' && !sc.clock && s.ap > 0 && <span className="ml-1 rounded-full bg-lamp px-1.5 text-[12px] text-ink-950">{s.ap}</span>}
+                {k === 'actions' && s.director?.live && s.phase === 'strategy' && <span className="ml-1 rounded-full bg-bad px-1.5 text-[12px] text-white">⚡</span>}
                 {k === 'actions' && issuesAgainstMe > 0 && <span className="ml-1 rounded-full bg-bad px-1.5 text-[12px] text-white">📰{issuesAgainstMe}</span>}
               </button>
             ))}
@@ -718,6 +722,7 @@ export function Main() {
       <ResultModal sc={sc} s={s} />
       <TalkModal sc={sc} s={s} />
       <MemberModal sc={sc} s={s} />
+      <SurpriseModal sc={sc} s={s} />
       <BillInfo sc={sc} s={s} />
       <ConfirmModal
         open={leaving}

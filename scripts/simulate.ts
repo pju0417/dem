@@ -158,6 +158,16 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
       const n = ev.choices[side]!.length;
       s = reduce(sc, s, { type: 'chooseEvent', index: Math.floor(rng.next() * n) });
+    } else if (s.phase === 'strategy' && s.director?.live && !(policy === 'random' && rng.chance(0.3))) {
+      // 돌발: greedy는 이로운 쪽(시간 값 포함), random은 아무거나(가끔 답하지 않고 넘김)
+      const c = sc.surprises!.find((x) => x.id === s.director!.live!.id)!;
+      const opts = c.choices[side];
+      const val = (i: number) => effectValue(opts[i].effects, side) - (opts[i].minutes ?? 0) / 90 + rng.next() * 0.1;
+      let index = policy === 'random' ? Math.floor(rng.next() * opts.length) : 0;
+      if (policy === 'greedy') opts.forEach((_, i) => { if (val(i) > val(index)) index = i; });
+      const t = reduce(sc, s, { type: 'answerSurprise', index });
+      if (t === s) s = reduce(sc, s, { type: 'endStrategy' });
+      else s = t;
     } else if (s.phase === 'strategy') {
       const moves = legalMoves(sc, s, policy);
       if (moves.length === 0 || (policy === 'random' && rng.chance(0.15))) {
@@ -259,7 +269,9 @@ function simulateNight(sc: Scenario) {
 
 // 두 번째 인자로 모드를 고를 수 있다: npm run simulate -- 1000 student
 const MODE = process.argv[3] as GameMode | undefined;
-const variants = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)));
+// NO_SURPRISES=1 이면 돌발을 끄고 돌린다 — 돌발이 승률에 주는 영향 비교용
+const variants = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
+  .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc));
 
 // TRACE=역할id 이면 그 역할 greedy 한 판의 기록을 시각과 함께 찍고 끝낸다: TRACE=r_floor npm run simulate -- 1 adult
 if (process.env.TRACE) {
@@ -287,9 +299,16 @@ for (const sc of variants) {
       let perf = 0;
       let legit = 0;
       let passed = 0;
+      let surprises = 0;
+      const byHit = { with: [0, 0], without: [0, 0] }; // [HH, 판]
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
+        const n = s.director?.seen.length ?? 0;
+        surprises += n;
+        const bucket = n ? byHit.with : byHit.without;
+        bucket[1]++;
+        if (e.quadrant === 'HH') bucket[0]++;
         const title = sc.endings.find((x) => x.id === e.endingId)!.title;
         dist[`${e.quadrant} ${title}`] = (dist[`${e.quadrant} ${title}`] ?? 0) + 1;
         perf += e.performance;
@@ -298,6 +317,10 @@ for (const sc of variants) {
       }
       if (policy === 'greedy') hh[label] = Object.entries(dist).filter(([k]) => k.startsWith('HH')).reduce((a, [, v]) => a + v, 0) / N;
       console.log(`\n[${label} / ${policy}] 평균 성과 ${(perf / N).toFixed(1)} · 정당성 ${(legit / N).toFixed(1)} · 통과 법안 ${(passed / N).toFixed(2)}개`);
+      if (sc.director) {
+        const r = ([h, n]: number[]) => (n ? `${((h / n) * 100).toFixed(1)}%(${n}판)` : '-');
+        console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);
+      }
       for (const [k, v] of Object.entries(dist).sort((a, b) => b[1] - a[1])) {
         console.log(`  ${k.padEnd(20)} ${((v / N) * 100).toFixed(1)}%`);
       }

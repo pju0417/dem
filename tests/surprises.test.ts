@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import { getScenario } from '../src/data/scenarios';
+import { createGame, reduce, type GameState, type Scenario } from '../src/engine';
+import { Rng } from '../src/engine/rng';
+import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
+
+const sc = getScenario('s01-majority', 'adult');
+const cards = sc.surprises!;
+
+function toStrategy(s: GameState, on: Scenario = sc): GameState {
+  for (let g = 0; g < 30 && s.phase !== 'strategy' && s.phase !== 'ended'; g++) {
+    if (s.phase === 'morning') s = s.currentEventId ? reduce(on, s, { type: 'chooseEvent', index: 0 }) : reduce(on, s, { type: 'brief', billId: s.briefs![0], index: 0 });
+    else if (s.phase === 'evening') s = reduce(on, s, { type: 'nextDay' });
+    else if (s.phase === 'interlude') s = reduce(on, s, { type: 'chooseTransition', index: 0 });
+  }
+  return s;
+}
+
+const game = (seed = 3, role = 'r_floor') => toStrategy(createGame(sc, sc.roles!.find((r) => r.id === role)!.side, seed, { role }));
+
+/** 지금 이 돌발을 터뜨린다 */
+function force(s: GameState, id: string): GameState {
+  const t = structuredClone(s);
+  t.director!.live = undefined;
+  t.director!.scheduled = { id, at: t.clock!.now };
+  tickSurprise(sc, t, new Rng(t.rngState));
+  return t;
+}
+
+describe('돌발 데이터 (S01 심화판)', () => {
+  it('돌발마다 양 진영 선택지 수가 같고(2~3개), 침묵 기본값이 있다', () => {
+    expect(cards.length).toBeGreaterThanOrEqual(8);
+    for (const c of cards) {
+      expect(c.choices.ruling.length).toBe(c.choices.opposition.length);
+      expect(c.choices.ruling.length).toBeGreaterThanOrEqual(2);
+      expect(c.choices.ruling.length).toBeLessThanOrEqual(3);
+      expect(c.choices.ruling[c.silence.ruling]).toBeDefined();
+      expect(c.choices.opposition[c.silence.opposition]).toBeDefined();
+      expect(c.body.ruling && c.body.opposition).toBeTruthy();
+      expect(c.window[0]).toBeGreaterThanOrEqual(sc.clock!.start);
+      expect(c.window[1]).toBeLessThanOrEqual(sc.clock!.end);
+      expect(c.respondWithin).toBeGreaterThan(0);
+    }
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+  });
+
+  it('한쪽을 돕는 돌발은 양 진영 같은 수, 같은 무게', () => {
+    const helps = (side: string) => cards.filter((c) => c.helps === side).map((c) => c.weight ?? 1).sort();
+    expect(helps('ruling')).toEqual(helps('opposition'));
+    expect(helps('ruling').length).toBeGreaterThan(0);
+  });
+
+  it('진영마다 선택지 효과 총량이 대칭 (한쪽 진영만 쉬운 돌발이 없다)', () => {
+    const sum = (side: 'ruling' | 'opposition') =>
+      cards.flatMap((c) => c.choices[side]).map((ch) => ch.effects.reduce((n, e) => n + Math.abs(e.delta ?? 0), 0)).reduce((a, b) => a + b, 0);
+    expect(sum('ruling')).toBe(sum('opposition'));
+  });
+});
+
+describe('감독', () => {
+  it('연달아 두 날은 안 오고, maxGap이 되면 반드시, 장 마지막 날에는 오지 않는다', () => {
+    const s = game();
+    s.day = 3;
+    s.director!.lastDay = s.day - 1;
+    expect(surpriseChance(sc, s)).toBe(0);
+    s.director!.lastDay = s.day - sc.director!.maxGap;
+    expect(surpriseChance(sc, s)).toBe(1);
+    s.day = sc.chapters![0].days; // 1장 마지막 날
+    expect(surpriseChance(sc, s)).toBe(0);
+  });
+
+  it('긴장도가 오르면 확률이 오른다 — 필리버스터·⚠·장외 행동', () => {
+    const s = game();
+    s.director!.lastDay = s.day - 2;
+    const calm = surpriseChance(sc, s);
+    s.director!.tension = 50;
+    expect(surpriseChance(sc, s)).toBeGreaterThan(calm);
+  });
+
+  it('판세 보정 — 크게 뒤진 쪽을 돕는 돌발은 무게가 두 배 (어느 쪽이든 같은 식)', () => {
+    const s = game();
+    const forOpp = cards.find((c) => c.helps === 'opposition')!;
+    const forRul = cards.find((c) => c.helps === 'ruling')!;
+    for (const side of ['ruling', 'opposition'] as const) {
+      s.parties[side].gauges.approval = 40;
+      s.parties[side].gauges.centrist = 50;
+      s.world.legitimacy[side] = 50;
+    }
+    expect(surpriseWeight(sc, s, forOpp)).toBe(forOpp.weight ?? 1);
+    expect(surpriseWeight(sc, s, forRul)).toBe(forRul.weight ?? 1);
+    s.parties.opposition.gauges.approval = 10;
+    s.world.legitimacy.opposition = 20;
+    expect(surpriseWeight(sc, s, forOpp)).toBe((forOpp.weight ?? 1) * 2);
+    expect(surpriseWeight(sc, s, forRul)).toBe(forRul.weight ?? 1);
+  });
+
+  it('한 판에 같은 돌발은 한 번만', () => {
+    const s = force(game(), 'X_fx');
+    expect(eligibleSurprises(sc, s).some((c) => c.id === 'X_fx')).toBe(false);
+  });
+
+  it('7일 내내 하루를 다 쓰면 판마다 돌발이 1~3번 온다', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = game(seed);
+      for (let d = 0; d < 7 && s.phase !== 'ended'; d++) {
+        s.clock!.now = sc.clock!.end; // 하루를 다 쓴 셈
+        tickSurprise(sc, s, new Rng(s.rngState));
+        if (s.director!.live) s = reduce(sc, s, { type: 'answerSurprise', index: 0 });
+        s = toStrategy(reduce(sc, s, { type: 'endStrategy' }));
+      }
+      const n = s.log.filter((l) => l.text.startsWith('[속보] ') && cards.some((c) => l.text.includes(c.title))).length;
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe('돌발 진행', () => {
+  it('터지면 속보·상대 AI 반응이 남고, 플레이어는 마감 전에 입장을 낸다 — 시간이 든다', () => {
+    const s = force(game(), 'X_fx');
+    const c = liveSurprise(sc, s)!;
+    expect(c.id).toBe('X_fx');
+    expect(s.log.some((l) => l.text.includes('[속보]') && l.text.includes(c.title))).toBe(true);
+    expect(s.log.some((l) => l.side === 'opposition' && l.text.includes(c.title))).toBe(true);
+    expect(canAnswer(sc, s, 0)).toBe(true);
+    const t = reduce(sc, s, { type: 'answerSurprise', index: 0 });
+    expect(t.director!.live).toBeUndefined();
+    expect(t.clock!.now).toBe(s.clock!.now + c.choices.ruling[0].minutes!);
+    expect(t.parties.ruling.gauges.centrist).toBe(Math.min(100, s.parties.ruling.gauges.centrist + 3));
+  });
+
+  it('마감을 넘기면 침묵 기본값으로 처리된다', () => {
+    const s = force(game(), 'X_fx');
+    s.clock!.now = s.director!.live!.deadline + 1;
+    tickSurprise(sc, s, new Rng(1));
+    expect(s.director!.live).toBeUndefined();
+    expect(s.log[s.log.length - 1].text).toContain('입장을 못 냄');
+  });
+
+  it('답하지 않고 하루를 닫아도 침묵, 아직 안 터진 돌발은 오늘 오지 않는다', () => {
+    const s = force(game(), 'X_trust');
+    const t = reduce(sc, s, { type: 'endStrategy' });
+    expect(t.log.some((l) => l.text.includes('입장 없이 하루를 닫음'))).toBe(true);
+    const u = structuredClone(game());
+    u.director!.scheduled = { id: 'X_fx', at: 1300 };
+    const v = reduce(sc, u, { type: 'endStrategy' });
+    expect(v.director!.seen).not.toContain('X_fx');
+  });
+
+  it('재난 돌발은 그날 본회의 표결을 멈추고, 상정 법안은 대기로 돌아간다', () => {
+    let s = game();
+    const sched = sc.actions.find((a) => a.side === 'ruling' && a.kind === 'schedule')!;
+    const bill = sc.bills.find((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known)!;
+    s = reduce(sc, s, { type: 'act', actionId: sched.id, billId: bill.id });
+    expect(s.bills[bill.id].status).toBe('scheduled');
+    s = force(s, 'X_fire');
+    s = reduce(sc, s, { type: 'answerSurprise', index: 0 });
+    const t = reduce(sc, s, { type: 'endStrategy' });
+    expect(t.bills[bill.id].status).toBe('pending');
+    expect(t.log.some((l) => l.text.includes('본회의 표결 중단'))).toBe(true);
+  });
+
+  it('협력정당 대표 교체 — 관계가 50으로', () => {
+    const s = game();
+    s.world.allyRelation = 80;
+    expect(force(s, 'X_ally').world.allyRelation).toBeLessThanOrEqual(58);
+  });
+
+  it('필리버스터를 쓰면 긴장도가 오른다', () => {
+    let s = game(3, 'o_floor');
+    const fil = sc.actions.find((a) => a.side === 'opposition' && a.kind === 'filibuster')!;
+    const bill = sc.bills.find((b) => s.bills[b.id].status === 'scheduled');
+    if (!bill) return; // 그날 상정된 법안이 없으면 건너뜀
+    const before = s.director!.tension;
+    s = reduce(sc, s, { type: 'act', actionId: fil.id, billId: bill.id });
+    expect(s.director!.tension).toBeGreaterThan(before);
+  });
+
+  it('기본 모드에는 돌발이 없다', () => {
+    const std = getScenario('s01-majority');
+    expect(createGame(std, 'ruling', 3).director).toBeUndefined();
+  });
+});
