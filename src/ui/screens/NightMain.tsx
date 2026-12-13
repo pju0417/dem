@@ -1,0 +1,310 @@
+import { useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { getScenario } from '../../data/scenarios';
+import { beatBody, clockLabel, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
+import { useGame } from '../../store/gameStore';
+import { Art } from '../art/Art';
+import { identity } from '../identity';
+import { Hemicycle } from '../components/Hemicycle';
+import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/common';
+
+type Tab = 'act' | 'status' | 'log';
+
+/** 시계 모드 메인 — 시계가 흐르는 하룻밤 */
+export function NightMain() {
+  const { game: s, scenarioId, dispatch, goTitle } = useGame();
+  const sc = getScenario(scenarioId);
+  const cfg = sc.night!;
+  const [tab, setTab] = useState<Tab>('act');
+  const [confirm, setConfirm] = useState<NightAction | null>(null);
+  const [quit, setQuit] = useState(false);
+  // 방금 한 행동 이후 쌓인 기록 — 「방금 일어난 일」
+  const since = useRef(0);
+  if (!s?.night) return null;
+  const n = s.night;
+  const me = s.parties[s.playerSide];
+  const who = identity(sc, s);
+  const place = cfg.places.find((p) => p.id === n.place)!;
+  const actions = nightActions(sc, s);
+  const pendingBeat = n.pending.length ? cfg.beats.find((b) => b.id === n.pending[0]) : undefined;
+  const recent = s.log.slice(since.current).filter((l) => l.at !== undefined);
+  const deadline = cfg.end;
+
+  const run = (fn: () => void) => {
+    since.current = s.log.length;
+    fn();
+    setTab('act');
+  };
+  const act = (a: NightAction) => (a.outOfProcedure ? setConfirm(a) : run(() => dispatch({ type: 'nightAct', actionId: a.id })));
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'act', label: '🕯 행동' },
+    { id: 'status', label: '🏛 상황' },
+    { id: 'log', label: '🕰 기록' },
+  ];
+
+  return (
+    <div className="relative min-h-screen pb-24 lg:pb-8">
+      {/* 머리 — 시계 */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950/95">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
+          <button className="btn-ghost min-h-11 shrink-0 px-3 text-sm" onClick={() => setQuit(true)}>← 나가기</button>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs font-black tracking-[0.2em] text-lamp-dim">{sc.title}</div>
+            <div className="truncate text-sm font-bold" style={{ color: me.color }}>
+              {who.title}{who.name ? ` ${who.name}` : ''}
+            </div>
+          </div>
+          <div className="text-right">
+            <motion.div
+              key={n.clock}
+              initial={{ opacity: 0.4, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="font-mono text-3xl font-black tabular-nums text-lamp sm:text-4xl"
+              data-testid="night-clock"
+              style={{ textShadow: '0 0 18px rgb(242 223 167 / 0.35)' }}
+            >
+              {clockLabel(cfg, n.clock)}
+            </motion.div>
+            <div className="text-[12px] font-bold text-ink-400">마감 {deadline}</div>
+          </div>
+        </div>
+        {/* 태블릿·폰: 탭 */}
+        <nav className="mx-auto grid max-w-7xl grid-cols-3 gap-1 px-3 pb-2 lg:hidden" role="tablist">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`min-h-11 rounded-lg text-sm font-black transition ${tab === t.id ? 'bg-lamp/15 text-lamp' : 'text-ink-400'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[18rem_1fr_18rem]">
+        {/* 왼쪽 — 상황 */}
+        <aside className={`${tab === 'status' ? 'block' : 'hidden'} space-y-4 lg:block`}>
+          <StatusPanel />
+        </aside>
+
+        {/* 가운데 — 장소와 행동 */}
+        <main className={`${tab === 'act' ? 'block' : 'hidden'} min-w-0 space-y-4 lg:block`}>
+          <Panel className="overflow-hidden">
+            <Art id={`${sc.id}/place-${place.id}`} tint={me.color} glyph={place.glyph} size="1200×500" className="aspect-[12/5] w-full">
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
+              <div className="absolute bottom-3 left-4 right-4">
+                <div className="text-xs font-black tracking-[0.25em] text-lamp-dim">지금 있는 곳</div>
+                <h1 className="text-2xl font-black text-paper sm:text-3xl" style={{ textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>
+                  {place.glyph} {place.label}
+                </h1>
+                <p className="mt-0.5 text-sm text-ink-300">{place.blurb}</p>
+              </div>
+            </Art>
+          </Panel>
+
+          {/* 방금 일어난 일 — 모바일은 여기서 */}
+          {recent.length > 0 && (
+            <Panel className="p-4">
+              <SectionTitle>방금 일어난 일</SectionTitle>
+              <ul className="mt-2 space-y-1 text-sm">
+                {recent.slice(-6).map((l, i) => (
+                  <motion.li
+                    key={`${since.current}-${i}`}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}
+                  >
+                    <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, l.at!)}</span>{l.text}
+                  </motion.li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          <section>
+            <SectionTitle>무엇을 하겠습니까?</SectionTitle>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="night-actions">
+              {actions.map((a) => (
+                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={me.color} onPick={() => act(a)} />
+              ))}
+            </div>
+            <Button variant="ghost" className="mt-3 w-full" data-testid="night-wait" onClick={() => run(() => dispatch({ type: 'nightWait' }))}>
+              ⏳ 상황을 지켜본다 <span className="ml-1 text-ink-400">({cfg.waitMinutes}분)</span>
+            </Button>
+          </section>
+        </main>
+
+        {/* 오른쪽 — 기록 */}
+        <aside className={`${tab === 'log' ? 'block' : 'hidden'} lg:block`}>
+          <Panel className="p-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <SectionTitle>오늘 밤의 기록</SectionTitle>
+            <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-3 text-sm">
+              {[...s.log].reverse().filter((l) => l.at !== undefined).map((l, i) => (
+                <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : l.side === s.playerSide ? 'text-paper' : 'text-ink-300'}>
+                  <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, l.at!)}</span>{l.text}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        </aside>
+      </div>
+
+      {/* 장면 — 시계가 멈추고 묻는다 */}
+      <Modal open={!!pendingBeat} wide flush>
+        {pendingBeat && (
+          <div data-testid="night-beat">
+            <Art id={`${sc.id}/beat-${pendingBeat.id}`} tint={pendingBeat.breaking ? '#8a2f3d' : me.color} size="1200×600" className="aspect-[2/1] w-full">
+              <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/20 to-transparent" />
+              <div className="absolute left-4 top-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-sm font-black text-lamp">
+                {clockLabel(cfg, n.clock)}
+              </div>
+            </Art>
+            <div className="p-5 sm:p-6">
+              {pendingBeat.breaking && <p className="text-xs font-black tracking-[0.25em] text-bad">속보</p>}
+              <h2 className="text-2xl font-black text-paper">{pendingBeat.title}</h2>
+              <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-300">{beatBody(pendingBeat, s.playerSide)}</p>
+              <div className="mt-5 grid gap-2">
+                {(pendingBeat.choices?.[s.playerSide] ?? []).map((c, i) => (
+                  <button
+                    key={i}
+                    data-testid={`beat-choice-${i}`}
+                    onClick={() => run(() => dispatch({ type: 'nightChoose', index: i }))}
+                    className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left font-bold transition hover:-translate-y-0.5 ${
+                      c.outOfProcedure ? 'border-bad/60 bg-bad/10 text-bad' : 'border-white/15 bg-white/5 text-paper hover:border-lamp/50'
+                    }`}
+                  >
+                    <span>{c.label}</span>
+                    {!!c.minutes && <span className="shrink-0 text-xs font-black text-ink-400">⏱ {c.minutes}분</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        open={!!confirm}
+        danger
+        title={confirm?.label.replace('⚠ ', '') ?? ''}
+        body={<>절차 밖의 길입니다. 어느 편이든 같은 무게로 기록에 남고, 쓰는 순간 결말이 달라집니다. 그래도 하시겠습니까?</>}
+        confirmLabel="그래도 한다"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const a = confirm;
+          setConfirm(null);
+          if (a) run(() => dispatch({ type: 'nightAct', actionId: a.id }));
+        }}
+      />
+      <ConfirmModal
+        open={quit}
+        title="첫 화면으로 나갈까요?"
+        body="진행 상황은 저장되어 「이어하기」로 돌아올 수 있습니다."
+        confirmLabel="나가기"
+        onCancel={() => setQuit(false)}
+        onConfirm={goTitle}
+      />
+    </div>
+  );
+}
+
+function oddsLabel(p: number) {
+  if (p >= 0.85) return { text: '거의 확실', cls: 'text-good' };
+  if (p >= 0.6) return { text: '해볼 만함', cls: 'text-paper' };
+  if (p >= 0.4) return { text: '반반', cls: 'text-lamp' };
+  return { text: '어려움', cls: 'text-bad' };
+}
+
+function ActionCard({ a, odds, color, onPick }: { a: NightAction; odds: number; color: string; onPick: () => void }) {
+  const risky = a.odds !== undefined;
+  const o = oddsLabel(odds);
+  return (
+    <motion.button
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      data-action={a.id}
+      onClick={onPick}
+      className={`panel flex min-h-24 flex-col gap-1 p-4 text-left transition hover:-translate-y-0.5 ${a.outOfProcedure ? 'border-bad/50' : ''}`}
+      style={a.outOfProcedure ? { background: 'linear-gradient(180deg, rgb(224 87 107 / 0.12), transparent)' } : { boxShadow: `inset 3px 0 0 ${color}` }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className={`font-black leading-snug ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
+        <span className="shrink-0 rounded-md bg-black/40 px-1.5 py-0.5 font-mono text-xs font-black text-lamp">⏱ {a.minutes}분</span>
+      </div>
+      <p className="text-xs leading-relaxed text-ink-300">{a.description}</p>
+      {risky && (
+        <p className="mt-auto pt-1 text-xs font-bold text-ink-400">
+          성공 가능성 <b className={o.cls}>{o.text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span>
+        </p>
+      )}
+    </motion.button>
+  );
+}
+
+/** 왼쪽 — 본회의장 의석과 밤의 흐름 */
+function StatusPanel() {
+  const { game: s, scenarioId } = useGame();
+  const sc = getScenario(scenarioId);
+  const cfg = sc.night!;
+  const n = s!.night!;
+  const present = presentOf(cfg, n);
+  const ruling = s!.parties.ruling;
+  const opp = s!.parties.opposition;
+  const groups = useMemo(() => {
+    const r = Math.floor(n.tracks.rulingIn ?? 0);
+    const m = Math.floor(n.tracks.members ?? 0);
+    return [
+      { key: 'r', color: ruling.color, seats: r, label: `${ruling.name}` },
+      { key: 'e', color: '#2a303b', seats: Math.max(0, sc.totalSeats - r - m), label: '빈자리' },
+      { key: 'm', color: opp.color, seats: m, label: '야권' },
+    ];
+  }, [n.tracks.rulingIn, n.tracks.members, ruling, opp, sc.totalSeats]);
+  const bars = cfg.tracks.filter((t) => !t.hidden && !cfg.vote.present.includes(t.id));
+
+  return (
+    <>
+      <Panel ornate className="p-4">
+        <SectionTitle>본회의장</SectionTitle>
+        <Hemicycle
+          groups={groups}
+          thresholds={[{ at: cfg.vote.needed, label: `${cfg.vote.needed}` }]}
+          center={{ value: present, caption: `재석 / 필요 ${cfg.vote.needed}`, color: present >= cfg.vote.needed ? '#4fbf8f' : undefined }}
+          className="mt-2"
+        />
+        <p className="text-center text-sm font-bold text-ink-300" data-testid="night-present">
+          {present >= cfg.vote.needed ? '과반이 모였다' : `과반까지 ${cfg.vote.needed - present}명`}
+        </p>
+        <div className="mt-2 flex justify-center gap-4 text-xs text-ink-300">
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: opp.color }} />야권 {Math.floor(n.tracks.members ?? 0)}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ruling.color }} />{ruling.name} {Math.floor(n.tracks.rulingIn ?? 0)}</span>
+        </div>
+      </Panel>
+      <Panel className="space-y-3 p-4">
+        <SectionTitle>밤의 흐름</SectionTitle>
+        {bars.map((t) => {
+          const v = n.tracks[t.id] ?? 0;
+          const pct = Math.round((v / t.max) * 100);
+          const color = t.bad ? (pct >= 70 ? '#e0576b' : '#f0a35e') : '#4fbf8f';
+          return (
+            <div key={t.id} data-track={t.id}>
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="font-bold text-paper">{t.label}</span>
+                <span className="font-mono text-xs font-black tabular-nums" style={{ color }}>{Math.floor(v)}{t.unit ?? ''}</span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
+                <motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+              </div>
+              <p className="mt-0.5 text-[12px] leading-snug text-ink-400">{t.desc}</p>
+            </div>
+          );
+        })}
+      </Panel>
+    </>
+  );
+}

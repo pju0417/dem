@@ -17,6 +17,7 @@ export function RoleSelect() {
   const [picked, setPicked] = useState<string>(roles[0]?.id ?? '');
   const [name, setName] = useState('');
   const role = roles.find((r) => r.id === picked);
+  const night = !!sc.night;
 
   return (
     <div className="relative min-h-screen pb-28">
@@ -32,9 +33,11 @@ export function RoleSelect() {
         </div>
         <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           <p className="mt-6 text-xs font-black tracking-[0.3em]" style={{ color: party.color }}>{party.name} · {SIDE_LABEL[side]}</p>
-          <h1 className="mt-1 text-3xl font-black text-paper sm:text-4xl">누구의 자리에 앉겠습니까?</h1>
+          <h1 className="mt-1 text-3xl font-black text-paper sm:text-4xl">{night ? '오늘 밤, 당신은' : '누구의 자리에 앉겠습니까?'}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-300">
-            맡은 인물이 직접 움직일 수 있는 무대와 카드가 다릅니다. 나머지 무대는 같은 당 동료가 매일 아침 알아서 움직이고, 당신은 그 결과를 보며 판단합니다.
+            {night
+              ? `${sc.night!.start}, 집에서 텔레비전을 보던 국회의원 한 사람. 시계는 멈추지 않습니다 — 행동마다 몇 분이 흐르고, 그 사이 국회 앞 상황도 바뀝니다.`
+              : '맡은 인물이 직접 움직일 수 있는 무대와 카드가 다릅니다. 나머지 무대는 같은 당 동료가 매일 아침 알아서 움직이고, 당신은 그 결과를 보며 판단합니다.'}
           </p>
         </motion.div>
 
@@ -68,7 +71,7 @@ export function RoleSelect() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/95 p-3">
         <div className="mx-auto max-w-5xl">
           <Button className="w-full text-base" shine color={party.color} disabled={!role} data-testid="start-role" onClick={() => role && start(side, role.id, name)}>
-            {role ? `${role.title}${name.trim() ? ` ${name.trim()}` : ''}(으)로 회기 시작 ▶` : '인물을 고르세요'}
+            {role ? (night ? `${role.title}${name.trim() ? ` ${name.trim()}` : ''}의 밤 시작 ▶` : `${role.title}${name.trim() ? ` ${name.trim()}` : ''}(으)로 회기 시작 ▶`) : '인물을 고르세요'}
           </Button>
         </div>
       </div>
@@ -100,23 +103,27 @@ function RoleCard({ sc, r, i, color, active, onPick }: {
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-sm font-bold leading-snug text-paper">{r.summary}</p>
         <p className="text-xs leading-relaxed text-ink-300">{r.playstyle}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        {!sc.night && <div className="mt-1 flex flex-wrap items-center gap-1">
           <span className="text-[12px] font-black text-ink-400">직접 맡는 무대</span>
           {r.controls.map((v) => {
             const info = venueInfo(v, r);
             return <span key={v} className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs font-bold text-paper">{info.glyph} {info.label}</span>;
           })}
-        </div>
-        <div className="text-xs text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>{r.nonpartisan ? '가' : '(동료)가'} 움직임{r.nonpartisan && <> · 당적 없음</>}</div>
+        </div>}
+        {!sc.night && <div className="text-xs text-ink-400">나머지 무대: <b className="text-ink-300">{r.teammate}</b>{r.nonpartisan ? '가' : '(동료)가'} 움직임{r.nonpartisan && <> · 당적 없음</>}</div>}
         {own.length > 0 && (
           <div className="flex flex-wrap gap-1">
             <span className="text-[12px] font-black text-lamp-dim">전용 카드</span>
             {own.map((a) => <span key={a.id} className="rounded-md border border-lamp/30 px-1.5 py-0.5 text-xs text-lamp">{a.label}</span>)}
           </div>
         )}
-        <div className="mt-auto flex items-center gap-1.5 pt-2 text-[12px] font-black text-ink-400">
-          하루 행동력 {Array.from({ length: r.ap ?? sc.apPerDay }).map((_, k) => <ApGem key={k} filled color={color} size={10} />)}
-        </div>
+        {sc.night ? (
+          <div className="mt-auto pt-2 text-[12px] font-black text-ink-400">🕰 {sc.night.start} → {sc.night.end} · 행동마다 시간이 든다</div>
+        ) : (
+          <div className="mt-auto flex items-center gap-1.5 pt-2 text-[12px] font-black text-ink-400">
+            하루 행동력 {Array.from({ length: r.ap ?? sc.apPerDay }).map((_, k) => <ApGem key={k} filled color={color} size={10} />)}
+          </div>
+        )}
       </div>
     </motion.button>
   );

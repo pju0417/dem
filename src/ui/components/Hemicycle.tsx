@@ -13,6 +13,8 @@ interface Props {
   thresholds?: { at: number; label: string }[];
   /** 찬성 하이라이트: 왼쪽부터 n석을 진하게, 나머지는 흐리게 */
   highlightYes?: number;
+  /** 가운데 숫자·설명을 바꿔 쓸 때 */
+  center?: { value: number; caption: string; color?: string };
   className?: string;
 }
 
@@ -42,7 +44,7 @@ function layout(total: number) {
   return seats.sort((a, b) => b.angle - a.angle);
 }
 
-export function Hemicycle({ groups, thresholds = [], highlightYes, className }: Props) {
+export function Hemicycle({ groups, thresholds = [], highlightYes, center, className }: Props) {
   const total = groups.reduce((s, g) => s + g.seats, 0);
   const seats = useMemo(() => layout(total), [total]);
   const colors = useMemo(() => groups.flatMap((g) => Array(g.seats).fill(g.color) as string[]), [groups]);
@@ -87,11 +89,11 @@ export function Hemicycle({ groups, thresholds = [], highlightYes, className }: 
           </g>
         );
       })}
-      <text x={0} y={-0.08} fontSize={0.16} textAnchor="middle" fill="#ece6d8" fontWeight={900}>
-        {highlightYes ?? total}
+      <text x={0} y={-0.08} fontSize={0.16} textAnchor="middle" fill={center?.color ?? '#ece6d8'} fontWeight={900}>
+        {center ? center.value : highlightYes ?? total}
       </text>
       <text x={0} y={-0.0} fontSize={0.055} textAnchor="middle" fill="#a3aab7">
-        {highlightYes === undefined ? `재적 의원` : `찬성 / 재적 ${total}`}
+        {center ? center.caption : highlightYes === undefined ? `재적 의원` : `찬성 / 재적 ${total}`}
       </text>
     </svg>
   );

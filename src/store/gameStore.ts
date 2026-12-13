@@ -111,7 +111,7 @@ export const useGame = create<Store>((set, get) => ({
     const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) | 0;
     const game = createGame(sc, side, seed, { role, name });
     save(game);
-    set({ game, screen: 'game', dayBaseline: metrics(sc, game), result: undefined, tutorialOpen: !seenTutorial() });
+    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !sc.night && !seenTutorial() });
   },
   dispatch: (cmd) => {
     const { game, scenarioId } = get();
@@ -121,6 +121,7 @@ export const useGame = create<Store>((set, get) => ({
     save(next);
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
+    if (sc.night) { set(patch); return; }
     if (cmd.type === 'nextDay') patch.dayBaseline = metrics(sc, next);
     if (cmd.type === 'talk' && next !== game) {
       patch.talkResult = {
@@ -159,7 +160,8 @@ export const useGame = create<Store>((set, get) => ({
   resume: () => {
     const g = load();
     if (!g) return false;
-    set({ game: g, scenarioId: g.scenarioId, screen: 'game', dayBaseline: metrics(getScenario(g.scenarioId), g), result: undefined });
+    const sc = getScenario(g.scenarioId);
+    set({ game: g, scenarioId: g.scenarioId, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, g), result: undefined, tutorialOpen: false });
     return true;
   },
   hasSave: () => !!load(),

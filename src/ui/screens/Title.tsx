@@ -9,7 +9,7 @@ export function Title() {
   const { pickScenario, resume, hasSave } = useGame();
   const sc = scenarios[0];
   const timeline = [
-    ...upcoming.filter((u) => showUpcoming && u.year < '2026').map((u) => ({ ...u, key: u.year, id: undefined as string | undefined })),
+    ...upcoming.filter((u) => showUpcoming && u.year < '2026' && !scenarios.some((s) => s.title === u.title)).map((u) => ({ ...u, key: u.year, id: undefined as string | undefined })),
     ...scenarios.map((s) => ({ year: s.era.slice(0, 4), title: s.title, key: s.id, id: s.id })),
   ].sort((a, b) => a.year.localeCompare(b.year));
   const saved = hasSave();
@@ -66,7 +66,7 @@ export function Title() {
           <div className="relative">
             {/* 연대기 선 */}
             {timeline.length > 1 && <div className="absolute inset-x-0 top-[calc(50%)] h-px bg-gradient-to-r from-transparent via-lamp/30 to-transparent" />}
-            <div className={`relative flex snap-x gap-3 overflow-x-auto pb-3 ${timeline.length > 1 ? '' : 'justify-center'}`}>
+            <div className={`relative flex snap-x gap-3 overflow-x-auto pb-3 ${timeline.length > 3 ? '' : 'justify-center'}`}>
               {timeline.map((t, i) => {
                 const playable = !!t.id;
                 return (

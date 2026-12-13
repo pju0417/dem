@@ -9,6 +9,7 @@ import { Button, Panel, SIDE_LABEL, seatGroups, thresholds } from '../components
 export function SideSelect() {
   const { scenarioId, pickSide, goTitle } = useGame();
   const sc = getScenario(scenarioId);
+  const night = !!sc.night;
 
   return (
     <div className="relative min-h-screen">
@@ -41,10 +42,10 @@ export function SideSelect() {
         </div>
 
         <div className="relative mt-8 grid gap-5 md:grid-cols-2">
-          {/* VS 배지 */}
-          <div className="pointer-events-none absolute left-1/2 top-[7.5rem] z-10 hidden h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-lamp bg-ink-950 text-xl font-black text-lamp shadow-[0_0_30px_rgb(242_223_167/0.4)] md:flex">
+          {/* VS 배지 — 시계 모드는 서로 겨루는 판이 아니다 */}
+          {!night && <div className="pointer-events-none absolute left-1/2 top-[7.5rem] z-10 hidden h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-lamp bg-ink-950 text-xl font-black text-lamp shadow-[0_0_30px_rgb(242_223_167/0.4)] md:flex">
             VS
-          </div>
+          </div>}
           {sc.playableSides.map((side: Side, i) => {
             const party = sc.parties.find((p) => p.role === side)!;
             const intro = sc.sideIntro[side];
@@ -81,7 +82,7 @@ export function SideSelect() {
                     </ul>
                     <div className="flex-1" />
                     <Button className="mt-5 text-base" shine color={party.color} onClick={() => pickSide(side)}>
-                      {party.name}{sc.roles ? ' — 인물 고르기 ▶' : '으로 시작'}
+                      {night ? `${party.name} 의원의 밤 ▶` : `${party.name}${sc.roles ? ' — 인물 고르기 ▶' : '으로 시작'}`}
                     </Button>
                   </div>
                 </Panel>
@@ -90,11 +91,19 @@ export function SideSelect() {
           })}
         </div>
 
+        {night ? (
+          <Panel ornate className="mt-8 p-5 text-sm leading-relaxed text-ink-300">
+            <b className="text-lamp">이 밤은 이기는 판이 아닙니다.</b> 두 진영 모두 같은 국회의원 한 사람입니다. 시계가 흐르고, 행동마다 몇 분이 듭니다.
+            결말은 <b className="text-paper">결과</b>(국회가 해제를 요구했는가)와 <b className="text-paper">나의 밤</b>(그동안 당신이 어디에 서서 무엇을 했는가)로 정해집니다.
+            절차 밖의 선택(⚠)은 어느 편이 쓰든 같은 무게로 기록됩니다.
+          </Panel>
+        ) : (
         <Panel ornate className="mt-8 p-5 text-sm leading-relaxed text-ink-300">
           <b className="text-lamp">어떻게 이기나요?</b> 엔딩은 두 축으로 평가됩니다. <b className="text-paper">성과</b>(법안을 통과시켰는가 / 막거나 고쳤는가)와
           <b className="text-paper"> 정당성</b>(절차를 지켰는가, 중도층이 신뢰하는가). 숫자로 이겨도 정당성을 잃으면 다음 선거에서 심판받습니다.
           각 진영에는 절차 밖의 선택(⚠)이 하나씩 있으며, 쓰는 순간 특수 엔딩으로 이어집니다.
         </Panel>
+        )}
       </div>
     </div>
   );

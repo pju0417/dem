@@ -9,6 +9,7 @@ import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
+import { NightEnding } from './NightEnding';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
   const x = 20 + (perf / 100) * 260;
@@ -52,6 +53,7 @@ export function Ending() {
   // 에필로그 장면을 먼저 전체 화면으로 보여 주고, 끝나면 결과 화면
   const [film, setFilm] = useState(hasFilm);
   const closeFilm = useCallback(() => { setFilm(false); window.scrollTo(0, 0); }, []);
+  if (sc.night) return <NightEnding />;
   if (!s?.ending) return null;
   if (film) return <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
   const e = s.ending;

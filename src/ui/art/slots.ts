@@ -74,7 +74,8 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
         brief: `${title}의 상반신. ${r.summary} 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. ${color} 헤더에서는 원형으로 잘려 쓰이므로 얼굴(또는 상체)을 위쪽 가운데에.`,
       };
     }),
-    ...(sc.roles ?? []).filter((r) => r.home).map((r) => ({
+    ...(sc.night ? nightSlots(sc) : []),
+    ...(sc.roles ?? []).filter((r) => r.home && !sc.night).map((r) => ({
       id: `${sc.id}/home-${r.id}`, w: 1200, h: 300,
       where: `전략 회의 무대 배너 — ${r.home!.label}`,
       brief: `${r.home!.label}: ${r.home!.blurb}. 와이드 배너, 왼쪽은 글자가 얹히므로 어둡게. 실제 건물·로고를 그대로 쓰지 않는 가상의 공간.`,
@@ -133,5 +134,22 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
         brief: side ? shot.brief.replace(/\{party\}/g, p(side).name).replace(/\{color\}/g, `${p(side).color}`) : shot.brief,
       }));
     }),
+  ];
+}
+
+/** 시계 모드 — 장소 배경·장면 카드 */
+function nightSlots(sc: Scenario): ArtSlot[] {
+  const cfg = sc.night!;
+  return [
+    ...cfg.places.map((pl) => ({
+      id: `${sc.id}/place-${pl.id}`, w: 1200, h: 500,
+      where: `밤 화면 — 지금 있는 곳: ${pl.label}`,
+      brief: `${pl.blurb} 밤, 낮은 조도. 아래쪽 1/3에 글자가 얹히므로 어둡게. 실제 건물·로고를 그대로 쓰지 않는 가상의 공간, 인물은 뒷모습·실루엣.`,
+    })),
+    ...cfg.beats.filter((b) => b.choices).map((b) => ({
+      id: `${sc.id}/beat-${b.id}`, w: 1200, h: 600,
+      where: `밤 화면 장면 카드 — ${b.title}`,
+      brief: `${(b.body.both ?? b.body.opposition ?? b.body.ruling ?? '').slice(0, 90)}… 얼굴이 드러나지 않는 구도, 군·경찰은 실루엣으로.`,
+    })),
   ];
 }
