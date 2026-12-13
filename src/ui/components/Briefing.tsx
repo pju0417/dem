@@ -94,7 +94,7 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
                   <span className="block font-black">{c.label}</span>
                   {c.say && <span className="mt-0.5 block text-sm text-ink-300">“{c.say}”</span>}
                   {c.hint && <span className="mt-1 block text-xs font-bold text-lamp-dim">▸ {c.hint}</span>}
-                  <EffectChips chips={effectChips(briefEffects(c, bill.id), side, side, sc)} className="mt-1.5" />
+                  <EffectChips chips={effectChips(briefEffects(c, bill), side, side, sc)} className="mt-1.5" />
                 </span>
               </motion.button>
             ))}

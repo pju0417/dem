@@ -67,6 +67,26 @@ export function clotureVote(state: GameState, totalSeats: number, rng?: Rng, bil
 }
 
 /** 법안 표결 (재적 과반 출석, 출석 과반 찬성 — 전원 출석 가정). rng가 없으면 예상치 */
+/**
+ * 야당의 이 법안 방침 — 플레이어가 야당이면 보고 때 정한 방침, 상대 AI면 무게로 정한다
+ * (야당에게 중요한 법안은 저지, 아니면 지켜보기).
+ */
+export function oppositionLine(state: GameState, bill: Bill): 'block' | 'amend' | 'watch' {
+  const st = state.bills[bill.id];
+  if (state.playerSide === 'opposition' && st?.stance && st.stance !== 'push' && st.stance !== 'hold') return st.stance as 'block' | 'amend' | 'watch';
+  return bill.weight.opposition >= 2 ? 'block' : 'watch';
+}
+
+/** 야당 의석 중 찬성 비율 */
+export function oppositionYesShare(state: GameState, bill: Bill, amended: boolean): number {
+  const base = bill.crossVote ?? 0;
+  if (amended) return Math.max(0.6, base);
+  const line = oppositionLine(state, bill);
+  if (line === 'block') return base * 0.25;
+  if (line === 'watch') return Math.min(0.9, base + 0.15);
+  return base;
+}
+
 export function billVote(
   state: GameState,
   bill: Bill,
@@ -80,8 +100,8 @@ export function billVote(
   const ally = amended ? state.parties.ally.seats : allyYesVotes(state.world.allyRelation, state.parties.ally.seats);
   const p = clamp(0.5 + bill.centristStance * 0.15 + (amended ? 0.2 : 0), 0.05, 0.95);
   const indep = countIndependents(state, p, rng);
-  // 수정안이거나 중도 반응이 좋은 법안은 야당 일부도 찬성
-  const oppYes = amended ? Math.floor(state.parties.opposition.seats * 0.6) : bill.centristStance >= 2 ? Math.floor(state.parties.opposition.seats * 0.3) : 0;
+  // 야당도 법안마다 갈린다: 법안의 이탈 찬성률 × 야당 방침(저지면 당론 반대, 지켜보기면 자유투표)
+  const oppYes = Math.floor(state.parties.opposition.seats * oppositionYesShare(state, bill, amended));
   const swing = swingOf(state, bill.id);
   const yes = Math.max(0, Math.min(totalSeats, rulingYes + ally + indep + oppYes + swing));
   const needed = Math.floor(totalSeats / 2) + 1;

@@ -9,11 +9,13 @@
     "choices": {
       "ruling": [
         { "label": "정면 반박 — \"입법은 국회의 권한\"", "effects": [{ "path": "self.gauges.base", "delta": 5 }, { "path": "self.gauges.centrist", "delta": -3 }] },
-        { "label": "의견 수렴 약속 — 공청회 추가 개최", "effects": [{ "path": "world.legitimacy.self", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "의견 수렴 약속 — 공청회 추가 개최", "effects": [{ "path": "world.legitimacy.self", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "사법 개혁 협의체 제안 — 대법원과 함께 손보기", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -2 }, { "path": "self.gauges.unity", "delta": -1 }] }
       ],
       "opposition": [
         { "label": "대법원 입장 인용해 총공세", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }, { "path": "self.gauges.base", "delta": 2 }] },
-        { "label": "신중 대응 — 사법부를 정쟁에 끌어들이지 않기", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+        { "label": "신중 대응 — 사법부를 정쟁에 끌어들이지 않기", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] },
+        { "label": "공동 공청회 제안 — 사법부 의견을 국회 기록으로", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -1 }] }
       ]
     }
   },
@@ -26,11 +28,13 @@
     "choices": {
       "ruling": [
         { "label": "요구 수용", "effects": [{ "path": "world.allyRelation", "delta": 15 }, { "path": "self.gauges.centrist", "delta": -3 }] },
-        { "label": "거절 — \"원칙 없는 거래는 없다\"", "effects": [{ "path": "world.allyRelation", "delta": -15 }, { "path": "world.legitimacy.self", "delta": 3 }] }
+        { "label": "거절 — \"원칙 없는 거래는 없다\"", "effects": [{ "path": "world.allyRelation", "delta": -15 }, { "path": "world.legitimacy.self", "delta": 3 }] },
+        { "label": "조건부 수용 — 회기 뒤 논의를 약속", "effects": [{ "path": "world.allyRelation", "delta": 7 }, { "path": "world.legitimacy.self", "delta": 1 }, { "path": "self.gauges.base", "delta": -2 }] }
       ],
       "opposition": [
         { "label": "\"밀실 거래\" 의혹 제기", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "other.gauges.centrist", "delta": -2 }] },
-        { "label": "바른길당에 먼저 손 내밀기", "effects": [{ "path": "world.allyRelation", "delta": -5 }, { "path": "self.gauges.base", "delta": -2 }] }
+        { "label": "바른길당에 먼저 손 내밀기", "effects": [{ "path": "world.allyRelation", "delta": -5 }, { "path": "self.gauges.base", "delta": -2 }] },
+        { "label": "바른길당 요구에 공개 지지 — 여당과 틈 벌리기", "effects": [{ "path": "world.allyRelation", "delta": -8 }, { "path": "self.gauges.centrist", "delta": -1 }, { "path": "self.gauges.unity", "delta": -2 }] }
       ]
     }
   },
@@ -44,11 +48,13 @@
     "choices": {
       "ruling": [
         { "label": "징계 검토 — 대오 정비", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.centrist", "delta": -5 }] },
-        { "label": "포용 — 의견 반영 약속", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "world.legitimacy.self", "delta": 2 }] }
+        { "label": "포용 — 의견 반영 약속", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "world.legitimacy.self", "delta": 2 }] },
+        { "label": "비공개 의원총회로 이견 수렴", "effects": [{ "path": "self.gauges.unity", "delta": 4 }, { "path": "self.gauges.base", "delta": -1 }] }
       ],
       "opposition": [
         { "label": "\"여당 안에서도 독주 비판\" 부각", "effects": [{ "path": "other.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": 1 }] },
-        { "label": "남의 집안싸움엔 침묵", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] }
+        { "label": "남의 집안싸움엔 침묵", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] },
+        { "label": "여당 중진에 공개 토론 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }, { "path": "other.gauges.unity", "delta": -2 }, { "path": "self.gauges.base", "delta": -1 }] }
       ]
     }
   },
@@ -61,11 +67,13 @@
     "choices": {
       "ruling": [
         { "label": "야당 분열 공략", "effects": [{ "path": "other.gauges.base", "delta": -3 }, { "path": "self.gauges.base", "delta": 2 }] },
-        { "label": "여야 대표 회동 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+        { "label": "여야 대표 회동 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] },
+        { "label": "논평 자제 — 민생 일정에 집중", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -1 }] }
       ],
       "opposition": [
         { "label": "장외 투쟁 집중", "effects": [{ "path": "self.gauges.base", "delta": 8 }, { "path": "self.gauges.centrist", "delta": -4 }] },
-        { "label": "원내 투쟁 집중", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "원내 투쟁 집중", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "원내·장외 병행 — 평일은 국회, 주말은 광장", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -1 }, { "path": "self.gauges.unity", "delta": -2 }] }
       ]
     }
   },
@@ -79,11 +87,13 @@
     "choices": {
       "ruling": [
         { "label": "해명 — 처리 법안의 민생 효과 설명", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "world.legitimacy.self", "delta": 2 }, { "path": "self.gauges.base", "delta": -2 }] },
-        { "label": "무시 — \"기득권 언론의 프레임\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+        { "label": "무시 — \"기득권 언론의 프레임\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -3 }] },
+        { "label": "반박 대신 처리 과정 공개 — 회의록·표결 기록 공개", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 1 }, { "path": "self.gauges.base", "delta": -2 }] }
       ],
       "opposition": [
         { "label": "사설 인용 공세", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "other.gauges.centrist", "delta": -2 }] },
-        { "label": "비판 대신 대안 법안 발표", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] }
+        { "label": "비판 대신 대안 법안 발표", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }] },
+        { "label": "공동 원칙 제안 — 쟁점 법안엔 숙의 기간을", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -2 }] }
       ]
     }
   },
@@ -96,11 +106,13 @@
     "choices": {
       "ruling": [
         { "label": "민생 법안 우선 처리 약속", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
-        { "label": "개혁 법안 우선 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+        { "label": "개혁 법안 우선 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] },
+        { "label": "민생·개혁 병행 일정 발표", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": 1 }, { "path": "self.gauges.unity", "delta": -2 }] }
       ],
       "opposition": [
         { "label": "민생 법안 협조 선언", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
-        { "label": "\"악법 저지가 곧 민생\" 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] }
+        { "label": "\"악법 저지가 곧 민생\" 기조 유지", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -3 }] },
+        { "label": "민생 법안 조건부 협조 — 우리 수정 요구 반영 시", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": 1 }, { "path": "self.gauges.unity", "delta": -2 }] }
       ]
     }
   },
@@ -114,11 +126,13 @@
     "choices": {
       "ruling": [
         { "label": "\"민생 인질극\" 비판", "effects": [{ "path": "other.gauges.centrist", "delta": -3 }, { "path": "self.gauges.base", "delta": 2 }] },
-        { "label": "무대응 — 토론은 소수당의 권리", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }] }
+        { "label": "무대응 — 토론은 소수당의 권리", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }] },
+        { "label": "토론 시간 보장 제안 — 대신 표결 날짜 합의", "effects": [{ "path": "world.legitimacy.self", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 1 }, { "path": "self.gauges.base", "delta": -2 }] }
       ],
       "opposition": [
         { "label": "기록 적극 홍보", "effects": [{ "path": "self.gauges.base", "delta": 8 }] },
-        { "label": "\"기록이 아니라 내용을 봐 달라\"", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }] }
+        { "label": "\"기록이 아니라 내용을 봐 달라\"", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }] },
+        { "label": "토론 요약본 배포 — '정책으로 싸우는 야당'", "effects": [{ "path": "self.gauges.centrist", "delta": 2 }, { "path": "world.legitimacy.self", "delta": 2 }, { "path": "self.gauges.base", "delta": -2 }] }
       ]
     }
   },
@@ -132,11 +146,13 @@
     "choices": {
       "ruling": [
         { "label": "먼저 공개 사과", "effects": [{ "path": "world.legitimacy.self", "delta": 6 }, { "path": "self.gauges.base", "delta": -3 }, { "path": "self.gauges.centrist", "delta": -2 }] },
-        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] }
+        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] },
+        { "label": "여야 공동 재발 방지 선언 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -4 }, { "path": "self.gauges.unity", "delta": -1 }] }
       ],
       "opposition": [
         { "label": "먼저 공개 사과", "effects": [{ "path": "world.legitimacy.self", "delta": 6 }, { "path": "self.gauges.base", "delta": -3 }, { "path": "self.gauges.centrist", "delta": -2 }] },
-        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] }
+        { "label": "상대 책임 부각", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.centrist", "delta": -5 }] },
+        { "label": "여야 공동 재발 방지 선언 제안", "effects": [{ "path": "world.legitimacy.self", "delta": 4 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -4 }, { "path": "self.gauges.unity", "delta": -1 }] }
       ]
     }
   },
@@ -150,11 +166,13 @@
     "choices": {
       "ruling": [
         { "label": "긴급 회동", "effects": [{ "path": "world.allyRelation", "delta": 12 }, { "path": "self.gauges.base", "delta": -2 }] },
-        { "label": "원칙 고수", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "world.allyRelation", "delta": -5 }] }
+        { "label": "원칙 고수", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "world.allyRelation", "delta": -5 }] },
+        { "label": "바른길당 공약 하나 수용 — 실리 교환", "effects": [{ "path": "world.allyRelation", "delta": 8 }, { "path": "self.gauges.centrist", "delta": -1 }, { "path": "self.gauges.base", "delta": -2 }] }
       ],
       "opposition": [
         { "label": "공동 기자회견 제안", "effects": [{ "path": "world.allyRelation", "delta": -6 }, { "path": "self.gauges.base", "delta": -2 }] },
-        { "label": "관망", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] }
+        { "label": "관망", "effects": [{ "path": "world.legitimacy.self", "delta": 2 }] },
+        { "label": "바른길당 공약에 공개 지지 — 연대 제안", "effects": [{ "path": "world.allyRelation", "delta": -8 }, { "path": "self.gauges.base", "delta": -2 }, { "path": "self.gauges.centrist", "delta": 1 }] }
       ]
     }
   },
@@ -166,7 +184,8 @@
     "choices": {
       "ruling": [
         { "label": "\"국정과제는 이번에 전부\" — 밀어붙인다", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -2 }] },
-        { "label": "\"원내 판단을 존중하겠다\" — 맡긴다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "\"원내 판단을 존중하겠다\" — 맡긴다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "중재안 — 대법관 증원과 민생 법안만 이번 회기에", "effects": [{ "path": "self.gauges.unity", "delta": 2 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -1 }] }
       ]
     }
   },
@@ -178,7 +197,8 @@
     "choices": {
       "opposition": [
         { "label": "\"함께 싸우겠다\" — 전면에 선다", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -2 }] },
-        { "label": "\"지도부를 믿는다\" — 한발 물러선다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "\"지도부를 믿는다\" — 한발 물러선다", "effects": [{ "path": "self.gauges.unity", "delta": 5 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "정책 토론만 맡는다 — 전면 대신 대안 제시", "effects": [{ "path": "self.gauges.centrist", "delta": 3 }, { "path": "self.gauges.unity", "delta": 1 }, { "path": "self.gauges.base", "delta": -2 }] }
       ]
     }
   },
@@ -190,7 +210,8 @@
     "choices": {
       "ruling": [
         { "label": "공개 정리 — \"당의 노선은 대표가 정한다\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -1 }] },
-        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "원내대표와 공동 기자회견 — \"엇박자는 없다\"", "effects": [{ "path": "self.gauges.unity", "delta": 4 }, { "path": "self.gauges.base", "delta": -1 }, { "path": "self.gauges.centrist", "delta": -1 }] }
       ]
     }
   },
@@ -202,7 +223,8 @@
     "choices": {
       "opposition": [
         { "label": "공개 정리 — \"당의 노선은 대표가 정한다\"", "effects": [{ "path": "self.gauges.base", "delta": 3 }, { "path": "self.gauges.unity", "delta": -4 }, { "path": "self.gauges.centrist", "delta": -1 }] },
-        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] }
+        { "label": "원내 재량 인정 — \"협상은 원내의 몫\"", "effects": [{ "path": "self.gauges.unity", "delta": 3 }, { "path": "self.gauges.centrist", "delta": 2 }, { "path": "self.gauges.base", "delta": -3 }] },
+        { "label": "원내대표와 공동 기자회견 — \"엇박자는 없다\"", "effects": [{ "path": "self.gauges.unity", "delta": 4 }, { "path": "self.gauges.base", "delta": -1 }, { "path": "self.gauges.centrist", "delta": -1 }] }
       ]
     }
   }

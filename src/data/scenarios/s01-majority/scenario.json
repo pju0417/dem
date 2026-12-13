@@ -216,6 +216,7 @@
           "label": "당론으로 밀자",
           "say": "이번 회기 안에 처리합니다. 당론으로 정하세요.",
           "stance": "push",
+          "centristFollow": 1,
           "hint": "우선 처리 — 원내가 본회의 상정을 서두릅니다",
           "effects": [
             {
@@ -267,6 +268,7 @@
           "label": "결사 저지",
           "say": "본회의 통과는 막아야 합니다. 당력을 집중하세요.",
           "stance": "block",
+          "centristFollow": -1,
           "hint": "원내가 필리버스터로 막아섭니다",
           "effects": [
             {

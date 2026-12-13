@@ -10,6 +10,7 @@
       "opposition": 3
     },
     "centristStance": -2,
+    "crossVote": 0,
     "amendment": {
       "title": "단계적 증원안",
       "summary": "증원 폭을 줄이고 임기 중 순차 임명"
@@ -41,6 +42,7 @@
       "opposition": 3
     },
     "centristStance": -1,
+    "crossVote": 0.05,
     "amendment": {
       "title": "적용 범위 제한안",
       "summary": "기본권 침해가 명백한 경우로 대상을 좁힘"
@@ -72,6 +74,7 @@
       "opposition": 3
     },
     "centristStance": -2,
+    "crossVote": 0,
     "constitutionalRisk": 0.15,
     "argumentsFor": [
       "합의된 민생 법안까지 볼모로 잡는 무제한 토론 남용을 막는다",
@@ -113,6 +116,7 @@
       "opposition": 2
     },
     "centristStance": 0,
+    "crossVote": 0.2,
     "amendment": {
       "title": "예외 확대안",
       "summary": "임직원 보상·경영권 방어 목적 보유 예외를 넓힘"
@@ -144,6 +148,7 @@
       "opposition": 1
     },
     "centristStance": 1,
+    "crossVote": 0.4,
     "amendment": {
       "title": "민간 포함안",
       "summary": "민간 재개발·재건축에도 용적률 상향 적용"
@@ -175,6 +180,7 @@
       "opposition": 0
     },
     "centristStance": 2,
+    "crossVote": 0.6,
     "constitutionalRisk": 0,
     "argumentsFor": [
       "저출생 대응을 위해 양육 부담을 직접 덜어준다",

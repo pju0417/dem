@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
@@ -495,5 +495,57 @@ describe('법안 보고 (하루에 1~2건씩 들어오는 법안)', () => {
       }
       expect(pushed, c.role).toBe(true);
     }
+  });
+});
+
+describe('야당 표결 — 법안마다 갈리는 표', () => {
+  const vote = (side: 'ruling' | 'opposition', billId: string, stance?: 'block' | 'amend' | 'watch') => {
+    const s = createGame(sc, side, 4);
+    if (stance) s.bills[billId].stance = stance;
+    return billVote(s, sc.bills.find((b) => b.id === billId)!, sc.totalSeats, false).breakdown.opposition;
+  };
+
+  it('상대 야당 AI: 사법 쟁점 법안엔 반대, 민생 법안엔 상당수 찬성', () => {
+    expect(vote('ruling', 'B1')).toBe(0);
+    expect(vote('ruling', 'B6')).toBeGreaterThan(sc.parties.find((p) => p.role === 'opposition')!.seats * 0.5);
+    expect(vote('ruling', 'B5')).toBeGreaterThan(vote('ruling', 'B4'));
+  });
+
+  it('야당 플레이어의 방침이 표를 바꾼다: 저지 < 수정 < 지켜보기', () => {
+    for (const id of ['B4', 'B5', 'B6']) {
+      expect(vote('opposition', id, 'block')).toBeLessThan(vote('opposition', id, 'amend'));
+      expect(vote('opposition', id, 'amend')).toBeLessThan(vote('opposition', id, 'watch'));
+    }
+  });
+
+  it('보고 방침의 중도 반응: 인기 법안을 저지하면 중도 신뢰가 깎이고, 인기 없는 법안을 밀면 깎인다', () => {
+    const r = sc.briefing!.ruling.choices.find((c) => c.stance === 'push')!;
+    const o = sc.briefing!.opposition.choices.find((c) => c.stance === 'block')!;
+    const centrist = (effs: { path: string; delta?: number }[]) => effs.filter((e) => e.path === 'self.gauges.centrist').reduce((a, e) => a + (e.delta ?? 0), 0);
+    const bill = (id: string) => sc.bills.find((b) => b.id === id)!;
+    expect(centrist(briefEffects(o, bill('B6')))).toBeLessThan(0);
+    expect(centrist(briefEffects(o, bill('B1')))).toBeGreaterThan(0);
+    expect(centrist(briefEffects(r, bill('B1')))).toBeLessThan(0);
+    expect(centrist(briefEffects(r, bill('B6')))).toBeGreaterThan(0);
+  });
+
+  it('여야 함께 가결이면 양쪽 정당성↑, 인기 법안에 야당이 거의 다 반대하면 「반대를 위한 반대」', () => {
+    const play = (stance: 'block' | 'watch') => {
+      let s = toStrategy(createGame(sc, 'opposition', 2, { role: 'o_floor' }));
+      s.bills.B6.known = true;
+      s.bills.B6.stance = stance;
+      s.bills.B6.status = 'scheduled';
+      s.agenda = ['B6'];
+      s.world.filibusterTokens = 0;
+      const before = { r: s.world.legitimacy.ruling, o: s.world.legitimacy.opposition };
+      s = reduce(sc, s, { type: 'endStrategy' });
+      return { s, before };
+    };
+    const w = play('watch');
+    expect(w.s.bills.B6.status).toBe('passed');
+    expect(w.s.log.some((l) => /여야 함께 가결/.test(l.text))).toBe(true);
+    const b = play('block');
+    expect(b.s.log.some((l) => /반대를 위한 반대/.test(l.text))).toBe(true);
+    expect(b.s.log.some((l) => /여야 함께 가결/.test(l.text))).toBe(false);
   });
 });

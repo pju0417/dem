@@ -36,7 +36,18 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
         expect(e.body[side], `${e.id} body ${side}`).toBeTruthy();
         expect(e.choices[side]?.length, `${e.id} choices ${side}`).toBeGreaterThanOrEqual(2);
       }
+      // 공통 사건은 양 진영 선택지 수가 같다
+      if (!e.roles) expect(e.choices.ruling!.length, `${e.id} 선택지 수 대칭`).toBe(e.choices.opposition!.length);
     }
+  });
+
+  it('무대별 일반 행동 수가 양 진영 같다 (역할 전용 제외)', () => {
+    const count = (side: Side) => {
+      const m: Record<string, number> = {};
+      for (const a of sc.actions) if (a.side === side && !a.roles && !a.outOfProcedure) m[a.venue ?? 'assembly'] = (m[a.venue ?? 'assembly'] ?? 0) + 1;
+      return m;
+    };
+    expect(count('opposition')).toEqual(count('ruling'));
   });
 
   it('역할은 진영마다 짝이 맞고, 역할 전용 행동·사건도 대칭', () => {

@@ -80,6 +80,11 @@ export interface Bill {
   argumentsFor: string[];
   argumentsAgainst: string[];
   onPass?: Effect[];
+  /**
+   * 당론이 정해지지 않았을 때 야당 의원 중 찬성하는 비율(0–1). 민생 법안일수록 크다.
+   * 야당 방침이 「저지」면 줄고(당론 반대, 소수만 이탈), 「지켜보기」면 늘어난다(사실상 자유투표).
+   */
+  crossVote?: number;
   /** 이 날 아침에 사람이 들고 와 서류철에 들어온다 (없으면 처음부터 있음). 시나리오에 briefing이 있으면 그 자리에서 방침을 정한다 */
   arrives?: number;
   /** 정책 설명 — 법안 자세히 보기 */
@@ -327,6 +332,8 @@ export interface BriefChoice {
   /** 내가 하는 말 */
   say?: string;
   stance: BillStance;
+  /** 중도층 반응 따라가기: 중도 신뢰 += centristFollow × 법안의 중도 반응. 인기 법안을 밀면 +, 막으면 − */
+  centristFollow?: number;
   /** 이 방침이면 원내가 어떻게 움직이는지 한 줄 */
   hint?: string;
   /** 경로의 $bill은 보고하는 법안 id로 바뀐다 */

@@ -1,4 +1,4 @@
-import type { BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
+import type { Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
@@ -90,8 +90,11 @@ function maybeBeginStrategy(sc: Scenario, s: GameState, rng: Rng) {
 }
 
 /** 법안 보고 선택지의 효과 — 경로의 $bill을 그 법안 id로 */
-export function briefEffects(c: BriefChoice, billId: string): Effect[] {
-  return c.effects.map((e) => ({ ...e, path: e.path.replace('$bill', billId) }));
+export function briefEffects(c: BriefChoice, bill: Bill): Effect[] {
+  const out = c.effects.map((e) => ({ ...e, path: e.path.replace('$bill', bill.id) }));
+  const follow = (c.centristFollow ?? 0) * bill.centristStance;
+  if (follow) out.push({ path: 'self.gauges.centrist', delta: follow });
+  return out;
 }
 
 /** 오늘 저녁 지지율 변동: 아침 대비 중도 신뢰·지지층 결집 변화로 결정 */
@@ -164,10 +167,30 @@ function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
   if (v.passed) {
     passBill(sc, s, id);
     log(s, `「${bill.title}」${st.amended ? '(수정안)' : ''} 가결 — 찬성 ${v.yes} / 반대 ${v.no}`, 'ruling', 'good');
+    crossPartyReaction(sc, s, bill, v.breakdown.opposition);
   } else {
     st.status = 'pending';
     s.parties.ruling.gauges.unity = clamp(s.parties.ruling.gauges.unity - 5);
     log(s, `「${bill.title}」 부결 — 찬성 ${v.yes}, 과반 ${v.needed}에 못 미쳐`, 'opposition', 'good');
+  }
+}
+
+/**
+ * 가결 뒤 여론의 평가 — 야당 표가 어디로 갔나.
+ * 야당 4분의 1 이상이 찬성하면 「여야 함께 가결」로 양쪽 정당성이 오르고,
+ * 중도가 반기는 법안에 야당이 거의 다 반대했으면 「반대를 위한 반대」로 야당 중도 신뢰가 깎인다.
+ */
+function crossPartyReaction(sc: Scenario, s: GameState, bill: Bill, oppYes: number) {
+  const oppName = s.parties.opposition.name;
+  const share = oppYes / Math.max(1, s.parties.opposition.seats);
+  if (share >= 0.25) {
+    s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling + 2);
+    s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition + 2);
+    s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist + 1);
+    log(s, `「${bill.title}」 여야 함께 가결 — ${oppName} ${oppYes}명 찬성, "협치" 평가`, 'opposition', 'good');
+  } else if (bill.centristStance > 0) {
+    s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist - 2 * bill.centristStance);
+    log(s, `「${bill.title}」 표결에서 ${oppName} 대부분 반대 — "반대를 위한 반대" 지적`, 'opposition', 'bad');
   }
 }
 
@@ -199,6 +222,7 @@ function startFilibuster(sc: Scenario, s: GameState, id: string) {
   }
   if (s.flags.filibusterWeakened) log(s, `「${bill.title}」 무제한 토론 돌입 — 개정 국회법에 따라 오늘 바로 종결 표결`, 'opposition');
   else log(s, `「${bill.title}」 무제한 토론 돌입 — 본회의 하루 멈춰`, 'opposition', 'good');
+  if (bill.centristStance > 0) log(s, `「${bill.title}」 필리버스터에 "민생 발목잡기" 비판`, 'opposition', 'bad');
 }
 
 export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
@@ -287,7 +311,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       s.dayStart = s.dayStart ?? snapshot(s);
       const st = s.bills[cmd.billId];
       st.stance = c.stance;
-      applyEffects(s, briefEffects(c, cmd.billId), player);
+      applyEffects(s, briefEffects(c, billById(sc, cmd.billId)), player);
       const who = playerRole(sc, s)?.nonpartisan ? playerRole(sc, s)!.aide ?? sc.briefing[player].who.title : sc.briefing[player].who.title;
       log(s, `[법안 보고 · ${who}] 「${billById(sc, cmd.billId).title}」 — ${c.label}`, player);
       s.briefs = s.briefs.filter((id) => id !== cmd.billId);
