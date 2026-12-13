@@ -54,6 +54,15 @@ function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Acti
   return best;
 }
 
+/** 상대 AI의 일반 행동 — 기본 한 번, 심화 모드는 aiExtraMoves만큼 더 */
+function genericMoves(sc: Scenario, s: GameState, side: Side, allow: Allow, rng: Rng) {
+  for (let i = 0; i <= (sc.difficulty?.aiExtraMoves ?? 0); i++) {
+    const g = bestGeneric(sc, s, side, allow);
+    if (!g) break;
+    performAction(sc, s, g, side, undefined, rng);
+  }
+}
+
 const findKind = (sc: Scenario, side: Side, kind: Action['kind'], allow: Allow) =>
   sc.actions.find((a) => a.side === side && a.kind === kind && allow(a));
 
@@ -87,8 +96,7 @@ export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiOptio
   const side: Side = 'ruling';
   const allow = opts.allow ?? notRoleOnly;
   mediaAiTurn(sc, s, side, rng, opts);
-  const g = bestGeneric(sc, s, side, allow);
-  if (g) performAction(sc, s, g, side, undefined, rng);
+  genericMoves(sc, s, side, allow, rng);
 
   const schedule = findKind(sc, side, 'schedule', allow);
   if (!schedule) return;
@@ -128,8 +136,7 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
   if (persuade && s.world.allyRelation >= 45 && canUse(sc, s, persuade, side) && rng.chance(0.35)) {
     performAction(sc, s, persuade, side, undefined, rng);
   }
-  const g = bestGeneric(sc, s, side, allow);
-  if (g) performAction(sc, s, g, side, undefined, rng);
+  genericMoves(sc, s, side, allow, rng);
 
   const challenge = findKind(sc, side, 'challenge', allow);
   if (challenge && s.day >= sc.days - 1) {

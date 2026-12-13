@@ -9,21 +9,32 @@ import { TalkLink } from './Talk';
 
 const LIVE = ['pending', 'scheduled', 'filibuster'];
 
+/**
+ * 예상 표 — 심화 모드(forecastFog)는 ±fog 범위로만 보여 준다.
+ * 범위 전체가 기준을 넘으면 통과권, 전체가 못 미치면 부족, 걸치면 「안갯속」.
+ */
+export function fogged(yes: number, needed: number, fog: number) {
+  if (!fog) return { text: `${yes}`, ok: yes >= needed, close: Math.abs(yes - needed) <= 3, lo: yes, hi: yes };
+  const lo = yes - fog;
+  const hi = yes + fog;
+  return { text: `${lo}~${hi}`, ok: lo >= needed, close: lo < needed && hi >= needed, lo, hi };
+}
+
 /** 법안 한 줄 판세 — 지금 표결하면 몇 표인가 */
 export function Forecast({ sc, s, bill, compact }: { sc: Scenario; s: GameState; bill: Bill; compact?: boolean }) {
   const st = s.bills[bill.id];
   if (!LIVE.includes(st.status)) return null;
   const f = forecastBill(s, bill, sc.totalSeats);
   const swing = st.support ?? 0;
+  const fog = sc.difficulty?.forecastFog ?? 0;
   const cell = (label: string, yes: number, needed: number) => {
-    const ok = yes >= needed;
-    const close = Math.abs(yes - needed) <= 3;
+    const r = fogged(yes, needed, fog);
     return (
-      <span className={`inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 ${close ? 'bg-lamp/15' : 'bg-white/5'}`}>
+      <span className={`inline-flex items-baseline gap-1 rounded-md px-1.5 py-0.5 ${r.close ? 'bg-lamp/15' : 'bg-white/5'}`}>
         <span className="text-ink-400">{label}</span>
-        <b className={`tabular-nums ${ok ? 'text-good' : 'text-bad'}`}>{yes}</b>
+        <b className={`tabular-nums ${r.ok ? 'text-good' : r.close && fog ? 'text-lamp' : 'text-bad'}`}>{r.text}</b>
         <span className="text-ink-400">/{needed}</span>
-        {close && <span className="font-black text-lamp">아슬</span>}
+        {r.close && <span className="font-black text-lamp">{fog ? '안갯속' : '아슬'}</span>}
       </span>
     );
   };
@@ -60,6 +71,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
   const cat = CATEGORY[b.category] ?? CATEGORY.procedural;
   const ex = b.explainer;
   const f = LIVE.includes(st.status) ? forecastBill(s, b, sc.totalSeats) : undefined;
+  const fog = sc.difficulty?.forecastFog ?? 0;
   const stars = (n: number) => (
     <span>{[0, 1, 2].map((i) => <span key={i} style={{ color: i < n ? '#f2dfa7' : 'rgb(255 255 255 / 0.15)' }}>★</span>)}</span>
   );
@@ -133,14 +145,20 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
       {f && (
         <div className="mt-3 rounded-xl border border-lamp/25 bg-black/30 p-3 text-[13px]" data-testid="bill-forecast">
           <div className="mb-2 text-xs font-black text-paper">🗳 지금 표결하면 — 예상 표 계산</div>
-          <VoteLine label="법안 표결 (재적 과반)" r={f.vote} color={color} />
-          <VoteLine label="필리버스터 종결 표결 (재적 5분의 3)" r={f.cloture} color={color} />
+          <VoteLine label="법안 표결 (재적 과반)" r={f.vote} color={color} fog={fog} />
+          <VoteLine label="필리버스터 종결 표결 (재적 5분의 3)" r={f.cloture} color={color} fog={fog} />
+          {fog ? (
+            <p className="mt-2 text-xs leading-relaxed text-ink-400">
+              표 계산은 비공개입니다 — 원내 집계는 ±{fog}표 오차가 있습니다. 당내 결속·협력정당 관계·중도 신뢰·면담에 따라 표가 움직입니다.
+            </p>
+          ) : (
           <p className="mt-2 text-xs leading-relaxed text-ink-400">
             {ruling.name} {f.vote.breakdown.ruling}표{f.vote.breakdown.defectors ? `(이탈 ${f.vote.breakdown.defectors})` : ''} · {s.parties.ally.name} {f.vote.breakdown.ally} · 무소속 약 {f.vote.breakdown.independent}
             {` · ${opp.name} ${f.vote.breakdown.opposition}${s.bills[b.id].amended ? '' : { block: '(당론 반대)', watch: '(자유투표)', amend: '' }[oppositionLine(s, b)]}`}
             {f.vote.breakdown.swing ? ` · 면담으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}
             <br />무소속 표는 기댓값입니다. 당내 결속·협력정당 관계·중도 신뢰·면담에 따라 표가 움직입니다.
           </p>
+          )}
           <TalkLink sc={sc} s={s} billId={b.id} />
         </div>
       )}
@@ -149,17 +167,19 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
   );
 }
 
-function VoteLine({ label, r, color }: { label: string; r: { yes: number; needed: number }; color: string }) {
-  const pct = (v: number) => `${Math.min(100, (v / 300) * 100)}%`;
-  const ok = r.yes >= r.needed;
+function VoteLine({ label, r, color, fog = 0 }: { label: string; r: { yes: number; needed: number }; color: string; fog?: number }) {
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / 300) * 100))}%`;
+  const f = fogged(r.yes, r.needed, fog);
+  const verdict = f.ok ? '통과권' : f.close && fog ? '안갯속 — 열어 봐야 안다' : `${r.needed - f.hi}표 이상 부족`;
   return (
     <div className="mb-2">
       <div className="flex justify-between text-[12px]">
         <span className="text-ink-300">{label}</span>
-        <span><b className={`tabular-nums ${ok ? 'text-good' : 'text-bad'}`}>{r.yes}</b><span className="text-ink-400"> / {r.needed} {ok ? '통과권' : `${r.needed - r.yes}표 부족`}</span></span>
+        <span><b className={`tabular-nums ${f.ok ? 'text-good' : f.close && fog ? 'text-lamp' : 'text-bad'}`}>{f.text}</b><span className="text-ink-400"> / {r.needed} {fog ? verdict : f.ok ? '통과권' : `${r.needed - r.yes}표 부족`}</span></span>
       </div>
       <div className="relative mt-1 h-2 rounded-full bg-white/10">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(r.yes), background: color }} />
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(f.lo), background: color }} />
+        {fog > 0 && <span className="absolute inset-y-0 rounded-full opacity-40" style={{ left: pct(f.lo), width: pct(f.hi - f.lo), background: color }} />}
         <span className="absolute -inset-y-1 w-0.5 bg-lamp" style={{ left: pct(r.needed) }} title={`기준 ${r.needed}`} />
       </div>
     </div>

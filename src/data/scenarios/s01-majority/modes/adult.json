@@ -1,0 +1,1098 @@
+{
+  "mode": "adult",
+  "set": {
+    "days": 7,
+    "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 7일짜리 임시회에 사법·국회 제도 개편과 민생 법안, 그리고 회기 후반 선거법까지 올라온다. 야당은 '입법 독재'를 외치며 필리버스터로 맞서고, 바른길당은 법안마다 몸값을 따진다. 예상 표는 원내 집계일 뿐 — 열어 보기 전엔 모른다.",
+    "world": {
+      "filibusterTokens": 6
+    },
+    "sideIntro": {
+      "ruling": {
+        "goal": "7일 회기 안에 공약 법안과 선거법까지 처리하되, '독주' 프레임에 갇히지 않기"
+      },
+      "opposition": {
+        "goal": "7일 동안 쟁점 법안을 막거나 고치게 만들고, 선거법만큼은 합의 없이 넘어가지 않게 하기",
+        "strengths": [
+          "필리버스터 토큰 6개 — 법안마다 하루씩 지연",
+          "협력정당·무소속을 흔들면 종결선 붕괴",
+          "회기 종료 후 헌법재판소 카드"
+        ]
+      }
+    },
+    "difficulty": {
+      "aiExtraMoves": 1,
+      "forecastFog": 6,
+      "lockEffects": true,
+      "allyDecay": 4
+    }
+  },
+  "patch": {
+    "issues": {
+      "I1": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I2": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I3": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I4": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I5": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I6": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I7": {
+        "dayRange": [
+          1,
+          7
+        ]
+      },
+      "I8": {
+        "dayRange": [
+          1,
+          7
+        ]
+      }
+    }
+  },
+  "add": {
+    "bills": [
+      {
+        "id": "B7",
+        "title": "국회 증언·감정법 개정안",
+        "summary": "국정조사·청문회에 나오지 않는 증인을 강제로 데려올 수 있게 하고 처벌을 높인다.",
+        "arrives": 4,
+        "category": "procedural",
+        "weight": {
+          "ruling": 2,
+          "opposition": 2
+        },
+        "centristStance": 0,
+        "crossVote": 0.15,
+        "constitutionalRisk": 0.2,
+        "amendment": {
+          "title": "과태료 상향안",
+          "summary": "강제구인 대신 과태료와 고발 요건을 강화"
+        },
+        "argumentsFor": [
+          "증인이 버티기만 하면 끝나는 '맹탕 청문회'를 막는다",
+          "국회의 조사권을 실질적으로 보장해 행정부를 견제한다"
+        ],
+        "argumentsAgainst": [
+          "강제구인은 신체의 자유를 침해할 소지가 크다",
+          "다수당이 조사권을 정치 공세 도구로 쓸 위험이 있다"
+        ],
+        "explainer": {
+          "now": "국정조사나 청문회에 증인이 정당한 이유 없이 나오지 않으면 동행명령을 내릴 수 있지만, 거부해도 강제할 방법이 마땅치 않아 벌금형으로 끝나는 경우가 많습니다.",
+          "change": "동행명령을 거부하면 국회가 강제로 데려올 수 있게 하고, 불출석·위증의 처벌을 높입니다.",
+          "affected": "국정조사·청문회의 증인이 되는 공직자와 기업인, 조사를 주도하는 다수당, 조사 대상이 되는 정부.",
+          "why": "국회의 견제 기능을 살린다는 주장과, 다수당이 조사권을 휘둘러 개인의 자유를 침해할 수 있다는 우려가 맞섭니다. 어느 당이 다수당이냐에 따라 입장이 바뀌어 온 법이기도 합니다."
+        }
+      },
+      {
+        "id": "B8",
+        "title": "소상공인 손실보상 특별법",
+        "summary": "경기 악화로 매출이 줄어든 소상공인에게 손실의 일부를 국가가 보상한다.",
+        "arrives": 5,
+        "category": "economic",
+        "weight": {
+          "ruling": 2,
+          "opposition": 1
+        },
+        "centristStance": 1,
+        "crossVote": 0.45,
+        "constitutionalRisk": 0.05,
+        "amendment": {
+          "title": "재원 명시안",
+          "summary": "보상 규모를 줄이고 재원 마련 계획을 법에 명시"
+        },
+        "argumentsFor": [
+          "버티기 힘든 자영업자에게 직접적인 숨통을 틔운다",
+          "지역 상권이 무너지면 나중에 드는 비용이 더 크다"
+        ],
+        "argumentsAgainst": [
+          "재원 대책 없는 보상은 나라 빚을 늘린다",
+          "업종·지역마다 손실을 공정하게 가리기 어렵다"
+        ],
+        "explainer": {
+          "now": "소상공인 지원은 그때그때 예산 사업으로 이뤄져, 경기가 나빠져도 정해진 보상 기준이 없습니다.",
+          "change": "매출 감소가 일정 기준을 넘는 소상공인에게 손실의 일부를 법에 따라 보상합니다.",
+          "affected": "자영업자와 소상공인, 재정을 책임지는 정부, 세금을 내는 납세자.",
+          "why": "여야 모두 지원에는 공감하지만, 얼마를 어떤 돈으로 줄지에서 갈립니다. 회기 막판 경제 지표가 나빠지며 처리 압박이 커졌습니다."
+        }
+      },
+      {
+        "id": "B9",
+        "title": "비례대표 의석 확대 선거법",
+        "summary": "지역구를 줄이고 비례대표 의석을 늘려 정당 득표율과 의석 비율을 가깝게 만든다.",
+        "arrives": 6,
+        "category": "procedural",
+        "weight": {
+          "ruling": 3,
+          "opposition": 3
+        },
+        "centristStance": -1,
+        "crossVote": 0,
+        "constitutionalRisk": 0.15,
+        "amendment": {
+          "title": "합의 처리안",
+          "summary": "적용을 다음다음 총선으로 미루고 여야 합의 기구를 거침"
+        },
+        "argumentsFor": [
+          "득표율만큼 의석을 나눠 민심을 더 정확히 반영한다",
+          "작은 정당도 국회에 들어와 목소리를 낼 수 있다"
+        ],
+        "argumentsAgainst": [
+          "경기의 규칙인 선거법을 한쪽이 단독으로 바꾸는 것은 선례가 나쁘다",
+          "지역 대표성이 줄고 정당 지도부의 공천 권한만 커진다"
+        ],
+        "explainer": {
+          "now": "국회의원 300명 대부분은 지역구에서 한 명씩 뽑히고, 정당 득표율로 나누는 비례대표는 일부에 그칩니다. 그래서 득표율과 의석 비율이 크게 어긋나곤 합니다.",
+          "change": "지역구 의석을 줄이고 비례대표를 늘립니다. 정당 득표율이 의석에 더 크게 반영됩니다.",
+          "affected": "작은 정당과 그 지지자, 지역구가 합쳐지는 지역 주민, 다음 총선에 나설 모든 후보.",
+          "why": "선거법은 '경기의 규칙'이라 여야 합의로 바꾸는 것이 관례였습니다. 민심을 더 정확히 반영하자는 명분과, 다수당이 다음 선거 규칙을 단독으로 정한다는 비판이 부딪힙니다."
+        },
+        "onPass": [
+          {
+            "path": "world.legitimacy.ruling",
+            "delta": -8
+          },
+          {
+            "path": "world.allyRelation",
+            "delta": 10
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "E10",
+        "title": "회기 중간 여론조사 — 양당 지지율 동반 하락",
+        "dayRange": [
+          4,
+          5
+        ],
+        "body": {
+          "ruling": "회기 중간 여론조사에서 우리 당과 야당 지지율이 함께 떨어졌습니다. '둘 다 싫다'는 응답이 늘고 있습니다.",
+          "opposition": "중간 여론조사 결과, 여당이 떨어진 만큼 우리도 떨어졌습니다. 반사이익은 없었습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "쇄신 메시지 — \"남은 회기는 다르게 하겠다\"",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "지지층 결집 — \"흔들리지 않는다\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "협치 제안 — 남은 일정 여야 공동 조율",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "쇄신 메시지 — \"반대만 하지 않겠다\"",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "지지층 결집 — \"끝까지 싸운다\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "협치 제안 — 남은 일정 여야 공동 조율",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E11",
+        "title": "바른길당 \"우리가 캐스팅보트\" 선언",
+        "trigger": [
+          {
+            "path": "day",
+            "op": ">=",
+            "value": 4
+          }
+        ],
+        "weight": 1.5,
+        "body": {
+          "ruling": "바른길당 원내대표가 \"남은 표결은 법안마다 따로 판단하겠다\"고 선언했습니다. 비례대표 확대에 대한 우리 입장을 먼저 듣겠답니다.",
+          "opposition": "바른길당이 여당과의 공조를 법안별로 따지겠다고 했습니다. 종결선 180이 법안마다 흔들릴 수 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "요구 수용 — 비례대표 확대에 힘 싣기",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 12
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "거절 — \"표를 거래하지 않는다\"",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": -10
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "조건부 — 회기 뒤 정개특위에서 논의",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "바른길당과 정책 연대 제안",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": -8
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "관망 — 표결마다 지켜본다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "\"표를 흥정한다\" 공개 비판",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.allyRelation",
+                  "delta": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E12",
+        "title": "당내 소장파 \"우리도 할 말 있다\"",
+        "dayRange": [
+          4,
+          6
+        ],
+        "body": {
+          "ruling": "초선 의원 열두 명이 \"지도부가 의원들 의견을 듣지 않는다\"는 공동 성명을 냈습니다. 표결 대오가 흔들릴 수 있습니다.",
+          "opposition": "초선 의원 열두 명이 \"투쟁 방식을 지도부 혼자 정한다\"는 공동 성명을 냈습니다. 대오가 흔들릴 수 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "성명 수용 — 정책 의총 정례화 약속",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "기강 확립 — \"당론은 당론\"",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "공개 토론회 — 다른 목소리도 무대에",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "성명 수용 — 투쟁 방식 의총에서 결정",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "기강 확립 — \"지금은 한목소리\"",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "공개 토론회 — 다른 목소리도 무대에",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E13",
+        "title": "상임위원장 배분 갈등",
+        "trigger": [
+          {
+            "path": "day",
+            "op": ">=",
+            "value": 5
+          }
+        ],
+        "body": {
+          "ruling": "야당이 \"상임위원장을 여당이 독식했다\"며 남은 회기 상임위 일정을 거부하겠다고 합니다. 법안 심사가 멈출 수 있습니다.",
+          "opposition": "여당이 상임위원장을 모두 가져간 상태가 계속되고 있습니다. 남은 회기 상임위 일정을 어떻게 할지 정해야 합니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "일부 위원장 양보",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "독식 유지 — \"선거 결과대로\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "다음 회기부터 교대 제안",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "상임위 보이콧",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "일정 복귀 — \"심사장에서 싸운다\"",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "중재안 제시 — 다음 회기부터 교대",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E14",
+        "title": "경제지표 악화 — \"정쟁 멈춰라\"",
+        "dayRange": [
+          5,
+          7
+        ],
+        "body": {
+          "ruling": "고용·소비 지표가 한꺼번에 나빠졌다는 발표가 나왔습니다. 경제단체들이 \"국회가 정쟁을 멈추라\"고 요구합니다.",
+          "opposition": "경기 지표가 나빠졌다는 발표가 나왔습니다. 여론이 국회 전체를 향해 \"정쟁을 멈추라\"고 말하고 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "민생 우선 — 쟁점 법안 속도 조절",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "기조 유지 — \"개혁이 곧 민생\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "여야정 경제 협의체 제안",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "민생 우선 — 경제 법안은 협조",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "기조 유지 — \"정부 실정 탓\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "여야정 경제 협의체 제안",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E15",
+        "title": "회기 마지막 주말, 대규모 집회 예고",
+        "dayRange": [
+          6,
+          7
+        ],
+        "body": {
+          "ruling": "주말 광장에 양쪽 지지자들의 대규모 집회가 예고됐습니다. 우리 당 의원들도 연단에 서 달라는 요청을 받고 있습니다.",
+          "opposition": "주말 광장에 양쪽 지지자들의 대규모 집회가 예고됐습니다. 우리 당 의원들도 연단에 서 달라는 요청을 받고 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "지도부 총출동",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ]
+            },
+            {
+              "label": "의원 참석 자제 호소",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "국회 안 공개 토론회로 대신",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "지도부 총출동",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -4
+                }
+              ]
+            },
+            {
+              "label": "의원 참석 자제 호소",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "국회 안 공개 토론회로 대신",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "issues": [
+      {
+        "id": "I9",
+        "title": "회기 막판 '법안 몰아치기' 비판 보도",
+        "summary": "방송사가 회기 마지막 주에 법안 처리가 몰리면서 상임위 심사가 하루도 안 걸린 법안이 늘었다고 보도했다.",
+        "outlet": "broadcast",
+        "against": "ruling",
+        "heat": 2,
+        "dayRange": [
+          4,
+          7
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"상대 탓\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I10",
+        "title": "여당 소장파 '지도부 불통' 기고",
+        "summary": "여당 초선 의원이 일간지 기고에서 \"원내 결정이 의원총회 없이 내려온다\"고 지도부를 비판했다.",
+        "outlet": "paper",
+        "against": "ruling",
+        "heat": 1,
+        "dayRange": [
+          4,
+          7
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"상대 탓\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I11",
+        "title": "\"상임위 보이콧 기간 세비 반납하라\" 여론 확산",
+        "summary": "야당 의원들이 상임위를 거부한 날에도 세비를 받는다는 지적이 온라인에서 퍼지고 있다.",
+        "outlet": "broadcast",
+        "against": "opposition",
+        "heat": 2,
+        "dayRange": [
+          4,
+          7
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"상대 탓\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I12",
+        "title": "야당 내부 '노선 갈등' 기사",
+        "summary": "주요 일간지가 야당 안에서 강경파와 온건파가 투쟁 방식을 두고 공개적으로 충돌하고 있다고 보도했다.",
+        "outlet": "paper",
+        "against": "opposition",
+        "heat": 1,
+        "dayRange": [
+          4,
+          7
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"상대 탓\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

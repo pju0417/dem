@@ -341,6 +341,19 @@ export interface Scenario {
   forceEffects?: boolean;
   /** 「처음 하는 분께」 안내를 이 글로 바꾼다 (모드별) */
   tutorial?: TutorialPage[];
+  /** 난이도 손잡이 — 심화 모드에서 켠다 */
+  difficulty?: Difficulty;
+}
+
+export interface Difficulty {
+  /** 상대 AI가 하루에 더 쓰는 일반 행동 수 (기본 0) */
+  aiExtraMoves?: number;
+  /** 밤마다 협력정당 관계가 이만큼 식는다 — 긴 회기에서 협력은 공짜가 아니다 (기본 0) */
+  allyDecay?: number;
+  /** 예상 표를 ±n표 범위로만 보여 준다 (정확한 표 계산은 숨김) */
+  forecastFog?: number;
+  /** 선택지 효과 미리보기를 끈다 — 설정 토글도 숨김 */
+  lockEffects?: boolean;
 }
 
 /** ── 난이도 모드 ── student(초등 6학년 눈높이) / standard(기본) / adult(심화) */

@@ -415,7 +415,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
             {last ? '시작하기 ▶' : '다음 ▶'}
           </Button>
         </div>
-        {!sc.forceEffects && <EffectsToggle />}
+        {!sc.forceEffects && !sc.difficulty?.lockEffects && <EffectsToggle />}
         <GlossaryButton sc={sc} className="mt-3 flex w-full" />
         {onLeave && (
           <button className="mt-2 min-h-11 w-full text-xs text-ink-400 hover:text-paper" onClick={() => { finish(); onLeave(); }} data-testid="leave">

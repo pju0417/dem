@@ -95,3 +95,65 @@ describe('S01 학생용 (초등 6학년)', () => {
     expect(s.day).toBe(sc.days);
   });
 });
+
+describe('S01 심화판', () => {
+  const sc = getScenario('s01-majority', 'adult');
+  const base = getScenario('s01-majority');
+
+  it('기본보다 길고 많다 — 날·법안·사건·이슈, 기본 콘텐츠는 모두 유지', () => {
+    expect(sc.days).toBeGreaterThanOrEqual(7);
+    expect(sc.bills.length).toBeGreaterThan(base.bills.length);
+    expect(sc.events.length).toBeGreaterThan(base.events.length);
+    expect(sc.issues!.length).toBeGreaterThan(base.issues!.length);
+    for (const b of base.bills) expect(sc.bills.some((x) => x.id === b.id), b.id).toBe(true);
+    expect(sc.roles).toEqual(base.roles);
+    expect(sc.talks).toEqual(base.talks);
+  });
+
+  it('새 법안은 회기 후반에 들어오고, 기한 안에 도착한다', () => {
+    const extra = sc.bills.filter((b) => !base.bills.some((x) => x.id === b.id));
+    for (const b of extra) {
+      expect(b.arrives!, b.id).toBeGreaterThan(base.days - 1);
+      expect(b.arrives!, b.id).toBeLessThanOrEqual(sc.days - 1);
+    }
+  });
+
+  it('뉴스 이슈가 회기 끝까지 나온다', () => {
+    for (const i of sc.issues!) if (i.dayRange) expect(i.dayRange[1], i.id).toBeGreaterThanOrEqual(sc.days);
+  });
+
+  it('난이도 손잡이 — 효과 숨김·예상 표 흐림·AI 추가 행동·협력정당 냉각', () => {
+    expect(sc.difficulty?.lockEffects).toBe(true);
+    expect(sc.difficulty?.forecastFog).toBeGreaterThan(0);
+    expect(sc.difficulty?.aiExtraMoves).toBeGreaterThan(0);
+    expect(sc.difficulty?.allyDecay).toBeGreaterThan(0);
+  });
+
+  it('협력정당 관계는 밤마다 식고, 40 아래로는 더 식지 않는다', () => {
+    let s = createGame(sc, 'ruling', 5, { role: 'r_floor' });
+    const run = () => {
+      for (let g = 0; s.phase !== 'evening' && g < 50; g++) {
+        if (s.phase === 'morning' && !s.currentEventId && s.briefs?.length) s = reduce(sc, s, { type: 'brief', billId: s.briefs[0], index: 0 });
+        else if (s.phase === 'morning') s = reduce(sc, s, { type: 'chooseEvent', index: 1 });
+        else s = reduce(sc, s, { type: 'endStrategy' });
+      }
+    };
+    run();
+    const before = s.world.allyRelation;
+    s = reduce(sc, s, { type: 'nextDay' });
+    expect(s.world.allyRelation).toBe(before > 40 ? Math.max(0, before - sc.difficulty!.allyDecay!) : before);
+  });
+
+  it('상대 AI는 하루에 일반 행동을 더 쓴다', () => {
+    const count = (scn: typeof sc) => {
+      let s = createGame(scn, 'opposition', 11, { role: 'o_floor' });
+      for (let g = 0; s.phase === 'morning' && g < 10; g++) {
+        s = !s.currentEventId && s.briefs?.length ? reduce(scn, s, { type: 'brief', billId: s.briefs[0], index: 0 }) : reduce(scn, s, { type: 'chooseEvent', index: 0 });
+      }
+      return s.log.filter((l) => l.side === 'ruling' && /^한결당, /.test(l.text) && !/상정/.test(l.text)).length;
+    };
+    const fewer = applyMode(base, { mode: 'adult', set: { difficulty: { aiExtraMoves: 0 } } });
+    const more = applyMode(base, { mode: 'adult', set: { difficulty: { aiExtraMoves: 2 } } });
+    expect(count(more)).toBeGreaterThan(count(fewer));
+  });
+});

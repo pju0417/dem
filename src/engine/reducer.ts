@@ -395,6 +395,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
         s.ending = finalize(sc, s, rng);
         s.phase = 'ended';
       } else {
+        const decay = sc.difficulty?.allyDecay ?? 0;
+        if (decay && s.world.allyRelation > 40) {
+          s.world.allyRelation = clamp(s.world.allyRelation - decay);
+          log(s, `${s.parties.ally.name}, "법안마다 따로 판단" — 협력 관계 ${decay} 식음`, 'opposition');
+        }
         s.day += 1;
         startMorning(sc, s, rng);
       }

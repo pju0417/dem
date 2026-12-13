@@ -10,6 +10,7 @@ import s01Issues from './s01-majority/issues.json';
 import s01Talks from './s01-majority/talks.json';
 import s01Epilogue from './s01-majority/epilogue.json';
 import s01Student from './s01-majority/modes/student.json';
+import s01Adult from './s01-majority/modes/adult.json';
 import s06 from './s06-martial-law/scenario.json';
 import s06Night from './s06-martial-law/night.json';
 import s06Endings from './s06-martial-law/endings.json';
@@ -57,7 +58,7 @@ export const upcoming = [
 
 /** 시나리오별 모드 오버레이 — 기본(standard)과 다른 점만 담는다 */
 export const overlays: Record<string, Partial<Record<GameMode, ModeOverlay>>> = {
-  's01-majority': { student: s01Student as ModeOverlay },
+  's01-majority': { student: s01Student as ModeOverlay, adult: s01Adult as ModeOverlay },
 };
 
 /** 이 시나리오에서 고를 수 있는 모드 (학생 → 기본 → 심화 순) */

@@ -194,5 +194,9 @@ export const useGame = create<Store>((set, get) => ({
   hasSave: () => !!load(),
 }));
 
-/** 선택지 효과 수치를 보여 줄까 — 설정이 켜져 있거나, 모드가 늘 보이게 할 때(학생용) */
-export const useShowEffects = () => useGame((x) => x.showEffects || !!(x.game && scenarioOf(x.game).forceEffects));
+/** 선택지 효과 수치를 보여 줄까 — 모드가 정하면 그대로(학생용은 늘 보임, 심화는 늘 숨김), 아니면 설정대로 */
+export const useShowEffects = () => useGame((x) => {
+  const sc = x.game && scenarioOf(x.game);
+  if (sc?.difficulty?.lockEffects) return false;
+  return x.showEffects || !!sc?.forceEffects;
+});
