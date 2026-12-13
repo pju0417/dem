@@ -10,6 +10,7 @@ const RESULT: Record<string, { label: string; color: string }> = {
   passed: { label: '해제 요구 가결', color: '#4fbf8f' },
   sealed: { label: '본회의장 봉쇄', color: '#E0576B' },
   timeout: { label: '날이 밝았다', color: '#f0a35e' },
+  lifted: { label: '계엄 해제', color: '#4fbf8f' },
 };
 
 function conductWord(v: number) {
@@ -32,11 +33,12 @@ export function NightEnding() {
   const who = identity(sc, s);
   const res = RESULT[n.result ?? 'timeout'];
   const special = !!ending.when;
+  const good = n.result !== 'sealed' && n.result !== 'timeout';
   const timeline = s.log.filter((l) => l.at !== undefined && (l.side === s.playerSide || l.tone !== 'neutral'));
 
   return (
     <div className="relative min-h-screen">
-      <Art id={`${sc.id}/ending-${ending.id}`} tint={n.result === 'passed' ? color : '#8a2f3d'} size="1600×900" className="h-[62vh] min-h-96 w-full">
+      <Art id={`${sc.id}/ending-${ending.id}`} tint={good ? color : '#8a2f3d'} size="1600×900" className="h-[62vh] min-h-96 w-full">
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
@@ -56,7 +58,7 @@ export function NightEnding() {
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.6 }}
             className="mt-2 text-4xl font-black sm:text-6xl"
-            style={{ color: special && n.result !== 'passed' ? '#F08090' : '#ece6d8', textShadow: '0 4px 20px rgb(0 0 0 / 0.8)' }}
+            style={{ color: special && !good ? '#F08090' : '#ece6d8', textShadow: '0 4px 20px rgb(0 0 0 / 0.8)' }}
             data-testid="ending-title"
           >
             {ending.title}
@@ -70,8 +72,9 @@ export function NightEnding() {
       <div className="mx-auto max-w-4xl px-5 pb-12">
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <Panel ornate className="p-4 text-center">
-            <div className="text-xs font-bold tracking-widest text-ink-400">{n.result === 'passed' ? '표결 시각' : '끝난 시각'}</div>
-            <div className="mt-1 font-mono text-3xl font-black tabular-nums text-lamp">{clockLabel(cfg, n.votedAt ?? n.clock)}</div>
+            <div className="text-xs font-bold tracking-widest text-ink-400">{n.result === 'lifted' ? '해제 시각' : n.result === 'passed' ? '표결 시각' : '끝난 시각'}</div>
+            <div className="mt-1 font-mono text-3xl font-black tabular-nums text-lamp">{clockLabel(cfg, n.result === 'lifted' ? n.clock : n.votedAt ?? n.clock)}</div>
+            {n.result === 'lifted' && n.votedAt !== undefined && <div className="text-xs text-ink-400">국회 가결 {clockLabel(cfg, n.votedAt)}</div>}
           </Panel>
           <Panel ornate className="p-4 text-center">
             <div className="text-xs font-bold tracking-widest text-ink-400">재석 · 찬성</div>

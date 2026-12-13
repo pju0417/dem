@@ -169,3 +169,39 @@ describe('시계 모드 — 당적 없는 역할 (시민)', () => {
     expect(s.ending!.endingId).toMatch(/^n_c_/);
   });
 });
+
+describe('시계 모드 — 가결 뒤에도 이어지는 역할 (국무위원)', () => {
+  const minister = (seed = 1) => createGame(sc, 'ruling', seed, { role: 'm_min' });
+  const run = (s: GameState, pick: (beat: string) => number, act: string[]) => {
+    while (s.phase !== 'ended') {
+      if (s.night!.pending.length) { s = reduce(sc, s, { type: 'nightChoose', index: pick(s.night!.pending[0]) }); continue; }
+      const a = nightActions(sc, s).filter((x) => act.includes(x.id)).sort((x, y) => act.indexOf(x.id) - act.indexOf(y.id))[0];
+      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+    }
+    return s;
+  };
+
+  it('대통령실에서 시작하고, 해제 준비 트랙은 국무위원만 쓴다', () => {
+    const s = minister();
+    expect(s.night!.place).toBe('m_office');
+    expect(cfg.tracks.find((t) => t.id === 'lift')!.roles).toEqual(['m_min']);
+  });
+
+  it('가결로 끝나지 않고 해제 국무회의까지 간다 — 표결 시각과 해제 시각이 따로 남는다', () => {
+    const s = run(minister(), () => 0, []);
+    expect(s.night!.vote).toBeDefined();
+    expect(s.night!.result).toBe('lifted');
+    expect(s.night!.clock).toBeGreaterThan(s.night!.votedAt!);
+    expect(s.ending!.performance).toBe(100);
+    expect(s.ending!.endingId).toMatch(/^n_m_/);
+  });
+
+  it('지시를 따르면 해제돼도 그 기록이 결말이 된다, 움직이면 더 빨리 해제된다', () => {
+    const order = (b: string) => (b === 'b_m_order' ? 2 : b === 'b_m_vote' ? 2 : 0);
+    const passive = run(minister(), order, []);
+    expect(passive.ending!.endingId).toBe('n_m_follow');
+    const busy = run(minister(), () => 0, ['m_push', 'm_convene', 'm_statement', 'm_object', 'm_record', 'm_calls_min', 'm_calls_mp', 'm_defense']);
+    expect(busy.night!.clock).toBeLessThan(passive.night!.clock);
+    expect(busy.ending!.legitimacy).toBeGreaterThan(passive.ending!.legitimacy);
+  });
+});

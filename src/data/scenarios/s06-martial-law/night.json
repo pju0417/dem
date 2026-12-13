@@ -5,7 +5,8 @@
   "startPlace": {
     "r_mp": "home",
     "o_mp": "home",
-    "c_citizen": "c_home"
+    "c_citizen": "c_home",
+    "m_min": "m_office"
   },
   "places": [
     {
@@ -49,6 +50,18 @@
       "label": "몸을 피한 곳",
       "glyph": "🌘",
       "blurb": "체포조 소문에 잠시 몸을 숨겼다. 창밖으로 사이렌 소리가 지나간다."
+    },
+    {
+      "id": "m_office",
+      "label": "대통령실 대기실",
+      "glyph": "🚪",
+      "blurb": "방금 끝난 국무회의. 복도 끝 집무실 문은 닫혀 있다. 비서관들이 바쁘게 오간다."
+    },
+    {
+      "id": "m_ministry",
+      "label": "부처 장관 집무실",
+      "glyph": "🏢",
+      "blurb": "정부청사의 불 꺼진 층. 간부들이 하나둘 출근하며 지시를 기다린다."
     }
   ],
   "tracks": [
@@ -99,6 +112,16 @@
       "desc": "결의안 발의·접수, 의장의 개의 준비. 100이 되고 151명이 모이면 바로 표결"
     },
     {
+      "id": "lift",
+      "label": "해제 국무회의 준비",
+      "start": 0,
+      "max": 100,
+      "roles": [
+        "m_min"
+      ],
+      "desc": "국회가 해제를 요구하면 정부는 국무회의를 거쳐 계엄을 해제한다. 100이 되면 해제 국무회의가 열린다"
+    },
+    {
       "id": "conduct",
       "label": "나의 밤",
       "start": 50,
@@ -146,6 +169,13 @@
           "track": "crowd",
           "coef": -0.006
         }
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
       ]
     },
     {
@@ -165,7 +195,8 @@
       "from": "23:40",
       "roles": [
         "r_mp",
-        "c_citizen"
+        "c_citizen",
+        "m_min"
       ]
     },
     {
@@ -174,7 +205,8 @@
       "from": "23:10",
       "roles": [
         "o_mp",
-        "c_citizen"
+        "c_citizen",
+        "m_min"
       ]
     },
     {
@@ -182,7 +214,8 @@
       "perMinute": 0.3,
       "from": "22:40",
       "roles": [
-        "c_citizen"
+        "c_citizen",
+        "m_min"
       ]
     },
     {
@@ -190,7 +223,8 @@
       "perMinute": 0.2,
       "from": "23:40",
       "roles": [
-        "c_citizen"
+        "c_citizen",
+        "m_min"
       ]
     },
     {
@@ -199,6 +233,27 @@
       "from": "23:48",
       "roles": [
         "c_citizen"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ]
+    },
+    {
+      "track": "lift",
+      "perMinute": 0.4,
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
       ]
     }
   ],
@@ -233,7 +288,8 @@
       "body": {
         "r_mp": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방이 폭발한다. '무슨 일이냐', '아무도 몰랐다'. 의원님, 어떻게 하시겠습니까.",
         "o_mp": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방에 한 줄이 올라온다. '전원 국회로.' 의원님, 어떻게 하시겠습니까.",
-        "c_citizen": "텔레비전 속 대통령이 비상계엄을 선포한다. 속보 자막이 믿기지 않는다. 휴대전화에 '지금 국회 앞으로'라는 글이 돌기 시작한다."
+        "c_citizen": "텔레비전 속 대통령이 비상계엄을 선포한다. 속보 자막이 믿기지 않는다. 휴대전화에 '지금 국회 앞으로'라는 글이 돌기 시작한다.",
+        "m_min": "방금 끝난 국무회의는 몇 분 만에 끝났다. 반대하는 목소리가 있었지만 대통령은 그대로 담화실로 향했다. 대기실 텔레비전에 선포 장면이 나온다. (게임 속 장면)"
       },
       "choices": {
         "r_mp": [
@@ -349,6 +405,53 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": -1
+              }
+            ]
+          }
+        ],
+        "m_min": [
+          {
+            "label": "반대 의견을 기록으로 남기겠다고 말한다",
+            "reply": "비서관이 수첩을 꺼냈다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 5
+              },
+              {
+                "path": "flags.objected",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "말없이 대기실에 앉는다",
+            "reply": "아무도 서로를 보지 않았다",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "사의를 표명한다",
+            "reply": "사직서를 쓸 종이를 찾았다",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.lift",
+                "delta": 2
+              },
+              {
+                "path": "flags.resigned",
+                "set": true
               }
             ]
           }
@@ -691,6 +794,11 @@
             "chamber"
           ]
         }
+      ],
+      "roles": [
+        "r_mp",
+        "o_mp",
+        "c_citizen"
       ]
     },
     {
@@ -796,11 +904,12 @@
       "id": "b_c_bill",
       "at": "23:55",
       "roles": [
-        "c_citizen"
+        "c_citizen",
+        "m_min"
       ],
       "title": "국회 안 소식 — 해제 요구 결의안 접수",
       "body": {
-        "c_citizen": "생중계 화면 아래 자막이 바뀐다. 야당 의원들이 결의안을 접수했다고 한다."
+        "both": "생중계 화면 아래 자막이 바뀐다. 야당 의원들이 결의안을 접수했다고 한다."
       },
       "effects": [
         {
@@ -929,6 +1038,218 @@
                 "delta": -1
               }
             ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_order",
+      "at": "23:20",
+      "roles": [
+        "m_min"
+      ],
+      "title": "대통령실의 전화 — '부처는 포고령 집행에 협조하라'",
+      "body": {
+        "m_min": "수화기 너머의 목소리가 짧다. '부처 차원에서 포고령 집행에 협조해 주십시오.' 무엇을 협조하라는지는 말하지 않는다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "거부한다 — '위헌적인 지시는 따를 수 없습니다'",
+            "reply": "수화기 너머가 조용해졌다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 8
+              },
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              },
+              {
+                "path": "flags.refused",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "시간을 끈다 — '법적 검토가 먼저입니다'",
+            "reply": "'검토하겠다'고만 답했다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.lift",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "따른다 — '알겠습니다'",
+            "reply": "전화를 끊고 한참 앉아 있었다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -15
+              },
+              {
+                "path": "night.tracks.lift",
+                "delta": -10
+              },
+              {
+                "path": "flags.followed",
+                "set": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_vote",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "국회는 요구했다 — 대통령실은 침묵",
+      "body": {
+        "m_min": "국회가 해제 요구 결의를 가결했다. 헌법은 '지체 없이' 해제하라고 한다. 그러나 집무실에서는 아무 말이 없다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "즉시 해제 국무회의를 열자고 요구한다",
+            "reply": "총리실로 전화를 걸었다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "장관들과 함께 건의문을 쓴다",
+            "reply": "여러 사람의 이름이 한 장에 모였다",
+            "minutes": 15,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 5
+              }
+            ]
+          },
+          {
+            "label": "대통령의 결정을 기다린다",
+            "reply": "기다리기로 했다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -6
+              },
+              {
+                "path": "flags.waitedPres",
+                "set": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_withdraw",
+      "at": "01:30",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "계엄군, 국회에서 철수",
+      "body": {
+        "m_min": "국회 경내의 병력이 빠져나간다는 소식이 들어온다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "set": 10
+        }
+      ]
+    },
+    {
+      "id": "b_m_quorum",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "night.tracks.lift",
+          "op": ">=",
+          "value": 60
+        }
+      ],
+      "title": "국무회의 정족수 — 몇 명이 연락이 안 된다",
+      "body": {
+        "m_min": "해제 국무회의를 열려면 국무위원 과반이 모여야 한다. 몇 명은 전화를 받지 않고, 몇 명은 지방에 있다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "직접 차를 보내 데려온다",
+            "reply": "새벽 도로를 차 한 대가 달렸다",
+            "minutes": 20,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "계속 전화를 돌린다",
+            "reply": "한 명, 또 한 명 — 통화가 됐다",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "정족수가 찰 때까지 기다린다",
+            "reply": "복도 의자에 앉았다",
+            "effects": []
           }
         ]
       }
@@ -1575,6 +1896,333 @@
       ]
     },
     {
+      "id": "m_record",
+      "label": "국무회의록에 반대 의견을 남겨 달라 요구한다",
+      "description": "말로 끝난 반대는 남지 않는다. 기록으로 남겨야 한다.",
+      "minutes": 5,
+      "places": [
+        "m_office"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.conduct",
+          "delta": 5
+        },
+        {
+          "path": "flags.objected",
+          "set": true
+        }
+      ],
+      "text": "비서관에게 반대 의견을 기록해 달라고 요구했다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_object",
+      "label": "대통령에게 직접 — '해제해야 합니다'",
+      "description": "집무실 문을 두드린다. 들어줄지는 알 수 없다.",
+      "minutes": 10,
+      "places": [
+        "m_office"
+      ],
+      "limit": 2,
+      "odds": 0.35,
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 5
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 6
+        },
+        {
+          "path": "flags.objected",
+          "set": true
+        }
+      ],
+      "failEffects": [
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "text": "짧은 면담 — 대통령이 처음으로 말을 멈췄다",
+      "failText": "문은 열리지 않았다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_calls_min",
+      "label": "다른 국무위원들에게 전화 — '이건 아닙니다'",
+      "description": "혼자 하는 반대보다 여럿의 반대가 무겁다.",
+      "minutes": 8,
+      "places": [
+        "m_office",
+        "m_ministry"
+      ],
+      "limit": 3,
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 3
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "장관 몇이 '같은 생각'이라고 답했다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_calls_mp",
+      "label": "새솔당 의원들에게 전화 — '국회로 가 주십시오'",
+      "description": "정부 안에서 할 수 없는 일을 국회는 할 수 있다.",
+      "minutes": 8,
+      "places": [
+        "m_office",
+        "m_ministry"
+      ],
+      "limit": 2,
+      "odds": 0.6,
+      "requires": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 4
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "text": "의원 몇이 국회로 출발했다고 알려 왔다",
+      "failText": "전화를 받지 않는다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_defense",
+      "label": "국방 라인에 전화 — '국회에 병력은 안 됩니다'",
+      "description": "소관이 아니다. 그러나 국무위원으로서 말할 수는 있다.",
+      "minutes": 8,
+      "places": [
+        "m_office",
+        "m_ministry"
+      ],
+      "limit": 1,
+      "odds": 0.4,
+      "requires": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": -10
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 4
+        }
+      ],
+      "failEffects": [
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "수화기 너머에서 긴 침묵 — 국회 쪽 병력 이동이 잠시 멈췄다는 말이 돌았다",
+      "failText": "'지휘 계통이 다릅니다' — 전화가 끊겼다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_to_ministry",
+      "label": "부처로 간다",
+      "description": "부처는 포고령 집행 지시를 기다리고 있다. 지시를 내릴 사람은 당신이다.",
+      "minutes": 15,
+      "places": [
+        "m_office"
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "m_ministry"
+        }
+      ],
+      "text": "정부청사로 향했다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_staff",
+      "label": "간부 소집 — '포고령 관련 지시는 보류한다'",
+      "description": "부처가 움직이지 않으면 명령은 종이에 머문다.",
+      "minutes": 10,
+      "places": [
+        "m_ministry"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 2
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 6
+        },
+        {
+          "path": "flags.withheld",
+          "set": true
+        }
+      ],
+      "text": "간부들 앞에서 '보류'라고 말했다 — 몇몇이 안도의 숨을 쉬었다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_statement",
+      "label": "기자들에게 — '국회의 요구를 따라야 한다'",
+      "description": "가결 뒤에도 정부는 말이 없다. 누군가는 공개적으로 말해야 한다.",
+      "minutes": 8,
+      "places": [
+        "m_ministry",
+        "m_office"
+      ],
+      "limit": 1,
+      "requires": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 5
+        }
+      ],
+      "text": "'헌법대로, 지체 없이 해제해야 한다' — 기사 속보가 떴다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_to_office",
+      "label": "대통령실로 간다",
+      "description": "해제는 결국 그곳에서 결정된다.",
+      "minutes": 15,
+      "places": [
+        "m_ministry"
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "m_office"
+        }
+      ],
+      "text": "대통령실로 돌아왔다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_convene",
+      "label": "총리에게 해제 국무회의 소집을 건의한다",
+      "description": "국회가 요구하면 해제해야 한다. 그러려면 국무회의가 열려야 한다.",
+      "minutes": 10,
+      "places": [
+        "m_office"
+      ],
+      "limit": 2,
+      "requires": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "text": "총리실에 소집을 건의했다 — '정족수부터 확인하겠다'",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "m_push",
+      "label": "집무실 앞에서 해제를 요구하며 기다린다",
+      "description": "결정이 나올 때까지 이 복도를 떠나지 않는다.",
+      "minutes": 15,
+      "places": [
+        "m_office"
+      ],
+      "limit": 2,
+      "odds": 0.5,
+      "requires": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "failEffects": [
+        {
+          "path": "night.tracks.lift",
+          "delta": 2
+        }
+      ],
+      "text": "문이 열렸다 — '국무위원들을 모으라'",
+      "failText": "문은 열리지 않았다. 그래도 자리를 지켰다",
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
       "id": "push_line",
       "places": [
         "road"
@@ -2076,6 +2724,26 @@
       "roles": [
         "o_mp"
       ]
+    }
+  ],
+  "extend": [
+    {
+      "roles": [
+        "m_min"
+      ],
+      "end": "06:00",
+      "timeoutText": "날이 밝도록 해제 국무회의는 열리지 않았다 (게임 속 가정)",
+      "goal": {
+        "when": [
+          {
+            "path": "night.tracks.lift",
+            "op": ">=",
+            "value": 100
+          }
+        ],
+        "result": "lifted",
+        "text": "해제 국무회의 — 비상계엄 해제안 의결"
+      }
     }
   ]
 }

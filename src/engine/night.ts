@@ -106,29 +106,48 @@ function flowMinute(cfg: NightConfig, s: GameState) {
 
 export const presentOf = (cfg: NightConfig, n: NightState) => cfg.vote.present.reduce((sum, id) => sum + Math.floor(n.tracks[id] ?? 0), 0);
 
+/** 가결 뒤에도 이어지는 역할의 설정 */
+export function extendOf(cfg: NightConfig, s: GameState) {
+  return s.playerRole ? cfg.extend?.find((e) => e.roles.includes(s.playerRole!)) : undefined;
+}
+
+/** 이 플레이어의 마감 시각 */
+export function nightEnd(cfg: NightConfig, s: GameState): string {
+  return extendOf(cfg, s)?.end ?? cfg.end;
+}
+
 /** 표결·실패·마감 판정. 끝났으면 true */
 function checkEnd(sc: Scenario, s: GameState): boolean {
   const cfg = sc.night!;
   const n = s.night!;
+  const ext = extendOf(cfg, s);
   if (n.result) return true;
-  if ((n.tracks[cfg.fail.track] ?? 0) >= cfg.fail.at) {
+  if (!n.vote && (n.tracks[cfg.fail.track] ?? 0) >= cfg.fail.at) {
     n.result = 'sealed';
     nlog(s, cfg.fail.text, undefined, 'bad');
     return true;
   }
   const present = presentOf(cfg, n);
-  if (present >= cfg.vote.needed && checkAll(s, cfg.vote.requires, s.playerSide)) {
-    n.result = 'passed';
+  if (!n.vote && present >= cfg.vote.needed && checkAll(s, cfg.vote.requires, s.playerSide)) {
     n.votedAt = n.clock;
     n.vote = { yes: present, needed: cfg.vote.needed };
+    s.flags.votePassed = true;
     if (n.place === cfg.vote.place && !s.flags.abstain) s.flags.inVote = true;
     nlog(s, `${cfg.vote.title} — 재석 ${present}, 찬성 ${present} (기준 ${cfg.vote.needed})`, undefined, 'good');
     if (s.flags.inVote) nlog(s, '당신도 찬성 버튼을 눌렀다.', s.playerSide, 'good');
+    if (!ext) {
+      n.result = 'passed';
+      return true;
+    }
+  }
+  if (ext && n.vote && checkAll(s, ext.goal.when, s.playerSide)) {
+    n.result = ext.goal.result;
+    nlog(s, ext.goal.text, undefined, 'good');
     return true;
   }
-  if (n.clock >= minuteOf(cfg, cfg.end)) {
+  if (n.clock >= minuteOf(cfg, nightEnd(cfg, s))) {
     n.result = 'timeout';
-    nlog(s, cfg.timeoutText, undefined, 'bad');
+    nlog(s, ext?.timeoutText ?? cfg.timeoutText, undefined, 'bad');
     return true;
   }
   return false;
@@ -232,7 +251,7 @@ export function startNight(sc: Scenario, s: GameState) {
 /** 결과 × 나의 밤 */
 export function finalizeNight(sc: Scenario, s: GameState): EndingResult {
   const n = s.night!;
-  const performance = n.result === 'passed' ? 100 : 0;
+  const performance = n.result && n.result !== 'sealed' && n.result !== 'timeout' ? 100 : 0;
   const legitimacy = Math.round(n.tracks.conduct ?? 50);
   const quadrant = quadrantOf(performance, legitimacy);
   const ending = selectEnding(sc, s, s.playerSide, quadrant);

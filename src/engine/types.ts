@@ -353,6 +353,8 @@ export interface NightTrack {
   bad?: boolean;
   /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */
   hidden?: boolean;
+  /** 이 역할 플레이어 화면에만 보임 */
+  roles?: string[];
   /** 무엇을 뜻하는지 한 줄 */
   desc: string;
 }
@@ -451,6 +453,11 @@ export interface NightConfig {
     place: string;
   };
   fail: { track: string; at: number; text: string };
+  /**
+   * 가결 뒤에도 밤이 이어지는 역할 — 표결은 기록만 하고(flags.votePassed) 계속,
+   * goal 조건이 채워지면 그 결과로 끝, end 시각이 되면 timeout.
+   */
+  extend?: { roles: string[]; end: string; timeoutText: string; goal: { when: Condition[]; result: string; text: string } }[];
   /** 시간이 다 됐을 때 기록 */
   timeoutText: string;
 }
@@ -464,7 +471,8 @@ export interface NightState {
   /** 시계를 멈추고 답을 기다리는 장면들 */
   pending: string[];
   used: Record<string, number>;
-  result?: 'passed' | 'sealed' | 'timeout';
+  /** passed · sealed · timeout, 또는 이어지는 역할의 목표 결과(extend.goal.result) */
+  result?: string;
   /** 표결 시각(분) */
   votedAt?: number;
   vote?: { yes: number; needed: number };

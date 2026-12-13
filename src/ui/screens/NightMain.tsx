@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, playerRole, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -28,7 +28,7 @@ export function NightMain() {
   const actions = nightActions(sc, s);
   const pendingBeat = n.pending.length ? cfg.beats.find((b) => b.id === n.pending[0]) : undefined;
   const recent = s.log.slice(since.current).filter((l) => l.at !== undefined);
-  const deadline = cfg.end;
+  const deadline = nightEnd(cfg, s);
 
   const run = (fn: () => void) => {
     since.current = s.log.length;
@@ -265,7 +265,7 @@ function StatusPanel() {
       { key: 'm', color: opp.color, seats: m, label: '야권' },
     ];
   }, [n.tracks.rulingIn, n.tracks.members, ruling, opp, sc.totalSeats]);
-  const bars = cfg.tracks.filter((t) => !t.hidden && !cfg.vote.present.includes(t.id));
+  const bars = cfg.tracks.filter((t) => !t.hidden && !cfg.vote.present.includes(t.id) && (!t.roles || (!!s!.playerRole && t.roles.includes(s!.playerRole))));
 
   return (
     <>
@@ -278,7 +278,7 @@ function StatusPanel() {
           className="mt-2"
         />
         <p className="text-center text-sm font-bold text-ink-300" data-testid="night-present">
-          {present >= cfg.vote.needed ? '과반이 모였다' : `과반까지 ${cfg.vote.needed - present}명`}
+          {n.vote ? `${clockLabel(cfg, n.votedAt!)} 가결 — 재석 ${n.vote.yes}` : present >= cfg.vote.needed ? '과반이 모였다' : `과반까지 ${cfg.vote.needed - present}명`}
         </p>
         <div className="mt-2 flex justify-center gap-4 text-xs text-ink-300">
           <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: opp.color }} />야권 {Math.floor(n.tracks.members ?? 0)}</span>

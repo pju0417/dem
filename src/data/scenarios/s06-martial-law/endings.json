@@ -42,6 +42,92 @@
     "body": "새벽이 깊도록 151명은 모이지 못했다. 이것은 게임 속 가정이다. 실제 그날 밤에는 01시 01분, 재석 190명 전원 찬성으로 해제 요구 결의가 가결됐다."
   },
   {
+    "id": "n_m_timeout",
+    "side": "both",
+    "priority": 86,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "m_min"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "timeout"
+      }
+    ],
+    "title": "해제되지 않은 새벽 — 게임 속 가정",
+    "body": "국회의 요구는 있었지만, 날이 밝도록 해제 국무회의는 열리지 않았다. 이것은 게임 속 가정이다. 실제로는 04시 27분 해제가 발표됐다 — 실제 기록 카드에서 확인할 수 있다."
+  },
+  {
+    "id": "n_m_follow",
+    "side": "both",
+    "priority": 79,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "m_min"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "lifted"
+      },
+      {
+        "path": "flags.followed",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "title": "따른 지시, 남은 기록",
+    "body": "계엄은 해제됐다. 그러나 그 밤 '협조하라'는 전화에 '알겠습니다'라고 답한 기록도 함께 남았다. 명령이었다는 말은 나중에 여러 번 듣게 될 것이다."
+  },
+  {
+    "id": "n_m_early",
+    "side": "both",
+    "priority": 78,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "m_min"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "lifted"
+      },
+      {
+        "path": "night.clock",
+        "op": "<=",
+        "value": 273
+      }
+    ],
+    "title": "먼저 움직인 국무회의 — 게임 속 가정",
+    "body": "국회의 결의 뒤 두 시간이 채 안 돼 만에 해제 국무회의가 열렸다. 실제보다 빨랐다 — 이것은 게임 속 가정이다. 당신이 건 전화와 복도에서 기다린 시간이 그 차이를 만들었다."
+  },
+  {
+    "id": "n_m_lifted",
+    "side": "both",
+    "priority": 77,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "m_min"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "lifted"
+      }
+    ],
+    "title": "새벽의 해제 국무회의",
+    "body": "새벽, 해제 국무회의가 열렸고 계엄은 해제됐다. 국회가 요구한 뒤 몇 시간이 걸렸다. 그 사이 당신이 한 일과 하지 않은 일은 모두 기록으로 남는다."
+  },
+  {
     "id": "n_vote_o",
     "side": "opposition",
     "priority": 80,
