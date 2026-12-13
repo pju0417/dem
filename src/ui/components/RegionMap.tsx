@@ -1,6 +1,7 @@
 /**
  * 권역 지도 — 순수 SVG 한반도 지도(src/data/regions.json).
- * 윤곽: Natural Earth 1:10m 시·도 경계(퍼블릭 도메인)를 권역별로 합쳐 단순화. 북한은 회색 실루엣, 독도는 점.
+ * 윤곽: Natural Earth 1:10m 시·도 경계(퍼블릭 도메인)를 권역별로 합쳐 단순화. 북한은 회색 실루엣.
+ * 울릉도·독도(동쪽)와 백령도(서쪽)는 지도 가장자리의 작은 상자 안에 그린다.
  * 권역마다 가장 많은 당의 색으로 칠하고, 이름·의석·정당 막대를 얹는다.
  */
 import regionData from '../../data/regions.json';
@@ -35,7 +36,6 @@ export function RegionMap({
     const lead = leadOf(results?.[r.id]);
     return `${r.name} ${r.districtSeats}석${lead ? ` — ${name(lead)} 우세` : ''}`;
   }).join(', ');
-  const [nx, ny] = [regionData.dokdo[0], regionData.dokdo[1]];
 
   return (
     <svg viewBox={vb.join(' ')} className={`w-full ${className}`} role="img" aria-label={`${label}: ${summary}`} data-testid="region-map">
@@ -82,12 +82,43 @@ export function RegionMap({
         <path key="sel" d={r.path} fill="none" stroke="#f2dfa7" strokeWidth={1.8} strokeLinejoin="round" pointerEvents="none" />
       ))}
 
-      {/* 독도 */}
-      <g aria-hidden="true">
-        <circle cx={nx} cy={ny} r={1.6} fill="#c9d1dc" />
-        <circle cx={nx + 2.4} cy={ny + 0.6} r={1.1} fill="#c9d1dc" />
-        <text x={nx} y={ny - 4} textAnchor="middle" fontSize={6.5} fontWeight={800} fill="rgb(243 239 230 / 0.7)">독도</text>
-      </g>
+      {/* 먼 섬은 작은 상자 안에 (섬 사이 거리는 실제 비율이 아님) */}
+      {regionData.insets.map((ins) => {
+        const [bx, by, bw, bh] = ins.box;
+        return (
+          <g key={ins.id} data-inset={ins.id}>
+            <rect x={bx} y={by} width={bw} height={bh} rx={2.5} fill="rgb(11 13 17 / 0.55)" stroke="rgb(255 255 255 / 0.22)" strokeWidth={0.6} />
+            {ins.islands.map((isl) => {
+              const lead = leadOf(results?.[isl.region]);
+              const on = selected === isl.region;
+              return (
+                <g key={isl.name} onClick={onSelect ? () => onSelect(isl.region) : undefined} className={onSelect ? 'cursor-pointer' : undefined}>
+                  <path
+                    d={isl.path}
+                    fill={lead ? color(lead) : '#3a4352'}
+                    fillOpacity={lead ? (on ? 0.8 : 0.6) : 1}
+                    stroke={on ? '#f2dfa7' : 'rgb(255 255 255 / 0.25)'}
+                    strokeWidth={on ? 1 : 0.4}
+                    strokeLinejoin="round"
+                  />
+                  <text x={isl.label[0]} y={isl.label[1]} textAnchor="middle" fontSize={6} fontWeight={800} fill="rgb(243 239 230 / 0.8)" pointerEvents="none">{isl.name}</text>
+                </g>
+              );
+            })}
+            {ins.dots.map((dot) => {
+              const lead = leadOf(results?.[dot.region]);
+              const fill = lead ? color(lead) : '#c9d1dc';
+              return (
+                <g key={dot.name} onClick={onSelect ? () => onSelect(dot.region) : undefined} className={onSelect ? 'cursor-pointer' : undefined}>
+                  <circle cx={dot.at[0] - 1.1} cy={dot.at[1]} r={1.2} fill={fill} />
+                  <circle cx={dot.at[0] + 1.3} cy={dot.at[1] + 0.4} r={0.9} fill={fill} />
+                  <text x={dot.label[0]} y={dot.label[1]} textAnchor="middle" fontSize={6} fontWeight={800} fill="rgb(243 239 230 / 0.8)" pointerEvents="none">{dot.name}</text>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
 
       {/* 이름·의석·막대 — 누르기 쉽게 이름 자리에 넉넉한 투명 원 */}
       {REGIONS.map((r) => {

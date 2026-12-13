@@ -37,5 +37,13 @@ describe('지명 — 권역까지만', () => {
       expect(r.path, r.id).toMatch(/^M[\d.]+,[\d.]+/);
       expect(r.label[0] > 0 && r.label[0] < w && r.label[1] > 0 && r.label[1] < h, r.id).toBe(true);
     }
+    // 먼 섬 상자 — 울릉도·독도(동), 백령도(서), 상자는 지도 안에 있고 섬은 있는 권역을 가리킨다
+    const names = regions.insets.flatMap((i) => [...i.islands.map((x) => x.name), ...i.dots.map((x) => x.name)]);
+    expect(names.sort()).toEqual(['독도', '백령도', '울릉도']);
+    for (const ins of regions.insets) {
+      const [bx, by, bw, bh] = ins.box;
+      expect(bx >= 0 && by >= 0 && bx + bw <= w && by + bh <= h, ins.id).toBe(true);
+      for (const x of [...ins.islands, ...ins.dots]) expect(ids.has(x.region), x.name).toBe(true);
+    }
   });
 });
