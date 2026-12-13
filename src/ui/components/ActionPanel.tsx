@@ -3,6 +3,7 @@ import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, pla
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
+import { stageLine } from './Committee';
 import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
@@ -255,6 +256,7 @@ function BillPicker({
                   <span className="mt-0.5 block text-xs text-lamp-dim">
                     {'★'.repeat(b.weight[side])}<span className="opacity-30">{'★'.repeat(3 - b.weight[side])}</span>
                     {action.kind === 'amend' && b.amendment ? ` · 수정안: ${b.amendment.title}` : ''}
+                    {stageLine(sc, s, s.bills[b.id]) ? ` · 🏛 ${stageLine(sc, s, s.bills[b.id])}` : ''}
                   </span>
                 </span>
                 <Stamp status={s.bills[b.id].status} />

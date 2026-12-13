@@ -5,6 +5,7 @@ import { Art } from '../art/Art';
 import { Stamp } from './common';
 import { Forecast } from './BillInfo';
 import { useGame } from '../../store/gameStore';
+import { stageLine, StageTrack } from './Committee';
 
 export const STANCE = ['중도층 매우 부정적', '중도층 부정적', '중도층 중립', '중도층 긍정적', '중도층 매우 긍정적'];
 export const STANCE_COLOR = ['#E0576B', '#e88a7a', '#a3aab7', '#7fd0a8', '#4fbf8f'];
@@ -50,7 +51,11 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
             >
               <span className="w-5 shrink-0 text-center text-sm" title={cat.label} aria-hidden>{cat.glyph}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-black text-paper">{b.title}</span>
+                <span className="block truncate font-black text-paper">
+                  {s.priorities?.[side]?.includes(b.id) && <span className="mr-1 text-lamp" title="우선 과제">★</span>}
+                  {b.title}
+                </span>
+                {stageLine(sc, s, st) && <span className="block truncate text-[12px] font-bold text-ink-400" data-stage={st.stage}>🏛 {stageLine(sc, s, st)}</span>}
                 {stance && st.status === 'pending' && (
                   <span className="block truncate text-[12px] font-bold" style={{ color: st.stance === 'hold' || st.stance === 'watch' ? undefined : myColor }} data-stance={st.stance}>
                     {st.stance === 'hold' || st.stance === 'watch' ? <span className="text-ink-400">◇ {stance}</span> : <>◆ {stance}</>}
@@ -86,6 +91,7 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
                         </div>
                       </div>
                     </div>
+                    {st.status === 'pending' && <StageTrack sc={sc} s={s} st={st} />}
                     <Forecast sc={sc} s={s} bill={b} compact />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>

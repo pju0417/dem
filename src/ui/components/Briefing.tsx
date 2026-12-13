@@ -5,7 +5,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import {
-  availableTalks, briefEffects, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, scoreGeneric, stanceAllows,
+  availableTalks, briefEffects, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, scoreGeneric, stanceAllows, committeeScore,
   actionCost, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
@@ -161,7 +161,7 @@ export function aideProposals(sc: Scenario, s: GameState, venue: Venue, max = 3)
         if (!playerCanUse(sc, s, a.id, b.id)) continue;
         const st = s.bills[b.id];
         const fits = st.stance ? (stanceAllows(st.stance, a.kind, side, st.amended, st.amendTried?.includes(side)) ? 3 : -2) : 0;
-        const score = 3 + b.weight[side] + fits;
+        const score = a.kind === 'advance' || a.kind === 'hold' ? 2 + committeeScore(sc, s, a, side, b.id) / 1.5 + fits : 3 + b.weight[side] + fits;
         if (!best || score > best.score) best = { a, billId: b.id, score };
       }
       if (best) out.push(best);

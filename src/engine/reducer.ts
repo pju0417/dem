@@ -1,9 +1,11 @@
+import { initCommittee, morningCommittee } from './committee';
+import { choosePrologue } from './prologue';
 import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
 import { billById, canUse, log, performAction } from './actions';
-import { aiPickChoice, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
+import { aiPickChoice, committeeMoves, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
@@ -57,6 +59,11 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   initMembers(sc, s);
   initDirector(sc, s);
   initScandals(sc, s);
+  initCommittee(sc, s);
+  if (sc.prologue) {
+    s.phase = 'prologue';
+    return s;
+  }
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -163,6 +170,8 @@ function teammateTurn(sc: Scenario, s: GameState, rng: Rng) {
     maxFilibuster: 1,
     who: role.teammate,
   });
+  // 상임위는 원내 무대 — 플레이어가 맡지 않았으면 동료가 상대 AI와 같은 손(하루 두 수)으로 움직인다
+  if (sc.committee) committeeMoves(sc, s, s.playerSide, (a) => teammateAllows(sc, s, a), rng, 2);
   for (const l of s.log.slice(from)) l.byTeammate = true;
 }
 
@@ -427,6 +436,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!playerScandal(sc, s, cmd.arcId, cmd.option)) return prev;
       break;
     }
+    case 'prologue': {
+      if (!choosePrologue(sc, s, cmd.priorities, cmd.chair, rng)) return prev;
+      startMorning(sc, s, rng);
+      break;
+    }
     case 'answerSurprise': {
       if (!answerSurprise(sc, s, cmd.index, rng)) return prev;
       break;
@@ -485,6 +499,7 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
   expirePromises(sc, s, s.day);
   coolDown(sc, s);
   s.day += 1;
+  morningCommittee(sc, s);
   startMorning(sc, s, rng);
 }
 

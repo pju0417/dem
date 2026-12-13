@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { createGame, reduce, type GameState, type Scenario } from '../src/engine';
+import { playerCanUse, reduce, type GameState, type Scenario } from '../src/engine';
+import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
 
@@ -150,7 +151,7 @@ describe('돌발 진행', () => {
   it('재난 돌발은 그날 본회의 표결을 멈추고, 상정 법안은 대기로 돌아간다', () => {
     let s = game();
     const sched = sc.actions.find((a) => a.side === 'ruling' && a.kind === 'schedule')!;
-    const bill = sc.bills.find((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known)!;
+    const bill = sc.bills.find((b) => playerCanUse(sc, s, sched.id, b.id))!;
     s = reduce(sc, s, { type: 'act', actionId: sched.id, billId: bill.id });
     expect(s.bills[bill.id].status).toBe('scheduled');
     s = force(s, 'X_fire');

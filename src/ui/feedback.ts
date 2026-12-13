@@ -173,6 +173,20 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (live) out.push({ text: `⚡ 돌발 「${live.title}」 — ${hhmm(s.director!.live!.deadline)}까지 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
   const hot = (s.scandals ?? []).find((x) => x.target === me && x.stage !== 'done' && x.stage !== 'tip' && !x.picks[me] && !x.covered);
   if (hot) out.push({ text: `🕵 우리 쪽 의혹이 ${x2(hot.stage)} 단계입니다 — 상황 칸의 의혹 카드에서 사실 확인 후 대응하세요. 침묵하면 사실일 때 더 크게 다칩니다.`, tone: 'urgent' });
+  if (sc.committee) {
+    const N = sc.committee.stages.length;
+    const mineFirst = (id: string) => (s.priorities?.[me]?.includes(id) ? 0 : 1);
+    const inCommittee = sc.bills
+      .filter((b) => { const st = s.bills[b.id]; return st.known !== false && st.status === 'pending' && (st.stage ?? N) < N && st.fastTrackDay === undefined && b.weight[me] >= 2; })
+      .sort((a, b) => mineFirst(a.id) - mineFirst(b.id) || b.weight[me] - a.weight[me]);
+    if (me === sc.committee.autoFor) {
+      const held = inCommittee.find((b) => (s.bills[b.id].hold ?? 0) > 0);
+      if (held) out.push({ text: `🏛 「${held.title}」이(가) 상임위에서 묶여 있습니다 — 국회 무대의 위원장 직권 상정·조정위 맞불·신속처리로 풀 수 있지만, 대부분 정당성이 듭니다.`, tone: 'tip' });
+    } else {
+      const next = inCommittee.find((b) => { const st = s.bills[b.id]; return !st.hold && st.stage === N - 1; });
+      if (next) out.push({ text: `🏛 「${next.title}」이(가) 법사위 마지막 관문에 있습니다 — 묶지 않으면 곧 본회의로 갑니다. 묶을수록 「발목 잡기」 비판도 쌓입니다.`, tone: 'tip' });
+    }
+  }
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
   if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.`, tone: 'urgent' });
   if (s.director?.floorSuspended) {

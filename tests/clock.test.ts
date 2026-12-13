@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import {
-  actionCost, canAttend, createGame, dayEnd, hardEnd, hhmm, playerCanUse, reduce, slotsFor, wouldMiss,
+  actionCost, canAttend, dayEnd, hardEnd, hhmm, playerCanUse, reduce, slotsFor, wouldMiss,
   type GameState, type Scenario,
 } from '../src/engine';
+import { createGame } from './start';
 
 const sc = getScenario('s01-majority', 'adult');
 const c = sc.clock!;

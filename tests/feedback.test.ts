@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { createGame, reduce } from '../src/engine';
+import { reduce } from '../src/engine';
+import { createGame } from './start';
 import { actionChips, advise, describePath, diffChips, effectChips, metrics } from '../src/ui/feedback';
 
 const sc = getScenario('s01-majority');

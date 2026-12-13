@@ -23,6 +23,7 @@ import { ClockChip, DayPlan } from '../components/Clock';
 import { MemberModal, MemberRoster } from '../components/Members';
 import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 import { ScandalBoard } from '../components/Scandals';
+import { CommitteePanel, PrologueModal } from '../components/Committee';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -568,6 +569,7 @@ export function Main() {
     <div className="space-y-3">
       <ObjectivePanel sc={sc} s={s} />
       <SituationCard sc={sc} s={s} />
+      <CommitteePanel sc={sc} s={s} />
       <ScandalBoard sc={sc} s={s} />
       <PartyGauges s={s} side={s.playerSide} />
       <PartyGauges s={s} side={otherSide(s.playerSide)} dim />
@@ -719,6 +721,7 @@ export function Main() {
       <EveningModal sc={sc} s={s} />
       <ChapterCard sc={sc} s={s} />
       <ChapterInterlude sc={sc} s={s} />
+      <PrologueModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} onLeave={() => setLeaving(true)} />
       <GlossaryModal sc={sc} />
       <ResultModal sc={sc} s={s} />

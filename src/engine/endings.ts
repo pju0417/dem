@@ -4,6 +4,7 @@ import { checkAll } from './paths';
 import { log } from './actions';
 import { rollExposure } from './media';
 import { strikeChance } from './rules';
+import { finalPriorities, priorityWeight } from './prologue';
 
 /** 회기 종료 후 헌법재판소 판단 */
 export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
@@ -26,7 +27,7 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side): number {
   let total = 0;
   for (const bill of sc.bills) {
     const st = s.bills[bill.id];
-    const w = bill.weight[side];
+    const w = bill.weight[side] * priorityWeight(sc, s, side, bill.id);
     total += w;
     const passed = st.status === 'passed' && !st.struck;
     if (side === 'ruling') {
@@ -99,6 +100,7 @@ export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Q
 export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   resolveChallenges(sc, s, rng);
   rollExposure(sc, s, rng, true);
+  finalPriorities(sc, s);
   const side = s.playerSide;
   const performance = performanceOf(sc, s, side);
   const legitimacy = legitimacyOf(s, side);

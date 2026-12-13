@@ -28,11 +28,11 @@
     "chapters": [
       {
         "id": "ch1",
-        "title": "1장 · 기선 제압",
+        "title": "1장 · 상임위의 계절",
         "days": 4,
         "intro": {
-          "ruling": "임시회 첫 나흘. 사법 개편 법안이 먼저 올라왔다. 야당은 필리버스터 토큰 여섯 개를 쥐고 있고, 바른길당은 아직 표를 정하지 않았다. 첫 고비를 넘겨야 뒤가 열린다.",
-          "opposition": "임시회 첫 나흘. 범여권은 재적 5분의 3을 간신히 넘긴다. 사법 개편 법안을 붙잡아 두고, 왜 막는지 국민에게 설명할 시간을 벌어야 한다."
+          "ruling": "임시회 첫 나흘. 법안은 소위원회 → 상임위 전체회의 → 법사위를 거쳐야 본회의에 오른다. 우리 쪽 위원장 자리에서는 밤마다 심사가 저절로 나아가지만, 야당은 자료 요구·안건조정위·법사위 계류로 붙잡으려 한다. 신속처리안건 지정에는 바른길당 표가 필요하다.",
+          "opposition": "임시회 첫 나흘. 범여권은 재적 5분의 3을 간신히 넘긴다. 법안이 본회의에 오르기 전, 상임위에서 붙잡을 수단이 있다 — 자료 요구, 안건조정위원회, 그리고 법사위원장 자리. 다만 오래 붙잡을수록 「발목 잡기」 비판이 쌓인다."
         },
         "goals": {
           "ruling": [
@@ -2970,6 +2970,360 @@
         ],
         "ifFalse": []
       }
+    },
+    "committee": {
+      "stages": [
+        {
+          "id": "sub",
+          "label": "소위원회",
+          "chair": "standing"
+        },
+        {
+          "id": "full",
+          "label": "상임위 전체회의",
+          "chair": "standing"
+        },
+        {
+          "id": "legis",
+          "label": "법사위 체계·자구 심사",
+          "chair": "legis"
+        }
+      ],
+      "chairs": {
+        "standing": "소관 상임위원장",
+        "legis": "법사위원장"
+      },
+      "startChairs": {
+        "standing": "ruling",
+        "legis": "opposition"
+      },
+      "start": {
+        "B1": 2,
+        "B2": 1,
+        "B3": 3,
+        "B4": 1,
+        "B5": 3,
+        "B6": 3,
+        "B7": 1,
+        "B8": 3,
+        "B9": 3
+      },
+      "autoFor": "ruling",
+      "slowNights": 2
+    },
+    "prologue": {
+      "title": "서장 · 원 구성",
+      "intro": {
+        "ruling": "임시회가 열리기 전날 밤. 상임위원장 자리를 어떻게 나눌지, 그리고 이번 회기에 무엇을 반드시 해낼지 정해야 한다.",
+        "opposition": "임시회가 열리기 전날 밤. 법사위원장 자리를 지킬지, 그리고 이번 회기에 무엇을 반드시 막을지 정해야 한다."
+      },
+      "priorities": {
+        "count": 3,
+        "weight": 2,
+        "miss": [
+          {
+            "path": "self.gauges.base",
+            "delta": -6
+          }
+        ],
+        "text": {
+          "ruling": "이번 회기에 꼭 통과시킬 법안 3개를 고르세요. 고른 법안은 성과에 두 배로 반영되고, 회기가 끝날 때 통과시키지 못한 것마다 지지층이 6 떨어집니다.",
+          "opposition": "원안 그대로는 꼭 막아야 할 법안 3개를 고르세요. 고른 법안은 성과에 두 배로 반영되고, 회기가 끝날 때 원안대로 통과된 것마다 지지층이 6 떨어집니다. 수정안으로 바꿔 통과되면 지킨 것으로 칩니다."
+        }
+      },
+      "chairs": {
+        "text": {
+          "ruling": "법사위원장은 관례상 제2당 몫이었다. 다수의 힘으로 가져올 수도 있다.",
+          "opposition": "법사위원장은 관례상 제2당 몫이다. 이 자리가 법안을 붙잡을 마지막 관문이다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "id": "r_take",
+              "label": "독식 — 법사위원장까지 표결로",
+              "desc": "본회의 표결로 위원장 자리를 모두 가져온다. 지지층은 반기지만 「다수의 횡포」 비판.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "id": "r_custom",
+              "label": "관례 존중 — 법사위원장은 제2당",
+              "desc": "관례대로 법사위원장을 야당에 넘긴다. 절차의 명분을 얻지만 지지층은 답답해한다.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "id": "r_trade",
+              "label": "맞교환 제안",
+              "desc": "법사위원장을 받는 대신 소관 상임위원장을 야당에 내주자고 제안한다.",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "id": "o_keep",
+              "label": "법사위원장 사수 — 관례를 지켜라",
+              "desc": "관례를 내세워 법사위원장 자리를 요구한다.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "id": "o_boycott",
+              "label": "원 구성 거부 — 일정 보이콧",
+              "desc": "협상을 거부하고 국회 일정에 불참한다. 지지층은 결집하지만 「일 안 하는 국회」 비판.",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "id": "o_trade",
+              "label": "맞교환 제안",
+              "desc": "소관 상임위원장을 받는 대신 법사위원장을 여당에 내주자고 제안한다.",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        "outcomes": [
+          {
+            "ruling": "r_take",
+            "opposition": "o_keep",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "ruling"
+            },
+            "text": "여당, 본회의 표결로 상임위원장 전부 선출 — 야당 「의회 독재」 반발",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_take",
+            "opposition": "o_boycott",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "ruling"
+            },
+            "text": "야당 불참 속 여당 단독 원 구성 — 「반쪽 국회」",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_take",
+            "opposition": "o_trade",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "ruling"
+            },
+            "text": "야당의 맞교환 제안에도 여당이 위원장 자리를 모두 가져가",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -3
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_custom",
+            "opposition": "o_keep",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "opposition"
+            },
+            "text": "관례대로 원 구성 합의 — 법사위원장은 야당, 소관 상임위원장은 여당",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_custom",
+            "opposition": "o_boycott",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "opposition"
+            },
+            "text": "여당 양보에도 야당 보이콧 — 하루 늦게 관례대로 원 구성",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_custom",
+            "opposition": "o_trade",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "opposition"
+            },
+            "text": "여당이 관례를 먼저 꺼내 들어 — 법사위원장은 야당, 맞교환은 없던 일로",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_trade",
+            "opposition": "o_keep",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "opposition"
+            },
+            "text": "맞교환 불발 — 관례대로 법사위원장은 야당",
+            "effects": {
+              "opposition": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_trade",
+            "opposition": "o_boycott",
+            "chairs": {
+              "standing": "ruling",
+              "legis": "ruling"
+            },
+            "text": "야당 보이콧에 여당이 표결로 법사위원장까지 선출",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            }
+          },
+          {
+            "ruling": "r_trade",
+            "opposition": "o_trade",
+            "chairs": {
+              "standing": "opposition",
+              "legis": "ruling"
+            },
+            "text": "여야 맞교환 합의 — 법사위원장은 여당, 소관 상임위원장은 야당",
+            "effects": {
+              "ruling": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "patch": {
@@ -4038,6 +4392,329 @@
             }
           ]
         }
+      }
+    ],
+    "actions": [
+      {
+        "id": "r_sub",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "소위·전체회의 심사 서두르기",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "간사 협의로 회의를 더 잡아 한 단계 앞당긴다. 묶인 법안에는 쓸 수 없다.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ]
+        },
+        "effects": []
+      },
+      {
+        "id": "r_chairpush",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "위원장 직권 상정",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "우리 쪽 위원장이 야당 요구를 무시하고 안건을 올린다. 묶인 법안도 풀린다. 「일방 처리」 비판을 받는다.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ],
+          "chair": "self",
+          "ignoreHold": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "id": "r_fast",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "신속처리안건 지정",
+        "apCost": 2,
+        "minutes": 90,
+        "target": "committeeBill",
+        "description": "위원 5분의 3 찬성으로 지정한다 — 바른길당 표가 있어야 한다. 사흘 뒤 아침 본회의에 자동 부의되고, 그동안은 묶이지 않는다. 법안마다 한 번.",
+        "committee": {
+          "fastTrack": 3,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 2
+          }
+        ],
+        "requires": [
+          {
+            "path": "world.allyRelation",
+            "op": ">=",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "r_adjvote",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "안건조정위 의결로 맞불",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "조정위원 6명 중 4명(우리 쪽과 바른길당)이 찬성해 조정을 바로 끝낸다. 안건조정위로 묶였을 때만.",
+        "committee": {
+          "ifHeldBy": [
+            "o_adjust"
+          ],
+          "ignoreHold": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ],
+        "requires": [
+          {
+            "path": "world.allyRelation",
+            "op": ">=",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "r_legis",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "법사위 체계·자구 심사 마치기",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "우리 쪽 법사위원장이 심사를 끝내 본회의로 넘긴다.",
+        "committee": {
+          "stages": [
+            "legis"
+          ],
+          "chair": "self"
+        },
+        "effects": []
+      },
+      {
+        "id": "r_bypass",
+        "side": "ruling",
+        "kind": "advance",
+        "venue": "assembly",
+        "label": "법사위 우회 — 본회의 부의 요구",
+        "apCost": 2,
+        "minutes": 90,
+        "target": "committeeBill",
+        "description": "법사위가 붙잡고 있는 법안을 소관 위원장이 본회의로 바로 부의해 달라고 요구한다. 상대가 법사위원장일 때만. 절차는 지키지만 「우회」 비판.",
+        "committee": {
+          "stages": [
+            "legis"
+          ],
+          "chair": "other",
+          "toEnd": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "id": "o_data",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "자료 요구·공청회 요구",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "정부 자료와 공청회를 요구해 소위·전체회의 심사를 하루 늦춘다. 법안마다 한 번.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ],
+          "days": 1,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "id": "o_adjust",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "안건조정위원회 회부",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "위원 3분의 1 요구로 조정위에 넘긴다 — 이틀 묶인다. 법안마다 한 번. 다만 여당과 바른길당이 조정위원 4명을 채우면 바로 의결될 수 있다.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ],
+          "days": 2,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "self.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "id": "o_chairhold",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "위원장 권한으로 상정 보류",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "우리 쪽 위원장이 안건을 올리지 않는다 — 이틀 묶인다. 법안마다 한 번. 「발목 잡기」 비판을 받는다.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ],
+          "chair": "self",
+          "days": 2,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "id": "o_legis",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "법사위 계류 — 체계·자구 심사 이어 가기",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "우리 쪽 법사위원장이 체계·자구 심사를 이어 간다 — 이틀 묶인다. 법안마다 한 번. 「시간 끌기」 비판.",
+        "committee": {
+          "stages": [
+            "legis"
+          ],
+          "chair": "self",
+          "days": 2,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "id": "o_alt",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "대안 법안 병합 심사 요구",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "우리 대안을 함께 심사하자고 요구한다 — 하루 묶인다. 법안마다 한 번. 발목 잡기가 아니라 대안이라는 평가를 받는다.",
+        "committee": {
+          "stages": [
+            "sub",
+            "full"
+          ],
+          "days": 1,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "id": "o_minor",
+        "side": "opposition",
+        "kind": "hold",
+        "venue": "assembly",
+        "label": "법사위 반대 토론 — 소수의견 붙이기",
+        "apCost": 1,
+        "minutes": 60,
+        "target": "committeeBill",
+        "description": "법사위에서 반대 토론을 길게 하고 소수의견을 붙인다 — 하루 묶인다. 위원장이 누구든 쓸 수 있다. 법안마다 한 번.",
+        "committee": {
+          "stages": [
+            "legis"
+          ],
+          "days": 1,
+          "once": true
+        },
+        "effects": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 1
+          }
+        ]
       }
     ]
   }

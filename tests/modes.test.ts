@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario, overlays, scenarioModes, scenarioOf, scenarios } from '../src/data/scenarios';
 import { applyMode, deepMerge } from '../src/data/scenarios/modes';
-import { createGame, reduce, type ModeOverlay } from '../src/engine';
+import { reduce, type ModeOverlay } from '../src/engine';
+import { createGame } from './start';
 
 describe('모드 오버레이 장치', () => {
   it('깊은 병합 — 객체 배열은 같은 자리끼리, 문자열 배열은 통째로', () => {

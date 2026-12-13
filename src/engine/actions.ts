@@ -5,6 +5,7 @@ import { applyEffects, checkAll, otherSide } from './paths';
 import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
+import { floorReady, performCommittee, validCommittee } from './committee';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -25,7 +26,9 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
   const bill = billById(sc, billId);
   switch (action.target) {
     case 'pendingBill':
-      return st.status === 'pending';
+      return st.status === 'pending' && (action.kind !== 'schedule' || floorReady(sc, st));
+    case 'committeeBill':
+      return validCommittee(sc, s, action, billId);
     case 'scheduledBill':
       if (action.kind === 'filibuster') return st.status === 'scheduled' && !st.amended && !s.filibusterTargets.includes(billId);
       if (action.kind === 'forcePass') return st.status === 'scheduled' || st.status === 'filibuster';
@@ -121,6 +124,10 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       s.flags.occupyToday = true;
       s.flags.occupyUsed = true;
       log(s, `${who} 의원들, 본회의장 의장석 점거 — 표결 물리적 저지`, side, 'bad');
+      break;
+    case 'advance':
+    case 'hold':
+      performCommittee(sc, s, action, side, billId!);
       break;
     case 'generic':
       break;

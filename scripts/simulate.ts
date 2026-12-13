@@ -2,7 +2,9 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { committeeScore, selfCost } from '../src/engine/ai';
+import { legitimacyOf } from '../src/engine/endings';
+import { floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -123,6 +125,8 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     if (/_(reshuffle|recruit)$/.test(a.id) && g.centrist < 50) v += 4;
     if (a.id === 'o_coalition' && s.world.allyRelation >= 45) v += 7;
     if (a.id === 'r_cabinetseat' && s.world.allyRelation < 55) v += 7;
+    // 상임위: 무거운 법안부터. 정당성이 아슬하면 대가가 있는 수(직권·우회 등)는 아낀다
+    if ((a.kind === 'advance' || a.kind === 'hold') && bill) v += 3 + committeeScore(sc, s, a, side, bill.id) / 1.5 - (selfCost(a) > 0 && legitimacyOf(s, side) < 56 ? 10 : 0);
     if (side === 'ruling') {
       if (a.kind === 'schedule') v += 5 + (bill?.weight.ruling ?? 0) + (bill?.centristStance ?? 0) - (bill?.id === 'B3' ? 6 : 0);
       if (a.id === 'r_ally' && s.world.allyRelation < 60) v += 7;
@@ -140,11 +144,18 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   return moves.sort((x, y) => score(y) - score(x))[0];
 }
 
+const DAYS: Record<number, string[]> = {};
 function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
   for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
-    if (s.phase === 'morning' && !s.currentEventId && s.briefs?.length) {
+    if (s.phase === 'prologue') {
+      // 서장: greedy는 무거운 법안을, random은 아무거나 셋. 원 구성 태도는 둘 다 무작위(모든 결과를 재 보려고)
+      const cands = priorityCandidates(sc, side).map((b) => b.id);
+      const pick = policy === 'greedy' ? aiPriorities(sc, side) : [...cands].sort(() => rng.next() - 0.5).slice(0, sc.prologue!.priorities.count);
+      const n = sc.prologue!.chairs.choices[side].length;
+      s = reduce(sc, s, { type: 'prologue', priorities: pick, chair: Math.floor(rng.next() * n) });
+    } else if (s.phase === 'morning' && !s.currentEventId && s.briefs?.length) {
       // 법안 보고: greedy는 무게가 큰 법안일수록 강하게(0 밀자·저지 / 1 수정 / 2 지켜보기)
       const billId = s.briefs[0];
       const bill = sc.bills.find((b) => b.id === billId)!;
@@ -223,8 +234,10 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         : 'memberId' in m ? { type: 'visit', ...m } : 'promiseId' in m ? { type: 'keepPromise', promiseId: m.promiseId } : { type: 'act', ...m };
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
+      if (process.env.DAYS) (DAYS[s.day] ??= []).push(`${s.parties[side].gauges.centrist}|${s.world.legitimacy[side]}|${Object.values(s.bills).filter((b) => b.status === 'passed').length}`);
       s = reduce(sc, s, { type: 'nextDay' });
     } else if (s.phase === 'interlude') {
+      if (s.chapter!.index === 0 && sc.committee) s.flags.ch1Ready = sc.bills.filter((b) => s.bills[b.id].known !== false && floorReady(sc, s.bills[b.id])).length;
       const n = sc.chapters![s.chapter!.index].transition![side].choices.length;
       s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
@@ -287,8 +300,10 @@ function simulateNight(sc: Scenario) {
 // 두 번째 인자로 모드를 고를 수 있다: npm run simulate -- 1000 student
 const MODE = process.argv[3] as GameMode | undefined;
 // NO_SURPRISES=1 이면 돌발을 끄고 돌린다 — 돌발이 승률에 주는 영향 비교용
-const variants = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
+const variants0 = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
   .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc));
+// NOCM=1: 상임위·서장을 끈 판과 비교
+const variants = process.env.NOCM ? variants0.map((v) => ({ ...v, committee: undefined, prologue: undefined })) : process.env.NOPRO ? variants0.map((v) => ({ ...v, prologue: undefined })) : process.env.NOCOMM ? variants0.map((v) => ({ ...v, committee: undefined })) : variants0;
 
 // TRACE=역할id 이면 그 역할 greedy 한 판의 기록을 시각과 함께 찍고 끝낸다: TRACE=r_floor npm run simulate -- 1 adult
 if (process.env.TRACE) {
@@ -319,12 +334,32 @@ for (const sc of variants) {
       let surprises = 0;
       let scand = 0;
       let covered = 0;
+      let missed = 0;
+      const diag: Record<string, number> = {};
+      let ready1 = 0;
+      const chairs: Record<string, number> = {};
       const byHit = { with: [0, 0], without: [0, 0] }; // [HH, 판]
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
         scand += s.scandals?.length ?? 0;
         covered += s.scandals?.filter((x) => x.exposed).length ?? 0;
+        if (process.env.DIAG) {
+          diag['정당성점수'] = (diag['정당성점수'] ?? 0) + s.world.legitimacy[side];
+          diag['중도'] = (diag['중도'] ?? 0) + s.parties[side].gauges.centrist;
+          for (const a of sc.actions) if (a.kind === 'advance' || a.kind === 'hold' || a.id.endsWith('_solo') || a.kind === 'schedule') {
+            const k = `${a.id}`;
+            diag[k] = (diag[k] ?? 0) + s.log.filter((l) => l.text.includes(a.label)).length;
+          }
+          diag['usedCount'] = 0;
+          for (const [k, v] of Object.entries(s.usedCount ?? {})) if (sc.actions.find((x) => x.id === k)?.side === side) diag[`g:${k}`] = (diag[`g:${k}`] ?? 0) + v;
+        }
+        missed += (s.priorities?.[side] ?? []).filter((id) => priorityMissed(s, side, id)).length;
+        ready1 += Number(s.flags.ch1Ready ?? 0);
+        if (s.committee) {
+          const k = Object.entries(s.committee.chairs).map(([c, v]) => `${c}:${v === 'ruling' ? 'R' : 'O'}`).join(' ');
+          chairs[k] = (chairs[k] ?? 0) + 1;
+        }
         const n = s.director?.seen.length ?? 0;
         surprises += n;
         const bucket = n ? byHit.with : byHit.without;
@@ -338,6 +373,13 @@ for (const sc of variants) {
       }
       if (policy === 'greedy') hh[label] = Object.entries(dist).filter(([k]) => k.startsWith('HH')).reduce((a, [, v]) => a + v, 0) / N;
       console.log(`\n[${label} / ${policy}] 평균 성과 ${(perf / N).toFixed(1)} · 정당성 ${(legit / N).toFixed(1)} · 통과 법안 ${(passed / N).toFixed(2)}개`);
+      if (process.env.DAYS) {
+        console.log('  날짜별 중도|정당성|통과: ' + Object.entries(DAYS).map(([d, v]) => `D${d} ` + [0, 1, 2].map((k) => (v.reduce((a, x) => a + Number(x.split('|')[k]), 0) / v.length).toFixed(1)).join('/')).join('  '));
+        for (const k of Object.keys(DAYS)) delete DAYS[Number(k)];
+      }
+      if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
+      if (sc.prologue) console.log(`  우선 과제 놓침 평균 ${(missed / N).toFixed(2)}개 · 원 구성 ${Object.entries(chairs).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);
+      if (sc.committee) console.log(`  1장 끝 본회의 부의·처리된 법안 평균 ${(ready1 / N).toFixed(2)}개`);
       if (sc.scandalRules) console.log(`  의혹 평균 ${(scand / N).toFixed(2)}건${covered ? ` · 은폐 발각 ${covered}건` : ''}`);
       if (sc.director) {
         const r = ([h, n]: number[]) => (n ? `${((h / n) * 100).toFixed(1)}%(${n}판)` : '-');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
-import { apPerDay, dayEnd, createGame, reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { apPerDay, dayEnd, reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { createGame } from './start';
 import { CHAPTER_SLOTS, chapterStart, clearCheckpoints, readSlot, writeChapterStart, type KV } from '../src/store/saves';
 
 const variants = scenarios.flatMap((s) => scenarioModes(s.id).map((m) => getScenario(s.id, m))).filter((s) => s.chapters?.length);

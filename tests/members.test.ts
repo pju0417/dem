@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
-  canKeep, canVisit, createGame, forecastBill, memberById, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
+  canKeep, canVisit, forecastBill, memberById, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
   type GameState, type Scenario, type Side,
 } from '../src/engine';
+import { createGame } from './start';
 
 const sc = getScenario('s01-majority', 'adult');
 const rules = sc.memberRules!;

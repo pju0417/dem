@@ -42,6 +42,44 @@ export interface AiOptions {
   covert?: boolean;
   /** 하루에 상정할 법안 수 상한 (동료는 지휘하는 플레이어 몫으로 자리를 남긴다) */
   maxSchedule?: number;
+  /** 하루 상임위 수(밀기·묶기) 상한 */
+  maxCommittee?: number;
+}
+
+/** 행동이 자기 진영 정당성·중도에 남기는 손해 (상임위 수 고를 때 깎아 봄) */
+export function selfCost(a: Action): number {
+  return a.effects.reduce((n, e) => n + (/^self\.(gauges\.centrist|legitimacy)|^world\.legitimacy\.self/.test(e.path) && (e.delta ?? 0) < 0 ? -(e.delta ?? 0) : 0), 0);
+}
+
+/** 상임위 수 점수 — 밀 쪽은 무거운 법안·부의에 가까운 법안부터, 묶을 쪽도 같다 */
+export function committeeScore(sc: Scenario, s: GameState, a: Action, side: Side, billId: string): number {
+  const b = sc.bills.find((x) => x.id === billId)!;
+  const st = s.bills[billId];
+  const w = b.weight[side] * (s.priorities?.[side]?.includes(billId) ? 2 : 1);
+  if (w <= 0) return 0;
+  const cost = selfCost(a);
+  let score = w * 2 + (st.stage ?? 0) - cost * 1.2;
+  if (a.committee?.fastTrack) score += (st.stage ?? 0) === 0 ? 2 : -2;
+  if (side === 'ruling' && b.centristStance < 0 && s.parties.ruling.gauges.centrist < 35) score -= 3;
+  if (side === 'opposition' && b.centristStance > 0) score -= 4;
+  return score;
+}
+
+/** 상임위 수 — 쓸 수 있는 (행동, 법안) 짝 가운데 점수 높은 것부터 max개 */
+export function committeeMoves(sc: Scenario, s: GameState, side: Side, allow: Allow, rng: Rng, max: number) {
+  for (let n = 0; n < max; n++) {
+    let best: { a: Action; id: string; score: number } | undefined;
+    for (const a of sc.actions) {
+      if (a.side !== side || (a.kind !== 'advance' && a.kind !== 'hold') || a.outOfProcedure || !allow(a)) continue;
+      for (const b of sc.bills) {
+        if (!canUse(sc, s, a, side, b.id)) continue;
+        const score = committeeScore(sc, s, a, side, b.id) + rng.next() * 0.5;
+        if (score > 3 && (!best || score > best.score)) best = { a, id: b.id, score };
+      }
+    }
+    if (!best) return;
+    performAction(sc, s, best.a, side, best.id, rng);
+  }
 }
 
 function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Action | undefined {
@@ -98,6 +136,7 @@ export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiOptio
   const allow = opts.allow ?? notRoleOnly;
   mediaAiTurn(sc, s, side, rng, opts);
   genericMoves(sc, s, side, allow, rng);
+  committeeMoves(sc, s, side, allow, rng, opts.maxCommittee ?? 2);
 
   const schedule = findKind(sc, side, 'schedule', allow);
   if (!schedule) return;
@@ -123,6 +162,7 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
   const side: Side = 'opposition';
   const allow = opts.allow ?? notRoleOnly;
   mediaAiTurn(sc, s, side, rng, opts);
+  committeeMoves(sc, s, side, allow, rng, opts.maxCommittee ?? 2);
   const fil = findKind(sc, side, 'filibuster', allow);
   if (fil) {
     for (const id of s.agenda) {

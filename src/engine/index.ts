@@ -7,7 +7,7 @@ export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, seat
 export { otherSide } from './paths';
 export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
-export { scoreGeneric, stanceAllows } from './ai';
+export { scoreGeneric, stanceAllows, committeeScore } from './ai';
 export { briefEffects } from './reducer';
 export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById } from './night';
 export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak } from './chapters';
@@ -19,3 +19,5 @@ export {
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
+export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
+export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';

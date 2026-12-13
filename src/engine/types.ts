@@ -111,7 +111,11 @@ export type ActionKind =
   | 'persuadeAlly'
   | 'challenge'
   | 'forcePass'
-  | 'occupy';
+  | 'occupy'
+  /** 상임위: 법안을 다음 단계로 (또는 본회의 부의까지) */
+  | 'advance'
+  /** 상임위: 법안 심사를 며칠 묶어 둔다 */
+  | 'hold';
 
 export interface Action {
   id: string;
@@ -123,7 +127,9 @@ export interface Action {
   /** 시간 모드: 걸리는 분 (없으면 apCost × 시계의 분 단위) */
   minutes?: number;
   tokenCost?: number;
-  target?: 'pendingBill' | 'scheduledBill' | 'passedBill' | 'amendableBill';
+  target?: 'pendingBill' | 'scheduledBill' | 'passedBill' | 'amendableBill' | 'committeeBill';
+  /** 상임위 행동(advance·hold)의 세부 */
+  committee?: CommitteeMove;
   requires?: Condition[];
   effects: Effect[];
   outOfProcedure?: boolean;
@@ -362,6 +368,10 @@ export interface Scenario {
   memberRules?: MemberRules;
   /** 장(章) 구조 — 있으면 회기를 여러 장으로 나누고, 장 사이에 결산과 방향 선택(막간)을 둔다. 날 수 합 = days */
   chapters?: ChapterConfig[];
+  /** 상임위 단계 장치 (없으면 법안이 바로 본회의에 오를 수 있다) */
+  committee?: CommitteeRules;
+  /** 서장 — 우선순위·원 구성 (없으면 바로 첫날 아침) */
+  prologue?: PrologueConfig;
 }
 
 /** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
@@ -1023,13 +1033,25 @@ export interface BillState {
   forced?: boolean;
   /** 면담 등으로 움직인 이 법안의 표 (+찬성 / −이탈). 법안·종결 표결에 더해진다 */
   support?: number;
+  /** 상임위 단계 (0=첫 단계, stages.length=본회의 부의 가능). 상임위 장치가 있을 때만 */
+  stage?: number;
+  /** 심사가 묶인 남은 날 */
+  hold?: number;
+  /** 지금 묶어 둔 수단 id */
+  holdBy?: string;
+  /** 이 법안에 이미 쓴 한 번짜리 수단 */
+  used?: string[];
+  /** 지금 단계에서 묶이지 않고 보낸 밤 */
+  waited?: number;
+  /** 신속처리안건: 이 날 아침 자동으로 본회의에 부의 */
+  fastTrackDay?: number;
 }
 
 export interface PartyState extends PartyConfig {
   gauges: Gauges;
 }
 
-export type Phase = 'morning' | 'strategy' | 'evening' | 'interlude' | 'ended';
+export type Phase = 'prologue' | 'morning' | 'strategy' | 'evening' | 'interlude' | 'ended';
 
 export interface LogEntry {
   day: number;
@@ -1108,6 +1130,10 @@ export interface GameState {
   clock?: DayClock;
   /** 진행 중이거나 끝난 의혹 */
   scandals?: ScandalState[];
+  /** 상임위 상태 — 위원장 배분 */
+  committee?: CommitteeState;
+  /** 서장에서 고른 진영별 우선 법안 */
+  priorities?: Partial<Record<Side, string[]>>;
   /** 돌발 감독 상태 */
   director?: DirectorState;
   /** 의원 명부 상태 */
@@ -1132,6 +1158,86 @@ export type Command =
   | { type: 'keepPromise'; promiseId: string }
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
+  | { type: 'prologue'; priorities: string[]; chair: number }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };
+
+/** 상임위 단계 하나 */
+export interface CommitteeStage {
+  id: string;
+  label: string;
+  /** 이 단계를 맡는 위원장 자리 (CommitteeState.chairs의 키) */
+  chair: string;
+}
+
+export interface CommitteeRules {
+  stages: CommitteeStage[];
+  /** 위원장 자리 이름 */
+  chairs: Record<string, string>;
+  /** 위원장 자리의 처음 주인 (서장이 없거나 결정 전) */
+  startChairs: Record<string, Side>;
+  /** 법안별 시작 단계 (없으면 0) */
+  start?: Record<string, number>;
+  /** 이 진영이 낸 법안 — 밤마다 묶이지 않으면 저절로 나아간다 */
+  autoFor: Side;
+  /** 위원장이 상대 진영인 단계는 묶이지 않아도 이만큼의 밤이 지나야 나아간다 (기본 1 = 위원장 상관없음) */
+  slowNights?: number;
+}
+
+/** 상임위 행동 세부 */
+export interface CommitteeMove {
+  /** 쓸 수 있는 단계 id (없으면 모든 단계) */
+  stages?: string[];
+  /** 이 단계 위원장이 누구여야 하나 */
+  chair?: 'self' | 'other';
+  /** 묶인 법안에도 쓸 수 있다 (묶임을 푼다) */
+  ignoreHold?: boolean;
+  /** 이 수단으로 묶여 있을 때만 */
+  ifHeldBy?: string[];
+  /** 한 단계가 아니라 본회의 부의까지 */
+  toEnd?: boolean;
+  /** 신속처리: 며칠 뒤 아침에 자동 부의 (그동안 묶임 무시) */
+  fastTrack?: number;
+  /** hold: 며칠 묶나 */
+  days?: number;
+  /** 법안마다 한 번만 */
+  once?: boolean;
+}
+
+export interface CommitteeState {
+  chairs: Record<string, Side>;
+}
+
+export interface PrologueChoice {
+  id: string;
+  label: string;
+  desc: string;
+  effects: Effect[];
+}
+
+export interface PrologueOutcome {
+  ruling: string;
+  opposition: string;
+  chairs: Record<string, Side>;
+  text: string;
+  effects?: { ruling?: Effect[]; opposition?: Effect[] };
+}
+
+export interface PrologueConfig {
+  title: string;
+  intro: Record<Side, string>;
+  priorities: {
+    count: number;
+    text: Record<Side, string>;
+    /** 우선 법안의 성과 가중치 배율 */
+    weight: number;
+    /** 회기 끝에 놓친 우선 법안 하나마다 */
+    miss: Effect[];
+  };
+  chairs: {
+    text: Record<Side, string>;
+    choices: Record<Side, PrologueChoice[]>;
+    outcomes: PrologueOutcome[];
+  };
+}

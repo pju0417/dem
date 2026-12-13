@@ -43,7 +43,7 @@ export interface KV {
   removeItem(k: string): void;
 }
 
-const PHASE: Record<GameState['phase'], string> = { morning: '아침', strategy: '낮', evening: '저녁', interlude: '장 결산', ended: '끝' };
+const PHASE: Record<GameState['phase'], string> = { prologue: '서장', morning: '아침', strategy: '낮', evening: '저녁', interlude: '장 결산', ended: '끝' };
 
 function defaultKV(): KV | undefined {
   try {

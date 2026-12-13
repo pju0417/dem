@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { createGame, reduce, type GameState, type Scenario, type ScandalState, type Side } from '../src/engine';
+import { reduce, type GameState, type Scenario, type ScandalState, type Side } from '../src/engine';
+import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { advanceScandals, canScandal, CHECK, eveningScandals, finalScandals } from '../src/engine/scandals';
 

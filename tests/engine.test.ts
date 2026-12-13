@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario } from '../src/engine';
+import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
