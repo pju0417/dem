@@ -252,6 +252,24 @@
               "delta": 1
             }
           ]
+        },
+        {
+          "label": "야당과 함께 처리 — 공동 발의 제안",
+          "say": "민생 법안은 공을 나눠도 됩니다. 야당에 공동 처리를 제안하세요.",
+          "stance": "push",
+          "minStance": 1,
+          "centristFollow": 1,
+          "hint": "원내가 상정을 서두르고, 야당이 찬성하면 공은 나눠 갖습니다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
         }
       ]
     },
@@ -302,6 +320,24 @@
             {
               "path": "self.gauges.centrist",
               "delta": 1
+            }
+          ]
+        },
+        {
+          "label": "함께 처리 — 당론 찬성",
+          "say": "민생 법안은 막을 이유가 없습니다. 당론으로 찬성하고 우리 몫의 공을 챙깁시다.",
+          "stance": "support",
+          "minStance": 1,
+          "centristFollow": 1,
+          "hint": "원내가 막지 않고 당론으로 찬성합니다 — 함께 처리되면 성과와 중도 신뢰를 나눕니다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
             }
           ]
         }

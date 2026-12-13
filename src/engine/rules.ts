@@ -89,10 +89,12 @@ export function clotureVote(state: GameState, totalSeats: number, rng?: Rng, bil
  * 야당의 이 법안 방침 — 플레이어가 야당이면 보고 때 정한 방침, 상대 AI면 무게로 정한다
  * (야당에게 중요한 법안은 저지, 아니면 지켜보기).
  */
-export function oppositionLine(state: GameState, bill: Bill): 'block' | 'amend' | 'watch' {
+export function oppositionLine(state: GameState, bill: Bill): 'block' | 'amend' | 'watch' | 'support' {
   const st = state.bills[bill.id];
-  if (state.playerSide === 'opposition' && st?.stance && st.stance !== 'push' && st.stance !== 'hold') return st.stance as 'block' | 'amend' | 'watch';
-  return bill.weight.opposition >= 2 ? 'block' : 'watch';
+  if (state.playerSide === 'opposition' && st?.stance && st.stance !== 'push' && st.stance !== 'hold') return st.stance as 'block' | 'amend' | 'watch' | 'support';
+  if (bill.weight.opposition >= 2) return 'block';
+  // 중도가 반기는 민생 법안은 상대 AI도 당론으로 함께 처리한다 — 공은 나눠 갖는다
+  return bill.centristStance > 0 ? 'support' : 'watch';
 }
 
 /** 야당 의석 중 찬성 비율 */
@@ -102,6 +104,7 @@ export function oppositionYesShare(state: GameState, bill: Bill, amended: boolea
   const line = oppositionLine(state, bill);
   if (line === 'block') return base * 0.25;
   if (line === 'watch') return Math.min(0.9, base + 0.15);
+  if (line === 'support') return Math.max(0.85, Math.min(0.95, base + 0.4));
   return base;
 }
 

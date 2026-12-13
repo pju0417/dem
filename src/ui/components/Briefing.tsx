@@ -80,17 +80,17 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
             </button>
           </div>
           <div className="mt-4 space-y-2.5">
-            {cfg.choices.map((c, i) => (
+            {cfg.choices.map((c, i) => ({ c, i })).filter(({ c }) => c.minStance === undefined || bill.centristStance >= c.minStance).map(({ c, i }, n) => (
               <motion.button
                 key={i}
                 data-brief={i}
                 initial={{ y: 10, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 + i * 0.08 }}
+                transition={{ delay: 0.2 + n * 0.08 }}
                 onClick={() => dispatch({ type: 'brief', billId: bill.id, index: i })}
                 className="group flex min-h-12 w-full items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left text-paper transition hover:translate-x-1 hover:border-lamp/60 hover:bg-white/[0.07]"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black text-white" style={{ background: color }}>{i + 1}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black text-white" style={{ background: color }}>{n + 1}</span>
                 <span className="flex-1">
                   <span className="block font-black">{c.label}</span>
                   {c.say && <span className="mt-0.5 block text-sm text-ink-300">“{c.say}”</span>}

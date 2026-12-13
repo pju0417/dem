@@ -47,6 +47,12 @@ export function validCommittee(sc: Scenario, s: GameState, action: Action, billI
   const chair = s.committee?.chairs[stage.chair];
   if (m.chair === 'self' && chair !== action.side) return false;
   if (m.chair === 'other' && chair !== otherSide(action.side)) return false;
+  for (const [k, who] of Object.entries(m.chairs ?? {})) {
+    if (s.committee?.chairs[k] !== (who === 'self' ? action.side : otherSide(action.side))) return false;
+  }
+  if (m.minWaited && (st.waited ?? 0) < m.minWaited) return false;
+  // 숙려: 한 법안은 하루에 한 단계까지 (신속처리 지정·본회의 부의 요구는 단계를 밟는 게 아니라 예외)
+  if (action.kind === 'advance' && !m.fastTrack && !m.toEnd && st.movedDay === s.day) return false;
   if (m.once && st.used?.includes(action.id)) return false;
   const held = (st.hold ?? 0) > 0;
   if (m.ifHeldBy && (!held || !m.ifHeldBy.includes(st.holdBy ?? ''))) return false;
@@ -77,6 +83,7 @@ export function performCommittee(sc: Scenario, s: GameState, action: Action, sid
   }
   st.stage = m.toEnd ? floorStage(sc) : Math.min(floorStage(sc), (st.stage ?? 0) + 1);
   st.waited = 0;
+  st.movedDay = s.day;
   log(s, `${who}, 「${bill.title}」 ${action.label} — ${nextLabel(sc, st)}`, side);
 }
 

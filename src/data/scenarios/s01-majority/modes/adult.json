@@ -2999,12 +2999,12 @@
       },
       "start": {
         "B1": 2,
-        "B2": 1,
+        "B2": 2,
         "B3": 3,
         "B4": 1,
         "B5": 3,
         "B6": 3,
-        "B7": 1,
+        "B7": 2,
         "B8": 3,
         "B9": 3
       },
@@ -4400,16 +4400,17 @@
         "side": "ruling",
         "kind": "advance",
         "venue": "assembly",
-        "label": "소위·전체회의 심사 서두르기",
+        "label": "소위·전체회의 열어 심사",
         "apCost": 1,
         "minutes": 60,
         "target": "committeeBill",
-        "description": "간사 협의로 회의를 더 잡아 한 단계 앞당긴다. 묶인 법안에는 쓸 수 없다.",
+        "description": "우리 쪽 위원장이 회의를 열어 한 단계 심사한다. 한 법안은 하루에 한 단계까지(숙려) — 묶인 법안에는 쓸 수 없다.",
         "committee": {
           "stages": [
             "sub",
             "full"
-          ]
+          ],
+          "chair": "self"
         },
         "effects": []
       },
@@ -4422,7 +4423,7 @@
         "apCost": 1,
         "minutes": 60,
         "target": "committeeBill",
-        "description": "우리 쪽 위원장이 야당 요구를 무시하고 안건을 올린다. 묶인 법안도 풀린다. 「일방 처리」 비판을 받는다.",
+        "description": "우리 쪽 위원장이 야당 요구를 무시하고 안건을 올린다. 묶인 법안도 풀리지만, 하루 한 단계는 넘지 못한다. 「일방 처리」 비판.",
         "committee": {
           "stages": [
             "sub",
@@ -4509,18 +4510,27 @@
         "side": "ruling",
         "kind": "advance",
         "venue": "assembly",
-        "label": "법사위 체계·자구 심사 마치기",
+        "label": "법사위 체계·자구 심사 서둘러 종결",
         "apCost": 1,
         "minutes": 60,
         "target": "committeeBill",
-        "description": "우리 쪽 법사위원장이 심사를 끝내 본회의로 넘긴다.",
+        "description": "우리 쪽 법사위원장이 숙려를 건너뛰고 심사를 그날 끝낸다. 두면 밤사이 저절로 넘어가는데 하룻밤을 당기는 것 — 「법사위 날치기」 비판(야당의 이틀 계류와 하루당 같은 값).",
         "committee": {
           "stages": [
             "legis"
           ],
           "chair": "self"
         },
-        "effects": []
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ]
       },
       {
         "id": "r_bypass",
@@ -4531,12 +4541,16 @@
         "apCost": 2,
         "minutes": 90,
         "target": "committeeBill",
-        "description": "법사위가 붙잡고 있는 법안을 소관 위원장이 본회의로 바로 부의해 달라고 요구한다. 상대가 법사위원장일 때만. 절차는 지키지만 「우회」 비판.",
+        "description": "법사위가 붙잡고 있는 법안을 소관 상임위원장이 본회의에 바로 부의해 달라고 요구한다. 우리가 소관 위원장이고 법사위원장은 상대일 때, 법사위에서 하룻밤 넘게 묵은 뒤, 위원회 5분의 3(바른길당 표 필요)이 있어야 한다. 「우회」 비판.",
         "committee": {
           "stages": [
             "legis"
           ],
-          "chair": "other",
+          "chairs": {
+            "standing": "self",
+            "legis": "other"
+          },
+          "minWaited": 1,
           "toEnd": true
         },
         "effects": [
@@ -4547,6 +4561,13 @@
           {
             "path": "self.gauges.centrist",
             "delta": -1
+          }
+        ],
+        "requires": [
+          {
+            "path": "world.allyRelation",
+            "op": ">=",
+            "value": 50
           }
         ]
       },
@@ -4617,7 +4638,7 @@
         "apCost": 1,
         "minutes": 60,
         "target": "committeeBill",
-        "description": "우리 쪽 위원장이 안건을 올리지 않는다 — 이틀 묶인다. 법안마다 한 번. 「발목 잡기」 비판을 받는다.",
+        "description": "우리 쪽 위원장이 안건을 올리지 않는다 — 이틀 묶인다. 법안마다 한 번. 「위원장 권한 남용」 비판.",
         "committee": {
           "stages": [
             "sub",
@@ -4647,7 +4668,7 @@
         "apCost": 1,
         "minutes": 60,
         "target": "committeeBill",
-        "description": "우리 쪽 법사위원장이 체계·자구 심사를 이어 간다 — 이틀 묶인다. 법안마다 한 번. 「시간 끌기」 비판.",
+        "description": "우리 쪽 법사위원장이 체계·자구 심사를 이어 가며 붙잡는다 — 이틀 묶인다. 법안마다 한 번. 「법사위 발목 잡기」 비판.",
         "committee": {
           "stages": [
             "legis"
@@ -4659,6 +4680,10 @@
         "effects": [
           {
             "path": "world.legitimacy.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
             "delta": -2
           }
         ]

@@ -221,7 +221,7 @@ export function stanceAllows(stance: BillStance | undefined, kind: Action['kind'
   if (!stance) return true;
   // 수정안이 거부되면 「수정」 방침은 정면 대응으로 넘어간다 — 여당은 원안 상정, 야당은 저지
   if (stance === 'amend' && !amended && amendRejected) stance = side === 'ruling' ? 'push' : 'block';
-  if (stance === 'hold' || stance === 'watch') return false;
+  if (stance === 'hold' || stance === 'watch' || stance === 'support') return false;
   if (side === 'ruling') {
     if (kind === 'schedule') return stance === 'push' || (stance === 'amend' && !!amended);
     if (kind === 'amend') return stance === 'amend';

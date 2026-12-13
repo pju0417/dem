@@ -936,7 +936,7 @@ export interface NightState {
 }
 
 /** 법안에 대한 진영의 방침 — 당 대표·대통령일 때 동료(원내)는 이 방침대로만 움직인다 */
-export type BillStance = 'push' | 'amend' | 'hold' | 'block' | 'watch';
+export type BillStance = 'push' | 'amend' | 'hold' | 'block' | 'watch' | 'support';
 
 export interface BriefChoice {
   label: string;
@@ -949,6 +949,8 @@ export interface BriefChoice {
   hint?: string;
   /** 경로의 $bill은 보고하는 법안 id로 바뀐다 */
   effects: Effect[];
+  /** 중도 반응이 이 값 이상인 법안에서만 고를 수 있다 (예: 민생 법안 공동 처리) */
+  minStance?: number;
 }
 
 export interface BriefingConfig {
@@ -1041,6 +1043,10 @@ export interface BillState {
   holdBy?: string;
   /** 이 법안에 이미 쓴 한 번짜리 수단 */
   used?: string[];
+  /** 야당 다수가 찬성해 함께 처리했다 — 성과·중도 신뢰를 양쪽이 나눈다 */
+  coPassed?: boolean;
+  /** 상임위에서 마지막으로 한 단계 나아간 날 (숙려: 하루 한 단계) */
+  movedDay?: number;
   /** 지금 단계에서 묶이지 않고 보낸 밤 */
   waited?: number;
   /** 신속처리안건: 이 날 아침 자동으로 본회의에 부의 */
@@ -1191,6 +1197,10 @@ export interface CommitteeMove {
   stages?: string[];
   /** 이 단계 위원장이 누구여야 하나 */
   chair?: 'self' | 'other';
+  /** 특정 위원장 자리가 누구여야 하나 (예: 법사위 우회는 소관 상임위원장이 우리, 법사위원장이 상대) */
+  chairs?: Record<string, 'self' | 'other'>;
+  /** 지금 단계에서 묶이지 않고 이만큼 밤을 보낸 뒤에만 */
+  minWaited?: number;
   /** 묶인 법안에도 쓸 수 있다 (묶임을 푼다) */
   ignoreHold?: boolean;
   /** 이 수단으로 묶여 있을 때만 */

@@ -74,7 +74,7 @@ export function priorityWeight(sc: Scenario, s: GameState, side: Side, billId: s
 export function priorityMissed(s: GameState, side: Side, billId: string): boolean {
   const st = s.bills[billId];
   const passed = st.status === 'passed' && !st.struck;
-  return side === 'ruling' ? !passed : passed && !st.amended;
+  return side === 'ruling' ? !passed : passed && !st.amended && !st.coPassed;
 }
 
 /** 회기 끝: 놓친 우선 과제마다 벌점 */

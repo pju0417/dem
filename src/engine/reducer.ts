@@ -216,7 +216,15 @@ function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
 function crossPartyReaction(sc: Scenario, s: GameState, bill: Bill, oppYes: number) {
   const oppName = s.parties.opposition.name;
   const share = oppYes / Math.max(1, s.parties.opposition.seats);
-  if (share >= 0.25) {
+  if (share >= 0.5 && bill.centristStance > 0) {
+    // 야당 다수가 찬성한 민생 법안 — 공을 함께 나눈다: 여당과 같은 만큼 중도 신뢰가 오르고, 성과로도 친다
+    s.bills[bill.id].coPassed = true;
+    s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling + 2);
+    s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition + 2);
+    s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist + bill.centristStance * 2);
+    s.parties.ruling.gauges.centrist = clamp(s.parties.ruling.gauges.centrist + 2); // 발의·처리를 이끈 쪽의 협치 평가
+    log(s, `「${bill.title}」 여야 함께 처리 — ${oppName} ${oppYes}명 찬성, 두 당 모두 "민생 협치" 평가`, 'opposition', 'good');
+  } else if (share >= 0.25) {
     s.world.legitimacy.ruling = clamp(s.world.legitimacy.ruling + 2);
     s.world.legitimacy.opposition = clamp(s.world.legitimacy.opposition + 2);
     s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist + 1);
@@ -368,7 +376,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'brief': {
       if (s.phase !== 'morning' || s.currentEventId || !s.briefs?.includes(cmd.billId) || !sc.briefing) return prev;
       const c = sc.briefing[player].choices[cmd.index];
-      if (!c) return prev;
+      if (!c || (c.minStance !== undefined && billById(sc, cmd.billId).centristStance < c.minStance)) return prev;
       s.dayStart = s.dayStart ?? snapshot(s);
       const st = s.bills[cmd.billId];
       st.stance = c.stance;

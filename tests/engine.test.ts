@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
@@ -531,7 +531,7 @@ describe('야당 표결 — 법안마다 갈리는 표', () => {
   });
 
   it('여야 함께 가결이면 양쪽 정당성↑, 인기 법안에 야당이 거의 다 반대하면 「반대를 위한 반대」', () => {
-    const play = (stance: 'block' | 'watch') => {
+    const play = (stance: 'block' | 'watch' | 'support') => {
       let s = toStrategy(createGame(sc, 'opposition', 2, { role: 'o_floor' }));
       s.bills.B6.known = true;
       s.bills.B6.stance = stance;
@@ -544,10 +544,44 @@ describe('야당 표결 — 법안마다 갈리는 표', () => {
     };
     const w = play('watch');
     expect(w.s.bills.B6.status).toBe('passed');
-    expect(w.s.log.some((l) => /여야 함께 가결/.test(l.text))).toBe(true);
+    expect(w.s.log.some((l) => /여야 함께 (가결|처리)/.test(l.text))).toBe(true);
     const b = play('block');
     expect(b.s.log.some((l) => /반대를 위한 반대/.test(l.text))).toBe(true);
-    expect(b.s.log.some((l) => /여야 함께 가결/.test(l.text))).toBe(false);
+    expect(b.s.log.some((l) => /여야 함께 (가결|처리)/.test(l.text))).toBe(false);
+  });
+
+  it('민생 법안을 야당 당론 찬성으로 함께 처리하면 공을 나눈다 — 중도 신뢰는 양쪽이 같은 만큼, 야당 성과도 깎이지 않는다', () => {
+    let s = toStrategy(createGame(sc, 'opposition', 2, { role: 'o_floor' }));
+    s.bills.B5.known = true;
+    s.bills.B5.stance = 'support';
+    s.bills.B5.status = 'scheduled';
+    s.agenda = ['B5'];
+    s.world.filibusterTokens = 0;
+    const o0 = s.parties.opposition.gauges.centrist;
+    const perf0 = performanceOf(sc, s, 'opposition');
+    s = reduce(sc, s, { type: 'endStrategy' });
+    expect(s.bills.B5.status).toBe('passed');
+    expect(s.bills.B5.coPassed).toBe(true);
+    expect(s.log.some((l) => /여야 함께 처리/.test(l.text))).toBe(true);
+    expect(performanceOf(sc, s, 'opposition')).toBe(perf0);
+    // 같은 날을 「반대」로 치른 경우와 비교 — 그날 다른 변동(언론 등)은 같다
+    let t = toStrategy(createGame(sc, 'opposition', 2, { role: 'o_floor' }));
+    t.bills.B5.known = true;
+    t.bills.B5.stance = 'block';
+    t.bills.B5.status = 'scheduled';
+    t.agenda = ['B5'];
+    t.world.filibusterTokens = 0;
+    t = reduce(sc, t, { type: 'endStrategy' });
+    const bill = sc.bills.find((b) => b.id === 'B5')!;
+    expect(s.parties.opposition.gauges.centrist - o0).toBeGreaterThan(t.parties.opposition.gauges.centrist - o0 + bill.centristStance * 2);
+  });
+
+  it('「함께 처리」 보고 선택지는 민생 법안(중도 반응 +)에만 열린다', () => {
+    const o = sc.briefing!.opposition.choices;
+    const i = o.findIndex((c) => c.stance === 'support');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(o[i].minStance).toBe(1);
+    expect(sc.briefing!.ruling.choices.some((c) => c.minStance === 1)).toBe(true);
   });
 });
 

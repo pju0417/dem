@@ -24,7 +24,7 @@ const act = (s: GameState, id: string, billId?: string) => reduce(sc, s, { type:
 /** 법안을 원하는 단계·위원장으로 맞춰 둔다 */
 function setBill(s: GameState, id: string, stage: number, chairs?: Record<string, Side>): GameState {
   const t = structuredClone(s);
-  t.bills[id] = { ...t.bills[id], known: true, status: 'pending', stage, hold: 0, holdBy: undefined, fastTrackDay: undefined };
+  t.bills[id] = { ...t.bills[id], known: true, status: 'pending', stage, hold: 0, holdBy: undefined, fastTrackDay: undefined, movedDay: undefined, waited: 0, used: undefined };
   if (chairs) t.committee = { chairs };
   t.usedToday = [];
   return t;
@@ -163,25 +163,47 @@ describe('상임위 단계', () => {
     if (s.day >= day + 3) expect(floorReady(sc, s.bills.B4)).toBe(true);
   });
 
-  it('법사위: 위원장 진영에 따라 쓸 수 있는 카드가 갈린다', () => {
+  it('법사위: 위원장 진영에 따라 쓸 수 있는 카드가 갈린다 — 우회는 소관 위원장·5분의 3·하룻밤 계류가 있어야', () => {
     const oChair = setBill(game('ruling'), 'B1', 2, { standing: 'ruling', legis: 'opposition' });
+    oChair.world.allyRelation = 70;
     expect(playerCanUse(sc, oChair, 'r_legis', 'B1')).toBe(false);
+    expect(playerCanUse(sc, oChair, 'r_bypass', 'B1')).toBe(false); // 아직 법사위에서 하룻밤도 안 묵음
+    oChair.bills.B1.waited = 1;
     expect(playerCanUse(sc, oChair, 'r_bypass', 'B1')).toBe(true);
     const t = act(oChair, 'r_bypass', 'B1');
     expect(floorReady(sc, t.bills.B1)).toBe(true);
     expect(t.world.legitimacy.ruling).toBeLessThan(oChair.world.legitimacy.ruling);
+    const noAlly = structuredClone(oChair);
+    noAlly.world.allyRelation = 40;
+    expect(playerCanUse(sc, noAlly, 'r_bypass', 'B1')).toBe(false);
+    const notMine = setBill(oChair, 'B1', 2, { standing: 'opposition', legis: 'opposition' });
+    notMine.bills.B1.waited = 1;
+    expect(playerCanUse(sc, notMine, 'r_bypass', 'B1')).toBe(false); // 소관 위원장이 아니면 부의 요구를 못 한다
     const rChair = setBill(game('ruling'), 'B1', 2, { standing: 'ruling', legis: 'ruling' });
     expect(playerCanUse(sc, rChair, 'r_legis', 'B1')).toBe(true);
     expect(playerCanUse(sc, rChair, 'r_bypass', 'B1')).toBe(false);
     const o = setBill(game('opposition'), 'B1', 2, { standing: 'ruling', legis: 'ruling' });
     expect(playerCanUse(sc, o, 'o_legis', 'B1')).toBe(false);
     expect(playerCanUse(sc, o, 'o_minor', 'B1')).toBe(true);
+    expect(playerCanUse(sc, o, 'o_adjust', 'B1')).toBe(false); // 체계·자구 심사 안건은 조정위 대상이 아니다
   });
 
-  it('위원장 직권 상정과 위원장 보류는 같은 값(정당성 −4·중도 −2)', () => {
-    const a = sc.actions.find((x) => x.id === 'r_chairpush')!;
-    const b = sc.actions.find((x) => x.id === 'o_chairhold')!;
-    expect(a.effects).toEqual(b.effects);
+  it('위원장 권한 남용 카드는 진영 불문 하루당 같은 값 — 직권 상정=상정 보류, 법사위 하룻밤 당기기=이틀 계류의 절반', () => {
+    const fx = (id: string) => sc.actions.find((x) => x.id === id)!.effects!;
+    expect(fx('r_chairpush')).toEqual(fx('o_chairhold'));
+    const legis = sc.actions.find((x) => x.id === 'o_legis')!.committee!.days!;
+    expect(legis).toBe(2);
+    expect(fx('r_legis').map((e) => e.delta! * legis)).toEqual(fx('o_legis').map((e) => e.delta));
+  });
+
+  it('숙려: 한 법안은 행동으로 하루에 한 단계까지', () => {
+    const s = setBill(game('ruling'), 'B2', 0, { standing: 'ruling', legis: 'opposition' });
+    const t = act(s, 'r_sub', 'B2');
+    expect(t.bills.B2.stage).toBe(1);
+    expect(playerCanUse(sc, t, 'r_sub', 'B2')).toBe(false);
+    expect(playerCanUse(sc, t, 'r_chairpush', 'B2')).toBe(false);
+    const u = setBill(game('ruling'), 'B2', 0, { standing: 'opposition', legis: 'opposition' });
+    expect(playerCanUse(sc, u, 'r_sub', 'B2')).toBe(false); // 회의는 위원장이 연다
   });
 
   it('여당 AI는 법안을 밀고 야당 AI는 묶는다 — 상임위 기록이 남는다', () => {
