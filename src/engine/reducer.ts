@@ -10,6 +10,7 @@ import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
+import { chooseMeeting, openMeeting } from './meetings';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
@@ -329,6 +330,8 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
   const rng = new Rng(s.rngState);
   const player = s.playerSide;
 
+  // 회의 장면이 열려 있으면 거기서 먼저 고른다 (하루 마치기는 기본 선택으로 처리)
+  if (s.meeting && cmd.type !== 'meeting' && cmd.type !== 'endStrategy') return prev;
   if (sc.night) {
     if (s.phase === 'ended' || !s.night) return prev;
     switch (cmd.type) {
@@ -430,6 +433,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       const f = slotsFor(sc, s).find((x) => x.id === cmd.slotId);
       if (!f || !canAttend(sc, s, f)) return prev;
       attend(sc, s, f);
+      openMeeting(sc, s, f, rng);
+      break;
+    }
+    case 'meeting': {
+      if (s.phase !== 'strategy' || !chooseMeeting(sc, s, cmd.index, rng)) return prev;
       break;
     }
     case 'visit': {
@@ -455,7 +463,12 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
-      if (sc.clock && s.clock) closeClock(sc, s);
+      // 열린 회의 장면은 기본 선택으로, 남은 일정은 자동 참석하며 장면도 기본 선택으로
+      if (s.meeting) chooseMeeting(sc, s, undefined, rng);
+      if (sc.clock && s.clock) closeClock(sc, s, (f) => {
+        openMeeting(sc, s, f, rng);
+        if (s.meeting) chooseMeeting(sc, s, undefined, rng);
+      });
       closeSurprise(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       eveningScandals(sc, s, rng);

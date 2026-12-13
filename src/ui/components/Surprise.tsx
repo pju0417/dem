@@ -42,7 +42,7 @@ export function SurpriseModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const busy = useGame((x) => !!x.result || !!x.talkOpen || !!x.memberOpen || x.chapterCard !== undefined);
   const c = liveSurprise(sc, s);
   const me = s.playerSide;
-  const open = !!c && s.phase === 'strategy' && hidden !== c.id && !busy;
+  const open = !!c && s.phase === 'strategy' && hidden !== c.id && !busy && !s.meeting;
   return (
     <Modal open={open} flush>
       {c && (

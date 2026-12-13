@@ -254,16 +254,21 @@ export function canKeep(sc: Scenario, s: GameState, promiseId: string): boolean 
 export function keepPromise(sc: Scenario, s: GameState, promiseId: string): boolean {
   if (!canKeep(sc, s, promiseId)) return false;
   const p = s.promises!.find((x) => x.id === promiseId)!;
-  const k = kindOf(sc, p);
-  const cost = keepCost(sc, s, k);
+  const cost = keepCost(sc, s, kindOf(sc, p));
   const from = s.log.length;
+  fulfil(sc, s, p);
+  spend(sc, s, cost, from);
+  return true;
+}
+
+/** 약속을 지킨 것으로 — 효과·관계·기록 (시간은 호출 측) */
+export function fulfil(sc: Scenario, s: GameState, p: NonNullable<GameState['promises']>[number], by?: string) {
+  const k = kindOf(sc, p);
   p.state = 'kept';
   applyEffects(s, k.keepEffects, p.side);
   const ms = s.members![p.memberId];
   ms.rel[p.side] = clamp(ms.rel[p.side] + 5);
-  log(s, `약속 지킴: ${memberLabel(sc, memberById(sc, p.memberId)!)} 의원에게 「${k.label}」`, p.side, 'good');
-  spend(sc, s, cost, from);
-  return true;
+  log(s, `약속 지킴${by ? `(${by})` : ''}: ${memberLabel(sc, memberById(sc, p.memberId)!)} 의원에게 「${k.label}」`, p.side, 'good');
 }
 
 /** 기한이 지난 약속은 깨진 것 — 관계가 무너지고 표가 돌아선다. AI 쪽 약속은 늘 지킨 것으로 친다 */

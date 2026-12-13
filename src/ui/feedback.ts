@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { affordTalk, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -161,6 +161,9 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const raising = (path: string, sign = 1) =>
     mine.filter((a) => a.effects.some((e) => e.path === path && (e.delta ?? 0) * sign > 0)).slice(0, 2).map(where).join(' 또는 ');
   const against = s.issues.filter((i) => issueById(sc, i.id)?.against === me);
+  // 다음 회의에서 참모진에게 맡길 수 있으면 알려 준다
+  const nextMeet = sc.clock?.scenes && s.clock ? upcomingSlots(sc, s).find((f) => canAttend(sc, s, f) && sc.clock!.scenes!.some((x) => x.slots.includes(f.id))) : undefined;
+  const handOff = nextMeet ? ` ${hhmm(nextMeet.at)} ${nextMeet.label}에 참석하면 참모진에게 맡길 수도 있어요.` : '';
   // 시간 모드: 마감 시각 안내
   const deadline = (a: Action) => {
     const d = deadlineOf(sc, a.kind);
@@ -188,7 +191,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     }
   }
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
-  if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.`, tone: 'urgent' });
+  if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.${handOff}`, tone: 'urgent' });
   if (s.director?.floorSuspended) {
     out.push({ text: '오늘은 돌발 사태로 본회의 표결이 없습니다 — 상정·필리버스터는 내일로 미루고, 관계·여론을 다지는 날로 쓰세요.', tone: 'tip' });
   } else if (me === 'ruling') {
@@ -218,7 +221,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 표결에서 ${np ? '여당' : '우리 쪽'} 이탈표가 나옵니다.${unity ? ` ${unity}로 다잡으세요.` : ''}`, tone: 'urgent' });
   if (against.length) {
     out.push(playerHandlesMedia(sc, s)
-      ? { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.`, tone: 'urgent' }
+      ? { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.${handOff}`, tone: 'urgent' }
       : { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${mate}가 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
   }
   const centrist = raising('self.gauges.centrist');

@@ -404,6 +404,8 @@ export interface ClockRules {
   venuePlace: Partial<Record<Venue, string>>;
   /** 고정 일정 — 그 시각에 그 자리에 가면 참석, 아니면 불참 */
   fixed: FixedSlot[];
+  /** 고정 일정에 직접 참석하면 열리는 짧은 장면 — 그 자리에서 고르고, 할 일을 참모에게 맡길 수도 있다 */
+  scenes?: SlotScene[];
   /** 행동 종류별 마감 시각 — 이 시각까지 끝내야 오늘 본회의에 들어간다 */
   deadlines?: Partial<Record<ActionKind, number>>;
   /** 권역 지역구 사무실 — 장소 id 「region:권역id」. 어디서 가든 minutes 분 (두 권역 사이는 합) */
@@ -431,6 +433,35 @@ export interface FixedSlot {
   absentText?: string;
   /** 참석 기록의 색 (없으면 효과가 있으면 good) */
   presentTone?: 'good' | 'bad' | 'neutral';
+}
+
+/** 참모에게 맡길 수 있는 일 — 뉴스 이슈 대응·상임위 수·오늘 기한 약속 */
+export type DelegateKind = 'issues' | 'committee' | 'promises';
+
+export interface SceneChoice {
+  label: string;
+  effects: Effect[];
+  /** 이 선택으로 참모에게 맡기는 일 (맡길 일이 없으면 선택지가 닫힌다) */
+  delegate?: DelegateKind[];
+  requires?: Condition[];
+  /** 기록 (없으면 label) */
+  log?: string;
+}
+
+export interface SlotScene {
+  id: string;
+  /** 이 장면이 열리는 일정 id */
+  slots: string[];
+  /** 이 진영만 (없으면 양쪽 — 문장·효과는 self/other로) */
+  side?: Side;
+  trigger?: Condition[];
+  dayRange?: [number, number];
+  /** 말하는 사람 (직함) */
+  speaker: string;
+  text: string;
+  choices: SceneChoice[];
+  /** 「오늘 일 마치기」로 자동 참석할 때 고르는 선택지 (기본 0) */
+  autoChoice?: number;
 }
 
 /** 오늘 하루의 시계 */
@@ -1140,6 +1171,10 @@ export interface GameState {
   talksDone: string[];
   /** 방금 끝낸 면담 — 고른 길과 성공 여부 (UI가 마지막 대답을 보여 줌) */
   lastTalk?: { id: string; path: number[]; ok: boolean };
+  /** 참석해서 열린 회의 장면 (고를 때까지 다른 일은 못 한다) */
+  meeting?: { slotId: string; sceneId: string; at: number };
+  /** 이번 판에 본 회의 장면 */
+  seenScenes?: string[];
   rngState: number;
   /** 판을 시작한 시드 — 같은 판인지 알아보는 데 쓴다 */
   seed?: number;
@@ -1175,6 +1210,7 @@ export type Command =
   | { type: 'nextDay' }
   | { type: 'chooseTransition'; index: number }
   | { type: 'attend'; slotId: string }
+  | { type: 'meeting'; index: number }
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
   | { type: 'keepPromise'; promiseId: string }
   | { type: 'answerSurprise'; index: number }

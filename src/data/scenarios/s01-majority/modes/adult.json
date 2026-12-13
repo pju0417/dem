@@ -692,6 +692,558 @@
           "name": "제주",
           "minutes": 150
         }
+      ],
+      "scenes": [
+        {
+          "id": "M_message",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "speaker": "비서실장",
+          "text": "오늘 챙길 일이 많습니다. 뉴스 대응은 대변인실이 맡아도 되고, 직접 하셔도 됩니다.",
+          "autoChoice": 1,
+          "choices": [
+            {
+              "label": "뉴스 대응은 대변인실에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "issues"
+              ]
+            },
+            {
+              "label": "오늘 메시지는 내가 직접 한 줄로 정리한다",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "회의를 짧게 끝내고 현장 일정부터",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M_committee",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "speaker": "원내수석부대표",
+          "text": "상임위 일정표입니다. 간사단에 맡겨 주시면 오늘 밀 것은 밀고 묶을 것은 묶겠습니다.",
+          "autoChoice": 1,
+          "choices": [
+            {
+              "label": "상임위는 간사단에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "committee"
+              ]
+            },
+            {
+              "label": "간사단을 불러 결속부터 다진다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "상대 간사와 일정부터 협의한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M_promises",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "speaker": "보좌관",
+          "text": "기한이 다가오는 약속이 장부에 있습니다. 보좌진이 처리해 둘까요?",
+          "autoChoice": 1,
+          "choices": [
+            {
+              "label": "약속 장부는 보좌진에게 맡긴다 (오늘·내일 기한)",
+              "effects": [],
+              "delegate": [
+                "promises"
+              ]
+            },
+            {
+              "label": "오늘 표결 계산이 먼저다 — 회의를 표 점검으로",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "지역 일정도 챙기라고 지시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M_poll",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "speaker": "여론조사 담당",
+          "text": "어젯밤 조사에서 중도층이 흔들리고 있습니다. 오늘 메시지 방향을 정해 주십시오.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "중도층을 겨냥한 메시지로 방향을 튼다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "지지층부터 다진다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "메시지는 대변인실에 일임하고 뉴스 대응도 맡긴다",
+              "effects": [],
+              "delegate": [
+                "issues"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P_order",
+          "slots": [
+            "plenary"
+          ],
+          "speaker": "국회의장",
+          "text": "개의 직후 의사진행 발언이 쏟아집니다. 상대 당 의원이 우리 쪽을 정면으로 겨냥했습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "맞받아친다 — 의사진행 발언 신청",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "의장에게 정리를 요청하고 차분히 간다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "자리를 지키며 표 계산에 집중한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P_fivemin",
+          "slots": [
+            "plenary"
+          ],
+          "speaker": "본회의장 기자석",
+          "text": "5분 자유발언 순서가 잡혔습니다. 카메라가 연단을 비춥니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "민생 얘기로 5분을 쓴다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "상대 당의 책임을 정면으로 묻는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "순서를 초선 의원에게 넘긴다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P_outside",
+          "slots": [
+            "plenary"
+          ],
+          "speaker": "원내수석부대표",
+          "text": "본회의 도중 회의장 밖 일이 몰려옵니다. 맡겨 주시면 저희가 처리하겠습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "상임위 일은 간사단에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "committee"
+              ]
+            },
+            {
+              "label": "언론 대응은 대변인실에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "issues"
+              ]
+            },
+            {
+              "label": "본회의에만 집중한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C_position",
+          "slots": [
+            "cabinet"
+          ],
+          "speaker": "국무총리",
+          "text": "국무회의 안건에 쟁점 법안에 대한 정부 입장이 올라와 있습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "국회 논의를 존중한다 — 정부 입장은 절제",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "정부 입장을 강하게 밝힌다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "부처에 민생 후속 조치를 지시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C_press",
+          "slots": [
+            "cabinet"
+          ],
+          "speaker": "홍보수석",
+          "text": "오늘 기사 흐름이 좋지 않습니다. 언론 대응은 홍보수석실에 맡겨 주십시오.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "언론 대응은 홍보수석실에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "issues"
+              ]
+            },
+            {
+              "label": "국무회의 모두발언으로 직접 메시지를 낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "회의는 짧게, 안건만 처리한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C_party",
+          "slots": [
+            "cabinet"
+          ],
+          "speaker": "정무수석",
+          "text": "여당 원내와 일정 조율이 필요합니다. 당정 협의를 어떻게 할까요?",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "당정 협의를 잡아 손발을 맞춘다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "국회 일은 국회에 맡긴다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "정무수석실이 물밑에서 조율한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K_whip",
+          "slots": [
+            "caucus"
+          ],
+          "speaker": "원내수석부대표",
+          "text": "의원총회입니다. 표결을 앞두고 이탈 조짐이 있는 의원들이 있습니다.",
+          "autoChoice": 1,
+          "choices": [
+            {
+              "label": "당론 표결을 강하게 주문한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "자유 토론으로 이견을 듣는다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "약속 장부는 보좌진에게 — 기한 약속부터 처리",
+              "effects": [],
+              "delegate": [
+                "promises"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K_rookies",
+          "slots": [
+            "caucus"
+          ],
+          "speaker": "초선 의원 대표",
+          "text": "초선들이 지도부의 결정 방식에 불만을 쏟아냅니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "받아들이고 정례 소통 창구를 약속한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "\"지금은 한목소리\"로 정리한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "내일 상임위 일은 간사단에 맡기고 토론을 이어 간다",
+              "effects": [],
+              "delegate": [
+                "committee"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K_policy",
+          "slots": [
+            "caucus"
+          ],
+          "speaker": "정책위의장",
+          "text": "내일 표결 법안을 의원들에게 설명할 시간입니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "법안 설명회로 표를 다진다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "언론 대응은 대변인실에 맡긴다",
+              "effects": [],
+              "delegate": [
+                "issues"
+              ]
+            },
+            {
+              "label": "설명은 짧게, 결의문 채택",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     "members": [

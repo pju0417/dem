@@ -11,6 +11,7 @@ import { BillList } from '../components/BillList';
 import { AgendaHub, BriefModal, TeammateReport } from '../components/Briefing';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
+import { MeetingModal } from '../components/Meeting';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
 import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
@@ -726,6 +727,7 @@ export function Main() {
       <GlossaryModal sc={sc} />
       <ResultModal sc={sc} s={s} />
       <TalkModal sc={sc} s={s} />
+      <MeetingModal sc={sc} s={s} />
       <MemberModal sc={sc} s={s} />
       <SurpriseModal sc={sc} s={s} />
       <BillInfo sc={sc} s={s} />

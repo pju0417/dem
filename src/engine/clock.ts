@@ -200,9 +200,11 @@ export function startClock(sc: Scenario, s: GameState) {
 }
 
 /** 하루 마치기 — 남은 일정은 닿을 수 있으면 가고, 아니면 불참 */
-export function closeClock(sc: Scenario, s: GameState) {
+export function closeClock(sc: Scenario, s: GameState, onAttend?: (f: FixedSlot) => void) {
   for (const f of upcomingSlots(sc, s)) {
-    if (canAttend(sc, s, f)) attend(sc, s, f);
-    else miss(s, f);
+    if (canAttend(sc, s, f)) {
+      attend(sc, s, f);
+      onAttend?.(f);
+    } else miss(s, f);
   }
 }

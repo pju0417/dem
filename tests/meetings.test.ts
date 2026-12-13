@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { getScenario } from '../src/data/scenarios';
+import { delegateCount, reduce, sceneById, slotsFor, type GameState, type Scenario } from '../src/engine';
+import { createGame } from './start';
+
+const sc = getScenario('s01-majority', 'adult');
+const scenes = sc.clock!.scenes!;
+
+function toStrategy(s: GameState, on: Scenario = sc): GameState {
+  for (let g = 0; g < 20 && s.phase === 'morning'; g++) {
+    s = s.currentEventId ? reduce(on, s, { type: 'chooseEvent', index: 0 }) : reduce(on, s, { type: 'brief', billId: s.briefs![0], index: 0 });
+  }
+  return s;
+}
+const game = (role: string, seed = 3) => {
+  const r = sc.roles!.find((x) => x.id === role)!;
+  return toStrategy(createGame(sc, r.side, seed, { role }));
+};
+/** 아침 회의에 참석해 장면을 연다 — 원하는 장면으로 바꿔 끼울 수 있다 */
+const meet = (role: string, sceneId?: string) => {
+  let s = game(role);
+  const f = slotsFor(sc, s).find((x) => x.at === 540)!;
+  s = reduce(sc, s, { type: 'attend', slotId: f.id });
+  if (sceneId) s.meeting = { ...s.meeting!, sceneId };
+  return s;
+};
+
+describe('회의 장면 데이터', () => {
+  it('장면마다 일정 id가 맞고, 선택지 2~3개, 자동 선택은 맡기지 않는 무난한 쪽', () => {
+    const ids = new Set(sc.clock!.fixed.map((f) => f.id));
+    for (const x of scenes) {
+      for (const id of x.slots) expect(ids).toContain(id);
+      expect(x.choices.length).toBeGreaterThanOrEqual(2);
+      expect(x.choices.length).toBeLessThanOrEqual(3);
+      const auto = x.choices[x.autoChoice ?? 0];
+      expect(auto.delegate).toBeUndefined();
+      expect(x.choices.some((c) => !c.delegate)).toBe(true);
+    }
+  });
+
+  it('맞서는 역할끼리 회의 장면 수가 같다', () => {
+    const count = (role: string) =>
+      sc.clock!.fixed.filter((f) => f.roles?.includes(role)).reduce((n, f) => n + scenes.filter((x) => x.slots.includes(f.id)).length, 0);
+    expect(count('r_floor')).toBe(count('o_floor'));
+    expect(count('r_leader')).toBe(count('o_leader'));
+    expect(count('r_president')).toBe(count('o_hopeful'));
+  });
+});
+
+describe('회의 장면 진행', () => {
+  it('직접 참석하면 장면이 열리고, 고를 때까지 다른 일은 못 한다', () => {
+    const s = meet('r_leader');
+    expect(s.meeting).toBeDefined();
+    expect(reduce(sc, s, { type: 'act', actionId: sc.actions.find((a) => a.side === 'ruling')!.id })).toBe(s);
+    const x = sceneById(sc, s.meeting!.sceneId)!;
+    const i = x.choices.findIndex((c) => !c.delegate);
+    const t = reduce(sc, s, { type: 'meeting', index: i });
+    expect(t.meeting).toBeUndefined();
+    expect(t.log[t.log.length - 1].at).toBe(540);
+    expect(t.clock!.now).toBe(s.clock!.now); // 고르는 데 시간이 들지 않는다
+  });
+
+  it('뉴스 대응을 맡기면 우리를 겨냥한 이슈가 시간 없이 처리된다', () => {
+    let s = meet('r_leader', 'M_message');
+    const issue = sc.issues!.find((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve))!;
+    s.issues = [{ id: issue.id, heat: 1, age: 0 }];
+    expect(delegateCount(sc, s, 'issues')).toBe(1);
+    const now = s.clock!.now;
+    s = reduce(sc, s, { type: 'meeting', index: 0 });
+    expect(s.issues.some((i) => i.id === issue.id)).toBe(false);
+    expect(s.clock!.now).toBe(now);
+  });
+
+  it('맡길 일이 없으면 그 선택지는 닫힌다', () => {
+    const s = meet('r_leader', 'M_promises');
+    s.promises = [];
+    expect(reduce(sc, s, { type: 'meeting', index: 0 })).toBe(s);
+  });
+
+  it('약속을 맡기면 오늘·내일 기한 약속을 지킨 것으로', () => {
+    let s = meet('r_floor', 'M_promises');
+    const m = sc.members![0];
+    const kind = sc.memberRules!.promiseKinds.ruling[0];
+    s.promises = [{ id: 'p1', side: 'ruling', memberId: m.id, kind: kind.id, madeDay: s.day, dueDay: s.day, state: 'open' }];
+    s = reduce(sc, s, { type: 'meeting', index: 0 });
+    expect(s.promises![0].state).toBe('kept');
+  });
+
+  it('하루를 닫으면 열린 장면·남은 회의는 무난한 쪽으로 자동 정리된다', () => {
+    let s = meet('r_floor');
+    s = reduce(sc, s, { type: 'endStrategy' });
+    expect(s.meeting).toBeUndefined();
+    expect(s.phase).toBe('evening');
+    const auto = s.log.filter((l) => l.day === s.day && /^\d\d:\d\d \[/.test(l.text));
+    expect(auto.length).toBeGreaterThanOrEqual(2); // 아침 회의 + 본회의 개의·의원총회
+    expect(auto.every((l) => !l.text.includes('참모진이 처리'))).toBe(true);
+  });
+});

@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf } from '../src/engine/endings';
-import { floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -169,6 +169,14 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
       const n = ev.choices[side]!.length;
       s = reduce(sc, s, { type: 'chooseEvent', index: Math.floor(rng.next() * n) });
+    } else if (s.phase === 'strategy' && s.meeting) {
+      // 회의 장면: greedy는 효과 + 맡길 일의 값(뉴스 이슈·약속은 건당, 상임위는 한 덩어리), random은 아무거나
+      const x = sceneById(sc, s.meeting.sceneId)!;
+      const open = x.choices.map((c, i) => ({ c, i })).filter(({ c }) => sceneChoiceOpen(sc, s, c));
+      const val = ({ c }: { c: (typeof x.choices)[number] }) =>
+        effectValue(c.effects, side) + (c.delegate ?? []).reduce((n, k) => n + delegateCount(sc, s, k) * (k === 'committee' ? 3 : 2.5), 0);
+      const pick = policy === 'random' ? open[Math.floor(rng.next() * open.length)] : open.reduce((a, b) => (val(b) > val(a) ? b : a));
+      s = reduce(sc, s, { type: 'meeting', index: pick.i });
     } else if (s.phase === 'strategy' && s.director?.live && !(policy === 'random' && rng.chance(0.3))) {
       // 돌발: greedy는 이로운 쪽(시간 값 포함), random은 아무거나(가끔 답하지 않고 넘김)
       const c = sc.surprises!.find((x) => x.id === s.director!.live!.id)!;
