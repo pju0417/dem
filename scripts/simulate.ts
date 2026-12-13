@@ -2,7 +2,7 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -168,6 +168,23 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const t = reduce(sc, s, { type: 'answerSurprise', index });
       if (t === s) s = reduce(sc, s, { type: 'endStrategy' });
       else s = t;
+    } else if (s.phase === 'strategy' && (() => {
+      // 스캔들: greedy는 먼저 사실 확인, 그다음 진실에 맞는 대응(사실이면 사과·공세, 아니면 해명·신중). random은 가끔 아무 대응(⚠ 은폐 제외)
+      for (const x of activeScandals(s)) {
+        const opts = optionsFor(sc, x, side).filter((o) => !o.outOfProcedure);
+        let pick: string | undefined;
+        if (policy === 'greedy') {
+          if (canScandal(sc, s, side, x.id, CHECK)) pick = CHECK;
+          else if (x.checked.includes(side)) pick = roleIn(x, side) === 'defend' ? (x.truth ? 'apologize' : 'rebut') : x.truth ? 'press' : 'restrain';
+        } else if (rng.chance(0.3)) pick = rng.chance(0.3) ? CHECK : opts[Math.floor(rng.next() * opts.length)].id;
+        if (pick && canScandal(sc, s, side, x.id, pick)) {
+          s = reduce(sc, s, { type: 'scandal', arcId: x.id, option: pick });
+          return true;
+        }
+      }
+      return false;
+    })()) {
+      continue;
     } else if (s.phase === 'strategy') {
       const moves = legalMoves(sc, s, policy);
       if (moves.length === 0 || (policy === 'random' && rng.chance(0.15))) {
@@ -300,10 +317,14 @@ for (const sc of variants) {
       let legit = 0;
       let passed = 0;
       let surprises = 0;
+      let scand = 0;
+      let covered = 0;
       const byHit = { with: [0, 0], without: [0, 0] }; // [HH, 판]
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
+        scand += s.scandals?.length ?? 0;
+        covered += s.scandals?.filter((x) => x.exposed).length ?? 0;
         const n = s.director?.seen.length ?? 0;
         surprises += n;
         const bucket = n ? byHit.with : byHit.without;
@@ -317,6 +338,7 @@ for (const sc of variants) {
       }
       if (policy === 'greedy') hh[label] = Object.entries(dist).filter(([k]) => k.startsWith('HH')).reduce((a, [, v]) => a + v, 0) / N;
       console.log(`\n[${label} / ${policy}] 평균 성과 ${(perf / N).toFixed(1)} · 정당성 ${(legit / N).toFixed(1)} · 통과 법안 ${(passed / N).toFixed(2)}개`);
+      if (sc.scandalRules) console.log(`  의혹 평균 ${(scand / N).toFixed(2)}건${covered ? ` · 은폐 발각 ${covered}건` : ''}`);
       if (sc.director) {
         const r = ([h, n]: number[]) => (n ? `${((h / n) * 100).toFixed(1)}%(${n}판)` : '-');
         console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);

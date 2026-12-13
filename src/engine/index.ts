@@ -18,3 +18,4 @@ export {
   approachById, promiseKindsFor, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep,
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
+export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';

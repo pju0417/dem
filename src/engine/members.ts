@@ -192,7 +192,7 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
   const who = memberLabel(sc, m);
   ms.metToday.push(side);
   if (a.effects?.length) applyEffects(s, a.effects, side);
-  if (a.outOfProcedure) s.flags[`crossedLine.${side}`] = true;
+  if (a.outOfProcedure) s.flags[`crossedLine_${side}`] = true;
   if (a.kind === 'chat') {
     ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 8));
     log(s, `${who} 의원과 ${a.label} — 관계 +${a.rel ?? 8}`, side);
@@ -283,7 +283,7 @@ export function expirePromises(sc: Scenario, s: GameState, upToDay: number) {
       ms.stance[p.billId] = p.side === 'ruling' ? 'no' : 'yes';
     }
     applyEffects(s, k.brokenEffects, p.side);
-    s.flags[`brokenPromises.${p.side}`] = ((s.flags[`brokenPromises.${p.side}`] as number) ?? 0) + 1;
+    s.flags[`brokenPromises_${p.side}`] = ((s.flags[`brokenPromises_${p.side}`] as number) ?? 0) + 1;
     log(s, `약속 깨짐: ${memberLabel(sc, m)} 의원 — "「${k.label}」은 어디 갔습니까" 등 돌림`, p.side, 'bad');
   }
 }

@@ -10,6 +10,7 @@ import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } 
 import { availableTalks, followPath, runTalk } from './talks';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
 import { actionCost, attend, canAttend, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost } from './clock';
+import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
@@ -55,6 +56,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   initChapters(sc, s);
   initMembers(sc, s);
   initDirector(sc, s);
+  initScandals(sc, s);
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -85,6 +87,7 @@ function arriveBills(sc: Scenario, s: GameState) {
 
 function startMorning(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'morning';
+  advanceScandals(sc, s, rng);
   drawIssues(sc, s, rng);
   arriveBills(sc, s);
   const ev = rng.pickWeighted(eligibleEvents(sc, s), (e) => e.weight ?? 1);
@@ -136,6 +139,7 @@ function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   startMembersDay(sc, s, rng);
   planSurprise(sc, s, rng);
   if (sc.clock) tickSurprise(sc, s, rng);
+  if (s.scandals) aiScandals(sc, s, otherSide(s.playerSide), rng);
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
@@ -419,6 +423,10 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
     }
+    case 'scandal': {
+      if (!playerScandal(sc, s, cmd.arcId, cmd.option)) return prev;
+      break;
+    }
     case 'answerSurprise': {
       if (!answerSurprise(sc, s, cmd.index, rng)) return prev;
       break;
@@ -428,6 +436,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (sc.clock && s.clock) closeClock(sc, s);
       closeSurprise(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
+      eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
       resolveFloor(sc, s, rng);
       evening(sc, s, rng, s.log.slice(floorFrom));
@@ -443,6 +452,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
           }
         }
         expirePromises(sc, s, s.day);
+        finalScandals(sc, s, rng);
         scoreChapter(sc, s);
         s.ending = finalize(sc, s, rng);
         s.phase = 'ended';

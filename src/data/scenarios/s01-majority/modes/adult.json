@@ -2576,6 +2576,400 @@
         "outOfProcedure": 30,
         "street": 6
       }
+    },
+    "scandals": [
+      {
+        "id": "SC_rec_r",
+        "title": "막말 녹취 유출",
+        "kind": "막말 녹취 유출",
+        "glyph": "🎙",
+        "target": "ruling",
+        "member": "m_r6",
+        "text": {
+          "target": "지역 행사 뒤풀이에서 {who}이 상대 당 지지자를 비하했다는 녹취가 있다는 제보. 아직 기사는 없다.",
+          "attacker": "{who}의 막말 녹취가 있다는 제보가 들어왔다. 진짜라면 큰 공세 거리, 편집본이라면 역풍이다."
+        },
+        "truthChance": 0.5
+      },
+      {
+        "id": "SC_stock_r",
+        "title": "상임위 관련 주식 보유",
+        "kind": "상임위 관련 주식 보유",
+        "glyph": "📈",
+        "target": "ruling",
+        "member": "m_r4",
+        "text": {
+          "target": "{who}이 소관 상임위 업종 주식을 대량 보유하고 있다는 이해충돌 제보가 언론사에 들어갔다.",
+          "attacker": "{who}이 소관 업종 주식을 쥐고 있다는 이해충돌 제보. 공시 자료를 맞춰 보면 진위를 알 수 있다."
+        },
+        "truthChance": 0.6
+      },
+      {
+        "id": "SC_split_r",
+        "title": "후원금 쪼개기",
+        "kind": "후원금 쪼개기",
+        "glyph": "💰",
+        "target": "ruling",
+        "member": "m_r3",
+        "text": {
+          "target": "{who} 후원회에 같은 회사 임직원 명의 고액 후원이 몰렸다는 「쪼개기」 제보가 돈다.",
+          "attacker": "{who} 후원회 「쪼개기 후원」 제보. 명단이 사실이면 정치자금법 위반 소지가 있다."
+        },
+        "truthChance": 0.5
+      },
+      {
+        "id": "SC_staff_r",
+        "title": "보좌진 갑질 폭로",
+        "kind": "보좌진 갑질 폭로",
+        "glyph": "📣",
+        "target": "ruling",
+        "member": "m_r7",
+        "text": {
+          "target": "{who} 의원실 전직 보좌진이 폭언·사적 심부름을 폭로하겠다고 예고했다.",
+          "attacker": "{who} 의원실 전직 보좌진의 갑질 폭로 예고. 증언이 구체적인지가 관건이다."
+        },
+        "truthChance": 0.55
+      },
+      {
+        "id": "SC_fake_r",
+        "title": "허위 정보 유포 연루",
+        "kind": "허위 정보 유포 연루",
+        "glyph": "🕸",
+        "target": "ruling",
+        "member": "m_r1",
+        "text": {
+          "target": "{who} 쪽 보좌진이 상대 당에 대한 조작 영상을 퍼뜨렸다는 의혹 제보.",
+          "attacker": "{who} 쪽이 조작 영상 유포에 관여했다는 제보. 유포 경로가 확인되면 결정적이다."
+        },
+        "truthChance": 0.45
+      },
+      {
+        "id": "SC_memo_r",
+        "title": "지역 예산 「쪽지」 거래",
+        "kind": "지역 예산 「쪽지」 거래",
+        "glyph": "📝",
+        "target": "ruling",
+        "member": "m_r2",
+        "text": {
+          "target": "{who}이 표를 대가로 지역 사업 예산을 「쪽지」로 끼워 넣기로 했다는 제보. 약속 장부가 새어 나간 걸까.",
+          "attacker": "{who}이 표결 대가로 지역 예산 「쪽지」를 받기로 했다는 제보. 상대 진영의 약속이 새어 나왔다."
+        },
+        "truthChance": 0.6,
+        "boostWhen": [
+          {
+            "path": "flags.brokenPromises_ruling",
+            "op": ">=",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "SC_rec_o",
+        "title": "막말 녹취 유출",
+        "kind": "막말 녹취 유출",
+        "glyph": "🎙",
+        "target": "opposition",
+        "member": "m_o6",
+        "text": {
+          "target": "지역 행사 뒤풀이에서 {who}이 상대 당 지지자를 비하했다는 녹취가 있다는 제보. 아직 기사는 없다.",
+          "attacker": "{who}의 막말 녹취가 있다는 제보가 들어왔다. 진짜라면 큰 공세 거리, 편집본이라면 역풍이다."
+        },
+        "truthChance": 0.5
+      },
+      {
+        "id": "SC_stock_o",
+        "title": "상임위 관련 주식 보유",
+        "kind": "상임위 관련 주식 보유",
+        "glyph": "📈",
+        "target": "opposition",
+        "member": "m_o3",
+        "text": {
+          "target": "{who}이 소관 상임위 업종 주식을 대량 보유하고 있다는 이해충돌 제보가 언론사에 들어갔다.",
+          "attacker": "{who}이 소관 업종 주식을 쥐고 있다는 이해충돌 제보. 공시 자료를 맞춰 보면 진위를 알 수 있다."
+        },
+        "truthChance": 0.6
+      },
+      {
+        "id": "SC_split_o",
+        "title": "후원금 쪼개기",
+        "kind": "후원금 쪼개기",
+        "glyph": "💰",
+        "target": "opposition",
+        "member": "m_o5",
+        "text": {
+          "target": "{who} 후원회에 같은 회사 임직원 명의 고액 후원이 몰렸다는 「쪼개기」 제보가 돈다.",
+          "attacker": "{who} 후원회 「쪼개기 후원」 제보. 명단이 사실이면 정치자금법 위반 소지가 있다."
+        },
+        "truthChance": 0.5
+      },
+      {
+        "id": "SC_staff_o",
+        "title": "보좌진 갑질 폭로",
+        "kind": "보좌진 갑질 폭로",
+        "glyph": "📣",
+        "target": "opposition",
+        "member": "m_o7",
+        "text": {
+          "target": "{who} 의원실 전직 보좌진이 폭언·사적 심부름을 폭로하겠다고 예고했다.",
+          "attacker": "{who} 의원실 전직 보좌진의 갑질 폭로 예고. 증언이 구체적인지가 관건이다."
+        },
+        "truthChance": 0.55
+      },
+      {
+        "id": "SC_fake_o",
+        "title": "허위 정보 유포 연루",
+        "kind": "허위 정보 유포 연루",
+        "glyph": "🕸",
+        "target": "opposition",
+        "member": "m_o1",
+        "text": {
+          "target": "{who} 쪽 보좌진이 상대 당에 대한 조작 영상을 퍼뜨렸다는 의혹 제보.",
+          "attacker": "{who} 쪽이 조작 영상 유포에 관여했다는 제보. 유포 경로가 확인되면 결정적이다."
+        },
+        "truthChance": 0.45
+      },
+      {
+        "id": "SC_memo_o",
+        "title": "지역 예산 「쪽지」 거래",
+        "kind": "지역 예산 「쪽지」 거래",
+        "glyph": "📝",
+        "target": "opposition",
+        "member": "m_o2",
+        "text": {
+          "target": "{who}이 표를 대가로 지역 사업 예산을 「쪽지」로 끼워 넣기로 했다는 제보. 약속 장부가 새어 나간 걸까.",
+          "attacker": "{who}이 표결 대가로 지역 예산 「쪽지」를 받기로 했다는 제보. 상대 진영의 약속이 새어 나왔다."
+        },
+        "truthChance": 0.6,
+        "boostWhen": [
+          {
+            "path": "flags.brokenPromises_opposition",
+            "op": ">=",
+            "value": 1
+          }
+        ]
+      }
+    ],
+    "scandalRules": {
+      "perDay": 0.55,
+      "maxActive": 2,
+      "heat": {
+        "report": 30,
+        "spread": 20,
+        "hitDivisor": 20
+      },
+      "check": {
+        "label": "사실 확인 — 자체 조사",
+        "desc": "보좌진·법률팀이 자료를 맞춰 본다. 의혹이 사실인지 미리 안다.",
+        "minutes": 60
+      },
+      "defend": [
+        {
+          "id": "apologize",
+          "label": "인정·사과",
+          "desc": "당장 지지층이 흔들린다. 사실로 드러나면 「먼저 고개 숙였다」로 만회한다.",
+          "minutes": 40,
+          "now": [
+            {
+              "path": "self.gauges.base",
+              "delta": -3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ],
+          "ifTrue": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 5
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            }
+          ],
+          "ifFalse": [
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ],
+          "heat": -30
+        },
+        {
+          "id": "rebut",
+          "label": "해명·반박",
+          "desc": "사실무근이면 크게 만회하지만, 사실로 드러나면 거짓 해명까지 더해진다.",
+          "minutes": 40,
+          "now": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "ifTrue": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -8
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -6
+            }
+          ],
+          "ifFalse": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 4
+            }
+          ],
+          "heat": -10
+        },
+        {
+          "id": "distance",
+          "label": "징계·선 긋기",
+          "desc": "당사자를 윤리위에 넘긴다. 당 결속은 상하지만 중도는 평가한다.",
+          "minutes": 60,
+          "now": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            }
+          ],
+          "ifTrue": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            }
+          ],
+          "ifFalse": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "heat": -25
+        },
+        {
+          "id": "counter",
+          "label": "역공 — 상대 의혹 꺼내기",
+          "desc": "상대 쪽 의혹의 열기를 올려 시선을 나눈다. 「물타기」 비판을 받는다.",
+          "minutes": 30,
+          "now": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ],
+          "ifTrue": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ],
+          "ifFalse": [],
+          "heat": -5,
+          "stoke": 15
+        },
+        {
+          "id": "cover",
+          "label": "⚠ 은폐 — 자료 파기·제보자 압박",
+          "desc": "당장은 조용해진다. 밤마다 드러날 수 있고, 드러나면 「은폐가 본 사건보다 크다」. 절차 밖의 선택 — 되돌릴 수 없다.",
+          "minutes": 20,
+          "now": [],
+          "ifTrue": [],
+          "ifFalse": [],
+          "outOfProcedure": true,
+          "cover": {
+            "risk": 0.25,
+            "exposed": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": -30
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -10
+              }
+            ]
+          }
+        }
+      ],
+      "attack": [
+        {
+          "id": "press",
+          "label": "공세 — 진상 규명 요구",
+          "desc": "열기를 키운다. 사실이면 점수를 따지만, 사실무근이면 「허위 공세」 역풍.",
+          "minutes": 30,
+          "now": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            }
+          ],
+          "ifTrue": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            }
+          ],
+          "ifFalse": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -6
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -4
+            }
+          ],
+          "heat": 20
+        },
+        {
+          "id": "restrain",
+          "label": "신중 — 사실관계 지켜보기",
+          "desc": "공세를 아낀다. 사실무근으로 끝나면 「절제했다」는 평가.",
+          "minutes": 10,
+          "now": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "ifTrue": [],
+          "ifFalse": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            }
+          ]
+        }
+      ],
+      "silence": {
+        "ifTrue": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -5
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -4
+          }
+        ],
+        "ifFalse": []
+      }
     }
   },
   "patch": {

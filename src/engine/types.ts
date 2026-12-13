@@ -351,6 +351,9 @@ export interface Scenario {
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
   clock?: ClockRules;
+  /** 스캔들 아크 — 며칠에 걸쳐 제보→보도→확산→결말로 넘어가는 의혹. scandalRules가 있어야 나온다 */
+  scandals?: ScandalArc[];
+  scandalRules?: ScandalRules;
   /** 돌발 이벤트 — 하루 중간에 끼어드는 사건. director가 있어야 나온다 */
   surprises?: SurpriseCard[];
   director?: DirectorRules;
@@ -415,6 +418,80 @@ export interface DayClock {
   missed: string[];
   /** 어젯밤 밤샘으로 늦게 시작한 분 */
   late: number;
+}
+
+/** ── 스캔들 아크 ── 진실은 처음에 숨겨져 있고(시드), 대응의 손익은 결말에서 진실에 따라 갈린다 */
+export interface ScandalOption {
+  id: string;
+  label: string;
+  desc: string;
+  minutes: number;
+  /** 고르는 즉시 */
+  now: Effect[];
+  /** 결말 — 의혹이 사실이면 / 사실무근이면 */
+  ifTrue: Effect[];
+  ifFalse: Effect[];
+  /** 열기 변화 */
+  heat?: number;
+  /** 역공: 상대를 겨눈 다른 의혹의 열기를 이만큼 올린다 */
+  stoke?: number;
+  /** ⚠ 은폐 — 열기를 끄고 결말을 덮지만, 밤마다 risk 확률로 드러난다 */
+  cover?: { risk: number; exposed: Effect[] };
+  outOfProcedure?: boolean;
+}
+
+export interface ScandalArc {
+  id: string;
+  title: string;
+  /** 종류 — 막말·이해충돌·후원금·갑질·허위정보·쪽지예산 */
+  kind: string;
+  glyph: string;
+  /** 의혹을 받는 진영 */
+  target: Side;
+  /** 명부 의원 (부르는 말에 쓴다) */
+  member?: string;
+  /** 제보 내용 — 받는 쪽 / 다루는 쪽이 읽는 글 */
+  text: { target: string; attacker: string };
+  /** 사실일 확률 */
+  truthChance: number;
+  dayRange?: [number, number];
+  weight?: number;
+  /** 이 조건이면 무게 ×3 (예: 약속을 깬 진영의 쪽지 예산) */
+  boostWhen?: Condition[];
+}
+
+export interface ScandalRules {
+  /** 하루에 새 의혹이 제보될 확률 */
+  perDay: number;
+  /** 동시에 진행되는 의혹 수 */
+  maxActive: number;
+  /** 보도 때 열기, 확산 때 더해지는 열기, 저녁마다 받는 쪽 중도 신뢰 −열기/hitDivisor */
+  heat: { report: number; spread: number; hitDivisor: number };
+  /** 사실 확인 — 진실을 미리 안다 */
+  check: { label: string; desc: string; minutes: number };
+  /** 의혹을 받는 쪽의 대응 */
+  defend: ScandalOption[];
+  /** 상대 의혹을 다루는 쪽의 대응 */
+  attack: ScandalOption[];
+  /** 받는 쪽이 끝까지 대응하지 않으면 */
+  silence: { ifTrue: Effect[]; ifFalse: Effect[] };
+}
+
+export type ScandalStage = 'tip' | 'report' | 'spread' | 'done';
+
+export interface ScandalState {
+  id: string;
+  target: Side;
+  stage: ScandalStage;
+  startDay: number;
+  /** 시드로 정해진 진실 — 결말 전에는 사실 확인한 진영만 안다 */
+  truth: boolean;
+  heat: number;
+  checked: Side[];
+  picks: Partial<Record<Side, string>>;
+  /** 은폐됨 — 아직 안 드러났으면 true */
+  covered?: boolean;
+  exposed?: boolean;
 }
 
 /** ── 돌발 이벤트 ── 행동 사이에 끼어드는 사건. 양 진영 모두 반응하고, 마감까지 입장을 안 내면 기본값 */
@@ -1029,6 +1106,8 @@ export interface GameState {
   chapter?: ChapterState;
   /** 시간 모드: 오늘의 시계 (전략 회의 동안) */
   clock?: DayClock;
+  /** 진행 중이거나 끝난 의혹 */
+  scandals?: ScandalState[];
   /** 돌발 감독 상태 */
   director?: DirectorState;
   /** 의원 명부 상태 */
@@ -1052,6 +1131,7 @@ export type Command =
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
   | { type: 'keepPromise'; promiseId: string }
   | { type: 'answerSurprise'; index: number }
+  | { type: 'scandal'; arcId: string; option: string }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };

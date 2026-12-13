@@ -198,7 +198,7 @@ describe('약속 장부', () => {
     expect(after.state).toBe('broken');
     expect(s.members![p.memberId].rel.ruling).toBeLessThanOrEqual(rel - 25 + 10);
     expect(s.members![p.memberId].stance[p.billId!]).toBe('no');
-    expect(s.flags['brokenPromises.ruling']).toBe(1);
+    expect(s.flags.brokenPromises_ruling).toBe(1);
     expect(s.log.some((l) => l.text.includes('약속 깨짐'))).toBe(true);
   });
 });

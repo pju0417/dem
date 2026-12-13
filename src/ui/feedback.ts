@@ -171,6 +171,8 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
   const live = s.director?.live ? sc.surprises?.find((x) => x.id === s.director!.live!.id) : undefined;
   if (live) out.push({ text: `⚡ 돌발 「${live.title}」 — ${hhmm(s.director!.live!.deadline)}까지 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
+  const hot = (s.scandals ?? []).find((x) => x.target === me && x.stage !== 'done' && x.stage !== 'tip' && !x.picks[me] && !x.covered);
+  if (hot) out.push({ text: `🕵 우리 쪽 의혹이 ${x2(hot.stage)} 단계입니다 — 상황 칸의 의혹 카드에서 사실 확인 후 대응하세요. 침묵하면 사실일 때 더 크게 다칩니다.`, tone: 'urgent' });
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
   if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.`, tone: 'urgent' });
   if (s.director?.floorSuspended) {
@@ -239,6 +241,8 @@ function venueName(v: string, role?: Role) {
   return v === 'office' ? role?.home?.label ?? VENUE_NAME.office : VENUE_NAME[v];
 }
 
+const x2 = (st: string) => (st === 'report' ? '보도' : '확산');
+
 export type Who = 'me' | 'mate' | 'ally' | 'rival' | 'none';
 
 /**
@@ -249,8 +253,8 @@ export type Who = 'me' | 'mate' | 'ally' | 'rival' | 'none';
 export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; side?: Side }, useSide = true): { who: Who; text: string; badge?: string } {
   // 「[사건 제목] …」은 아침 사건에 대한 선택, 「[면담 · 직함] …」은 면담에서 한 말
   const head = l.text.match(/^\[([^\]]*)\]/)?.[1];
-  const choice = !!head && head !== '속보';
-  const badge = !choice ? undefined : head!.startsWith('면담') ? head!.replace(/^면담 · /, '면담: ') : head!.startsWith('⚡') ? '돌발 대응' : '아침 선택';
+  const choice = !!head && !['속보', '제보', '의혹 확산', '의혹 결말', '사실 확인'].includes(head);
+  const badge = !choice ? undefined : head!.startsWith('면담') ? head!.replace(/^면담 · /, '면담: ') : head!.startsWith('⚡') ? '돌발 대응' : head!.startsWith('🕵') ? '의혹 대응' : '아침 선택';
   let text = l.text.replace(/^\[[^\]]*\]\s*/, '');
   const me = s.playerSide;
   const names: [Who, string][] = [

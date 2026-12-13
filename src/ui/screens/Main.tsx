@@ -22,6 +22,7 @@ import { ChapterCard, ChapterInterlude, ChapterTag } from '../components/Chapter
 import { ClockChip, DayPlan } from '../components/Clock';
 import { MemberModal, MemberRoster } from '../components/Members';
 import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
+import { ScandalBoard } from '../components/Scandals';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -567,6 +568,7 @@ export function Main() {
     <div className="space-y-3">
       <ObjectivePanel sc={sc} s={s} />
       <SituationCard sc={sc} s={s} />
+      <ScandalBoard sc={sc} s={s} />
       <PartyGauges s={s} side={s.playerSide} />
       <PartyGauges s={s} side={otherSide(s.playerSide)} dim />
       <Panel className="p-3">
