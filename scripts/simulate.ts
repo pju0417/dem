@@ -76,6 +76,11 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     const a = sc.actions.find((x) => x.id === m.actionId)!;
     const bill = m.billId ? sc.bills.find((b) => b.id === m.billId) : undefined;
     let v = rng.next();
+    // 역풍 위험은 되풀이할수록 커진다 — 사람처럼 그만큼 망설인다
+    if (a.backfire) {
+      const used = s.usedCount?.[a.id] ?? 0;
+      v -= Math.min(0.9, a.backfire.chance + 0.1 * used) * a.backfire.effects.reduce((sum, e) => sum + Math.abs(e.delta ?? 0), 0) * 0.4;
+    }
     // 양 진영 공통: 언론 주도권에서 밀리면 방송 토론, 중도 신뢰가 낮으면 현장 방문
     const media = s.world.media;
     if (media && a.id.endsWith('_tv') && media[side] < media[side === 'ruling' ? 'opposition' : 'ruling']) v += 4;
@@ -84,8 +89,9 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     const g = s.parties[side].gauges;
     if (a.id.endsWith('_address') && g.centrist < 55) v += 5;
     if (/_(govparty|faction|council)$/.test(a.id) && g.unity < 65) v += 4;
-    if (a.id === 'r_reshuffle' && g.centrist < 50) v += 4;
+    if (/_(reshuffle|recruit)$/.test(a.id) && g.centrist < 50) v += 4;
     if (a.id === 'o_coalition' && s.world.allyRelation >= 45) v += 7;
+    if (a.id === 'r_cabinetseat' && s.world.allyRelation < 55) v += 7;
     if (side === 'ruling') {
       if (a.kind === 'schedule') v += 5 + (bill?.weight.ruling ?? 0) + (bill?.centristStance ?? 0) - (bill?.id === 'B3' ? 6 : 0);
       if (a.id === 'r_ally' && s.world.allyRelation < 60) v += 7;

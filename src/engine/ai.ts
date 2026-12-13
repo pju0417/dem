@@ -194,10 +194,14 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
   let ap = o.ap;
   let scheduled = 0;
   let filibustered = 0;
+  const amendAction = sc.actions.find((a) => a.side === side && a.kind === 'amend' && o.allow(a));
+  const canAmend = !!amendAction && amendAction.apCost <= o.ap;
   const billScore = (a: Action, b: Scenario['bills'][number]): number => {
     const st = s.bills[b.id];
     const w = b.weight[side];
-    if (!stanceAllows(st.stance, a.kind, side, st.amended, st.amendTried?.includes(side))) return 0;
+    // 수정안이 거부됐거나, 동료 손으로는 수정안을 낼 여력이 없으면(행동력 부족) 「수정」 방침은 정면 대응으로
+    const amendOut = st.amendTried?.includes(side) || !canAmend;
+    if (!stanceAllows(st.stance, a.kind, side, st.amended, amendOut)) return 0;
     switch (a.kind) {
       case 'schedule':
         if (scheduled >= o.maxSchedule) return 0;

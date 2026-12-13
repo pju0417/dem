@@ -575,7 +575,8 @@ describe('역풍·되풀이 피로', () => {
     expect(hit).toBeGreaterThan(3);
     expect(hit).toBeLessThan(40);
     const shape = (side: 'ruling' | 'opposition') => sc.actions.filter((a) => a.side === side && a.backfire)
-      .map((a) => `${a.backfire!.chance}:${a.backfire!.effects.map((e) => `${e.path}${e.delta}`).join(',')}`).sort();
+      .map((a) => `${a.backfire!.chance}:${a.backfire!.effects.map((e) => `${e.path}${e.path === 'world.allyRelation' && side === 'opposition' ? -(e.delta ?? 0) : e.delta}`).join(',')}`).sort();
+    // 협력정당 관계는 여당에게 +, 야당에게 −가 이득이라 부호를 맞춰 비교한다
     expect(shape('opposition')).toEqual(shape('ruling'));
   });
 });
@@ -608,5 +609,22 @@ describe('당 대표 밸런스 — 수정안·헌재', () => {
     expect(stanceAllows('amend', 'schedule', 'ruling', false, true)).toBe(true);
     expect(stanceAllows('amend', 'filibuster', 'opposition', false, false)).toBe(false);
     expect(stanceAllows('amend', 'filibuster', 'opposition', false, true)).toBe(true);
+  });
+});
+
+describe('대통령·대권주자 밸런스', () => {
+  it('동료가 수정안을 낼 행동력이 없으면 「수정」 방침 법안도 원안으로 상정한다', () => {
+    let s = createGame(sc, 'ruling', 3, { role: 'r_president' });
+    for (let i = 0; i < 10 && s.phase === 'morning'; i++) {
+      s = s.currentEventId
+        ? reduce(sc, s, { type: 'chooseEvent', index: 0 })
+        : reduce(sc, s, { type: 'brief', billId: s.briefs![0], index: s.briefs![0] === 'B1' ? 1 : 2 });
+    }
+    expect(s.bills.B1.stance).toBe('amend');
+    expect(s.bills.B1.status).toBe('scheduled');
+  });
+  it('협력정당 카드는 양 진영 짝이 있다 — 입각 제안 ↔ 연대 제안, 쇄신 인사 ↔ 캠프 쇄신', () => {
+    const ids = sc.actions.map((a) => a.id);
+    for (const id of ['r_cabinetseat', 'o_coalition', 'r_reshuffle', 'o_recruit']) expect(ids).toContain(id);
   });
 });
