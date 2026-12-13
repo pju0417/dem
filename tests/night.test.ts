@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { clockLabel, createGame, minuteOf, nightActions, presentOf, reduce, type GameState } from '../src/engine';
+import { getScenario } from '../src/data/scenarios';
+
+const sc = getScenario('s06-martial-law');
+const cfg = sc.night!;
+
+const start = (side: 'ruling' | 'opposition', seed = 1) => createGame(sc, side, seed, { role: side === 'ruling' ? 'r_mp' : 'o_mp' });
+/** 묻는 장면에 첫 선택지로 답하며 넘긴다 */
+const answer = (s: GameState, index = 0) => {
+  while (s.night!.pending.length && s.phase !== 'ended') s = reduce(sc, s, { type: 'nightChoose', index });
+  return s;
+};
+
+describe('시계 모드 — 시각', () => {
+  it('자정을 넘기면 다음 날로 센다', () => {
+    expect(minuteOf(cfg, '22:27')).toBe(0);
+    expect(minuteOf(cfg, '23:48')).toBe(81);
+    expect(minuteOf(cfg, '01:01')).toBe(154);
+    expect(clockLabel(cfg, 154)).toBe('01:01');
+  });
+});
+
+describe('시계 모드 — 흐름', () => {
+  it('시작하면 22:27 담화 장면이 시계를 멈추고 묻는다', () => {
+    const s = start('opposition');
+    expect(s.phase).toBe('strategy');
+    expect(s.night!.clock).toBe(0);
+    expect(s.night!.pending).toEqual(['b_decree']);
+    expect(reduce(sc, s, { type: 'nightWait' })).toBe(s); // 답하기 전엔 못 움직인다
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'go_assembly' })).toBe(s);
+  });
+
+  it('선택지의 시간만큼 시계가 가고, 정해진 시각의 장면이 터진다', () => {
+    let s = start('opposition');
+    s = reduce(sc, s, { type: 'nightChoose', index: 0 }); // 곧장 국회로 (15분)
+    expect(s.night!.clock).toBe(15);
+    expect(s.night!.place).toBe('road');
+    s = reduce(sc, s, { type: 'nightWait' });
+    s = reduce(sc, s, { type: 'nightWait' }); // 22:47 → 22:48 출입 통제가 지난다
+    expect(s.night!.clock).toBeGreaterThanOrEqual(minuteOf(cfg, '22:48'));
+    expect(s.night!.beatsSeen).toContain('b_gate');
+    expect(s.log.some((l) => l.text.includes('출입문 통제'))).toBe(true);
+  });
+
+  it('행동은 지금 있는 장소에서만', () => {
+    const s = answer(start('opposition'));
+    const ids = nightActions(sc, s).map((a) => a.id);
+    expect(s.night!.place).toBe('road');
+    expect(ids).toContain('climb_fence');
+    expect(ids).not.toContain('resolution');
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'resolution' })).toBe(s);
+  });
+
+  it('진영 전용 행동은 그 진영만', () => {
+    const s = answer(start('ruling'));
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);
+  });
+});
+
+describe('시계 모드 — 끝', () => {
+  it('개의 준비가 끝나고 151명이 모이면 그 분에 표결 — 본회의장에 있으면 표결 참여', () => {
+    let s = answer(start('opposition'));
+    s = structuredClone(s);
+    s.night!.place = 'chamber';
+    s.night!.tracks.members = 160;
+    s.night!.tracks.procedure = 100;
+    s = reduce(sc, s, { type: 'nightWait' });
+    expect(s.night!.pending).toEqual(['b_vote_o']); // 개의 직전 — 여당 의원을 기다릴까
+    s = reduce(sc, s, { type: 'nightChoose', index: 0 });
+    expect(s.phase).toBe('ended');
+    expect(s.night!.result).toBe('passed');
+    expect(s.night!.vote!.yes).toBe(presentOf(cfg, s.night!));
+    expect(s.flags.inVote).toBe(true);
+    expect(s.ending!.endingId).toBe('n_vote_o');
+  });
+
+  it('계엄군 진입이 100이 되면 봉쇄 — 게임 속 가정 엔딩', () => {
+    let s = structuredClone(answer(start('ruling')));
+    s.night!.tracks.troops = 99.9;
+    s.night!.clock = minuteOf(cfg, '00:40');
+    s.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= s.night!.clock).map((b) => b.id);
+    s = reduce(sc, s, { type: 'nightWait' });
+    expect(s.night!.result).toBe('sealed');
+    expect(s.ending!.endingId).toBe('n_sealed');
+  });
+
+  it('선 넘는 카드는 진영 불문 같은 처벌 — 특수 엔딩', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      let s = structuredClone(answer(start(side)));
+      s.night!.place = 'road';
+      s = reduce(sc, s, { type: 'nightAct', actionId: 'push_line' });
+      expect(s.flags.crossedLine).toBe(true);
+      expect(s.night!.tracks.conduct).toBeLessThanOrEqual(50 - 35 + 10);
+      s.night!.place = 'chamber';
+      s.night!.tracks.members = 190;
+      s.night!.tracks.procedure = 100;
+      s = answer(reduce(sc, answer(s), { type: 'nightWait' }));
+      if (s.phase !== 'ended') s = reduce(sc, s, { type: 'nightWait' });
+      expect(s.ending!.endingId, side).toBe('n_line');
+    }
+  });
+
+  it('여당 의원이 표결 직전 기권하면 「누르지 못한 버튼」', () => {
+    let s = structuredClone(answer(start('ruling')));
+    s.night!.place = 'chamber';
+    s.night!.tracks.procedure = 85;
+    s.night!.tracks.members = 170;
+    s = reduce(sc, s, { type: 'nightWait' });
+    expect(s.night!.pending).toEqual(['b_vote_r']);
+    s = reduce(sc, s, { type: 'nightChoose', index: 1 });
+    s.night!.tracks.procedure = 100;
+    s = reduce(sc, s, { type: 'nightWait' });
+    expect(s.night!.result).toBe('passed');
+    expect(s.flags.inVote).toBeUndefined();
+    expect(s.ending!.endingId).toBe('n_abstain_r');
+  });
+
+  it('같은 시드면 같은 결과 (순수 엔진)', () => {
+    const run = () => {
+      let s = start('opposition', 7);
+      for (let i = 0; i < 40 && s.phase !== 'ended'; i++) {
+        s = answer(s);
+        const a = nightActions(sc, s)[0];
+        s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+      }
+      return s;
+    };
+    expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
+  });
+});

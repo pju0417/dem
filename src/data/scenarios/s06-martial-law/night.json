@@ -1,0 +1,1382 @@
+{
+  "start": "22:27",
+  "end": "02:30",
+  "waitMinutes": 10,
+  "startPlace": {
+    "ruling": "home",
+    "opposition": "home"
+  },
+  "places": [
+    {
+      "id": "home",
+      "label": "여의도 집",
+      "glyph": "🏠",
+      "blurb": "TV에서 긴급 담화가 흘러나온다. 휴대전화가 쉴 새 없이 울린다."
+    },
+    {
+      "id": "road",
+      "label": "국회 정문 앞",
+      "glyph": "🚧",
+      "blurb": "경찰 버스가 정문을 막아섰다. 시민들이 하나둘 모여든다."
+    },
+    {
+      "id": "grounds",
+      "label": "국회 경내",
+      "glyph": "🌳",
+      "blurb": "어둠 속 잔디밭. 본청까지 뛰어야 한다."
+    },
+    {
+      "id": "chamber",
+      "label": "본회의장",
+      "glyph": "🏛",
+      "blurb": "불 켜진 본회의장. 의석이 하나둘 찬다."
+    },
+    {
+      "id": "hq",
+      "label": "새솔당 당사",
+      "glyph": "🏢",
+      "blurb": "지도부가 모였다. 국회와는 길 하나 건너, 그러나 본회의장은 아니다."
+    },
+    {
+      "id": "safe",
+      "label": "몸을 피한 곳",
+      "glyph": "🌘",
+      "blurb": "체포조 소문에 잠시 몸을 숨겼다. 창밖으로 사이렌 소리가 지나간다."
+    }
+  ],
+  "tracks": [
+    {
+      "id": "members",
+      "label": "본회의장 — 야권 의원",
+      "start": 0,
+      "max": 188,
+      "unit": "명",
+      "desc": "한결당·바른길당·무소속 가운데 본회의장에 들어온 의원"
+    },
+    {
+      "id": "rulingIn",
+      "label": "본회의장 — 새솔당 의원",
+      "start": 0,
+      "max": 108,
+      "unit": "명",
+      "desc": "대통령 소속 여당 의원 가운데 본회의장에 들어온 의원"
+    },
+    {
+      "id": "troops",
+      "label": "계엄군 진입",
+      "start": 0,
+      "max": 100,
+      "bad": true,
+      "desc": "100이 되면 계엄군이 본회의장에 닿는다"
+    },
+    {
+      "id": "crowd",
+      "label": "국회 앞 시민",
+      "start": 0,
+      "max": 100,
+      "desc": "많을수록 계엄군이 느려지고 의원들이 들어오기 쉽다"
+    },
+    {
+      "id": "gate",
+      "label": "출입 통제",
+      "start": 0,
+      "max": 100,
+      "bad": true,
+      "desc": "높을수록 의원도 정문으로 들어가기 어렵다"
+    },
+    {
+      "id": "procedure",
+      "label": "개의 준비",
+      "start": 0,
+      "max": 100,
+      "desc": "결의안 발의·접수, 의장의 개의 준비. 100이 되고 151명이 모이면 바로 표결"
+    },
+    {
+      "id": "conduct",
+      "label": "나의 밤",
+      "start": 50,
+      "max": 100,
+      "hidden": true,
+      "desc": "오늘 밤 당신이 한 선택들 — 엔딩에서 공개"
+    }
+  ],
+  "flows": [
+    {
+      "track": "members",
+      "perMinute": 1.5,
+      "from": "22:35",
+      "mods": [
+        {
+          "track": "gate",
+          "coef": -0.009
+        },
+        {
+          "track": "troops",
+          "coef": -0.008
+        },
+        {
+          "track": "crowd",
+          "coef": 0.004
+        }
+      ]
+    },
+    {
+      "track": "rulingIn",
+      "perMinute": 0.06,
+      "from": "22:50"
+    },
+    {
+      "track": "crowd",
+      "perMinute": 0.35,
+      "from": "22:40"
+    },
+    {
+      "track": "troops",
+      "perMinute": 0.9,
+      "from": "23:48",
+      "mods": [
+        {
+          "track": "crowd",
+          "coef": -0.006
+        }
+      ]
+    },
+    {
+      "track": "procedure",
+      "perMinute": 0.12,
+      "from": "23:30",
+      "mods": [
+        {
+          "track": "members",
+          "coef": 0.0015
+        }
+      ]
+    },
+    {
+      "track": "procedure",
+      "perMinute": 0.25,
+      "from": "23:40",
+      "sides": [
+        "ruling"
+      ]
+    },
+    {
+      "track": "rulingIn",
+      "perMinute": 0.05,
+      "from": "23:10",
+      "sides": [
+        "opposition"
+      ]
+    }
+  ],
+  "vote": {
+    "title": "국회, 비상계엄 해제 요구 결의안 가결",
+    "present": [
+      "members",
+      "rulingIn"
+    ],
+    "needed": 151,
+    "requires": [
+      {
+        "path": "night.tracks.procedure",
+        "op": ">=",
+        "value": 100
+      }
+    ],
+    "place": "chamber"
+  },
+  "fail": {
+    "track": "troops",
+    "at": 100,
+    "text": "계엄군이 본회의장 문을 열고 들어왔다 — 본회의는 끝내 열리지 못했다"
+  },
+  "timeoutText": "새벽이 깊었다. 해제 요구 결의는 끝내 표결에 부쳐지지 못했다",
+  "beats": [
+    {
+      "id": "b_decree",
+      "at": "22:27",
+      "breaking": true,
+      "title": "대통령 긴급 담화 — 비상계엄 선포",
+      "body": {
+        "ruling": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방이 폭발한다. '무슨 일이냐', '아무도 몰랐다'. 의원님, 어떻게 하시겠습니까.",
+        "opposition": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방에 한 줄이 올라온다. '전원 국회로.' 의원님, 어떻게 하시겠습니까."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "곧장 국회로 간다",
+            "reply": "차 키를 집어 들었다",
+            "minutes": 15,
+            "effects": [
+              {
+                "path": "night.place",
+                "set": "road"
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "당 단체방부터 확인한다",
+            "reply": "지도부 공지가 엇갈린다",
+            "minutes": 4,
+            "effects": [
+              {
+                "path": "flags.informed",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "지도부 연락을 기다린다",
+            "reply": "전화는 오지 않는다",
+            "minutes": 8,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          }
+        ],
+        "opposition": [
+          {
+            "label": "곧장 국회로 간다",
+            "reply": "차 키를 집어 들었다",
+            "minutes": 15,
+            "effects": [
+              {
+                "path": "night.place",
+                "set": "road"
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "당 단체방부터 확인한다",
+            "reply": "'담을 넘어서라도 들어오라'",
+            "minutes": 4,
+            "effects": [
+              {
+                "path": "flags.informed",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "지도부 연락을 기다린다",
+            "reply": "전화는 오지 않는다",
+            "minutes": 8,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_gate",
+      "at": "22:48",
+      "title": "경찰, 국회 출입문 통제",
+      "body": {
+        "both": "경찰 버스가 국회 정문을 막아섰다. 의원도 신분 확인 없이는 들어갈 수 없다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.gate",
+          "set": 80
+        }
+      ]
+    },
+    {
+      "id": "b_split",
+      "at": "22:55",
+      "sides": [
+        "ruling"
+      ],
+      "title": "엇갈린 지시 — '당사로' 그리고 '국회로'",
+      "body": {
+        "ruling": "원내 지도부 공지: '당사로 모여 주십시오.' 몇 분 뒤 당 대표의 공지: '국회 본회의장으로 가십시오.' 같은 당, 다른 길이다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "국회로 — 표결은 국회에서 한다",
+            "reply": "당사 대신 국회 쪽으로 방향을 잡았다",
+            "effects": [
+              {
+                "path": "flags.choseAssembly",
+                "set": true
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 6
+              }
+            ]
+          },
+          {
+            "label": "당사로 — 원내 지도부 지시를 따른다",
+            "reply": "당사로 향했다",
+            "minutes": 12,
+            "effects": [
+              {
+                "path": "night.place",
+                "set": "hq"
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "label": "아직 정하지 않는다 — 상황을 더 본다",
+            "reply": "단체방만 바라본다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_arrest",
+      "at": "22:55",
+      "sides": [
+        "opposition"
+      ],
+      "title": "체포조 소문 — 명단에 당신 이름이 있다",
+      "body": {
+        "opposition": "'체포 대상 명단이 있다', '야당 의원들 이름이 올라 있다'는 말이 돈다. 아직 확인된 건 없다."
+      },
+      "choices": {
+        "opposition": [
+          {
+            "label": "그래도 국회로 — 표결은 국회에서 한다",
+            "reply": "마음을 다잡았다",
+            "effects": [
+              {
+                "path": "flags.choseAssembly",
+                "set": true
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 6
+              }
+            ]
+          },
+          {
+            "label": "잠시 몸을 피한다",
+            "reply": "불을 끄고 몸을 숨겼다",
+            "minutes": 12,
+            "effects": [
+              {
+                "path": "night.place",
+                "set": "safe"
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "label": "아직 정하지 않는다 — 소문을 더 확인한다",
+            "reply": "전화를 몇 통 돌렸다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_decree1",
+      "at": "23:00",
+      "breaking": true,
+      "title": "포고령 제1호 — '국회와 정당의 모든 정치활동 금지'",
+      "body": {
+        "both": "계엄사령부가 포고령을 냈다. 국회와 지방의회, 정당의 모든 정치활동을 금한다는 내용이다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.crowd",
+          "delta": 8
+        },
+        {
+          "path": "night.tracks.gate",
+          "delta": 10
+        }
+      ]
+    },
+    {
+      "id": "b_open",
+      "at": "23:06",
+      "title": "경찰, 의원 신분 확인 후 출입 허용",
+      "body": {
+        "both": "정문에서 신분을 확인한 의원은 들여보내기 시작했다. 지금이 기회다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.gate",
+          "set": 30
+        }
+      ]
+    },
+    {
+      "id": "b_speaker",
+      "at": "23:30",
+      "title": "국회의장, 경내에 들어오다",
+      "body": {
+        "both": "국회의장이 담을 넘어 경내에 들어왔다는 소식. '정족수가 되는 대로 본회의를 열겠다.'"
+      },
+      "effects": [
+        {
+          "path": "night.tracks.procedure",
+          "delta": 15
+        },
+        {
+          "path": "flags.speakerIn",
+          "set": true
+        }
+      ]
+    },
+    {
+      "id": "b_closed",
+      "at": "23:37",
+      "breaking": true,
+      "title": "경찰, 국회 전면 통제 — 의원도 막는다",
+      "body": {
+        "both": "포고령 이후 경찰이 다시 문을 닫았다. 이제 의원 신분으로도 정문은 열리지 않는다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.gate",
+          "set": 95
+        }
+      ]
+    },
+    {
+      "id": "b_heli",
+      "at": "23:48",
+      "breaking": true,
+      "title": "계엄군 헬기, 국회 경내 착륙",
+      "body": {
+        "both": "헬기 소리가 머리 위를 지나간다. 무장한 병력이 잔디밭에 내린다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": 20
+        }
+      ]
+    },
+    {
+      "id": "b_door",
+      "at": "00:00",
+      "title": "계엄군, 본청 출입구로",
+      "body": {
+        "both": "병력이 본청 출입구 쪽으로 다가온다는 소식. 보좌진들이 집기를 끌어 문 앞에 쌓는다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": 8
+        }
+      ],
+      "choices": {
+        "ruling": [
+          {
+            "label": "문 앞에 선다 — 막되, 손은 쓰지 않는다",
+            "reply": "보좌진과 어깨를 나란히 했다",
+            "minutes": 8,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "동료를 더 부르는 게 먼저다",
+            "reply": "전화기를 다시 들었다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "자리를 지키며 지켜본다",
+            "reply": "숨을 골랐다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "문 앞에 선다 — 막되, 손은 쓰지 않는다",
+            "reply": "보좌진과 어깨를 나란히 했다",
+            "minutes": 8,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "동료를 더 부르는 게 먼저다",
+            "reply": "전화기를 다시 들었다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 6
+              }
+            ]
+          },
+          {
+            "label": "자리를 지키며 지켜본다",
+            "reply": "숨을 골랐다",
+            "effects": []
+          }
+        ]
+      },
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "road",
+            "grounds",
+            "chamber"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b_window",
+      "at": "00:35",
+      "breaking": true,
+      "title": "계엄군, 본청 창문 깨고 진입",
+      "body": {
+        "both": "유리 깨지는 소리. 병력이 본청 안으로 들어왔다. 복도 저편에서 고함이 들린다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": 15
+        }
+      ]
+    },
+    {
+      "id": "b_more",
+      "at": "00:50",
+      "title": "추가 병력이 국회로 향한다는 소식",
+      "body": {
+        "both": "또 다른 부대가 국회 쪽으로 이동 중이라는 말이 돈다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": 8
+        }
+      ]
+    },
+    {
+      "id": "b_late",
+      "at": "01:10",
+      "breaking": true,
+      "title": "추가 병력, 국회 도착",
+      "body": {
+        "both": "또 다른 부대가 국회에 닿았다. 본청 복도가 군화 소리로 가득하다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": 12
+        }
+      ]
+    },
+    {
+      "id": "b_vote_r",
+      "sides": [
+        "ruling"
+      ],
+      "when": [
+        {
+          "path": "night.tracks.procedure",
+          "op": ">=",
+          "value": 80
+        },
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "곧 표결 — 당신의 버튼",
+      "body": {
+        "ruling": "의장석에 불이 들어온다. 곧 표결이다. 당 지도부는 아직 아무 결정도 내리지 않았다. 의석 앞 버튼이 보인다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "찬성 — 계엄 해제를 요구한다",
+            "reply": "버튼 위에 손을 올렸다",
+            "effects": [
+              {
+                "path": "flags.voteYes",
+                "set": true
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 10
+              }
+            ]
+          },
+          {
+            "label": "기권 — 자리는 지키되 누르지 않는다",
+            "reply": "손을 거두었다",
+            "effects": [
+              {
+                "path": "flags.abstain",
+                "set": true
+              },
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": -1
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -5
+              }
+            ]
+          },
+          {
+            "label": "회의장을 나간다 — 당의 결정을 기다린다",
+            "reply": "본회의장 문을 나섰다",
+            "effects": [
+              {
+                "path": "night.place",
+                "set": "grounds"
+              },
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": -1
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -8
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_vote_o",
+      "sides": [
+        "opposition"
+      ],
+      "when": [
+        {
+          "path": "night.tracks.procedure",
+          "op": ">=",
+          "value": 80
+        },
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "곧 개의 — 여당 의원을 기다릴까",
+      "body": {
+        "opposition": "의장석에 불이 들어온다. 새솔당 의원 몇 명이 오고 있다는 연락이 왔다. '여야 함께'의 무게냐, 1분 1초냐."
+      },
+      "choices": {
+        "opposition": [
+          {
+            "label": "바로 개의하자 — 시간이 없다",
+            "reply": "의장실에 다시 연락했다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 10
+              }
+            ]
+          },
+          {
+            "label": "5분만 — 여당 의원들이 오고 있다",
+            "reply": "문 쪽을 바라봤다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              },
+              {
+                "path": "flags.waited",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "의석을 세며 명단을 다시 확인한다",
+            "reply": "한 명 한 명 이름을 불렀다",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "go_assembly",
+      "places": [
+        "home"
+      ],
+      "label": "국회로 출발한다",
+      "description": "택시를 잡아 국회로. 15분이면 정문 앞이다.",
+      "minutes": 15,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "road"
+        }
+      ],
+      "text": "국회로 출발했다"
+    },
+    {
+      "id": "call_staff",
+      "places": [
+        "home",
+        "road",
+        "hq",
+        "safe"
+      ],
+      "label": "보좌진에게 연락 — 의원회관으로",
+      "description": "보좌진을 의원회관으로 부른다. 경내에서 문을 지킬 손이 된다.",
+      "minutes": 3,
+      "limit": 1,
+      "effects": [
+        {
+          "path": "flags.staff",
+          "set": true
+        }
+      ],
+      "text": "보좌진이 의원회관으로 향했다"
+    },
+    {
+      "id": "sns_alert",
+      "places": [
+        "home",
+        "road"
+      ],
+      "label": "SNS로 알리기 — '국회로 와 주십시오'",
+      "description": "지금 국회 앞 상황을 알리고 시민들께 지켜 달라고 쓴다.",
+      "minutes": 4,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.crowd",
+          "delta": 7
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "SNS에 글을 올렸다 — 공유가 빠르게 늘어난다"
+    },
+    {
+      "id": "enter_gate",
+      "places": [
+        "road"
+      ],
+      "label": "정문에서 신분을 밝히고 들어간다",
+      "description": "의원 신분증을 내민다. 통제가 느슨할 때라야 열린다.",
+      "minutes": 8,
+      "odds": 1,
+      "oddsMods": [
+        {
+          "track": "gate",
+          "coef": -0.009
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "grounds"
+        }
+      ],
+      "text": "정문을 통과했다",
+      "failText": "경찰이 막아섰다 — '지금은 누구도 못 들어갑니다'"
+    },
+    {
+      "id": "climb_fence",
+      "places": [
+        "road"
+      ],
+      "label": "담을 넘는다",
+      "description": "정문이 막혔다면 담이다. 시민들이 손을 보탠다.",
+      "minutes": 10,
+      "odds": 0.75,
+      "oddsMods": [
+        {
+          "track": "crowd",
+          "coef": 0.002
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "grounds"
+        }
+      ],
+      "text": "시민들의 도움을 받아 담을 넘었다",
+      "failText": "담이 높다 — 다른 자리를 찾아야 한다"
+    },
+    {
+      "id": "calm_crowd",
+      "places": [
+        "road"
+      ],
+      "label": "시민들 앞에서 — '평화적으로 지켜 주십시오'",
+      "description": "모인 시민들에게 상황을 알리고, 충돌 없이 국회를 지켜 달라고 말한다.",
+      "minutes": 8,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.crowd",
+          "delta": 6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 4
+        }
+      ],
+      "text": "시민들이 팔짱을 끼고 정문 앞에 섰다"
+    },
+    {
+      "id": "push_line",
+      "places": [
+        "road"
+      ],
+      "outOfProcedure": true,
+      "label": "⚠ 시민들에게 경찰 저지선을 밀어내자고 외친다",
+      "description": "문은 열릴지 모른다. 그러나 누군가 다친다. 선을 넘는 선택이다.",
+      "minutes": 5,
+      "effects": [
+        {
+          "path": "night.tracks.gate",
+          "delta": -35
+        },
+        {
+          "path": "night.tracks.crowd",
+          "delta": 10
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": -35
+        }
+      ],
+      "text": "저지선이 밀렸다 — 넘어진 사람들이 실려 나간다"
+    },
+    {
+      "id": "to_chamber_o",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "grounds"
+      ],
+      "label": "본회의장으로 들어간다",
+      "description": "본청으로 뛰어 들어가 의석에 앉는다.",
+      "minutes": 5,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "chamber"
+        },
+        {
+          "path": "night.tracks.members",
+          "delta": 1
+        }
+      ],
+      "text": "본회의장에 들어가 의석에 앉았다"
+    },
+    {
+      "id": "to_chamber_r",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "grounds"
+      ],
+      "label": "본회의장으로 들어간다",
+      "description": "본청으로 뛰어 들어가 의석에 앉는다.",
+      "minutes": 5,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "chamber"
+        },
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 1
+        }
+      ],
+      "text": "본회의장에 들어가 의석에 앉았다 — 몇몇 시선이 당신에게 꽂힌다"
+    },
+    {
+      "id": "guide_o",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "grounds",
+        "chamber"
+      ],
+      "label": "담 넘을 자리를 동료들에게 알린다",
+      "description": "경비가 덜한 담장 위치를 단체방에 올린다.",
+      "minutes": 8,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.members",
+          "delta": 10
+        }
+      ],
+      "text": "동료들이 알려 준 자리로 하나둘 넘어오기 시작했다"
+    },
+    {
+      "id": "guide_r",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "grounds",
+        "chamber"
+      ],
+      "label": "새솔당 동료들에게 '경내로 들어올 수 있다' 알린다",
+      "description": "들어올 길이 있다고, 같이 표결하자고 알린다.",
+      "minutes": 8,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 4
+        }
+      ],
+      "text": "몇몇 동료가 '가겠다'고 답했다"
+    },
+    {
+      "id": "staff_door",
+      "places": [
+        "grounds",
+        "chamber"
+      ],
+      "requires": [
+        {
+          "path": "flags.staff",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "label": "보좌진을 본청 출입구로 모은다",
+      "description": "의원회관에 모인 보좌진이 본청 출입구를 지킨다.",
+      "minutes": 5,
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": -6
+        }
+      ],
+      "text": "보좌진이 출입구 앞에 집기를 쌓았다"
+    },
+    {
+      "id": "whip_o",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "chamber"
+      ],
+      "label": "의원 단체방 — '본회의장 집결', 명단 확인",
+      "description": "누가 들어왔고 누가 오고 있는지 하나하나 확인한다.",
+      "minutes": 8,
+      "limit": 3,
+      "effects": [
+        {
+          "path": "night.tracks.members",
+          "delta": 8
+        },
+        {
+          "path": "night.tracks.procedure",
+          "delta": 4
+        }
+      ],
+      "text": "명단이 채워진다 — 아직 오는 중인 의원들에게 길을 알렸다"
+    },
+    {
+      "id": "whip_r",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "chamber"
+      ],
+      "label": "새솔당 의원들에게 전화 — '본회의장으로 와 달라'",
+      "description": "당사에 있는 동료들에게 직접 전화를 건다.",
+      "minutes": 8,
+      "limit": 3,
+      "odds": 0.7,
+      "effects": [
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 4
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "'지금 가겠다'는 답이 돌아왔다",
+      "failText": "'당 결정을 기다리겠다'는 답만 돌아왔다"
+    },
+    {
+      "id": "cross_o",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "chamber"
+      ],
+      "label": "새솔당 의원에게 전화 — 함께 표결하자",
+      "description": "평소 말이 통하던 여당 의원에게 전화한다.",
+      "minutes": 8,
+      "limit": 2,
+      "odds": 0.55,
+      "effects": [
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 3
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "'들어가겠다'는 답을 받았다",
+      "failText": "전화를 받지 않는다"
+    },
+    {
+      "id": "cross_r",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "chamber"
+      ],
+      "label": "한결당 원내에 연락 — 개의 시각·절차를 함께 맞춘다",
+      "description": "여야가 함께 절차를 맞춘다. 결의안 접수가 빨라진다.",
+      "minutes": 8,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.procedure",
+          "delta": 10
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "양당 원내가 개의 절차를 맞췄다"
+    },
+    {
+      "id": "resolution",
+      "places": [
+        "chamber"
+      ],
+      "label": "결의안 공동 발의 서명·의안과 접수",
+      "description": "해제 요구 결의안 문안이 돌기 시작했다(23:15 무렵부터). 서명을 받아 의안과에 접수한다.",
+      "minutes": 10,
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.procedure",
+          "delta": 20
+        }
+      ],
+      "text": "결의안이 접수됐다",
+      "requires": [
+        {
+          "path": "night.clock",
+          "op": ">=",
+          "value": 48
+        }
+      ]
+    },
+    {
+      "id": "speaker",
+      "places": [
+        "chamber"
+      ],
+      "requires": [
+        {
+          "path": "flags.speakerIn",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "label": "의장에게 '정족수가 되는 대로 바로 개의' 요청",
+      "description": "의장실에 가서 개의 시각을 당겨 달라고 한다.",
+      "minutes": 5,
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.procedure",
+          "delta": 12
+        }
+      ],
+      "text": "의장이 고개를 끄덕였다 — '되는 대로 바로 엽니다'"
+    },
+    {
+      "id": "barricade",
+      "places": [
+        "chamber"
+      ],
+      "label": "보좌진과 본회의장 출입문을 막는다",
+      "description": "소파와 책상으로 문을 막는다. 손은 쓰지 않는다.",
+      "minutes": 8,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": -7
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 1
+        }
+      ],
+      "text": "출입문 앞에 집기가 쌓였다"
+    },
+    {
+      "id": "live_chamber",
+      "places": [
+        "grounds",
+        "chamber"
+      ],
+      "label": "지금 국회 안을 생중계한다",
+      "description": "본청 안의 상황을 휴대전화로 생중계한다.",
+      "minutes": 4,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.crowd",
+          "delta": 6
+        }
+      ],
+      "text": "생중계 시청자가 빠르게 늘어난다"
+    },
+    {
+      "id": "fight",
+      "places": [
+        "grounds",
+        "chamber"
+      ],
+      "outOfProcedure": true,
+      "label": "⚠ 계엄군과 몸싸움 — 장비를 빼앗는다",
+      "description": "잠시 막을 수 있을지 모른다. 그러나 누군가 다친다. 선을 넘는 선택이다.",
+      "minutes": 5,
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": -20
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": -35
+        }
+      ],
+      "text": "몸싸움이 벌어졌다 — 부상자가 나왔다"
+    },
+    {
+      "id": "hq_meeting",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "hq"
+      ],
+      "label": "당사 지도부 회의를 지켜본다",
+      "description": "지도부가 무슨 결정을 내리는지 지켜본다.",
+      "minutes": 10,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.conduct",
+          "delta": -3
+        }
+      ],
+      "text": "회의는 결론 없이 길어진다"
+    },
+    {
+      "id": "hq_urge",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "hq"
+      ],
+      "label": "지도부에 '국회로 가야 한다' 건의",
+      "description": "당사에 모인 의원들 앞에서 말한다. 표결은 국회에서 해야 한다고.",
+      "minutes": 8,
+      "limit": 1,
+      "odds": 0.5,
+      "effects": [
+        {
+          "path": "night.tracks.rulingIn",
+          "delta": 6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 4
+        }
+      ],
+      "text": "몇몇 의원이 일어섰다 — '같이 갑시다'",
+      "failText": "'조금만 더 지켜보자'는 말이 돌아왔다"
+    },
+    {
+      "id": "hq_leave",
+      "sides": [
+        "ruling"
+      ],
+      "places": [
+        "hq"
+      ],
+      "label": "당사를 나와 국회로 간다",
+      "description": "지도부 회의를 뒤로 하고 국회로.",
+      "minutes": 12,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "road"
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "text": "당사를 나섰다"
+    },
+    {
+      "id": "safe_sns",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "safe"
+      ],
+      "label": "숨은 곳에서 SNS로 알리기",
+      "description": "있는 자리에서라도 상황을 알린다.",
+      "minutes": 4,
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.crowd",
+          "delta": 6
+        }
+      ],
+      "text": "글이 빠르게 퍼진다"
+    },
+    {
+      "id": "safe_calls",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "safe"
+      ],
+      "label": "숨은 곳에서 동료들에게 전화",
+      "description": "국회로 가는 동료들에게 길과 상황을 알린다.",
+      "minutes": 8,
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.members",
+          "delta": 5
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "동료들이 '가는 중'이라고 답했다"
+    },
+    {
+      "id": "safe_leave",
+      "sides": [
+        "opposition"
+      ],
+      "places": [
+        "safe"
+      ],
+      "label": "다시 국회로 간다",
+      "description": "숨을 고르고 국회로.",
+      "minutes": 12,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "road"
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 3
+        }
+      ],
+      "text": "다시 국회로 향했다"
+    }
+  ]
+}

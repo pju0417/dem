@@ -8,6 +8,7 @@ import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
+import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
 
@@ -41,6 +42,10 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     rngState: seed | 0,
   };
   if (sc.media) s.world.media = { ...sc.media.start };
+  if (sc.night) {
+    startNight(sc, s);
+    return s;
+  }
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -284,6 +289,29 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
   const s = structuredClone(prev);
   const rng = new Rng(s.rngState);
   const player = s.playerSide;
+
+  if (sc.night) {
+    if (s.phase === 'ended' || !s.night) return prev;
+    switch (cmd.type) {
+      case 'nightAct': {
+        const a = nightActionById(sc, cmd.actionId);
+        if (!a || !nightCanAct(sc, s, a)) return prev;
+        nightAct(sc, s, a, rng);
+        break;
+      }
+      case 'nightWait':
+        if (s.night.pending.length || s.night.result) return prev;
+        nightWait(sc, s);
+        break;
+      case 'nightChoose':
+        if (!s.night.pending.length || !nightChoose(sc, s, cmd.index)) return prev;
+        break;
+      default:
+        return prev;
+    }
+    s.rngState = rng.state;
+    return s;
+  }
 
   switch (cmd.type) {
     case 'chooseEvent': {

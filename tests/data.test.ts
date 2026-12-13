@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { scenarios } from '../src/data/scenarios';
-import type { Side, TalkChoice } from '../src/engine';
+import type { Effect, NightConfig, Side, TalkChoice } from '../src/engine';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 const QUADS = ['HH', 'HL', 'LH', 'LL'];
 
-describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
+describe.each(scenarios.filter((s) => !s.night))('시나리오 $id 데이터', (sc) => {
   it('의석 합계 = 재적', () => {
     expect(sc.parties.reduce((s, p) => s + p.seats, 0)).toBe(sc.totalSeats);
   });
@@ -187,5 +187,72 @@ describe.each(scenarios)('시나리오 $id 데이터', (sc) => {
         for (const v of r.controls) expect(sc.aides?.[side]?.[v], `${r.id} ${v}`).toBeDefined();
     }
     for (const b of sc.bills) expect(b.arrives ?? 1).toBeLessThanOrEqual(sc.days);
+  });
+});
+
+describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 데이터', (sc) => {
+  const cfg = sc.night as NightConfig;
+  const placeIds = cfg.places.map((p) => p.id);
+  const trackIds = cfg.tracks.map((t) => t.id);
+  const allEffects: Effect[] = [
+    ...cfg.actions.flatMap((a) => [...a.effects, ...(a.failEffects ?? [])]),
+    ...cfg.beats.flatMap((b) => [...(b.effects ?? []), ...Object.values(b.choices ?? {}).flat().flatMap((c) => c!.effects)]),
+  ];
+
+  it('의석 합계 = 재적, 시작 장소가 있음', () => {
+    expect(sc.parties.reduce((s, p) => s + p.seats, 0)).toBe(sc.totalSeats);
+    for (const side of SIDES) expect(placeIds).toContain(cfg.startPlace[side]);
+  });
+
+  it('행동·장면·흐름이 가리키는 장소·트랙이 모두 있음', () => {
+    for (const a of cfg.actions) for (const p of a.places) expect(placeIds, a.id).toContain(p);
+    for (const f of cfg.flows) {
+      expect(trackIds).toContain(f.track);
+      for (const m of f.mods ?? []) expect(trackIds).toContain(m.track);
+    }
+    for (const e of allEffects) {
+      if (e.path === 'night.place') expect(placeIds, String(e.set)).toContain(e.set);
+      if (e.path.startsWith('night.tracks.')) expect(trackIds, e.path).toContain(e.path.slice('night.tracks.'.length));
+    }
+    for (const id of cfg.vote.present) expect(trackIds).toContain(id);
+    expect(trackIds).toContain(cfg.fail.track);
+  });
+
+  it('양 진영 대칭 — 진영 전용 행동 수, 묻는 장면 수와 선택지 수가 같다', () => {
+    const only = (side: Side) => cfg.actions.filter((a) => a.sides?.length === 1 && a.sides[0] === side).length;
+    expect(only('ruling')).toBe(only('opposition'));
+    const asks = (side: Side) => cfg.beats.filter((b) => b.choices?.[side]?.length).map((b) => b.choices![side]!.length);
+    expect(asks('ruling')).toEqual(asks('opposition'));
+    for (const b of cfg.beats) for (const side of b.sides ?? SIDES) if (b.choices) expect(b.choices[side]?.length, `${b.id} ${side}`).toBeGreaterThanOrEqual(2);
+  });
+
+  it('선 넘는 카드는 양 진영 공용이고 같은 강도', () => {
+    const lines = cfg.actions.filter((a) => a.outOfProcedure);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const a of lines) {
+      expect(a.sides, a.id).toBeUndefined();
+      expect(a.label.startsWith('⚠'), a.id).toBe(true);
+      expect(a.effects.find((e) => e.path === 'night.tracks.conduct')?.delta, a.id).toBe(-35);
+    }
+  });
+
+  it('엔딩 — 4분면 + 진영별 특수 엔딩 수가 같다', () => {
+    for (const q of QUADS) expect(sc.endings.some((e) => e.quadrant === q && !e.when), q).toBe(true);
+    const special = (side: Side) => sc.endings.filter((e) => e.when && e.side === side).length;
+    expect(special('ruling')).toBe(special('opposition'));
+  });
+
+  it('실제 기록 카드에는 출처와 날짜, 진행 중인 재판은 기준 시점', () => {
+    for (const r of sc.realityCards) {
+      expect(r.source).toBeTruthy();
+      expect(r.date).toBeTruthy();
+      if (/진행 중|항소심|상고심/.test(r.title + r.body)) expect(r.asOf, r.title).toBeTruthy();
+    }
+  });
+
+  it('게임 콘텐츠에 실명·실제 정당명이 없음 (실제 기록 카드 제외)', () => {
+    const banned = ['더불어민주당', '민주당', '국민의힘', '조국혁신당', '진보당', '개혁신당', '윤석열', '한동훈', '이재명', '우원식', '추경호', '김용현'];
+    const text = JSON.stringify([sc.parties, sc.endings, sc.sideIntro, sc.summary, sc.roles, cfg]);
+    for (const w of banned) expect(text.includes(w), w).toBe(false);
   });
 });

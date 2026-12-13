@@ -327,6 +327,137 @@ export interface Scenario {
   briefing?: Record<Side, BriefingConfig>;
   /** 무대별 측근 — 하루 일정에서 찾아와 그 무대의 행동을 제안한다 */
   aides?: Record<Side, Partial<Record<Venue, AideConfig>>>;
+  /** 있으면 시계 모드 — 턴 대신 게임 안 시계가 흐른다(12·3 계엄의 밤) */
+  night?: NightConfig;
+}
+
+/** ── 시계 모드 ── 시각은 "HH:MM". 자정을 넘기면 다음 날로 본다(시작 시각보다 이르면 +24h) */
+export interface NightPlace {
+  id: string;
+  label: string;
+  glyph: string;
+  /** 이 장소의 분위기 한 줄 */
+  blurb: string;
+}
+
+export interface NightTrack {
+  id: string;
+  label: string;
+  start: number;
+  max: number;
+  /** 단위 (명·% 등). 없으면 게이지 */
+  unit?: string;
+  /** 높을수록 플레이어에게 나쁜 트랙 */
+  bad?: boolean;
+  /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */
+  hidden?: boolean;
+  /** 무엇을 뜻하는지 한 줄 */
+  desc: string;
+}
+
+/** 분당 변화 = perMinute + Σ coef × 트랙 값 (0 미만이면 0). 정해진 시각·조건에서만 흐른다 */
+export interface NightFlow {
+  track: string;
+  perMinute: number;
+  mods?: { track: string; coef: number }[];
+  from?: string;
+  until?: string;
+  when?: Condition[];
+  /** 이 진영 플레이어 판에서만 */
+  sides?: Side[];
+}
+
+export interface NightChoice {
+  label: string;
+  /** 고른 뒤 한 줄 (기록에 남음) */
+  reply?: string;
+  /** 이 선택에 드는 시간(분) */
+  minutes?: number;
+  effects: Effect[];
+  /** 선 넘는 선택 */
+  outOfProcedure?: boolean;
+}
+
+/** 정해진 시각(at) 또는 조건(when)이 되면 한 번 터지는 장면. choices가 있으면 시계를 멈추고 묻는다 */
+export interface NightBeat {
+  id: string;
+  at?: string;
+  when?: Condition[];
+  title: string;
+  /** 진영별 본문 (없으면 both) */
+  body: Partial<Record<Side | 'both', string>>;
+  /** 터질 때 바로 적용 (선택과 무관) */
+  effects?: Effect[];
+  choices?: Partial<Record<Side, NightChoice[]>>;
+  /** 이 진영 플레이어 판에서만 */
+  sides?: Side[];
+  /** 뉴스 속보처럼 크게 */
+  breaking?: boolean;
+}
+
+export interface NightAction {
+  id: string;
+  /** 쓸 수 있는 진영 (없으면 양쪽) */
+  sides?: Side[];
+  label: string;
+  description: string;
+  minutes: number;
+  /** 이 장소에서만 */
+  places: string[];
+  requires?: Condition[];
+  effects: Effect[];
+  /** 성공 확률 — 기본값 odds, 트랙에 따라 보정 (oddsMods) */
+  odds?: number;
+  oddsMods?: { track: string; coef: number }[];
+  failText?: string;
+  failEffects?: Effect[];
+  /** 결과 한 줄 (기록) */
+  text?: string;
+  /** 한 판에 쓸 수 있는 횟수 */
+  limit?: number;
+  outOfProcedure?: boolean;
+}
+
+export interface NightConfig {
+  start: string;
+  /** 이 시각까지 표결이 없으면 무산 */
+  end: string;
+  places: NightPlace[];
+  startPlace: Record<Side, string>;
+  tracks: NightTrack[];
+  flows: NightFlow[];
+  beats: NightBeat[];
+  actions: NightAction[];
+  /** 언제든 할 수 있는 「지켜본다」 — 시간만 흘려보냄 */
+  waitMinutes: number;
+  vote: {
+    title: string;
+    /** 이 트랙들의 합이 본회의장 재석 = 찬성 */
+    present: string[];
+    needed: number;
+    /** 개의 조건 */
+    requires: Condition[];
+    /** 가결 순간 플레이어가 이 장소에 있으면 「표결에 참여」 (flags.inVote) */
+    place: string;
+  };
+  fail: { track: string; at: number; text: string };
+  /** 시간이 다 됐을 때 기록 */
+  timeoutText: string;
+}
+
+export interface NightState {
+  /** 시작부터 흐른 분 */
+  clock: number;
+  place: string;
+  tracks: Record<string, number>;
+  beatsSeen: string[];
+  /** 시계를 멈추고 답을 기다리는 장면들 */
+  pending: string[];
+  used: Record<string, number>;
+  result?: 'passed' | 'sealed' | 'timeout';
+  /** 표결 시각(분) */
+  votedAt?: number;
+  vote?: { yes: number; needed: number };
 }
 
 /** 법안에 대한 진영의 방침 — 당 대표·대통령일 때 동료(원내)는 이 방침대로만 움직인다 */
@@ -437,6 +568,8 @@ export type Phase = 'morning' | 'strategy' | 'evening' | 'ended';
 
 export interface LogEntry {
   day: number;
+  /** 시계 모드: 그 일이 일어난 시각(분) */
+  at?: number;
   side?: Side;
   text: string;
   tone?: 'good' | 'bad' | 'neutral';
@@ -496,6 +629,8 @@ export interface GameState {
   /** 방금 끝낸 면담 — 고른 길과 성공 여부 (UI가 마지막 대답을 보여 줌) */
   lastTalk?: { id: string; path: number[]; ok: boolean };
   rngState: number;
+  /** 시계 모드 상태 */
+  night?: NightState;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -507,4 +642,7 @@ export type Command =
   | { type: 'talk'; talkId: string; path: number[] }
   | { type: 'brief'; billId: string; index: number }
   | { type: 'endStrategy' }
-  | { type: 'nextDay' };
+  | { type: 'nextDay' }
+  | { type: 'nightAct'; actionId: string }
+  | { type: 'nightWait' }
+  | { type: 'nightChoose'; index: number };

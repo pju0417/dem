@@ -2,7 +2,7 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { availableTalks, choiceOpen, createGame, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { availableTalks, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { scenarios } from '../src/data/scenarios';
 
@@ -143,8 +143,58 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
   return s;
 }
 
+/** 시계 모드 greedy: 들어가기 → 개의 준비 → 의원 모으기 → 문 지키기 순. 선 넘는 카드는 쓰지 않는다 */
+const NIGHT_PRIORITY = ['to_chamber_o', 'to_chamber_r', 'enter_gate', 'climb_fence', 'go_assembly', 'safe_leave', 'hq_leave', 'resolution', 'speaker', 'whip_o', 'guide_o', 'cross_r', 'whip_r', 'guide_r', 'barricade', 'staff_door', 'cross_o', 'calm_crowd', 'sns_alert', 'call_staff', 'live_chamber'];
+
+function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
+  const rng = new Rng(seed * 31);
+  let s = createGame(sc, side, seed, { role });
+  const rank = (id: string) => (NIGHT_PRIORITY.includes(id) ? NIGHT_PRIORITY.indexOf(id) : 99);
+  for (let guard = 0; guard < 300 && s.phase !== 'ended'; guard++) {
+    const pending = s.night!.pending[0];
+    if (pending) {
+      const n = sc.night!.beats.find((b) => b.id === pending)!.choices![side]!.length;
+      s = reduce(sc, s, { type: 'nightChoose', index: policy === 'greedy' ? 0 : Math.floor(rng.next() * n) });
+      continue;
+    }
+    const acts = nightActions(sc, s).filter((a) => !a.outOfProcedure);
+    if (policy === 'random') {
+      s = !acts.length || rng.chance(0.15) ? reduce(sc, s, { type: 'nightWait' }) : reduce(sc, s, { type: 'nightAct', actionId: acts[Math.floor(rng.next() * acts.length)].id });
+    } else {
+      const a = acts.sort((x, y) => rank(x.id) - rank(y.id))[0];
+      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+    }
+  }
+  return s;
+}
+
+function simulateNight(sc: Scenario) {
+  for (const r of sc.roles ?? []) {
+    for (const policy of ['random', 'greedy'] as Policy[]) {
+      const result: Record<string, number> = {};
+      const dist: Record<string, number> = {};
+      let at = 0;
+      let passed = 0;
+      for (let i = 1; i <= N; i++) {
+        const s = playNight(sc, r.side, policy, i, r.id);
+        result[s.night!.result!] = (result[s.night!.result!] ?? 0) + 1;
+        const title = sc.endings.find((e) => e.id === s.ending!.endingId)!.title;
+        dist[title] = (dist[title] ?? 0) + 1;
+        if (s.night!.result === 'passed') { at += s.night!.votedAt!; passed++; }
+      }
+      const pct = (v: number) => `${((v / N) * 100).toFixed(1)}%`;
+      console.log(`\n[${r.side} · ${r.title} / ${policy}] 가결 ${pct(result.passed ?? 0)} · 봉쇄 ${pct(result.sealed ?? 0)} · 무산 ${pct(result.timeout ?? 0)} · 평균 가결 ${passed ? clockLabel(sc.night!, at / passed) : '-'}`);
+      for (const [k, v] of Object.entries(dist).sort((a, b) => b[1] - a[1])) console.log(`  ${k.padEnd(20)} ${pct(v)}`);
+    }
+  }
+}
+
 for (const sc of scenarios) {
   console.log(`\n=== ${sc.title} (${N}판씩) ===`);
+  if (sc.night) {
+    simulateNight(sc);
+    continue;
+  }
   const hh: Record<string, number> = {};
   const runs: { side: Side; role?: string; label: string }[] = sc.roles
     ? sc.roles.map((r) => ({ side: r.side, role: r.id, label: `${r.side} · ${r.title}` }))

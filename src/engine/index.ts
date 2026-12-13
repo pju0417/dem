@@ -9,3 +9,4 @@ export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from '.
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
 export { scoreGeneric, stanceAllows } from './ai';
 export { briefEffects } from './reducer';
+export { minuteOf, clockLabel, beatBody, presentOf, nightActions, nightCanAct, nightOdds, nightActionById } from './night';

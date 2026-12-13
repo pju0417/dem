@@ -1,0 +1,239 @@
+/**
+ * 시계 모드 — 턴 대신 게임 안 시계가 흐른다 (시나리오 night 블록으로 켬).
+ * 행동마다 분이 들고, 그동안 흐름(flows)이 트랙을 움직이고, 정해진 시각·조건에 장면(beats)이 터진다.
+ * 표결 조건이 채워지면 그 분에 바로 표결, 실패 트랙이 가득 차거나 마감이 되면 끝.
+ */
+import type { Condition, EndingResult, GameState, NightAction, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
+import { Rng } from './rng';
+import { applyEffects, checkAll } from './paths';
+import { quadrantOf, selectEnding } from './endings';
+
+/** "HH:MM" → 시작부터 흐른 분 (시작보다 이른 시각은 자정을 넘긴 것으로 본다) */
+export function minuteOf(cfg: NightConfig, hhmm: string): number {
+  const toAbs = (x: string) => {
+    const [h, m] = x.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const start = toAbs(cfg.start);
+  let t = toAbs(hhmm);
+  if (t < start) t += 24 * 60;
+  return t - start;
+}
+
+/** 흐른 분 → "HH:MM" */
+export function clockLabel(cfg: NightConfig, clock: number): string {
+  const [h, m] = cfg.start.split(':').map(Number);
+  const t = (h * 60 + m + Math.floor(clock)) % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+
+function nlog(s: GameState, text: string, side?: Side, tone: 'good' | 'bad' | 'neutral' = 'neutral') {
+  s.log.push({ day: s.day, at: s.night!.clock, side, text, tone });
+}
+
+function clampTracks(cfg: NightConfig, n: NightState) {
+  for (const t of cfg.tracks) n.tracks[t.id] = Math.max(0, Math.min(t.max, n.tracks[t.id] ?? 0));
+}
+
+const sideOk = (sides: Side[] | undefined, side: Side) => !sides || sides.includes(side);
+
+export function createNight(cfg: NightConfig, side: Side): NightState {
+  return {
+    clock: 0,
+    place: cfg.startPlace[side],
+    tracks: Object.fromEntries(cfg.tracks.map((t) => [t.id, t.start])),
+    beatsSeen: [],
+    pending: [],
+    used: {},
+  };
+}
+
+/** 지금 터질 장면 — 시각이 지났거나 조건이 채워진 것, 시각 순 */
+function dueBeats(cfg: NightConfig, s: GameState): NightBeat[] {
+  const n = s.night!;
+  return cfg.beats
+    .filter((b) => !n.beatsSeen.includes(b.id) && sideOk(b.sides, s.playerSide))
+    .filter((b) => (b.at === undefined || minuteOf(cfg, b.at) <= n.clock) && (b.at !== undefined || !!b.when) && checkAll(s, b.when, s.playerSide))
+    .sort((a, b) => (a.at ? minuteOf(cfg, a.at) : n.clock) - (b.at ? minuteOf(cfg, b.at) : n.clock));
+}
+
+export function beatBody(b: NightBeat, side: Side): string {
+  return b.body[side] ?? b.body.both ?? '';
+}
+
+/** 장면을 터뜨린다. 플레이어에게 묻는 장면이면 pending에 올리고 true */
+function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
+  const n = s.night!;
+  n.beatsSeen.push(b.id);
+  applyEffects(s, b.effects, s.playerSide);
+  clampTracks(sc.night!, n);
+  nlog(s, `${b.breaking ? '[속보] ' : ''}${b.title}`, undefined, b.breaking ? 'bad' : 'neutral');
+  if (b.choices?.[s.playerSide]?.length) {
+    n.pending.push(b.id);
+    return true;
+  }
+  return false;
+}
+
+/** 한 분 동안의 흐름 */
+function flowMinute(cfg: NightConfig, s: GameState) {
+  const n = s.night!;
+  const delta: Record<string, number> = {};
+  for (const f of cfg.flows) {
+    if (!sideOk(f.sides, s.playerSide)) continue;
+    if (f.from && n.clock < minuteOf(cfg, f.from)) continue;
+    if (f.until && n.clock >= minuteOf(cfg, f.until)) continue;
+    if (!checkAll(s, f.when, s.playerSide)) continue;
+    const raw = f.perMinute + (f.mods ?? []).reduce((sum, m) => sum + m.coef * (n.tracks[m.track] ?? 0), 0);
+    // 늘어나는 흐름은 0 아래로, 줄어드는 흐름은 0 위로 넘어가지 않는다
+    const rate = f.perMinute >= 0 ? Math.max(0, raw) : Math.min(0, raw);
+    delta[f.track] = (delta[f.track] ?? 0) + rate;
+  }
+  for (const [k, v] of Object.entries(delta)) n.tracks[k] = (n.tracks[k] ?? 0) + v;
+  clampTracks(cfg, n);
+}
+
+export const presentOf = (cfg: NightConfig, n: NightState) => cfg.vote.present.reduce((sum, id) => sum + Math.floor(n.tracks[id] ?? 0), 0);
+
+/** 표결·실패·마감 판정. 끝났으면 true */
+function checkEnd(sc: Scenario, s: GameState): boolean {
+  const cfg = sc.night!;
+  const n = s.night!;
+  if (n.result) return true;
+  if ((n.tracks[cfg.fail.track] ?? 0) >= cfg.fail.at) {
+    n.result = 'sealed';
+    nlog(s, cfg.fail.text, undefined, 'bad');
+    return true;
+  }
+  const present = presentOf(cfg, n);
+  if (present >= cfg.vote.needed && checkAll(s, cfg.vote.requires, s.playerSide)) {
+    n.result = 'passed';
+    n.votedAt = n.clock;
+    n.vote = { yes: present, needed: cfg.vote.needed };
+    if (n.place === cfg.vote.place && !s.flags.abstain) s.flags.inVote = true;
+    nlog(s, `${cfg.vote.title} — 재석 ${present}, 찬성 ${present} (기준 ${cfg.vote.needed})`, undefined, 'good');
+    if (s.flags.inVote) nlog(s, '당신도 찬성 버튼을 눌렀다.', s.playerSide, 'good');
+    return true;
+  }
+  if (n.clock >= minuteOf(cfg, cfg.end)) {
+    n.result = 'timeout';
+    nlog(s, cfg.timeoutText, undefined, 'bad');
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 시계를 minutes만큼 흘린다. 묻는 장면이 터지면 그 자리에서 멈춘다(남은 시간은 장면에 빼앗긴다).
+ */
+export function advance(sc: Scenario, s: GameState, minutes: number) {
+  const cfg = sc.night!;
+  const n = s.night!;
+  // 0분: 지금 시각에 걸린 장면부터
+  for (const b of dueBeats(cfg, s)) if (fireBeat(sc, s, b)) return;
+  if (checkEnd(sc, s)) return;
+  for (let i = 0; i < minutes; i++) {
+    n.clock += 1;
+    flowMinute(cfg, s);
+    let asked = false;
+    for (const b of dueBeats(cfg, s)) if (fireBeat(sc, s, b)) asked = true;
+    if (checkEnd(sc, s)) return;
+    if (asked) return;
+  }
+}
+
+export function nightActionById(sc: Scenario, id: string): NightAction | undefined {
+  return sc.night?.actions.find((a) => a.id === id);
+}
+
+/** 지금 이 행동을 할 수 있는가 */
+export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean {
+  const n = s.night;
+  if (!n || n.result || n.pending.length || s.phase === 'ended') return false;
+  if (!sideOk(a.sides, s.playerSide) || !a.places.includes(n.place)) return false;
+  if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
+  return checkAll(s, a.requires, s.playerSide);
+}
+
+/** 지금 이 장소에서 할 수 있는 행동 */
+export function nightActions(sc: Scenario, s: GameState): NightAction[] {
+  return (sc.night?.actions ?? []).filter((a) => nightCanAct(sc, s, a));
+}
+
+export function nightOdds(a: NightAction, n: NightState): number {
+  if (a.odds === undefined) return 1;
+  const p = a.odds + (a.oddsMods ?? []).reduce((sum, m) => sum + m.coef * (n.tracks[m.track] ?? 0), 0);
+  return Math.max(0.05, Math.min(0.95, p));
+}
+
+function finishIfOver(sc: Scenario, s: GameState) {
+  const n = s.night!;
+  if (!n.result) return;
+  s.phase = 'ended';
+  s.ending = finalizeNight(sc, s);
+}
+
+export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng) {
+  const n = s.night!;
+  n.used[a.id] = (n.used[a.id] ?? 0) + 1;
+  const ok = rng.chance(nightOdds(a, n));
+  if (ok) {
+    applyEffects(s, a.effects, s.playerSide);
+    nlog(s, a.text ?? a.label, s.playerSide, a.outOfProcedure ? 'bad' : 'neutral');
+  } else {
+    applyEffects(s, a.failEffects, s.playerSide);
+    nlog(s, a.failText ?? `${a.label} — 뜻대로 되지 않았다`, s.playerSide, 'bad');
+  }
+  if (a.outOfProcedure) s.flags.crossedLine = true;
+  clampTracks(sc.night!, n);
+  advance(sc, s, a.minutes);
+  finishIfOver(sc, s);
+}
+
+export function nightWait(sc: Scenario, s: GameState) {
+  nlog(s, '상황을 지켜본다', s.playerSide);
+  advance(sc, s, sc.night!.waitMinutes);
+  finishIfOver(sc, s);
+}
+
+export function nightChoose(sc: Scenario, s: GameState, index: number): boolean {
+  const n = s.night!;
+  const b = sc.night!.beats.find((x) => x.id === n.pending[0]);
+  const c = b?.choices?.[s.playerSide]?.[index];
+  if (!b || !c) return false;
+  n.pending.shift();
+  applyEffects(s, c.effects, s.playerSide);
+  if (c.outOfProcedure) s.flags.crossedLine = true;
+  clampTracks(sc.night!, n);
+  nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
+  if (!n.pending.length) advance(sc, s, c.minutes ?? 0);
+  finishIfOver(sc, s);
+  return true;
+}
+
+/** 게임 시작 — 첫 장면까지 */
+export function startNight(sc: Scenario, s: GameState) {
+  s.night = createNight(sc.night!, s.playerSide);
+  s.phase = 'strategy';
+  advance(sc, s, 0);
+}
+
+/** 결과 × 나의 밤 */
+export function finalizeNight(sc: Scenario, s: GameState): EndingResult {
+  const n = s.night!;
+  const performance = n.result === 'passed' ? 100 : 0;
+  const legitimacy = Math.round(n.tracks.conduct ?? 50);
+  const quadrant = quadrantOf(performance, legitimacy);
+  const ending = selectEnding(sc, s, s.playerSide, quadrant);
+  const seat = (role: string) => sc.parties.find((p) => p.role === role)?.seats ?? 0;
+  return {
+    endingId: ending.id,
+    performance,
+    legitimacy,
+    quadrant,
+    projectedSeats: { ruling: seat('ruling'), opposition: seat('opposition'), others: sc.totalSeats - seat('ruling') - seat('opposition') },
+  };
+}
+
+/** 조건 헬퍼 — 테스트·UI */
+export const nightCondition = (path: string, op: Condition['op'], value: Condition['value']): Condition => ({ path, op, value });

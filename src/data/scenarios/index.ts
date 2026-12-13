@@ -1,4 +1,4 @@
-import type { Action, Bill, Ending, EpilogueShot, EventCard, IssueCard, RealityCard, Scenario, TalkCard } from '../../engine/types';
+import type { Action, Bill, Ending, EpilogueShot, EventCard, IssueCard, NightConfig, RealityCard, Scenario, TalkCard } from '../../engine/types';
 import s01 from './s01-majority/scenario.json';
 import s01Bills from './s01-majority/bills.json';
 import s01Actions from './s01-majority/actions.json';
@@ -8,6 +8,10 @@ import s01Reality from './s01-majority/reality.json';
 import s01Issues from './s01-majority/issues.json';
 import s01Talks from './s01-majority/talks.json';
 import s01Epilogue from './s01-majority/epilogue.json';
+import s06 from './s06-martial-law/scenario.json';
+import s06Night from './s06-martial-law/night.json';
+import s06Endings from './s06-martial-law/endings.json';
+import s06Reality from './s06-martial-law/reality.json';
 
 export const scenarios: Scenario[] = [
   {
@@ -20,6 +24,16 @@ export const scenarios: Scenario[] = [
     issues: s01Issues as IssueCard[],
     talks: s01Talks as TalkCard[],
     epilogue: s01Epilogue as EpilogueShot[],
+  },
+  {
+    // 시계 모드 — 법안·행동·사건 대신 night 블록이 판을 만든다
+    ...(s06 as Omit<Scenario, 'bills' | 'actions' | 'events' | 'endings' | 'realityCards' | 'night'>),
+    bills: [],
+    actions: [],
+    events: [],
+    endings: s06Endings as Ending[],
+    realityCards: s06Reality as RealityCard[],
+    night: s06Night as NightConfig,
   },
 ];
 
