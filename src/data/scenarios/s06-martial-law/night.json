@@ -191,6 +191,7 @@
       "from": "22:40"
     },
     {
+      "id": "f_troops",
       "track": "troops",
       "perMinute": 0.9,
       "from": "23:48",
@@ -262,6 +263,7 @@
       ]
     },
     {
+      "id": "f_troops_c",
       "track": "troops",
       "perMinute": 0.25,
       "from": "23:48",
@@ -277,6 +279,7 @@
       ]
     },
     {
+      "id": "f_lift",
       "track": "lift",
       "perMinute": 0.4,
       "roles": [
@@ -291,6 +294,7 @@
       ]
     },
     {
+      "id": "f_k_pace",
       "track": "troops",
       "perMinute": 0,
       "from": "23:48",
@@ -312,6 +316,7 @@
       ]
     },
     {
+      "id": "f_k_hold",
       "track": "troops",
       "perMinute": -0.8,
       "from": "23:48",
@@ -341,7 +346,8 @@
         "value": 100
       }
     ],
-    "place": "chamber"
+    "place": "chamber",
+    "playerText": "당신도 찬성 버튼을 눌렀다."
   },
   "fail": {
     "track": "troops",

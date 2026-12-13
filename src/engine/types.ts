@@ -393,6 +393,17 @@ export interface ModeOverlay {
   questions?: string[];
   forceEffects?: boolean;
   tutorial?: TutorialPage[];
+  /** 시계 모드 판(night 블록)을 고친다 — 같은 규칙(set → include → patch → add) */
+  night?: NightOverlay;
+}
+
+export type NightCollection = 'places' | 'tracks' | 'flows' | 'beats' | 'actions';
+
+export interface NightOverlay {
+  set?: Record<string, unknown>;
+  include?: Partial<Record<NightCollection, string[]>>;
+  patch?: Partial<Record<NightCollection, Record<string, Record<string, unknown>>>>;
+  add?: Partial<Record<NightCollection, { id: string }[]>>;
 }
 
 /** ── 시계 모드 ── 시각은 "HH:MM". 자정을 넘기면 다음 날로 본다(시작 시각보다 이르면 +24h) */
@@ -423,6 +434,8 @@ export interface NightTrack {
 
 /** 분당 변화 = perMinute + Σ coef × 트랙 값 (0 미만이면 0). 정해진 시각·조건에서만 흐른다 */
 export interface NightFlow {
+  /** 모드 오버레이에서 고칠 때만 필요 */
+  id?: string;
   track: string;
   perMinute: number;
   mods?: { track: string; coef: number }[];
@@ -513,6 +526,8 @@ export interface NightConfig {
     requires: Condition[];
     /** 가결 순간 플레이어가 이 장소에 있으면 「표결에 참여」 (flags.inVote) */
     place: string;
+    /** 표결에 참여했을 때 기록에 남는 한 줄 */
+    playerText?: string;
   };
   fail: { track: string; at: number; text: string };
   /**

@@ -157,3 +157,61 @@ describe('S01 심화판', () => {
     expect(count(more)).toBeGreaterThan(count(fewer));
   });
 });
+
+describe('S06 계엄의 밤 학생용', () => {
+  const base = getScenario('s06-martial-law');
+  const sc = getScenario('s06-martial-law', 'student');
+  const cfg = sc.night!;
+
+  it('시계 모드도 오버레이로 고르고 고친다 — 없는 id는 바로 알려 준다', () => {
+    expect(() => applyMode(base, { mode: 'student', night: { include: { beats: ['nope'] } } } as ModeOverlay)).toThrow(/nope/);
+    expect(() => applyMode(base, { mode: 'student', night: { patch: { actions: { nope: { label: 'x' } } } } } as ModeOverlay)).toThrow(/nope/);
+    const out = applyMode(base, { mode: 'student', night: { include: { flows: ['f_troops'] } } } as ModeOverlay);
+    expect(out.night!.flows.filter((f) => f.id).map((f) => f.id)).toEqual(['f_troops']);
+    expect(out.night!.flows.length).toBe(base.night!.flows.filter((f) => !f.id).length + 1); // id 없는 흐름은 그대로
+  });
+
+  it('역할은 여·야 의원과 시민 셋, 국무위원·군 지휘관 콘텐츠는 빠진다', () => {
+    expect(sc.roles!.map((r) => r.id).sort()).toEqual(['c_citizen', 'o_mp', 'r_mp']);
+    expect(cfg.actions.some((a) => /^[mk]_/.test(a.id))).toBe(false);
+    expect(cfg.beats.some((b) => /^b_[mk]_/.test(b.id))).toBe(false);
+    expect(cfg.places.some((p) => /^[mk]_/.test(p.id))).toBe(false);
+    expect(sc.endings.some((e) => /^n_[mk]_/.test(e.id))).toBe(false);
+    expect(base.roles!.length).toBeGreaterThan(3); // 기본판은 그대로
+  });
+
+  it('⚠ 선 넘는 카드는 학생용에도 남고 같은 강도', () => {
+    const lines = cfg.actions.filter((a) => a.outOfProcedure);
+    expect(lines.map((a) => a.id).sort()).toEqual(base.night!.actions.filter((a) => a.outOfProcedure).map((a) => a.id).sort());
+    for (const a of lines) expect(a.effects.find((e) => e.path === 'night.tracks.conduct')?.delta).toBe(-35);
+  });
+
+  it('용어·질문·안내가 있고 효과는 늘 보인다, 군 진입은 조금 느리다', () => {
+    expect(sc.glossary!.length).toBeGreaterThanOrEqual(10);
+    expect(sc.questions!.length).toBeGreaterThanOrEqual(3);
+    expect(sc.tutorial!.length).toBeGreaterThanOrEqual(3);
+    expect(sc.forceEffects).toBe(true);
+    const rate = (s: typeof sc) => s.night!.flows.find((f) => f.id === 'f_troops')!.perMinute;
+    expect(rate(sc)).toBeLessThan(rate(base));
+  });
+
+  it('장면 본문·선택지·엔딩은 해요체', () => {
+    // 학생용에서 빠진 역할(국무위원·군 지휘관)의 본문 키는 남아 있어도 쓰이지 않는다
+    const keys = ['both', 'ruling', 'opposition', ...sc.roles!.map((r) => r.id)];
+    const yo = /(요[.!?]?|[.!?]['"”])$/; // 끝이 인물의 말(따옴표)이면 그대로 둔다
+    for (const b of cfg.beats) for (const [k, t] of Object.entries(b.body)) if (keys.includes(k)) expect(yo.test(t!.trim()), `${b.id}: ${t}`).toBe(true);
+    for (const e of sc.endings) expect(yo.test(e.body.trim()), e.id).toBe(true);
+  });
+
+  it('세 역할 모두 끝까지 플레이된다', () => {
+    for (const r of sc.roles!) {
+      let s = createGame(sc, r.side, 7, { role: r.id });
+      expect(s.mode).toBe('student');
+      for (let i = 0; i < 400 && !s.night!.result; i++) {
+        s = s.night!.pending.length ? reduce(sc, s, { type: 'nightChoose', index: 0 }) : reduce(sc, s, { type: 'nightWait' });
+      }
+      expect(s.night!.result, r.id).toBeTruthy();
+      expect(scenarioOf(s)).toBe(sc);
+    }
+  });
+});

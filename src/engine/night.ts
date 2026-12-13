@@ -134,7 +134,7 @@ function checkEnd(sc: Scenario, s: GameState): boolean {
     s.flags.votePassed = true;
     if (n.place === cfg.vote.place && !s.flags.abstain) s.flags.inVote = true;
     nlog(s, `${cfg.vote.title} — 재석 ${present}, 찬성 ${present} (기준 ${cfg.vote.needed})`, undefined, 'good');
-    if (s.flags.inVote) nlog(s, '당신도 찬성 버튼을 눌렀다.', s.playerSide, 'good');
+    if (s.flags.inVote) nlog(s, cfg.vote.playerText ?? '찬성 버튼을 눌렀다.', s.playerSide, 'good');
     if (!ext) {
       n.result = 'passed';
       return true;

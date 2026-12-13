@@ -35,7 +35,11 @@ export function ModePicker({ scenarioId }: { scenarioId: string }) {
             >
               <div className={`text-base font-black ${on ? 'text-lamp' : 'text-paper'}`}>{MODE_LABEL[m].glyph} {MODE_LABEL[m].label}</div>
               <div className="mt-0.5 text-xs text-ink-300">{MODE_LABEL[m].tag}</div>
-              <div className="mt-1 text-[12px] text-ink-400">{sc.days}일 · 법안 {sc.bills.length}개 · 하루 행동 {sc.apPerDay}번{sc.roles?.length ? ' · 인물 선택' : ''}</div>
+              <div className="mt-1 text-[12px] text-ink-400">
+                {sc.night
+                  ? `인물 ${sc.roles?.length ?? 0}명 · 장면 ${sc.night.beats.length}개 · 행동 카드 ${sc.night.actions.length}장`
+                  : `${sc.days}일 · 법안 ${sc.bills.length}개 · 하루 행동 ${sc.apPerDay}번${sc.roles?.length ? ' · 인물 선택' : ''}`}
+              </div>
             </button>
           );
         })}

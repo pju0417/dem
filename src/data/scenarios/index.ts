@@ -15,6 +15,7 @@ import s06 from './s06-martial-law/scenario.json';
 import s06Night from './s06-martial-law/night.json';
 import s06Endings from './s06-martial-law/endings.json';
 import s06Reality from './s06-martial-law/reality.json';
+import s06Student from './s06-martial-law/modes/student.json';
 
 export const scenarios: Scenario[] = [
   {
@@ -59,6 +60,7 @@ export const upcoming = [
 /** 시나리오별 모드 오버레이 — 기본(standard)과 다른 점만 담는다 */
 export const overlays: Record<string, Partial<Record<GameMode, ModeOverlay>>> = {
   's01-majority': { student: s01Student as ModeOverlay, adult: s01Adult as ModeOverlay },
+  's06-martial-law': { student: s06Student as ModeOverlay },
 };
 
 /** 이 시나리오에서 고를 수 있는 모드 (학생 → 기본 → 심화 순) */

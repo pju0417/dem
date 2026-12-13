@@ -5,6 +5,7 @@ import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleCardName, roleColor } from '../identity';
 import { Button, Panel, SectionTitle } from '../components/common';
+import { Questions } from '../components/Modes';
 
 const RESULT: Record<string, { label: string; color: string }> = {
   passed: { label: '해제 요구 가결', color: '#4fbf8f' },
@@ -101,6 +102,8 @@ export function NightEnding() {
             ))}
           </ol>
         </section>
+
+        <Questions sc={sc} />
 
         <section className="mt-10">
           <SectionTitle>실제 역사에서는…</SectionTitle>

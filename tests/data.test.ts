@@ -194,7 +194,7 @@ describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.i
   });
 });
 
-describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 데이터', (sc) => {
+describe.each(variants.filter((s) => s.night).map((s) => ({ ...s, label: `${s.id}${s.mode ? `[${s.mode}]` : ''}` })))('시계 모드 시나리오 $label 데이터', (sc) => {
   const cfg = sc.night as NightConfig;
   const placeIds = cfg.places.map((p) => p.id);
   const trackIds = cfg.tracks.map((t) => t.id);

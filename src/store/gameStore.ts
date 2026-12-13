@@ -135,7 +135,7 @@ export const useGame = create<Store>((set, get) => ({
     const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) | 0;
     const game = createGame(sc, side, seed, { role, name });
     save(game);
-    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !sc.night && (!!sc.tutorial || !seenTutorial()) });
+    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !!sc.tutorial || (!sc.night && !seenTutorial()) });
   },
   dispatch: (cmd) => {
     const { game } = get();

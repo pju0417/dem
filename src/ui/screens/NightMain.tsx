@@ -1,18 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightOdds, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/common';
+import { GlossaryButton, GlossaryModal } from '../components/Modes';
+import { HelpModal } from '../components/Guide';
 
 type Tab = 'act' | 'status' | 'log';
 
 /** 시계 모드 메인 — 시계가 흐르는 하룻밤 */
 export function NightMain() {
-  const { game: s, scenarioId, mode, dispatch, goTitle } = useGame();
+  const { game: s, scenarioId, mode, dispatch, goTitle, openTutorial } = useGame();
   const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   const [tab, setTab] = useState<Tab>('act');
@@ -68,6 +70,14 @@ export function NightMain() {
             </motion.div>
             <div className="text-[12px] font-bold text-ink-400">마감 {deadline}</div>
           </div>
+          {(sc.tutorial || sc.glossary) && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <GlossaryButton sc={sc} className="hidden sm:flex" />
+              {sc.tutorial && (
+                <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
+              )}
+            </div>
+          )}
         </div>
         {/* 태블릿·폰: 탭 */}
         <nav className="mx-auto grid max-w-7xl grid-cols-3 gap-1 px-3 pb-2 lg:hidden" role="tablist">
@@ -130,7 +140,7 @@ export function NightMain() {
             <SectionTitle>무엇을 하겠습니까?</SectionTitle>
             <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="night-actions">
               {actions.map((a) => (
-                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} />
+                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} />
               ))}
             </div>
             <Button variant="ghost" className="mt-3 w-full" data-testid="night-wait" onClick={() => run(() => dispatch({ type: 'nightWait' }))}>
@@ -178,7 +188,10 @@ export function NightMain() {
                       c.outOfProcedure ? 'border-bad/60 bg-bad/10 text-bad' : 'border-white/15 bg-white/5 text-paper hover:border-lamp/50'
                     }`}
                   >
-                    <span>{c.label}</span>
+                    <span>
+                      {c.label}
+                      {sc.forceEffects && <Chips chips={trackChips(cfg, c.effects)} />}
+                    </span>
                     {!!c.minutes && <span className="shrink-0 text-xs font-black text-ink-400">⏱ {c.minutes}분</span>}
                   </button>
                 ))}
@@ -201,6 +214,8 @@ export function NightMain() {
           if (a) run(() => dispatch({ type: 'nightAct', actionId: a.id }));
         }}
       />
+      {sc.tutorial && <HelpModal sc={sc} s={s} onLeave={() => setQuit(true)} />}
+      <GlossaryModal sc={sc} />
       <ConfirmModal
         open={quit}
         title="첫 화면으로 나갈까요?"
@@ -220,7 +235,33 @@ function oddsLabel(p: number) {
   return { text: '어려움', cls: 'text-bad' };
 }
 
-function ActionCard({ a, odds, color, onPick }: { a: NightAction; odds: number; color: string; onPick: () => void }) {
+/** 학생용 — 행동·선택이 밤의 흐름을 어떻게 바꾸는지 (숨긴 트랙은 빼고) */
+type TrackChip = { label: string; delta: number; good: boolean };
+function trackChips(cfg: NightConfig, effects: Effect[]): TrackChip[] {
+  const out: TrackChip[] = [];
+  for (const e of effects) {
+    const m = /^night\.tracks\.(\w+)$/.exec(e.path);
+    const t = m && cfg.tracks.find((x) => x.id === m[1]);
+    if (!t || t.hidden || !e.delta) continue;
+    out.push({ label: t.label.replace(/^본회의장 — /, ''), delta: e.delta, good: (e.delta > 0) !== !!t.bad });
+  }
+  return out;
+}
+
+function Chips({ chips }: { chips: TrackChip[] }) {
+  if (!chips.length) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {chips.map((c, i) => (
+        <span key={i} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}>
+          {c.label} <b className="tabular-nums">{c.delta > 0 ? `+${c.delta}` : c.delta}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function ActionCard({ a, odds, color, onPick, chips }: { a: NightAction; odds: number; color: string; onPick: () => void; chips?: TrackChip[] }) {
   const risky = a.odds !== undefined;
   const o = oddsLabel(odds);
   return (
@@ -238,6 +279,7 @@ function ActionCard({ a, odds, color, onPick }: { a: NightAction; odds: number; 
         <span className="shrink-0 rounded-md bg-black/40 px-1.5 py-0.5 font-mono text-xs font-black text-lamp">⏱ {a.minutes}분</span>
       </div>
       <p className="text-xs leading-relaxed text-ink-300">{a.description}</p>
+      {chips && <Chips chips={chips} />}
       {risky && (
         <p className="mt-auto pt-1 text-xs font-bold text-ink-400">
           성공 가능성 <b className={o.cls}>{o.text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span>
