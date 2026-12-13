@@ -1,0 +1,85 @@
+{
+  "note": "권역 지도 — 게임 속 지역은 이 권역 단위까지만 쓴다. 지역구 의석 수는 22대 총선(2024) 기준. 칸 위치(x·y·w·h)는 지도 모양을 단순화한 것으로 실제 경계가 아니다.",
+  "source": "공직선거법 별표 2 「국회의원지역선거구구역표」 (2024년 3월 개정, 22대 총선)",
+  "asOf": "2024-04",
+  "totalDistrictSeats": 254,
+  "proportionalSeats": 46,
+  "viewBox": [
+    0,
+    0,
+    300,
+    392
+  ],
+  "regions": [
+    {
+      "id": "capital",
+      "name": "수도권",
+      "detail": "서울·인천·경기",
+      "districtSeats": 122,
+      "x": 30,
+      "y": 46,
+      "w": 118,
+      "h": 92
+    },
+    {
+      "id": "gangwon",
+      "name": "강원",
+      "detail": "강원",
+      "districtSeats": 8,
+      "x": 154,
+      "y": 14,
+      "w": 104,
+      "h": 124
+    },
+    {
+      "id": "chungcheong",
+      "name": "충청",
+      "detail": "대전·세종·충북·충남",
+      "districtSeats": 28,
+      "x": 44,
+      "y": 144,
+      "w": 124,
+      "h": 70
+    },
+    {
+      "id": "daegyeong",
+      "name": "대구·경북",
+      "detail": "대구·경북",
+      "districtSeats": 25,
+      "x": 174,
+      "y": 144,
+      "w": 102,
+      "h": 98
+    },
+    {
+      "id": "honam",
+      "name": "호남",
+      "detail": "광주·전북·전남",
+      "districtSeats": 28,
+      "x": 36,
+      "y": 220,
+      "w": 106,
+      "h": 104
+    },
+    {
+      "id": "bugyeong",
+      "name": "부산·울산·경남",
+      "detail": "부산·울산·경남",
+      "districtSeats": 40,
+      "x": 148,
+      "y": 248,
+      "w": 128,
+      "h": 76
+    },
+    {
+      "id": "jeju",
+      "name": "제주",
+      "detail": "제주",
+      "districtSeats": 3,
+      "x": 48,
+      "y": 336,
+      "w": 78,
+      "h": 44
+    }
+  ]
+}
