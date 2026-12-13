@@ -124,6 +124,23 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
     case 'generic':
       break;
   }
-  applyEffects(s, action.effects, side);
+  if (action.kind === 'generic') {
+    // 되풀이 피로: 같은 말을 여러 날 하면 반응이 시든다 (1회째 100% → 67% → 50% …)
+    const used = (s.usedCount ??= {})[action.id] ?? 0;
+    s.usedCount[action.id] = used + 1;
+    const k = fatigue(used);
+    applyEffects(s, k === 1 ? action.effects : action.effects.map((e) => (e.delta !== undefined ? { ...e, delta: Math.round(e.delta * k) } : e)), side);
+    if (used > 0) log(s, `${who}, 「${action.label}」 — 되풀이에 반응이 시들하다`, side, 'bad');
+    const bf = action.backfire;
+    if (bf && rng.chance(Math.min(0.9, bf.chance + 0.1 * used))) {
+      applyEffects(s, bf.effects, side);
+      log(s, `${who}, 「${action.label}」 역풍 — ${bf.text}`, side, 'bad');
+    }
+  } else applyEffects(s, action.effects, side);
   applyActionMedia(sc, s, action, side);
+}
+
+/** 같은 일반 행동을 n번 쓴 뒤의 효과 배율 */
+export function fatigue(used: number): number {
+  return 1 / (1 + 0.5 * used);
 }

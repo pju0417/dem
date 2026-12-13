@@ -11,7 +11,13 @@ import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } fr
 import { identity } from '../identity';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
-export function EffectChips({ chips, className = '', size = 'sm' }: { chips: Chip[]; className?: string; size?: 'sm' | 'md' }) {
+/**
+ * 효과 칩. 선택지 미리보기에서는 설정(「효과 미리보기」)이 꺼져 있으면 수치 칩을 숨기고
+ * 규칙 안내(역풍 위험·발각 위험·표결 일정 등 수치 없는 칩)만 보인다. always면 늘 보인다(법안 통과 효과 등 규칙 설명).
+ */
+export function EffectChips({ chips: all, className = '', size = 'sm', always }: { chips: Chip[]; className?: string; size?: 'sm' | 'md'; always?: boolean }) {
+  const show = useGame((x) => x.showEffects);
+  const chips = always || show ? all : all.filter((c) => c.delta === undefined);
   if (chips.length === 0) return null;
   return (
     <span className={`flex flex-wrap gap-1 ${className}`}>
@@ -370,7 +376,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
       title: '선택의 결과를 읽는 법',
       body: (
         <>
-          <p>모든 카드와 선택지에 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록 칩</span>(나에게 이득)과 <span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨간 칩</span>(손해)이 붙어 있습니다.</p>
+          <p>선택지의 효과는 <b className="text-paper">미리 보여 주지 않습니다</b>. 글을 읽고 판단하세요 — 고른 뒤 결과 창에서 무엇이 바뀌었는지 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록</span>(이득)·<span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨강</span>(손해)으로 알려 줍니다. 큰 홍보 카드엔 <b className="text-bad">역풍</b>이 있을 수 있고, 같은 카드를 되풀이하면 반응이 시듭니다.</p>
           <p className="mt-2">행동을 쓰면 오른쪽 위에 <b className="text-paper">결과 카드</b>가 뜨고, 저녁 뉴스에서 <b className="text-paper">오늘의 결산</b>을 보여 줍니다. 면담 요청이 오면 <b className="text-paper">🗣 만나서 대화로</b> 법안 표를 움직일 수 있습니다. 막히면 <b className="text-paper">{who.role?.aide ?? '보좌관'}</b>의 조언을 보세요.</p>
           <p className="mt-2 text-ink-400">⚠ 절차 밖 행동과 🕶 비공개 거래는 효과가 크지만, 들키거나 역풍을 맞으면 특수 엔딩으로 갑니다.</p>
         </>
@@ -404,6 +410,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
             {last ? '시작하기 ▶' : '다음 ▶'}
           </Button>
         </div>
+        <EffectsToggle />
         {onLeave && (
           <button className="mt-2 min-h-11 w-full text-xs text-ink-400 hover:text-paper" onClick={() => { finish(); onLeave(); }} data-testid="leave">
             처음 화면으로 나가기 (자동 저장)
@@ -411,5 +418,28 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
         )}
       </div>
     </Modal>
+  );
+}
+
+/** 효과 미리보기 켜기/끄기 — 기본은 꺼짐(고른 뒤 결과 창에서 확인) */
+export function EffectsToggle() {
+  const show = useGame((x) => x.showEffects);
+  const toggle = useGame((x) => x.toggleEffects);
+  return (
+    <button
+      onClick={toggle}
+      role="switch"
+      aria-checked={show}
+      data-testid="effects-toggle"
+      className="mt-3 flex min-h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 text-left text-xs text-ink-300 hover:text-paper"
+    >
+      <span>
+        <b className="text-paper">선택지 효과 미리보기</b>
+        <span className="block text-[12px] text-ink-400">{show ? '켜짐 — 고르기 전에 수치가 보입니다' : '꺼짐 — 무엇이 바뀌었는지는 고른 뒤 결과 창에서'}</span>
+      </span>
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${show ? 'bg-lamp' : 'bg-white/15'}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-ink-950 transition ${show ? 'left-[1.375rem]' : 'left-0.5'}`} />
+      </span>
+    </button>
   );
 }

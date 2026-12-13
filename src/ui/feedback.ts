@@ -70,6 +70,9 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
   if (a.smokescreen) chips.push({ label: `우리 겨냥 이슈 열기 −${a.smokescreen}`, good: true });
   if (a.spawnIssue) chips.push({ label: `상대에게 이슈: ${issueById(sc, a.spawnIssue)?.title ?? ''}`, good: true });
   if (a.covert) chips.push({ label: `발각 위험 ${Math.round(a.covert.risk * 100)}%/일`, good: false });
+  if (a.backfire) chips.push({ label: '역풍 가능', good: false });
+  const used = s?.usedCount?.[a.id] ?? 0;
+  if (used > 0) chips.push({ label: `되풀이 ${used + 1}번째 — 효과 줄어듦`, good: false });
   return chips;
 }
 

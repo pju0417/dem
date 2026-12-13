@@ -6,6 +6,7 @@ import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
 const SAVE_KEY = 'jeongjoksu-save-v3';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
+const EFFECTS_KEY = 'jeongjoksu-show-effects';
 
 /** 방금 한 결정의 결과 — 결정마다 가운데 창으로 보여 준다 */
 export interface DecisionResult {
@@ -28,6 +29,10 @@ export interface TalkResult {
 }
 
 let resultSeq = 0;
+
+function showEffectsSaved(): boolean {
+  try { return localStorage.getItem(EFFECTS_KEY) === '1'; } catch { return false; }
+}
 
 function seenTutorial(): boolean {
   try { return localStorage.getItem(TUTORIAL_KEY) === '1'; } catch { return true; }
@@ -62,6 +67,9 @@ interface Store {
   /** 처음 하는 사람용 안내 */
   tutorialOpen: boolean;
   openTutorial: () => void;
+  /** 선택지에 효과 수치를 미리 보여 줄까 (기본: 숨김 — 고른 뒤 결과 창에서 확인) */
+  showEffects: boolean;
+  toggleEffects: () => void;
   closeTutorial: () => void;
 }
 
@@ -85,6 +93,12 @@ export const useGame = create<Store>((set, get) => ({
   screen: 'title',
   scenarioId: 's01-majority',
   tutorialOpen: false,
+  showEffects: showEffectsSaved(),
+  toggleEffects: () => {
+    const v = !get().showEffects;
+    try { localStorage.setItem(EFFECTS_KEY, v ? '1' : '0'); } catch { /* 무시 */ }
+    set({ showEffects: v });
+  },
   goTitle: () => set({ screen: 'title', game: undefined, result: undefined, talkResult: undefined, billInfo: undefined }),
   pickScenario: (id) => set({ scenarioId: id, screen: 'side' }),
   pickSide: (side) => {

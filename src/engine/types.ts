@@ -134,6 +134,11 @@ export interface Action {
   spawnIssue?: string;
   /** 내 진영을 겨냥한 이슈들의 열기를 n만큼 식힌다 (물타기) */
   smokescreen?: number;
+  /**
+   * 역풍 — chance 확률로 effects가 더해진다(말실수·토론 완패 등). 같은 행동을 되풀이할수록 확률이 오른다.
+   * 효과는 미리 보이지 않으므로, 이득만 있는 카드가 없게 하는 장치.
+   */
+  backfire?: { chance: number; text: string; effects: Effect[] };
 }
 
 export interface CovertSpec {
@@ -471,6 +476,8 @@ export interface GameState {
   agenda: string[];
   filibusterTargets: string[];
   usedToday: string[];
+  /** 일반 행동을 지난 며칠 동안 쓴 횟수 — 되풀이하면 효과가 줄고 역풍 확률이 오른다 */
+  usedCount?: Record<string, number>;
   flags: Record<string, boolean | number>;
   currentEventId?: string;
   /** 오늘 아침 보고를 기다리는 법안 (아침 사건 다음, 전략 회의 전) */

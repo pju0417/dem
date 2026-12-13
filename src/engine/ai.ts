@@ -22,6 +22,9 @@ export function scoreGeneric(s: GameState, a: Action, side: Side): number {
     const isOppSide = side === 'opposition' && e.path === 'world.allyRelation' ? -1 : 1;
     score += e.delta * need * sign * isOppSide;
   }
+  // 되풀이할수록 약해지고, 역풍 위험만큼 깎아서 본다
+  score *= 1 / (1 + 0.5 * (s.usedCount?.[a.id] ?? 0));
+  if (a.backfire) score -= a.backfire.chance * a.backfire.effects.reduce((sum, e) => sum + Math.abs(e.delta ?? 0), 0) * 0.5;
   return score;
 }
 

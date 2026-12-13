@@ -549,3 +549,33 @@ describe('야당 표결 — 법안마다 갈리는 표', () => {
     expect(b.s.log.some((l) => /여야 함께 가결/.test(l.text))).toBe(false);
   });
 });
+
+describe('역풍·되풀이 피로', () => {
+  it('같은 일반 행동을 다음 날 또 쓰면 효과가 줄고 기록이 남는다', () => {
+    const a = sc.actions.find((x) => x.id === 'r_caucus')!;
+    let s = toStrategy(createGame(sc, 'ruling', 6, { role: 'r_floor' }));
+    s.parties.ruling.gauges.unity = 40;
+    s.usedCount = {};
+    const once = reduce(sc, s, { type: 'act', actionId: a.id });
+    const first = once.parties.ruling.gauges.unity - 40;
+    s.usedCount = { r_caucus: 2 };
+    const again = reduce(sc, s, { type: 'act', actionId: a.id });
+    const third = again.parties.ruling.gauges.unity - 40;
+    expect(third).toBeLessThan(first);
+    expect(again.log.some((l) => /되풀이에 반응이 시들하다/.test(l.text))).toBe(true);
+  });
+
+  it('역풍은 확률로 터지고 기록에 남는다 — 양 진영 같은 크기', () => {
+    let hit = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = toStrategy(createGame(sc, 'ruling', seed, { role: 'r_president' }));
+      const next = reduce(sc, s, { type: 'act', actionId: 'r_address' });
+      if (next.log.some((l) => /역풍 —/.test(l.text))) hit++;
+    }
+    expect(hit).toBeGreaterThan(3);
+    expect(hit).toBeLessThan(40);
+    const shape = (side: 'ruling' | 'opposition') => sc.actions.filter((a) => a.side === side && a.backfire)
+      .map((a) => `${a.backfire!.chance}:${a.backfire!.effects.map((e) => `${e.path}${e.delta}`).join(',')}`).sort();
+    expect(shape('opposition')).toEqual(shape('ruling'));
+  });
+});

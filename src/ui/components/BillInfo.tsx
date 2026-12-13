@@ -124,7 +124,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
         {b.onPass && b.onPass.length > 0 && (
           <div className="mt-2">
             <div className="text-xs font-black text-ink-400">통과되면 추가로</div>
-            <EffectChips chips={effectChips(b.onPass, 'ruling', me, sc)} className="mt-1" />
+            <EffectChips chips={effectChips(b.onPass, 'ruling', me, sc)} className="mt-1" always />
             {b.onPass.some((e) => e.path === 'flags.filibusterWeakened') && <p className="mt-1 text-xs text-ink-400">이후 필리버스터는 걸린 날 바로 종결 표결로 이어집니다.</p>}
           </div>
         )}

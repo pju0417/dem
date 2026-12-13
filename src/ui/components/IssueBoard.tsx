@@ -89,7 +89,7 @@ export function IssueBoard({ sc, s }: { sc: Scenario; s: GameState }) {
                 })}
                 <span className="flex basis-full flex-wrap items-center gap-1 text-[12px] text-ink-400">
                   {mine ? '방치하면 저녁마다' : '상대가 방치하면 저녁마다'}
-                  <EffectChips chips={effectChips(card.unanswered.map((e) => (e.delta !== undefined ? { ...e, delta: e.delta * live.heat } : e)), card.against, side)} />
+                  <EffectChips chips={effectChips(card.unanswered.map((e) => (e.delta !== undefined ? { ...e, delta: e.delta * live.heat } : e)), card.against, side)} always />
                 </span>
               </div>
             </motion.div>
