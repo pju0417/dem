@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import {
-  actionCost, canAttend, dayEnd, hardEnd, hhmm, playerCanUse, reduce, slotsFor, wouldMiss,
+  actionCost, canAttend, canBook, availableTalks, dayEnd, hardEnd, hhmm, playerCanUse, reduce, slotsFor, wouldMiss,
   type GameState, type Scenario,
 } from '../src/engine';
 import { createGame } from './start';
@@ -129,5 +129,48 @@ describe('시간 모드 진행', () => {
     expect(s.clock).toBeUndefined();
     expect(s.ap).toBeGreaterThan(0);
     expect(reduce(std, s, { type: 'attend', slotId: 'am_floor' })).toBe(s);
+  });
+});
+
+describe('약속 시각 면담 (밤 9시 생방송)', () => {
+  const anchor = (s: GameState) => availableTalks(sc, s).find((t) => t.at !== undefined)!;
+
+  it('지금은 섭외만 — 결과는 약속 시각에 그 자리에 가야 난다', () => {
+    let s = game('r_leader');
+    const t = anchor(s);
+    expect(t).toBeDefined();
+    expect(canBook(sc, s, t)).toBe(true);
+    const media0 = s.world.media!.ruling;
+    const now0 = s.clock!.now;
+    s = reduce(sc, s, { type: 'talk', talkId: t.id, path: [1] });
+    expect(s.world.media!.ruling).toBe(media0); // 아직 방송 전
+    expect(s.clock!.now).toBe(now0 + t.minutes!); // 섭외 통화 시간만
+    const slot = slotsFor(sc, s).find((f) => f.id === `talk:${t.id}`)!;
+    expect(slot.at).toBe(t.at);
+    expect(hhmm(slot.at)).toBe('21:00');
+    s = reduce(sc, s, { type: 'attend', slotId: slot.id });
+    expect(s.clock!.now).toBe(t.at! + (t.atMinutes ?? 60));
+    expect(s.world.media!.ruling).toBeGreaterThan(media0);
+    expect(s.log.some((l) => l.at === t.at && l.text.includes('생방송'))).toBe(true);
+  });
+
+  it('약속 시각에 닿을 수 없으면 잡을 수 없고, 잡아 놓고 못 가면 펑크', () => {
+    let s = game('r_leader');
+    const t = anchor(s);
+    const late = structuredClone(s);
+    late.clock!.now = t.at! - 10;
+    expect(canBook(sc, late, t)).toBe(false);
+    s = reduce(sc, s, { type: 'talk', talkId: t.id, path: [1] });
+    const media = s.world.media!.ruling;
+    s.clock!.now = t.at! + 5; // 다른 일로 시간을 넘김
+    s = reduce(sc, s, { type: 'endStrategy' });
+    expect(s.log.some((l) => l.text.includes('나타나지 않음'))).toBe(true);
+    expect(s.world.media!.ruling).toBeLessThan(media + 1);
+  });
+
+  it('여야 생방송 약속은 같은 시각·같은 펑크 값', () => {
+    const [r, o] = ['TR_anchor', 'TO_anchor'].map((id) => sc.talks!.find((t) => t.id === id)!);
+    expect(r.at).toBe(o.at);
+    expect(r.noShow).toEqual(o.noShow);
   });
 });

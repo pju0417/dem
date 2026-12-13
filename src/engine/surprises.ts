@@ -107,7 +107,10 @@ function fireSurprise(sc: Scenario, s: GameState, rng: Rng) {
   d.scheduled = undefined;
   d.seen.push(c.id);
   d.lastDay = s.day;
-  d.live = { id: c.id, at: sch.at, deadline: sch.at + c.respondWithin };
+  // 다른 일(본회의·긴 일정)을 하는 사이 터졌으면 그 일이 끝나고서야 보고를 받는다 — 응답 시간은 그때부터
+  const heard = s.clock ? Math.max(sch.at, s.clock.now) : sch.at;
+  d.live = { id: c.id, at: sch.at, deadline: heard + c.respondWithin };
+  const from = s.log.length;
   log(s, `[속보] ${c.glyph} ${c.title}`);
   stampAt(s, sch.at);
   for (const side of SIDES) applyEffects(s, c.onFire, side);
@@ -118,6 +121,16 @@ function fireSurprise(sc: Scenario, s: GameState, rng: Rng) {
   applyEffects(s, pick.effects, ai);
   log(s, pick.log ? `${s.parties[ai].name}: ${pick.log}` : `[⚡ ${c.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
   stampAt(s, sch.at);
+  inOrder(s, from, sch.at);
+}
+
+/** 늦게 알게 된 기록은 그 시각 자리로 옮긴다 — 같은 날 그보다 늦은 시각 기록 앞에 */
+function inOrder(s: GameState, from: number, at: number) {
+  if (!s.clock) return;
+  const later = s.log.findIndex((l, i) => i < from && l.day === s.day && l.at !== undefined && l.at > at);
+  if (later < 0) return;
+  const moved = s.log.splice(from);
+  s.log.splice(later, 0, ...moved);
 }
 
 function stampAt(s: GameState, at: number) {

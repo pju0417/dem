@@ -79,8 +79,31 @@ function costTo(sc: Scenario, s: GameState, work: number, venue?: Venue): TimeCo
 export const actionCost = (sc: Scenario, s: GameState, a: Action) =>
   costTo(sc, s, a.minutes ?? sc.clock!.kindMinutes?.[a.kind] ?? a.apCost * sc.clock!.perAp.action, a.venue ?? 'assembly');
 
-export const talkCost = (sc: Scenario, s: GameState, t: TalkCard) =>
-  costTo(sc, s, t.minutes ?? t.apCost * sc.clock!.perAp.talk, t.venue);
+/** 면담 시간 — 약속 시각이 있는 면담은 제자리에서 섭외·준비 통화만 (그 자리에는 약속 시각에 간다) */
+export const talkCost = (sc: Scenario, s: GameState, t: TalkCard): TimeCost => {
+  const work = t.minutes ?? t.apCost * sc.clock!.perAp.talk;
+  return t.at !== undefined ? { work, travel: 0, total: work } : costTo(sc, s, work, t.venue);
+};
+
+/** 약속 시각 면담이 놓일 일정 칸 */
+export function talkSlot(sc: Scenario, t: TalkCard): FixedSlot {
+  const c = sc.clock!;
+  return { id: `talk:${t.id}`, at: t.at!, minutes: t.atMinutes ?? 60, place: c.venuePlace[t.venue] ?? c.places[0].id, label: t.atLabel ?? t.who.title };
+}
+
+/** 약속 시각 면담을 지금 잡을 수 있나 — 섭외 뒤 제시각에 닿을 수 있고, 다른 일정과 겹치지 않아야 */
+export function canBook(sc: Scenario, s: GameState, t: TalkCard): boolean {
+  if (!s.clock || t.at === undefined) return false;
+  const f = talkSlot(sc, t);
+  const ready = s.clock.now + talkCost(sc, s, t).total + travelTime(sc.clock!, s.clock.place, f.place);
+  if (ready > f.at || f.at + f.minutes > hardEnd(sc, s)) return false;
+  return !upcomingSlots(sc, s).some((x) => x.at < f.at + f.minutes && f.at < x.at + x.minutes);
+}
+
+/** 약속을 일정표에 넣는다 */
+export function book(s: GameState, f: FixedSlot) {
+  s.clock!.booked = [...(s.clock!.booked ?? []), f];
+}
 
 /** 이슈 대응은 전화·성명 — 이동 없음 */
 export const issueCost = (sc: Scenario, _s: GameState, r: IssueResponse): TimeCost => {
@@ -102,7 +125,8 @@ export function canSpend(sc: Scenario, s: GameState, cost: TimeCost, kind?: Acti
 
 /** 오늘 내 고정 일정 */
 export function slotsFor(sc: Scenario, s: GameState): FixedSlot[] {
-  return (sc.clock?.fixed ?? []).filter((f) => !f.roles || (!!s.playerRole && f.roles.includes(s.playerRole)));
+  const fixed = (sc.clock?.fixed ?? []).filter((f) => !f.roles || (!!s.playerRole && f.roles.includes(s.playerRole)));
+  return [...fixed, ...(s.clock?.booked ?? [])];
 }
 
 const handled = (s: GameState, f: FixedSlot) => s.clock!.attended.includes(f.id) || s.clock!.missed.includes(f.id);
@@ -164,7 +188,7 @@ export function attend(sc: Scenario, s: GameState, f: FixedSlot) {
   c.place = f.place;
   c.attended.push(f.id);
   applyEffects(s, f.present, s.playerSide);
-  log(s, f.presentText ?? `${hhmm(f.at)} ${f.label} 참석`, s.playerSide, f.present?.length ? 'good' : 'neutral');
+  log(s, f.presentText ?? `${hhmm(f.at)} ${f.label} 참석`, s.playerSide, f.presentTone ?? (f.present?.length ? 'good' : 'neutral'));
   stamp(s, f.at);
 }
 

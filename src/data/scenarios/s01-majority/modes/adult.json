@@ -587,7 +587,7 @@
           "at": 840,
           "minutes": 90,
           "place": "hall",
-          "label": "본회의",
+          "label": "본회의 개의",
           "roles": [
             "r_floor",
             "o_floor",
@@ -602,8 +602,8 @@
               "delta": -3
             }
           ],
-          "presentText": "14:00 본회의 참석 — 표결 자리 지킴",
-          "absentText": "본회의 표결 불참 — 빈자리가 카메라에 잡혔다"
+          "presentText": "14:00 본회의 개의 — 상정 안건 토론, 자리 지킴 (표결은 밤 본회의에서)",
+          "absentText": "본회의 불참 — 빈자리가 카메라에 잡혔다"
         },
         {
           "id": "cabinet",

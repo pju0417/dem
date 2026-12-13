@@ -1,7 +1,7 @@
 /** 면담 — 사람을 만나 말로 주고받는 장면 */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { availableTalks, choiceOpen, otherSide, playerCanTalk, talkById, type GameState, type Scenario, type TalkCard, type TalkChoice, type Venue, talkCost } from '../../engine';
+import { availableTalks, choiceOpen, otherSide, playerCanTalk, talkById, type GameState, type Scenario, type TalkCard, type TalkChoice, type Venue, talkCost, hhmm, duration } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips, type Chip } from '../feedback';
@@ -74,6 +74,7 @@ export function TalkList({ sc, s, venue }: { sc: Scenario; s: GameState; venue: 
                 </span>
                 <span className="mt-0.5 block text-[13px] font-bold leading-snug text-paper">{t.topic}</span>
                 {bill && <span className="mt-0.5 block text-xs text-lamp-dim">📜 {bill.title}</span>}
+                {sc.clock && t.at !== undefined && <span className="mt-0.5 block text-xs font-bold text-lamp">🕘 약속 {hhmm(t.at)} · {t.atLabel ?? t.who.title}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
                 <CostTag sc={sc} s={s} apCost={t.apCost} cost={sc.clock && s.clock ? talkCost(sc, s, t) : undefined} color={w.color} />
@@ -135,6 +136,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
   const myColor = s.parties[s.playerSide].color;
   const bill = t.bill ? sc.bills.find((b) => b.id === t.bill) : undefined;
   const done = result?.talkId === t.id && s.lastTalk?.id === t.id;
+  const booked = !!sc.clock && t.at !== undefined;
   const scroller = useRef<HTMLDivElement>(null);
 
   // 지금까지 고른 길을 따라 말풍선을 쌓는다
@@ -149,7 +151,10 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
       choices = c.next.choices;
     } else {
       choices = undefined;
-      if (done) {
+      if (done && booked) {
+        // 약속 시각 면담 — 결과는 그 시각에 가야 난다
+        bubbles.push({ from: 'npc', text: `좋습니다. 그럼 ${hhmm(t.at!)}에 뵙겠습니다. 일정표에 「${t.atLabel ?? t.who.title}」을 넣어 두었어요 — 결과는 그 자리에 가야 나옵니다. 제시각에 못 오시면 펑크입니다.` });
+      } else if (done) {
         const ok = s.lastTalk!.ok;
         bubbles.push({ from: 'npc', text: fill(ok ? c.reply : c.failReply ?? c.reply, me.honorific), tone: c.odds === undefined ? undefined : ok ? 'good' : 'bad' });
       }
@@ -250,7 +255,7 @@ function Conversation({ sc, s, t }: { sc: Scenario; s: GameState; t: TalkCard })
               })}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-400">
-              <span className="flex items-center gap-1">{sc.clock ? '시간' : '행동력'} <CostTag sc={sc} s={s} apCost={t.apCost} cost={sc.clock && s.clock ? talkCost(sc, s, t) : undefined} color={myColor} /> — 마지막 대답을 고를 때 씁니다</span>
+              <span className="flex items-center gap-1">{sc.clock ? '시간' : '행동력'} <CostTag sc={sc} s={s} apCost={t.apCost} cost={sc.clock && s.clock ? talkCost(sc, s, t) : undefined} color={myColor} /> — {booked ? `마지막 대답을 고를 때 섭외 통화에 씁니다. 본 약속은 ${hhmm(t.at!)}부터 ${duration(t.atMinutes ?? 60)}` : '마지막 대답을 고를 때 씁니다'}</span>
               <button className="min-h-11 rounded-lg px-3 font-bold text-ink-300 hover:text-paper" onClick={() => close(undefined)}>나중에 ✕</button>
             </div>
           </>

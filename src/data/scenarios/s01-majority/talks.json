@@ -774,6 +774,20 @@
           }
         ]
       }
+    ],
+    "minutes": 30,
+    "at": 1260,
+    "atMinutes": 60,
+    "atLabel": "시사 프로그램 생방송",
+    "noShow": [
+      {
+        "path": "world.media.self",
+        "delta": -4
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
+      }
     ]
   },
   {
@@ -866,6 +880,20 @@
             "delta": -1
           }
         ]
+      }
+    ],
+    "minutes": 30,
+    "at": 1260,
+    "atMinutes": 60,
+    "atLabel": "시사 프로그램 생방송",
+    "noShow": [
+      {
+        "path": "world.media.self",
+        "delta": -4
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
       }
     ]
   },
@@ -998,7 +1026,7 @@
     ],
     "choices": [
       {
-        "label": "명단을 주세요. 오늘 밤 직접 전화하겠습니다.",
+        "label": "명단을 주세요. 지금 바로 직접 전화 돌리겠습니다.",
         "reply": "통화 직후 두 분이 찬성으로 돌아섰습니다.",
         "effects": [
           {
@@ -1074,7 +1102,7 @@
     ],
     "choices": [
       {
-        "label": "오늘 밤 직접 만나 보겠습니다.",
+        "label": "따로 자리를 만들어 직접 만나 보겠습니다.",
         "reply": "만남 다음 날, 두 명이 '표결 불참'을 시사했습니다.",
         "effects": [
           {

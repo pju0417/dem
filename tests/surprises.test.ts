@@ -138,6 +138,23 @@ describe('돌발 진행', () => {
     expect(s.log[s.log.length - 1].text).toContain('입장을 못 냄');
   });
 
+  it('본회의 같은 긴 일정 사이에 터진 돌발은 끝나고 보고받은 때부터 응답 시간이 간다 — 기록은 터진 시각 자리에', () => {
+    const s = structuredClone(game());
+    const at = s.clock!.now + 10;
+    s.director!.live = undefined;
+    s.director!.scheduled = { id: 'X_fx', at };
+    s.log.push({ day: s.day, text: '나중 일정', at: at + 200 });
+    s.clock!.now = at + 200; // 일정에 묶여 있다 끝남
+    tickSurprise(sc, s, new Rng(1));
+    const live = s.director!.live!;
+    expect(live).toBeDefined();
+    const card = sc.surprises!.find((x) => x.id === 'X_fx')!;
+    expect(live.deadline).toBe(at + 200 + card.respondWithin);
+    const i = s.log.findIndex((l) => l.text === `[속보] ${card.glyph} ${card.title}`);
+    expect(s.log[i].at).toBe(at);
+    expect(s.log[i + 2].text).toBe('나중 일정'); // 속보·상대 반응이 그보다 늦은 기록 앞으로
+  });
+
   it('답하지 않고 하루를 닫아도 침묵, 아직 안 터진 돌발은 오늘 오지 않는다', () => {
     const s = force(game(), 'X_trust');
     const t = reduce(sc, s, { type: 'endStrategy' });

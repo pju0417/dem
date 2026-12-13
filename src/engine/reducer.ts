@@ -11,7 +11,7 @@ import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
-import { actionCost, attend, canAttend, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost } from './clock';
+import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
@@ -421,7 +421,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       const cost = sc.clock ? talkCost(sc, s, t) : undefined;
       const from = s.log.length;
       if (!cost) s.ap -= t.apCost;
-      runTalk(s, t, chosen, cmd.path, rng);
+      runTalk(s, t, chosen, cmd.path, rng, sc.clock && t.at !== undefined ? talkSlot(sc, t) : undefined);
       if (cost) spend(sc, s, cost, from);
       break;
     }
@@ -460,7 +460,13 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
+      // 시간 모드: 표결은 낮 일정(본회의 개의·의원총회·약속)을 다 마친 뒤 밤 본회의에서 — 그 시각을 찍는다
+      const voteAt = sc.clock && s.clock ? s.clock.now : undefined;
+      if (voteAt !== undefined && (s.agenda.length > 0 || Object.values(s.bills).some((b) => b.status === 'filibuster'))) {
+        log(s, `🔔 ${hhmm(voteAt)} 밤 본회의 — 상정 안건 표결`);
+      }
       resolveFloor(sc, s, rng);
+      if (voteAt !== undefined) for (const l of s.log.slice(floorFrom)) l.at ??= voteAt;
       evening(sc, s, rng, s.log.slice(floorFrom));
       break;
     }
@@ -537,6 +543,7 @@ export function affordAction(sc: Scenario, s: GameState, a: Action): boolean {
 }
 
 export function affordTalk(sc: Scenario, s: GameState, t: TalkCard): boolean {
+  if (sc.clock && t.at !== undefined) return canBook(sc, s, t);
   return sc.clock ? !!s.clock && canSpend(sc, s, talkCost(sc, s, t)) : t.apCost <= s.ap;
 }
 

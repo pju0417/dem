@@ -1,8 +1,9 @@
-import type { GameState, Scenario, TalkCard, TalkChoice } from './types';
+import type { Effect, FixedSlot, GameState, Scenario, TalkCard, TalkChoice } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { log } from './actions';
 import { playerRole } from './roles';
+import { book, hhmm } from './clock';
 
 export const talkById = (sc: Scenario, id: string): TalkCard | undefined => sc.talks?.find((t) => t.id === id);
 
@@ -44,15 +45,31 @@ export function followPath(s: GameState, t: TalkCard, path: number[]): TalkChoic
   return undefined; // 마지막 선택에 next가 남아 있음
 }
 
-/** 면담 진행. 검증(단계·AP·길)은 호출 측 책임 */
-export function runTalk(s: GameState, t: TalkCard, chosen: TalkChoice[], path: number[], rng: Rng) {
+/**
+ * 면담 진행. 검증(단계·AP·길)은 호출 측 책임.
+ * slot이 있으면(약속 시각 면담) 지금은 섭외만 — 결과(효과·답)는 그 일정에 참석할 때 난다. 성패는 지금 정해 둔다(시드 RNG).
+ */
+export function runTalk(s: GameState, t: TalkCard, chosen: TalkChoice[], path: number[], rng: Rng, slot?: FixedSlot) {
   const side = s.playerSide;
   s.talksDone = [...(s.talksDone ?? []), t.id];
   const leaf = chosen[chosen.length - 1];
-  for (const c of chosen.slice(0, -1)) applyEffects(s, c.effects, side);
   const ok = leaf.odds === undefined ? true : rng.chance(leaf.odds);
-  applyEffects(s, ok ? leaf.effects : leaf.failEffects ?? [], side);
+  const effects: Effect[] = [...chosen.slice(0, -1).flatMap((c) => c.effects), ...(ok ? leaf.effects : leaf.failEffects ?? [])];
   s.lastTalk = { id: t.id, path, ok };
   const tone = leaf.odds === undefined ? 'neutral' : ok ? 'good' : 'bad';
+  if (slot) {
+    const reply = ok ? leaf.reply : leaf.failReply ?? leaf.reply;
+    book(s, {
+      ...slot,
+      present: effects,
+      presentTone: tone,
+      presentText: `${hhmm(slot.at)} ${slot.label} — ${leaf.label} ${reply}`,
+      absent: t.noShow ?? [],
+      absentText: `${hhmm(slot.at)} ${slot.label}에 나타나지 않음 — "약속을 펑크 냈다"`,
+    });
+    log(s, `[약속 · ${t.who.title}] ${hhmm(slot.at)} ${slot.label} 잡음 — ${leaf.label}`, side);
+    return;
+  }
+  applyEffects(s, effects, side);
   log(s, `[면담 · ${t.who.title}] ${leaf.label}${leaf.odds === undefined ? '' : ok ? ' — 성공' : ' — 실패'}`, side, tone);
 }

@@ -216,8 +216,19 @@ export interface TalkCard {
   /** 관련 법안 */
   bill?: string;
   apCost: number;
-  /** 시간 모드: 걸리는 분 */
+  /** 시간 모드: 걸리는 분 (약속 시각이 있으면 섭외·준비 통화 시간) */
   minutes?: number;
+  /**
+   * 시간 모드: 약속 시각(분). 있으면 지금은 섭외만 하고, 결과는 그 시각에 그 자리(무대의 장소)에 가야 난다 —
+   * 일정표에 오늘의 약속으로 들어가고, 못 가면 noShow. 시간 모드가 아니면 무시하고 바로 결과.
+   */
+  at?: number;
+  /** 약속에 걸리는 분 (기본 60) */
+  atMinutes?: number;
+  /** 약속 이름 — 일정표·기록에 (기본: 면담 상대) */
+  atLabel?: string;
+  /** 약속에 못 가면 */
+  noShow?: Effect[];
   trigger?: Condition[];
   dayRange?: [number, number];
   /** 상대의 첫마디 (여러 줄) */
@@ -418,6 +429,8 @@ export interface FixedSlot {
   /** 참석·불참 결과 기록 */
   presentText?: string;
   absentText?: string;
+  /** 참석 기록의 색 (없으면 효과가 있으면 good) */
+  presentTone?: 'good' | 'bad' | 'neutral';
 }
 
 /** 오늘 하루의 시계 */
@@ -428,6 +441,8 @@ export interface DayClock {
   missed: string[];
   /** 어젯밤 밤샘으로 늦게 시작한 분 */
   late: number;
+  /** 오늘 잡은 약속 (면담의 약속 시각) — 고정 일정처럼 다룬다 */
+  booked?: FixedSlot[];
 }
 
 /** ── 스캔들 아크 ── 진실은 처음에 숨겨져 있고(시드), 대응의 손익은 결말에서 진실에 따라 갈린다 */
