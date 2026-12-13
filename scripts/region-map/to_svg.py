@@ -14,14 +14,20 @@ dok = json.load(open(f'{work}/dokdo_p.json'))['features'][0]['geometry']['coordi
 polys_of = lambda g: g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
 
 # 먼 섬 가려내기 (투영 x, 미터): 백령도 x < -180km, 울릉도 x > 230km
+# 먼 섬은 상자 안에서 크게 키우므로 단순화하지 않은 윤곽(raw.json)에서 가져온다 — 단순화하면 백령도가 삼각형이 된다
+is_far = lambda reg, xs: (reg == 'capital' and max(xs) < -180_000) or (reg == 'daegyeong' and min(xs) > 230_000)
 mainland, far = {}, {}
 for f in out['features']:
     reg = f['properties']['region']
     for p in polys_of(f['geometry']):
-        xs = [c[0] for c in p[0]]
-        if reg == 'capital' and max(xs) < -180_000: far['baengnyeong'] = p
-        elif reg == 'daegyeong' and min(xs) > 230_000: far['ulleung'] = p
-        else: mainland.setdefault(reg, []).append(p)
+        if not is_far(reg, [c[0] for c in p[0]]): mainland.setdefault(reg, []).append(p)
+area = lambda r: abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(r, r[1:]))) / 2
+for f in json.load(open(f'{work}/raw.json'))['features']:
+    reg = f['properties']['region']
+    for p in polys_of(f['geometry']):
+        if not is_far(reg, [c[0] for c in p[0]]): continue
+        key = 'baengnyeong' if reg == 'capital' else 'ulleung'
+        if key not in far or area(p[0]) > area(far[key][0]): far[key] = p  # 가장 큰 섬 (백령도 옆 대청도는 뺀다)
 
 KM = 1000
 # 상자 (미터 좌표: x0, yTop, w, h) — 동해(경북 앞바다)와 서해(수도권·충청 앞바다)

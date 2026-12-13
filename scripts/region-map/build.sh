@@ -13,6 +13,7 @@ json.dump({'type':'FeatureCollection','features':[f for f in d['features'] if f[
 P='+proj=tmerc +lat_0=38 +lon_0=127.5 +k=0.9996 +x_0=0 +y_0=0 +ellps=GRS80 +units=m'
 REGION='region = adm0_a3=="PRK" ? "north" : ({"KR-11":"capital","KR-28":"capital","KR-41":"capital","KR-42":"gangwon","KR-30":"chungcheong","KR-50":"chungcheong","KR-43":"chungcheong","KR-44":"chungcheong","KR-27":"daegyeong","KR-47":"daegyeong","KR-29":"honam","KR-45":"honam","KR-46":"honam","KR-26":"bugyeong","KR-31":"bugyeong","KR-48":"bugyeong","KR-49":"jeju"})[iso_3166_2]'
 npx -y mapshaper@0.8.22 korea.geojson -each "$REGION" -dissolve region -proj "$P" -filter-islands min-area=12km2 -simplify 18% keep-shapes -o out.json format=geojson
+npx -y mapshaper@0.8.22 korea.geojson -each "$REGION" -dissolve region -proj "$P" -o raw.json format=geojson
 npx -y mapshaper@0.8.22 korea.geojson -each "$REGION" -dissolve region -proj "$P" -filter-islands min-area=200km2 -points inner -o labels.json format=geojson
 echo '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[131.8696,37.2417]}}]}' > dokdo.geojson
 npx -y mapshaper@0.8.22 dokdo.geojson -proj "$P" -o dokdo_p.json format=geojson
