@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, clockLabel, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
+import { beatBody, beatChoices, clockLabel, playerRole, nightActions, nightOdds, presentOf, type NightAction } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { identity } from '../identity';
+import { identity, roleColor } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/common';
 
@@ -22,7 +22,7 @@ export function NightMain() {
   const since = useRef(0);
   if (!s?.night) return null;
   const n = s.night;
-  const me = s.parties[s.playerSide];
+  const color = roleColor(sc, playerRole(sc, s), s.playerSide);
   const who = identity(sc, s);
   const place = cfg.places.find((p) => p.id === n.place)!;
   const actions = nightActions(sc, s);
@@ -46,12 +46,12 @@ export function NightMain() {
   return (
     <div className="relative min-h-screen pb-24 lg:pb-8">
       {/* 머리 — 시계 */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950/95">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
           <button className="btn-ghost min-h-11 shrink-0 px-3 text-sm" onClick={() => setQuit(true)}>← 나가기</button>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-black tracking-[0.2em] text-lamp-dim">{sc.title}</div>
-            <div className="truncate text-sm font-bold" style={{ color: me.color }}>
+            <div className="truncate text-sm font-bold" style={{ color: color }}>
               {who.title}{who.name ? ` ${who.name}` : ''}
             </div>
           </div>
@@ -94,7 +94,7 @@ export function NightMain() {
         {/* 가운데 — 장소와 행동 */}
         <main className={`${tab === 'act' ? 'block' : 'hidden'} min-w-0 space-y-4 lg:block`}>
           <Panel className="overflow-hidden">
-            <Art id={`${sc.id}/place-${place.id}`} tint={me.color} glyph={place.glyph} size="1200×500" className="aspect-[12/5] w-full">
+            <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[12/5] w-full">
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
               <div className="absolute bottom-3 left-4 right-4">
                 <div className="text-xs font-black tracking-[0.25em] text-lamp-dim">지금 있는 곳</div>
@@ -130,7 +130,7 @@ export function NightMain() {
             <SectionTitle>무엇을 하겠습니까?</SectionTitle>
             <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="night-actions">
               {actions.map((a) => (
-                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={me.color} onPick={() => act(a)} />
+                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} />
               ))}
             </div>
             <Button variant="ghost" className="mt-3 w-full" data-testid="night-wait" onClick={() => run(() => dispatch({ type: 'nightWait' }))}>
@@ -158,7 +158,7 @@ export function NightMain() {
       <Modal open={!!pendingBeat} wide flush>
         {pendingBeat && (
           <div data-testid="night-beat">
-            <Art id={`${sc.id}/beat-${pendingBeat.id}`} tint={pendingBeat.breaking ? '#8a2f3d' : me.color} size="1200×600" className="aspect-[2/1] w-full">
+            <Art id={`${sc.id}/beat-${pendingBeat.id}`} tint={pendingBeat.breaking ? '#8a2f3d' : color} size="1200×600" className="aspect-[2/1] w-full">
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/20 to-transparent" />
               <div className="absolute left-4 top-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-sm font-black text-lamp">
                 {clockLabel(cfg, n.clock)}
@@ -167,9 +167,9 @@ export function NightMain() {
             <div className="p-5 sm:p-6">
               {pendingBeat.breaking && <p className="text-xs font-black tracking-[0.25em] text-bad">속보</p>}
               <h2 className="text-2xl font-black text-paper">{pendingBeat.title}</h2>
-              <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-300">{beatBody(pendingBeat, s.playerSide)}</p>
+              <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-300">{beatBody(pendingBeat, s.playerSide, s.playerRole)}</p>
               <div className="mt-5 grid gap-2">
-                {(pendingBeat.choices?.[s.playerSide] ?? []).map((c, i) => (
+                {beatChoices(pendingBeat, s).map((c, i) => (
                   <button
                     key={i}
                     data-testid={`beat-choice-${i}`}

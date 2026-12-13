@@ -199,9 +199,9 @@ describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 
     ...cfg.beats.flatMap((b) => [...(b.effects ?? []), ...Object.values(b.choices ?? {}).flat().flatMap((c) => c!.effects)]),
   ];
 
-  it('의석 합계 = 재적, 시작 장소가 있음', () => {
+  it('의석 합계 = 재적, 역할마다 시작 장소가 있음', () => {
     expect(sc.parties.reduce((s, p) => s + p.seats, 0)).toBe(sc.totalSeats);
-    for (const side of SIDES) expect(placeIds).toContain(cfg.startPlace[side]);
+    for (const r of sc.roles ?? []) expect(placeIds, r.id).toContain(cfg.startPlace[r.id] ?? cfg.startPlace[r.side]);
   });
 
   it('행동·장면·흐름이 가리키는 장소·트랙이 모두 있음', () => {
@@ -218,12 +218,28 @@ describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 
     expect(trackIds).toContain(cfg.fail.track);
   });
 
-  it('양 진영 대칭 — 진영 전용 행동 수, 묻는 장면 수와 선택지 수가 같다', () => {
-    const only = (side: Side) => cfg.actions.filter((a) => a.sides?.length === 1 && a.sides[0] === side).length;
-    expect(only('ruling')).toBe(only('opposition'));
-    const asks = (side: Side) => cfg.beats.filter((b) => b.choices?.[side]?.length).map((b) => b.choices![side]!.length);
-    expect(asks('ruling')).toEqual(asks('opposition'));
-    for (const b of cfg.beats) for (const side of b.sides ?? SIDES) if (b.choices) expect(b.choices[side]?.length, `${b.id} ${side}`).toBeGreaterThanOrEqual(2);
+  // 당적 있는 역할은 여·야 짝으로, 당적 없는 역할(시민 등)은 그 역할만의 밤
+  const partisan = (sc.roles ?? []).filter((r) => !r.nonpartisan);
+  const pair = (side: Side) => partisan.find((r) => r.side === side)!.id;
+  const roleOnly = (id: string) => cfg.actions.filter((a) => a.roles?.length === 1 && a.roles[0] === id).length;
+  const asks = (id: string) => cfg.beats.filter((b) => b.choices?.[id]?.length).map((b) => b.choices![id]!.length);
+
+  it('여·야 의원 대칭 — 역할 전용 행동 수, 묻는 장면 수와 선택지 수가 같다', () => {
+    expect(roleOnly(pair('ruling'))).toBe(roleOnly(pair('opposition')));
+    expect(asks(pair('ruling'))).toEqual(asks(pair('opposition')));
+  });
+
+  it('모든 역할 — 할 일과 묻는 장면이 있고, 장면마다 선택지가 2개 이상', () => {
+    for (const r of sc.roles ?? []) {
+      expect(cfg.actions.filter((a) => !a.roles || a.roles.includes(r.id)).length, r.id).toBeGreaterThanOrEqual(6);
+      expect(asks(r.id).length, r.id).toBeGreaterThanOrEqual(2);
+    }
+    for (const b of cfg.beats) {
+      if (!b.choices) continue;
+      for (const [who, cs] of Object.entries(b.choices)) expect(cs!.length, `${b.id} ${who}`).toBeGreaterThanOrEqual(2);
+      // 이 장면이 터지는 역할은 모두 자기 선택지가 있어야 한다 (진영 키로 새어 들어가지 않게)
+      for (const r of sc.roles ?? []) if (!b.roles || b.roles.includes(r.id)) expect(b.choices[r.id]?.length, `${b.id} → ${r.id}`).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('선 넘는 카드는 양 진영 공용이고 같은 강도', () => {
@@ -231,15 +247,19 @@ describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 
     expect(lines.length).toBeGreaterThan(0);
     for (const a of lines) {
       expect(a.sides, a.id).toBeUndefined();
+      expect(a.roles, a.id).toBeUndefined();
       expect(a.label.startsWith('⚠'), a.id).toBe(true);
       expect(a.effects.find((e) => e.path === 'night.tracks.conduct')?.delta, a.id).toBe(-35);
     }
   });
 
-  it('엔딩 — 4분면 + 진영별 특수 엔딩 수가 같다', () => {
+  it('엔딩 — 4분면 + 진영별 특수 엔딩 수가 같다, 당적 없는 역할은 자기 엔딩이 있다', () => {
     for (const q of QUADS) expect(sc.endings.some((e) => e.quadrant === q && !e.when), q).toBe(true);
     const special = (side: Side) => sc.endings.filter((e) => e.when && e.side === side).length;
     expect(special('ruling')).toBe(special('opposition'));
+    for (const r of (sc.roles ?? []).filter((x) => x.nonpartisan)) {
+      expect(sc.endings.filter((e) => e.when?.some((c) => c.path === 'playerRole' && c.value === r.id)).length, r.id).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('실제 기록 카드에는 출처와 날짜, 진행 중인 재판은 기준 시점', () => {

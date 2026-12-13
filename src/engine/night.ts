@@ -36,11 +36,17 @@ function clampTracks(cfg: NightConfig, n: NightState) {
 }
 
 const sideOk = (sides: Side[] | undefined, side: Side) => !sides || sides.includes(side);
+/** 진영·역할 필터를 함께 본다 */
+const whoOk = (x: { sides?: Side[]; roles?: string[] }, s: GameState) =>
+  sideOk(x.sides, s.playerSide) && (!x.roles || (!!s.playerRole && x.roles.includes(s.playerRole)));
+/** 역할 id → 진영 순으로 찾는다 */
+const byWho = <T>(rec: Partial<Record<string, T>> | undefined, side: Side, role?: string): T | undefined =>
+  rec ? (role !== undefined ? rec[role] : undefined) ?? rec[side] : undefined;
 
-export function createNight(cfg: NightConfig, side: Side): NightState {
+export function createNight(cfg: NightConfig, side: Side, role?: string): NightState {
   return {
     clock: 0,
-    place: cfg.startPlace[side],
+    place: byWho(cfg.startPlace, side, role) ?? cfg.places[0].id,
     tracks: Object.fromEntries(cfg.tracks.map((t) => [t.id, t.start])),
     beatsSeen: [],
     pending: [],
@@ -52,13 +58,18 @@ export function createNight(cfg: NightConfig, side: Side): NightState {
 function dueBeats(cfg: NightConfig, s: GameState): NightBeat[] {
   const n = s.night!;
   return cfg.beats
-    .filter((b) => !n.beatsSeen.includes(b.id) && sideOk(b.sides, s.playerSide))
+    .filter((b) => !n.beatsSeen.includes(b.id) && whoOk(b, s))
     .filter((b) => (b.at === undefined || minuteOf(cfg, b.at) <= n.clock) && (b.at !== undefined || !!b.when) && checkAll(s, b.when, s.playerSide))
     .sort((a, b) => (a.at ? minuteOf(cfg, a.at) : n.clock) - (b.at ? minuteOf(cfg, b.at) : n.clock));
 }
 
-export function beatBody(b: NightBeat, side: Side): string {
-  return b.body[side] ?? b.body.both ?? '';
+export function beatBody(b: NightBeat, side: Side, role?: string): string {
+  return byWho(b.body, side, role) ?? b.body.both ?? '';
+}
+
+/** 이 플레이어에게 묻는 선택지 */
+export function beatChoices(b: NightBeat, s: GameState) {
+  return byWho(b.choices, s.playerSide, s.playerRole) ?? [];
 }
 
 /** 장면을 터뜨린다. 플레이어에게 묻는 장면이면 pending에 올리고 true */
@@ -68,7 +79,7 @@ function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
   applyEffects(s, b.effects, s.playerSide);
   clampTracks(sc.night!, n);
   nlog(s, `${b.breaking ? '[속보] ' : ''}${b.title}`, undefined, b.breaking ? 'bad' : 'neutral');
-  if (b.choices?.[s.playerSide]?.length) {
+  if (beatChoices(b, s).length) {
     n.pending.push(b.id);
     return true;
   }
@@ -80,7 +91,7 @@ function flowMinute(cfg: NightConfig, s: GameState) {
   const n = s.night!;
   const delta: Record<string, number> = {};
   for (const f of cfg.flows) {
-    if (!sideOk(f.sides, s.playerSide)) continue;
+    if (!whoOk(f, s)) continue;
     if (f.from && n.clock < minuteOf(cfg, f.from)) continue;
     if (f.until && n.clock >= minuteOf(cfg, f.until)) continue;
     if (!checkAll(s, f.when, s.playerSide)) continue;
@@ -150,7 +161,7 @@ export function nightActionById(sc: Scenario, id: string): NightAction | undefin
 export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean {
   const n = s.night;
   if (!n || n.result || n.pending.length || s.phase === 'ended') return false;
-  if (!sideOk(a.sides, s.playerSide) || !a.places.includes(n.place)) return false;
+  if (!whoOk(a, s) || !a.places.includes(n.place)) return false;
   if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
   return checkAll(s, a.requires, s.playerSide);
 }
@@ -199,7 +210,7 @@ export function nightWait(sc: Scenario, s: GameState) {
 export function nightChoose(sc: Scenario, s: GameState, index: number): boolean {
   const n = s.night!;
   const b = sc.night!.beats.find((x) => x.id === n.pending[0]);
-  const c = b?.choices?.[s.playerSide]?.[index];
+  const c = b ? beatChoices(b, s)[index] : undefined;
   if (!b || !c) return false;
   n.pending.shift();
   applyEffects(s, c.effects, s.playerSide);
@@ -213,7 +224,7 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
 
 /** 게임 시작 — 첫 장면까지 */
 export function startNight(sc: Scenario, s: GameState) {
-  s.night = createNight(sc.night!, s.playerSide);
+  s.night = createNight(sc.night!, s.playerSide, s.playerRole);
   s.phase = 'strategy';
   advance(sc, s, 0);
 }

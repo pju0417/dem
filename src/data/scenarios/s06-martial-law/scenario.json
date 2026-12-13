@@ -8,24 +8,66 @@
   "days": 1,
   "apPerDay": 0,
   "floorSlotsPerDay": 0,
-  "playableSides": ["ruling", "opposition"],
-  "parties": [
-    { "role": "ruling", "name": "새솔당", "color": "#D98E04", "seats": 108 },
-    { "role": "opposition", "name": "한결당", "color": "#1F8A8A", "seats": 170 },
-    { "role": "ally", "name": "바른길당", "color": "#7B5EA7", "seats": 12 },
-    { "role": "independent", "name": "무소속·기타", "color": "#8A8A8A", "seats": 10 }
+  "playableSides": [
+    "ruling",
+    "opposition"
   ],
-  "world": { "allyRelation": 50, "legitimacy": { "ruling": 50, "opposition": 50 }, "filibusterTokens": 0 },
+  "parties": [
+    {
+      "role": "ruling",
+      "name": "새솔당",
+      "color": "#D98E04",
+      "seats": 108
+    },
+    {
+      "role": "opposition",
+      "name": "한결당",
+      "color": "#1F8A8A",
+      "seats": 170
+    },
+    {
+      "role": "ally",
+      "name": "바른길당",
+      "color": "#7B5EA7",
+      "seats": 12
+    },
+    {
+      "role": "independent",
+      "name": "무소속·기타",
+      "color": "#8A8A8A",
+      "seats": 10
+    }
+  ],
+  "world": {
+    "allyRelation": 50,
+    "legitimacy": {
+      "ruling": 50,
+      "opposition": 50
+    },
+    "filibusterTokens": 0
+  },
   "sideIntro": {
     "ruling": {
       "goal": "대통령 소속 여당의 의원으로서, 오늘 밤 어디에 설지 정하기",
-      "strengths": ["여당 의원 한 사람의 표가 '여야 함께'의 무게를 만든다", "당 지도부·동료 의원과 바로 통하는 전화"],
-      "risks": ["지도부의 지시가 엇갈린다 — 당사냐 국회냐", "국회 출입이 막히면 들어갈 길이 없다"]
+      "strengths": [
+        "여당 의원 한 사람의 표가 '여야 함께'의 무게를 만든다",
+        "당 지도부·동료 의원과 바로 통하는 전화"
+      ],
+      "risks": [
+        "지도부의 지시가 엇갈린다 — 당사냐 국회냐",
+        "국회 출입이 막히면 들어갈 길이 없다"
+      ]
     },
     "opposition": {
       "goal": "국회에 들어가 151명을 모으고, 해제 요구 결의를 표결에 부치기",
-      "strengths": ["야권 의석만으로도 151을 넘는다", "시민이 국회 앞으로 모이고 있다"],
-      "risks": ["경찰이 국회 출입을 막는다", "계엄군이 본회의장에 먼저 닿으면 끝이다"]
+      "strengths": [
+        "야권 의석만으로도 151을 넘는다",
+        "시민이 국회 앞으로 모이고 있다"
+      ],
+      "risks": [
+        "경찰이 국회 출입을 막는다",
+        "계엄군이 본회의장에 먼저 닿으면 끝이다"
+      ]
     }
   },
   "roles": [
@@ -38,7 +80,11 @@
       "playstyle": "시계가 흐른다. 행동마다 몇 분이 든다. 어디로 갈지, 누구에게 전화할지, 본회의장에서 버튼을 누를지 — 당신이 정한다.",
       "controls": [],
       "teammate": "당 지도부",
-      "home": { "label": "여의도", "glyph": "🌙", "blurb": "22:27 — 긴급 담화" }
+      "home": {
+        "label": "여의도",
+        "glyph": "🌙",
+        "blurb": "22:27 — 긴급 담화"
+      }
     },
     {
       "id": "o_mp",
@@ -49,7 +95,33 @@
       "playstyle": "시계가 흐른다. 행동마다 몇 분이 든다. 어떻게 국회에 들어갈지, 누구를 부를지, 언제 표결에 부칠지 — 당신이 정한다.",
       "controls": [],
       "teammate": "당 지도부",
-      "home": { "label": "여의도", "glyph": "🌙", "blurb": "22:27 — 긴급 담화" }
+      "home": {
+        "label": "여의도",
+        "glyph": "🌙",
+        "blurb": "22:27 — 긴급 담화"
+      }
+    },
+    {
+      "id": "c_citizen",
+      "side": "opposition",
+      "nonpartisan": true,
+      "title": "시민",
+      "honorific": "",
+      "teammate": "함께 모인 사람들",
+      "summary": "서울에 사는 평범한 시민. 텔레비전 속보를 보다가, 휴대전화에 '지금 국회 앞으로'라는 글이 돌기 시작한다.",
+      "playstyle": "표는 없다. 대신 국회 앞에 사람이 모일수록 계엄군은 느려지고 의원들은 들어가기 쉬워진다. 어디까지 갈지, 무엇을 할지 — 당신이 정한다.",
+      "controls": [],
+      "intro": {
+        "goal": "국회 앞으로 가서, 의원들이 본회의장에 닿을 시간을 버는 것",
+        "strengths": [
+          "사람이 모일수록 계엄군이 느려지고 의원들이 들어가기 쉬워진다",
+          "SNS·생중계로 화면 너머의 사람들을 부를 수 있다"
+        ],
+        "risks": [
+          "표결 버튼은 없다 — 결과는 의원들에게 달렸다",
+          "경내로 들어가면 계엄군과 맨몸으로 마주한다"
+        ]
+      }
     }
   ]
 }

@@ -141,6 +141,11 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
 function nightSlots(sc: Scenario): ArtSlot[] {
   const cfg = sc.night!;
   return [
+    ...(sc.roles ?? []).filter((r) => r.nonpartisan).map((r) => ({
+      id: `${sc.id}/side-${r.id}`, w: 1200, h: 675,
+      where: `역할 선택 카드 — ${r.title} (당적 없음)`,
+      brief: `${r.summary} 정당 색 없이 중립 톤, 인물은 뒷모습·실루엣.`,
+    })),
     ...cfg.places.map((pl) => ({
       id: `${sc.id}/place-${pl.id}`, w: 1200, h: 500,
       where: `밤 화면 — 지금 있는 곳: ${pl.label}`,

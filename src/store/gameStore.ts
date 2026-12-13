@@ -47,6 +47,9 @@ interface Store {
   /** 역할이 있는 시나리오: 진영을 고르면 인물 선택으로 */
   pendingSide?: Side;
   pickSide: (side: Side) => void;
+  /** 시계 모드: 진영 대신 역할을 바로 고른다 */
+  pendingRole?: string;
+  pickRole: (roleId: string) => void;
   start: (side: Side, role?: string, name?: string) => void;
   dispatch: (cmd: Command) => void;
   resume: () => boolean;
@@ -103,8 +106,12 @@ export const useGame = create<Store>((set, get) => ({
   pickScenario: (id) => set({ scenarioId: id, screen: 'side' }),
   pickSide: (side) => {
     const sc = getScenario(get().scenarioId);
-    if (sc.roles?.some((r) => r.side === side)) set({ pendingSide: side, screen: 'role' });
+    if (sc.roles?.some((r) => r.side === side)) set({ pendingSide: side, pendingRole: undefined, screen: 'role' });
     else get().start(side);
+  },
+  pickRole: (roleId) => {
+    const r = getScenario(get().scenarioId).roles?.find((x) => x.id === roleId);
+    if (r) set({ pendingSide: r.side, pendingRole: r.id, screen: 'role' });
   },
   start: (side, role, name) => {
     const sc = getScenario(get().scenarioId);

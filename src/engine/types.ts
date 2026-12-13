@@ -44,6 +44,8 @@ export interface Role {
   nonpartisan?: boolean;
   /** 아침 브리핑을 하는 참모 (없으면 '정당명 보좌관') */
   aide?: string;
+  /** 진영 대신 역할로 고르는 시나리오(시계 모드)의 선택 카드 소개 — 없으면 sideIntro */
+  intro?: { goal: string; strengths: string[]; risks: string[] };
 }
 
 /**
@@ -365,6 +367,8 @@ export interface NightFlow {
   when?: Condition[];
   /** 이 진영 플레이어 판에서만 */
   sides?: Side[];
+  /** 이 역할 플레이어 판에서만 */
+  roles?: string[];
 }
 
 export interface NightChoice {
@@ -384,13 +388,16 @@ export interface NightBeat {
   at?: string;
   when?: Condition[];
   title: string;
-  /** 진영별 본문 (없으면 both) */
-  body: Partial<Record<Side | 'both', string>>;
+  /** 본문 — 역할 id → 진영 → both 순으로 찾는다 */
+  body: Partial<Record<string, string>>;
   /** 터질 때 바로 적용 (선택과 무관) */
   effects?: Effect[];
-  choices?: Partial<Record<Side, NightChoice[]>>;
+  /** 선택지 — 역할 id → 진영 순으로 찾는다 */
+  choices?: Partial<Record<string, NightChoice[]>>;
   /** 이 진영 플레이어 판에서만 */
   sides?: Side[];
+  /** 이 역할 플레이어 판에서만 */
+  roles?: string[];
   /** 뉴스 속보처럼 크게 */
   breaking?: boolean;
 }
@@ -399,6 +406,8 @@ export interface NightAction {
   id: string;
   /** 쓸 수 있는 진영 (없으면 양쪽) */
   sides?: Side[];
+  /** 쓸 수 있는 역할 (없으면 모두) */
+  roles?: string[];
   label: string;
   description: string;
   minutes: number;
@@ -423,7 +432,8 @@ export interface NightConfig {
   /** 이 시각까지 표결이 없으면 무산 */
   end: string;
   places: NightPlace[];
-  startPlace: Record<Side, string>;
+  /** 시작 장소 — 역할 id 또는 진영으로 */
+  startPlace: Partial<Record<string, string>>;
   tracks: NightTrack[];
   flows: NightFlow[];
   beats: NightBeat[];

@@ -1,5 +1,5 @@
 /** 플레이어가 맡은 인물 — 화면 곳곳에서 부르는 이름·직함 */
-import { playerRole, type GameState, type Role, type Scenario } from '../engine';
+import { playerRole, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Identity {
   role?: Role;
@@ -41,4 +41,19 @@ export function identity(sc: Scenario, s: GameState): Identity {
     aide: role?.aide ?? `${party} 보좌관`,
     aidePortrait: role?.aide ? [`${sc.id}/aide-${role.id}`, defaultAidePortrait] : defaultAidePortrait,
   };
+}
+
+/** 무소속·당적 없는 인물의 색 */
+export const NEUTRAL_COLOR = '#8A8A8A';
+
+/** 역할의 대표 색 — 당적 없는 인물은 무소속 회색 */
+export function roleColor(sc: Scenario, role: Role | undefined, side: Side): string {
+  if (role?.nonpartisan) return NEUTRAL_COLOR;
+  return sc.parties.find((p) => p.role === side)!.color;
+}
+
+/** 시계 모드 선택 카드의 이름 — 「새솔당 의원」 / 「시민」 */
+export function roleCardName(sc: Scenario, role: Role): string {
+  if (role.nonpartisan) return role.title;
+  return `${sc.parties.find((p) => p.role === role.side)!.name} 의원`;
 }

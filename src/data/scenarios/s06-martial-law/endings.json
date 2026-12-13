@@ -161,6 +161,78 @@
     "body": "몸을 피한 곳에서 가결 소식을 들었다. 동료들이 해냈다. 두려움은 탓할 일이 아니다. 다만 그 밤 본회의장의 한 자리는 비어 있었다."
   },
   {
+    "id": "n_c_front",
+    "side": "both",
+    "priority": 78,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "c_citizen"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "passed"
+      },
+      {
+        "path": "night.place",
+        "op": "==",
+        "value": "grounds"
+      }
+    ],
+    "title": "본청 앞의 맨손",
+    "body": "계엄군 앞, 맨손으로 선 줄 가운데 당신이 있었다. 휴대전화에 가결 속보가 떴을 때, 누군가 울었고 누군가 노래를 불렀다. 그 밤 본회의장 문까지 가는 길에는 표가 없는 사람들의 몸이 놓여 있었다."
+  },
+  {
+    "id": "n_c_gate",
+    "side": "both",
+    "priority": 77,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "c_citizen"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "passed"
+      },
+      {
+        "path": "night.place",
+        "op": "==",
+        "value": "road"
+      }
+    ],
+    "title": "정문 앞의 함성",
+    "body": "정문 앞, 구호와 생중계 사이에서 가결 소식을 들었다. 길을 터 주고, 담 아래 어깨를 내주고, 자리를 지켰다. 해제 발표가 나올 때까지 아무도 쉽게 집에 가지 않았다."
+  },
+  {
+    "id": "n_c_home",
+    "side": "both",
+    "priority": 76,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "c_citizen"
+      },
+      {
+        "path": "night.result",
+        "op": "==",
+        "value": "passed"
+      },
+      {
+        "path": "night.place",
+        "op": "==",
+        "value": "c_home"
+      }
+    ],
+    "title": "화면 너머의 밤",
+    "body": "당신은 그 밤을 화면으로 지켰다. 퍼 나른 글 하나, 건 전화 한 통이 누군가를 국회 앞으로 불렀을지 모른다. 가결 속보를 보며 그제야 숨을 쉬었다."
+  },
+  {
     "id": "n_outside",
     "side": "both",
     "priority": 60,

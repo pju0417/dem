@@ -129,3 +129,43 @@ describe('시계 모드 — 끝', () => {
     expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
   });
 });
+
+describe('시계 모드 — 당적 없는 역할 (시민)', () => {
+  const citizen = (seed = 1) => createGame(sc, 'opposition', seed, { role: 'c_citizen' });
+
+  it('시민은 자기 집에서, 자기 선택지로 시작한다', () => {
+    const s = citizen();
+    expect(s.night!.place).toBe('c_home');
+    expect(s.night!.pending).toEqual(['b_decree']);
+    const b = cfg.beats.find((x) => x.id === 'b_decree')!;
+    expect(b.choices!.c_citizen![0].label).not.toBe(b.choices!.o_mp![0].label);
+  });
+
+  it('의원 전용 행동·장면은 시민에게 열리지 않는다', () => {
+    let s = answer(citizen()); // 외투를 챙긴다 → 정문 앞
+    expect(s.night!.place).toBe('road');
+    const ids = nightActions(sc, s).map((a) => a.id);
+    expect(ids).not.toContain('enter_gate');
+    expect(ids).not.toContain('climb_fence');
+    expect(ids).toContain('c_lane');
+    expect(ids).toContain('push_line'); // 선 넘는 카드는 누구에게나 같다
+    for (let i = 0; i < 40 && s.phase !== 'ended'; i++) s = answer(reduce(sc, s, { type: 'nightWait' }));
+    expect(s.night!.beatsSeen).not.toContain('b_arrest');
+    expect(s.night!.beatsSeen).not.toContain('b_split');
+  });
+
+  it('지켜보기만 하면 문이 먼저 닫히고, 막아서면 시간을 번다', () => {
+    let idle = answer(citizen());
+    while (idle.phase !== 'ended') idle = answer(reduce(sc, idle, { type: 'nightWait' }));
+    expect(idle.night!.result).toBe('sealed');
+
+    const order = ['c_enter', 'c_chain', 'c_stand', 'c_talk', 'c_live', 'c_chant'];
+    let s = answer(citizen());
+    while (s.phase !== 'ended') {
+      const a = nightActions(sc, s).filter((x) => order.includes(x.id)).sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id))[0];
+      s = answer(a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' }));
+    }
+    expect(s.night!.result).toBe('passed');
+    expect(s.ending!.endingId).toMatch(/^n_c_/);
+  });
+});

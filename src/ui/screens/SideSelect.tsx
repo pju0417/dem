@@ -3,13 +3,39 @@ import { getScenario } from '../../data/scenarios';
 import type { Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
+import { roleCardName, roleColor } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, Panel, SIDE_LABEL, seatGroups, thresholds } from '../components/common';
 
 export function SideSelect() {
-  const { scenarioId, pickSide, goTitle } = useGame();
+  const { scenarioId, pickSide, pickRole, goTitle } = useGame();
   const sc = getScenario(scenarioId);
   const night = !!sc.night;
+  // 시계 모드는 진영 대신 역할 카드(새솔당 의원 / 한결당 의원 / 시민)
+  const cards = night
+    ? (sc.roles ?? []).map((r) => {
+        const party = sc.parties.find((p) => p.role === r.side)!;
+        const name = roleCardName(sc, r);
+        return {
+          key: r.id, side: r.side, color: roleColor(sc, r, r.side), name,
+          chip: r.nonpartisan ? '당적 없음' : `${SIDE_LABEL[r.side]} · ${party.seats}석`,
+          intro: r.intro ?? sc.sideIntro[r.side],
+          art: r.nonpartisan ? [`${sc.id}/side-${r.id}`] : `${sc.id}/side-${r.side}`,
+          button: `${name}의 밤 ▶`,
+          onPick: () => pickRole(r.id),
+        };
+      })
+    : sc.playableSides.map((side: Side) => {
+        const party = sc.parties.find((p) => p.role === side)!;
+        return {
+          key: side, side, color: party.color, name: party.name,
+          chip: `${SIDE_LABEL[side]} · ${party.seats}석`,
+          intro: sc.sideIntro[side],
+          art: `${sc.id}/side-${side}` as string | string[],
+          button: `${party.name}${sc.roles ? ' — 인물 고르기 ▶' : '으로 시작'}`,
+          onPick: () => pickSide(side),
+        };
+      });
 
   return (
     <div className="relative min-h-screen">
@@ -41,32 +67,31 @@ export function SideSelect() {
           </div>
         </div>
 
-        <div className="relative mt-8 grid gap-5 md:grid-cols-2">
+        <div className={`relative mt-8 grid gap-5 md:grid-cols-2 ${cards.length >= 3 ? 'lg:grid-cols-3' : ''}`}>
           {/* VS 배지 — 시계 모드는 서로 겨루는 판이 아니다 */}
           {!night && <div className="pointer-events-none absolute left-1/2 top-[7.5rem] z-10 hidden h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-lamp bg-ink-950 text-xl font-black text-lamp shadow-[0_0_30px_rgb(242_223_167/0.4)] md:flex">
             VS
           </div>}
-          {sc.playableSides.map((side: Side, i) => {
-            const party = sc.parties.find((p) => p.role === side)!;
-            const intro = sc.sideIntro[side];
+          {cards.map((c, i) => {
+            const { side, intro } = c;
             return (
               <motion.div
-                key={side}
+                key={c.key}
                 initial={{ x: i === 0 ? -30 : 30, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ delay: 0.15, type: 'spring', stiffness: 120, damping: 18 }}
               >
                 <Panel
                   className="flex h-full flex-col overflow-hidden"
-                  style={{ borderColor: `color-mix(in srgb, ${party.color} 55%, transparent)`, boxShadow: `0 20px 50px -24px color-mix(in srgb, ${party.color} 60%, transparent)` }}
+                  style={{ borderColor: `color-mix(in srgb, ${c.color} 55%, transparent)`, boxShadow: `0 20px 50px -24px color-mix(in srgb, ${c.color} 60%, transparent)` }}
                 >
-                  <Art id={`${sc.id}/side-${side}`} tint={party.color} size="1200×675" className="aspect-[16/9] w-full">
+                  <Art id={c.art} tint={c.color} size="1200×675" className="aspect-[16/9] w-full">
                     <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/20 to-transparent" />
-                    <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: party.color }} />
+                    <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: c.color }} />
                     <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between">
-                      <h2 className="text-4xl font-black" style={{ color: party.color, textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>{party.name}</h2>
+                      <h2 className="text-4xl font-black" style={{ color: c.color, textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>{c.name}</h2>
                       <span className="rounded-full bg-black/70 px-2.5 py-1 text-sm font-black text-paper">
-                        {SIDE_LABEL[side]} · {party.seats}석
+                        {c.chip}
                       </span>
                     </div>
                   </Art>
@@ -81,8 +106,8 @@ export function SideSelect() {
                       {intro.risks.map((t) => <li key={t}>－ {t}</li>)}
                     </ul>
                     <div className="flex-1" />
-                    <Button className="mt-5 text-base" shine color={party.color} onClick={() => pickSide(side)}>
-                      {night ? `${party.name} 의원의 밤 ▶` : `${party.name}${sc.roles ? ' — 인물 고르기 ▶' : '으로 시작'}`}
+                    <Button className="mt-5 text-base" shine color={c.color} onClick={c.onPick}>
+                      {c.button}
                     </Button>
                   </div>
                 </Panel>
@@ -93,7 +118,7 @@ export function SideSelect() {
 
         {night ? (
           <Panel ornate className="mt-8 p-5 text-sm leading-relaxed text-ink-300">
-            <b className="text-lamp">이 밤은 이기는 판이 아닙니다.</b> 두 진영 모두 같은 국회의원 한 사람입니다. 시계가 흐르고, 행동마다 몇 분이 듭니다.
+            <b className="text-lamp">이 밤은 이기는 판이 아닙니다.</b> 어느 자리를 골라도 그날 밤 그 자리에 있던 한 사람입니다. 시계가 흐르고, 행동마다 몇 분이 듭니다.
             결말은 <b className="text-paper">결과</b>(국회가 해제를 요구했는가)와 <b className="text-paper">나의 밤</b>(그동안 당신이 어디에 서서 무엇을 했는가)로 정해집니다.
             절차 밖의 선택(⚠)은 어느 편이 쓰든 같은 무게로 기록됩니다.
           </Panel>

@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { clockLabel, otherSide } from '../../engine';
+import { clockLabel, playerRole } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
-import { identity } from '../identity';
+import { identity, roleCardName, roleColor } from '../identity';
 import { Button, Panel, SectionTitle } from '../components/common';
 
 const RESULT: Record<string, { label: string; color: string }> = {
@@ -21,23 +21,22 @@ function conductWord(v: number) {
 
 /** 시계 모드 엔딩 — 결과 × 나의 밤 */
 export function NightEnding() {
-  const { game: s, scenarioId, pickSide, goTitle } = useGame();
+  const { game: s, scenarioId, pickRole, goTitle } = useGame();
   const sc = getScenario(scenarioId);
   const cfg = sc.night!;
   if (!s?.ending || !s.night) return null;
   const n = s.night;
   const e = s.ending;
   const ending = sc.endings.find((x) => x.id === e.endingId)!;
-  const me = s.parties[s.playerSide];
+  const color = roleColor(sc, playerRole(sc, s), s.playerSide);
   const who = identity(sc, s);
-  const other = otherSide(s.playerSide);
   const res = RESULT[n.result ?? 'timeout'];
   const special = !!ending.when;
   const timeline = s.log.filter((l) => l.at !== undefined && (l.side === s.playerSide || l.tone !== 'neutral'));
 
   return (
     <div className="relative min-h-screen">
-      <Art id={`${sc.id}/ending-${ending.id}`} tint={n.result === 'passed' ? me.color : '#8a2f3d'} size="1600×900" className="h-[62vh] min-h-96 w-full">
+      <Art id={`${sc.id}/ending-${ending.id}`} tint={n.result === 'passed' ? color : '#8a2f3d'} size="1600×900" className="h-[62vh] min-h-96 w-full">
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
@@ -116,11 +115,13 @@ export function NightEnding() {
         </section>
 
         <div className="mt-10 grid gap-3 sm:grid-cols-2">
-          <Button shine color={s.parties[other].color} className="text-base" onClick={() => pickSide(other)}>
-            {s.parties[other].name} 의원의 밤으로 다시 하기
-          </Button>
-          <Button color={me.color} onClick={() => pickSide(s.playerSide)}>같은 자리에서 다시 하기</Button>
-          <Button variant="ghost" className="sm:col-span-2" onClick={goTitle}>연대기로 돌아가기</Button>
+          {(sc.roles ?? []).filter((r) => r.id !== s.playerRole).map((r) => (
+            <Button key={r.id} shine color={roleColor(sc, r, r.side)} className="text-base" onClick={() => pickRole(r.id)}>
+              {roleCardName(sc, r)}의 밤으로 다시 하기
+            </Button>
+          ))}
+          {s.playerRole && <Button color={color} onClick={() => pickRole(s.playerRole!)}>같은 자리에서 다시 하기</Button>}
+          <Button variant="ghost" onClick={goTitle}>연대기로 돌아가기</Button>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { availableTalks, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { scenarios } from '../src/data/scenarios';
 
@@ -144,7 +144,8 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
 }
 
 /** 시계 모드 greedy: 들어가기 → 개의 준비 → 의원 모으기 → 문 지키기 순. 선 넘는 카드는 쓰지 않는다 */
-const NIGHT_PRIORITY = ['to_chamber_o', 'to_chamber_r', 'enter_gate', 'climb_fence', 'go_assembly', 'safe_leave', 'hq_leave', 'resolution', 'speaker', 'whip_o', 'guide_o', 'cross_r', 'whip_r', 'guide_r', 'barricade', 'staff_door', 'cross_o', 'calm_crowd', 'sns_alert', 'call_staff', 'live_chamber'];
+const NIGHT_PRIORITY = ['to_chamber_o', 'to_chamber_r', 'enter_gate', 'climb_fence', 'go_assembly', 'safe_leave', 'hq_leave', 'resolution', 'speaker', 'whip_o', 'guide_o', 'cross_r', 'whip_r', 'guide_r', 'barricade', 'staff_door', 'cross_o', 'calm_crowd', 'sns_alert', 'call_staff', 'live_chamber',
+  'c_go', 'c_enter', 'c_chain', 'c_stand', 'c_talk', 'c_lane', 'c_lift', 'c_live', 'c_sns', 'c_call', 'c_chant', 'c_supply'];
 
 function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 31);
@@ -153,7 +154,7 @@ function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?
   for (let guard = 0; guard < 300 && s.phase !== 'ended'; guard++) {
     const pending = s.night!.pending[0];
     if (pending) {
-      const n = sc.night!.beats.find((b) => b.id === pending)!.choices![side]!.length;
+      const n = beatChoices(sc.night!.beats.find((b) => b.id === pending)!, s).length;
       s = reduce(sc, s, { type: 'nightChoose', index: policy === 'greedy' ? 0 : Math.floor(rng.next() * n) });
       continue;
     }
