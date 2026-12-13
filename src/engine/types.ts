@@ -351,6 +351,9 @@ export interface Scenario {
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
   clock?: ClockRules;
+  /** 의원 명부 — 표를 「사람」으로. 있으면 의원을 찾아가 설득할 수 있다 (시간 모드 필요) */
+  members?: MemberConfig[];
+  memberRules?: MemberRules;
   /** 장(章) 구조 — 있으면 회기를 여러 장으로 나누고, 장 사이에 결산과 방향 선택(막간)을 둔다. 날 수 합 = days */
   chapters?: ChapterConfig[];
 }
@@ -376,6 +379,8 @@ export interface ClockRules {
   fixed: FixedSlot[];
   /** 행동 종류별 마감 시각 — 이 시각까지 끝내야 오늘 본회의에 들어간다 */
   deadlines?: Partial<Record<ActionKind, number>>;
+  /** 권역 지역구 사무실 — 장소 id 「region:권역id」. 어디서 가든 minutes 분 (두 권역 사이는 합) */
+  regions?: { id: string; name: string; minutes: number }[];
 }
 
 export interface ClockPlace {
@@ -407,6 +412,101 @@ export interface DayClock {
   missed: string[];
   /** 어젯밤 밤샘으로 늦게 시작한 분 */
   late: number;
+}
+
+/** ── 의원 명부 ── 실명 없이 직함·선수·권역으로만 부른다 */
+export type MemberWant = 'region' | 'stage' | 'leader';
+export type BillCategoryKey = 'judicial' | 'economic' | 'welfare' | 'procedural';
+
+export interface MemberConfig {
+  id: string;
+  party: PartyRole;
+  /** 선수 (1 = 초선) */
+  seniority: number;
+  /** 권역 id (src/data/regions.json) */
+  region: string;
+  /** 소속 상임위 (일반 명사) */
+  committee: string;
+  /** 분야별 성향 — 여당 의제(그 분야 법안)에 얼마나 우호적인가 (−2~+2) */
+  lean: Partial<Record<BillCategoryKey, number>>;
+  /** 원하는 것 — 약속 종류와 맞으면 설득이 쉬워진다 */
+  wants: MemberWant;
+  /** 일정표 틀 (memberRules.schedules의 키) */
+  schedule: string;
+  /** 이 의원을 기억하게 하는 대사 2~3줄 */
+  lines: string[];
+  /** 처음 관계 (진영별, 없으면 당이 같으면 60, 아니면 40) */
+  rel?: Partial<Record<Side, number>>;
+}
+
+export interface MemberApproach {
+  id: string;
+  kind: 'chat' | 'persuade' | 'promise' | 'bribe';
+  label: string;
+  desc: string;
+  minutes: number;
+  /** 기본 성공 확률 (chat은 무시) */
+  base?: number;
+  /** 관계 변화 (성공 시, chat은 늘) */
+  rel?: number;
+  outOfProcedure?: boolean;
+  /** 고른 쪽에 바로 오는 효과 (⚠ 처벌 등) */
+  effects?: Effect[];
+}
+
+export interface PromiseKind {
+  id: string;
+  label: string;
+  desc: string;
+  want: MemberWant;
+  /** 며칠 안에 지켜야 하나 */
+  due: number;
+  keepMinutes: number;
+  keepPlace: string;
+  /** 지킬 때 치르는 값 */
+  keepEffects: Effect[];
+  /** 못 지키면 */
+  brokenEffects: Effect[];
+}
+
+export interface ScheduleBlock {
+  from: number;
+  to: number;
+  /** 장소 id. 'region'은 그 의원의 권역, 'transit'은 이동 중(만날 수 없음) */
+  place: string;
+}
+
+export interface MemberRules {
+  approaches: MemberApproach[];
+  promiseKinds: Record<Side, PromiseKind[]>;
+  /** 일정표 틀 — 틀마다 하루 변형 여러 개 (날마다 시드로 하나) */
+  schedules: Record<string, ScheduleBlock[][]>;
+  /** 상대 AI가 하루에 찾아가는 의원 수 */
+  aiVisits: number;
+}
+
+export type MemberStance = 'line' | 'yes' | 'no' | 'undecided';
+
+export interface MemberState {
+  party: PartyRole;
+  rel: Record<Side, number>;
+  /** 법안별 입장 (없으면 당론) */
+  stance: Record<string, MemberStance>;
+  /** 오늘 찾아온 진영 */
+  metToday: Side[];
+  /** 지금까지 찾아온 횟수 (되풀이 피로) */
+  visits: Record<Side, number>;
+}
+
+export interface PromiseEntry {
+  id: string;
+  side: Side;
+  memberId: string;
+  kind: string;
+  madeDay: number;
+  dueDay: number;
+  billId?: string;
+  state: 'open' | 'kept' | 'broken';
 }
 
 /** 장마다 바꿀 수 있는 기본 규칙 */
@@ -795,6 +895,8 @@ export interface LogEntry {
   tone?: 'good' | 'bad' | 'neutral';
   /** 플레이어 편 동료(AI)가 한 일 */
   byTeammate?: boolean;
+  /** 막후 일 (의원 접촉 등) — 저녁 뉴스 머리기사로 쓰지 않는다 */
+  offRecord?: boolean;
 }
 
 export interface EndingResult {
@@ -859,6 +961,10 @@ export interface GameState {
   chapter?: ChapterState;
   /** 시간 모드: 오늘의 시계 (전략 회의 동안) */
   clock?: DayClock;
+  /** 의원 명부 상태 */
+  members?: Record<string, MemberState>;
+  /** 약속 장부 */
+  promises?: PromiseEntry[];
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -873,6 +979,8 @@ export type Command =
   | { type: 'nextDay' }
   | { type: 'chooseTransition'; index: number }
   | { type: 'attend'; slotId: string }
+  | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
+  | { type: 'keepPromise'; promiseId: string }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };

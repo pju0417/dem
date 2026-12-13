@@ -169,6 +169,8 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (sc.clock && s.clock) {
     if (s.clock.now >= dayEnd(sc, s)) return [{ text: `${hhmm(s.clock.now)} — 밤샘 중입니다. 더 일할수록 내일 늦게 시작해요. 「오늘 일 마치기」로 하루를 닫으세요.`, tone: 'done' }];
   } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
+  const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
+  if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.`, tone: 'urgent' });
   if (me === 'ruling') {
     const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
     const carried = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster').length;
@@ -205,6 +207,13 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (talks.length && out.length < 2) {
     const t = talks.find((x) => x.bill) ?? talks[0];
     out.push({ text: `${venueName(t.venue, role)}에 면담 요청이 ${talks.length}건 있습니다. ${josa(t.who.title, '이', '가')} 만나자고 합니다 — 「${t.topic}」`, tone: 'tip' });
+  }
+  if (out.length < 2 && s.members) {
+    const close = sc.bills.find((b) => {
+      const st = s.bills[b.id];
+      return st.known !== false && (st.status === 'scheduled' || st.status === 'filibuster') && b.weight[me] >= 2;
+    });
+    if (close) out.push({ text: `「${close.title}」 표결이 다가옵니다 — 👥 의원 명부에서 흔들리는 의원을 찾아가면 표가 움직여요.`, tone: 'tip' });
   }
   if (out.length === 0) {
     out.push(sc.clock && s.clock
@@ -246,12 +255,13 @@ export function whoDid(s: GameState, l: { text: string; byTeammate?: boolean; si
     ['ally', s.parties.ally.name],
   ];
   let who: Who = 'none';
-  for (const [w, name] of names) {
+  for (const [w, name] of text.startsWith('👥') ? [] : names) {
     const m = text.match(new RegExp(`^${name}\\s*[:,]\\s*`));
     if (m) { who = w; text = text.slice(m[0].length); break; }
     if (text.startsWith(name)) { who = w; break; }
   }
-  if (who === 'none' && useSide && l.side) who = l.side === me ? 'me' : 'rival';
+  // 의원 접촉 기록(👥)은 이름이 의원 소속으로 시작하므로 기록한 진영으로 가린다
+  if (who === 'none' && (useSide || l.text.startsWith('👥')) && l.side) who = l.side === me ? 'me' : 'rival';
   // 정당명 없는 아침 선택은 플레이어 자신의 기록 (상대 선택은 「정당명:」으로 남는다)
   if (who === 'none' && choice && (!l.side || l.side === me)) who = 'me';
   if (who === 'none' && l.byTeammate && l.side === me) who = 'me';

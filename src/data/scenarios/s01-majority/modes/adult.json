@@ -339,6 +339,11 @@
           "glyph": "🏛"
         },
         {
+          "id": "annex",
+          "name": "의원회관",
+          "glyph": "🏢"
+        },
+        {
           "id": "party",
           "name": "당사",
           "glyph": "🚩"
@@ -434,6 +439,36 @@
           "backroom",
           "office",
           25
+        ],
+        [
+          "annex",
+          "hall",
+          10
+        ],
+        [
+          "annex",
+          "party",
+          20
+        ],
+        [
+          "annex",
+          "media",
+          30
+        ],
+        [
+          "annex",
+          "street",
+          25
+        ],
+        [
+          "annex",
+          "backroom",
+          15
+        ],
+        [
+          "annex",
+          "office",
+          30
         ]
       ],
       "travelDefault": 30,
@@ -620,6 +655,1089 @@
       "kindMinutes": {
         "schedule": 60,
         "filibuster": 60
+      },
+      "regions": [
+        {
+          "id": "capital",
+          "name": "수도권",
+          "minutes": 40
+        },
+        {
+          "id": "gangwon",
+          "name": "강원",
+          "minutes": 120
+        },
+        {
+          "id": "chungcheong",
+          "name": "충청",
+          "minutes": 90
+        },
+        {
+          "id": "daegyeong",
+          "name": "대구·경북",
+          "minutes": 150
+        },
+        {
+          "id": "honam",
+          "name": "호남",
+          "minutes": 160
+        },
+        {
+          "id": "bugyeong",
+          "name": "부산·울산·경남",
+          "minutes": 170
+        },
+        {
+          "id": "jeju",
+          "name": "제주",
+          "minutes": 150
+        }
+      ]
+    },
+    "members": [
+      {
+        "id": "m_r1",
+        "party": "ruling",
+        "seniority": 1,
+        "region": "capital",
+        "committee": "법사위",
+        "lean": {
+          "judicial": -2,
+          "procedural": -1,
+          "economic": 0,
+          "welfare": 1
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "초선이 법사위에서 할 수 있는 말은 하나뿐입니다. 「이건 좀 이상합니다」.",
+          "당론은 존중합니다. 그런데 회의록에 제 이름이 남는 건 저예요."
+        ]
+      },
+      {
+        "id": "m_r2",
+        "party": "ruling",
+        "seniority": 1,
+        "region": "chungcheong",
+        "committee": "정무위",
+        "lean": {
+          "judicial": 0,
+          "procedural": -2,
+          "economic": 1,
+          "welfare": 0
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "지역에선 절차 얘기 안 합니다. 그런데 「날치기」라는 말은 기가 막히게 알아들어요.",
+          "주말마다 내려가 경로당 돌면, 국회 일이 다르게 보입니다."
+        ]
+      },
+      {
+        "id": "m_r3",
+        "party": "ruling",
+        "seniority": 2,
+        "region": "bugyeong",
+        "committee": "국토위",
+        "lean": {
+          "judicial": -1,
+          "procedural": -1,
+          "economic": 1,
+          "welfare": 0
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "우리 권역은 한 번 등 돌리면 다시 안 옵니다. 그래서 저는 신중한 겁니다.",
+          "주택 법안이면 언제든 앞장서죠. 사법 쪽은… 좀 보겠습니다."
+        ]
+      },
+      {
+        "id": "m_r4",
+        "party": "ruling",
+        "seniority": 2,
+        "region": "capital",
+        "committee": "기재위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 0,
+          "economic": -2,
+          "welfare": 1
+        },
+        "wants": "leader",
+        "schedule": "media",
+        "lines": [
+          "자사주 소각 의무화요? 시장에 맡길 일을 법으로 정하면 탈이 납니다.",
+          "방송 나가서 당 입장 설명하는 건 제가 제일 많이 합니다. 그러니 저한테도 설명을 해 주셔야죠."
+        ]
+      },
+      {
+        "id": "m_r5",
+        "party": "ruling",
+        "seniority": 1,
+        "region": "gangwon",
+        "committee": "복지위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 0,
+          "economic": 0,
+          "welfare": 2
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "아동수당이면 제가 제일 먼저 손 듭니다. 산골 학교가 문 닫는 걸 봤거든요.",
+          "강원까지 와 주신 건 처음이네요. 그 성의는 기억하겠습니다."
+        ]
+      },
+      {
+        "id": "m_r6",
+        "party": "ruling",
+        "seniority": 4,
+        "region": "daegyeong",
+        "committee": "행안위",
+        "lean": {
+          "judicial": 1,
+          "procedural": 1,
+          "economic": 1,
+          "welfare": 0
+        },
+        "wants": "leader",
+        "schedule": "party",
+        "lines": [
+          "네 번 당선되는 동안 배운 건 하나입니다. 표결 전날 밤에 오는 사람이 진짜다.",
+          "다음 지도부 얘기라면, 문 닫고 하죠."
+        ]
+      },
+      {
+        "id": "m_r7",
+        "party": "ruling",
+        "seniority": 3,
+        "region": "honam",
+        "committee": "산자위",
+        "lean": {
+          "judicial": 1,
+          "procedural": 0,
+          "economic": 1,
+          "welfare": 1
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "우리 당이 이 권역에서 의원 낸 게 몇 명인지 아십니까. 그만큼 제 말은 무겁습니다.",
+          "상임위원장 자리 얘기는 농담으로라도 꺼내지 마세요. …진심이면 다르고요."
+        ]
+      },
+      {
+        "id": "m_a1",
+        "party": "ally",
+        "seniority": 2,
+        "region": "capital",
+        "committee": "정개특위",
+        "lean": {
+          "judicial": 0,
+          "procedural": -2,
+          "economic": 0,
+          "welfare": 1
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "작은 당이 살아남는 길은 선거법뿐입니다. 그건 양보 못 합니다.",
+          "협력은 하죠. 거수기는 안 합니다."
+        ]
+      },
+      {
+        "id": "m_a2",
+        "party": "ally",
+        "seniority": 1,
+        "region": "honam",
+        "committee": "교육위",
+        "lean": {
+          "judicial": 1,
+          "procedural": 0,
+          "economic": -1,
+          "welfare": 1
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "저희 당 의석이 몇 석인지 다들 세어 보시더군요. 그 몇 석이 오늘은 캐스팅보트입니다.",
+          "지역 현안 하나 같이 풀어 주시면 그다음은 쉽습니다."
+        ]
+      },
+      {
+        "id": "m_a3",
+        "party": "ally",
+        "seniority": 1,
+        "region": "chungcheong",
+        "committee": "환노위",
+        "lean": {
+          "judicial": -1,
+          "procedural": 0,
+          "economic": 0,
+          "welfare": 2
+        },
+        "wants": "stage",
+        "schedule": "media",
+        "lines": [
+          "라디오에서 「소신 투표」라고 말해 버렸어요. 이제 와서 물리기 어렵습니다.",
+          "복지 법안이면 저희가 먼저 나섭니다."
+        ]
+      },
+      {
+        "id": "m_a4",
+        "party": "ally",
+        "seniority": 3,
+        "region": "bugyeong",
+        "committee": "과방위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 1,
+          "economic": 1,
+          "welfare": 0
+        },
+        "wants": "leader",
+        "schedule": "party",
+        "lines": [
+          "저희 당 다음 대표 선거, 누가 밀어 주느냐가 다 보입니다.",
+          "원칙은 원칙이고, 셈은 셈이죠."
+        ]
+      },
+      {
+        "id": "m_o1",
+        "party": "opposition",
+        "seniority": 1,
+        "region": "capital",
+        "committee": "법사위",
+        "lean": {
+          "judicial": 2,
+          "procedural": 1,
+          "economic": 0,
+          "welfare": 0
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "반대만 해서는 법사위에서 할 일이 없습니다. 고칠 데를 찾는 게 제 일이에요.",
+          "대법관 수가 문제가 아니라, 어떻게 뽑느냐가 문제 아닙니까."
+        ]
+      },
+      {
+        "id": "m_o2",
+        "party": "opposition",
+        "seniority": 1,
+        "region": "chungcheong",
+        "committee": "국토위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 1,
+          "economic": 2,
+          "welfare": 0
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "주택 공급은 우리 권역 숙원입니다. 당론이 반대라도 저는 고민해야죠.",
+          "충청은 늘 가운데서 저울질합니다. 저도 그렇고요."
+        ]
+      },
+      {
+        "id": "m_o3",
+        "party": "opposition",
+        "seniority": 2,
+        "region": "daegyeong",
+        "committee": "정무위",
+        "lean": {
+          "judicial": 1,
+          "procedural": 0,
+          "economic": 1,
+          "welfare": 0
+        },
+        "wants": "leader",
+        "schedule": "media",
+        "lines": [
+          "방송에선 세게 말합니다. 표결은… 그날 봐야죠.",
+          "다음 지도부 선거에서 제 편이 되어 주실 분이면, 얘기가 길어질 수 있습니다."
+        ]
+      },
+      {
+        "id": "m_o4",
+        "party": "opposition",
+        "seniority": 1,
+        "region": "gangwon",
+        "committee": "복지위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 0,
+          "economic": 0,
+          "welfare": 2
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "아이 키우는 집 숫자가 줄어드는 게 눈에 보입니다. 아동수당엔 반대 못 해요.",
+          "여기까지 오셨으니 밥은 드시고 가세요."
+        ]
+      },
+      {
+        "id": "m_o5",
+        "party": "opposition",
+        "seniority": 2,
+        "region": "bugyeong",
+        "committee": "산자위",
+        "lean": {
+          "judicial": 0,
+          "procedural": -1,
+          "economic": 1,
+          "welfare": 1
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "우리 당 지도부는 저를 「이탈 예비군」이라고 부르더군요.",
+          "공동 발의에 제 이름 넣어 주시면, 그게 제 지역에선 성과입니다."
+        ]
+      },
+      {
+        "id": "m_o6",
+        "party": "opposition",
+        "seniority": 4,
+        "region": "jeju",
+        "committee": "행안위",
+        "lean": {
+          "judicial": -1,
+          "procedural": -1,
+          "economic": -1,
+          "welfare": 0
+        },
+        "wants": "leader",
+        "schedule": "party",
+        "lines": [
+          "네 번째 임기입니다. 당이 흔들릴 때 붙잡는 게 제 역할이죠.",
+          "섬에서 올라오는 비행기 안에서 표 계산은 다 끝냅니다."
+        ]
+      },
+      {
+        "id": "m_o7",
+        "party": "opposition",
+        "seniority": 3,
+        "region": "honam",
+        "committee": "기재위",
+        "lean": {
+          "judicial": -1,
+          "procedural": 0,
+          "economic": -1,
+          "welfare": 1
+        },
+        "wants": "stage",
+        "schedule": "party",
+        "lines": [
+          "당론 정하는 회의엔 늘 끝까지 남습니다. 그래야 내 말이 들어가니까.",
+          "상대 당 사람이 제 방에 오면, 다음 날 우리 당 사람이 다 압니다."
+        ]
+      },
+      {
+        "id": "m_i1",
+        "party": "independent",
+        "seniority": 3,
+        "region": "daegyeong",
+        "committee": "국토위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 0,
+          "economic": 2,
+          "welfare": 0
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "당이 없으니 지역구가 곧 당입니다.",
+          "주택이든 뭐든, 우리 권역에 뭐가 떨어지는지만 봅니다."
+        ]
+      },
+      {
+        "id": "m_i2",
+        "party": "independent",
+        "seniority": 1,
+        "region": "jeju",
+        "committee": "농해수위",
+        "lean": {
+          "judicial": -1,
+          "procedural": -1,
+          "economic": 0,
+          "welfare": 1
+        },
+        "wants": "region",
+        "schedule": "region",
+        "lines": [
+          "섬의 한 표는 육지의 한 표보다 무겁게 써야 합니다.",
+          "비행기 시간 맞춰 오신 건 처음 봤습니다."
+        ]
+      },
+      {
+        "id": "m_i3",
+        "party": "independent",
+        "seniority": 2,
+        "region": "capital",
+        "committee": "과방위",
+        "lean": {
+          "judicial": 1,
+          "procedural": -1,
+          "economic": 0,
+          "welfare": 0
+        },
+        "wants": "region",
+        "schedule": "media",
+        "lines": [
+          "저는 어느 편도 아닙니다. 그래서 다들 저를 자기 편이라고 생각하죠.",
+          "카메라 앞에선 원칙, 카메라 밖에선 협상. 둘 다 진심입니다."
+        ]
+      },
+      {
+        "id": "m_i4",
+        "party": "independent",
+        "seniority": 2,
+        "region": "honam",
+        "committee": "교육위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 1,
+          "economic": -1,
+          "welfare": 2
+        },
+        "wants": "stage",
+        "schedule": "annex",
+        "lines": [
+          "당을 나온 이유요? 당론 때문이죠. 그러니 당론 얘기는 하지 마십시오.",
+          "상임위에서 제 법안 한 줄만 받아 주시면 됩니다."
+        ]
+      },
+      {
+        "id": "m_i5",
+        "party": "independent",
+        "seniority": 1,
+        "region": "bugyeong",
+        "committee": "환노위",
+        "lean": {
+          "judicial": 0,
+          "procedural": 0,
+          "economic": 1,
+          "welfare": 1
+        },
+        "wants": "leader",
+        "schedule": "annex",
+        "lines": [
+          "복당 얘기가 오가는 중이라, 지금 표 하나하나가 이력서예요.",
+          "누가 저를 데려가려는지는 표결 날 알게 될 겁니다."
+        ]
+      },
+      {
+        "id": "m_i6",
+        "party": "independent",
+        "seniority": 5,
+        "region": "chungcheong",
+        "committee": "정개특위",
+        "lean": {
+          "judicial": -1,
+          "procedural": 0,
+          "economic": 0,
+          "welfare": 0
+        },
+        "wants": "leader",
+        "schedule": "party",
+        "lines": [
+          "다섯 번 당선됐습니다. 당은 세 번 바뀌었고요.",
+          "선거법은 다음 선거의 지도입니다. 지도를 그리는 자리엔 제가 있어야죠."
+        ]
+      }
+    ],
+    "memberRules": {
+      "aiVisits": 2,
+      "approaches": [
+        {
+          "id": "chat",
+          "kind": "chat",
+          "label": "차 한잔 — 안부",
+          "desc": "법안 얘기는 꺼내지 않는다. 관계만 다진다.",
+          "minutes": 30,
+          "rel": 8
+        },
+        {
+          "id": "persuade",
+          "kind": "persuade",
+          "label": "법안 설득",
+          "desc": "찬반 논거를 들고 가서 입장을 묻는다. 성향·관계·찾아온 횟수가 확률을 정한다.",
+          "minutes": 40,
+          "base": 0.35,
+          "rel": 2
+        },
+        {
+          "id": "promise",
+          "kind": "promise",
+          "label": "약속하고 부탁",
+          "desc": "원하는 것을 약속하고 표를 부탁한다. 성공하면 약속 장부에 남고, 기한 안에 지켜야 한다.",
+          "minutes": 40,
+          "base": 0.6,
+          "rel": 4
+        },
+        {
+          "id": "bribe",
+          "kind": "bribe",
+          "label": "⚠ 공천 거래 제안",
+          "desc": "다음 공천을 걸고 표를 산다. 절차 밖의 선택 — 되돌릴 수 없다.",
+          "minutes": 20,
+          "base": 0.9,
+          "outOfProcedure": true,
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -30
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -10
+            }
+          ]
+        }
+      ],
+      "promiseKinds": {
+        "ruling": [
+          {
+            "id": "r_p_region",
+            "label": "지역 예산 반영",
+            "desc": "다음 예산안에 그 권역 사업을 넣어 준다.",
+            "want": "region",
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "r_p_stage",
+            "label": "상임위 자리 배려",
+            "desc": "원하는 상임위·간사 자리를 챙겨 준다.",
+            "want": "stage",
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "r_p_leader",
+            "label": "다음 지도부 선거 지지",
+            "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+            "want": "leader",
+            "due": 3,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          }
+        ],
+        "opposition": [
+          {
+            "id": "o_p_region",
+            "label": "지역 현안 공조",
+            "desc": "그 권역 숙원 사업을 공동 현안으로 올려 준다.",
+            "want": "region",
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "o_p_stage",
+            "label": "공동 발의 이름 올리기",
+            "desc": "당의 간판 법안에 공동 발의자로 이름을 올려 준다.",
+            "want": "stage",
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "o_p_leader",
+            "label": "다음 지도부 선거 지지",
+            "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+            "want": "leader",
+            "due": 3,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          }
+        ]
+      },
+      "schedules": {
+        "annex": [
+          [
+            {
+              "from": 420,
+              "to": 540,
+              "place": "annex"
+            },
+            {
+              "from": 540,
+              "to": 600,
+              "place": "party"
+            },
+            {
+              "from": 600,
+              "to": 780,
+              "place": "annex"
+            },
+            {
+              "from": 780,
+              "to": 840,
+              "place": "transit"
+            },
+            {
+              "from": 840,
+              "to": 1020,
+              "place": "hall"
+            },
+            {
+              "from": 1020,
+              "to": 1260,
+              "place": "annex"
+            },
+            {
+              "from": 1260,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 600,
+              "place": "annex"
+            },
+            {
+              "from": 600,
+              "to": 720,
+              "place": "hall"
+            },
+            {
+              "from": 720,
+              "to": 840,
+              "place": "backroom"
+            },
+            {
+              "from": 840,
+              "to": 960,
+              "place": "hall"
+            },
+            {
+              "from": 960,
+              "to": 1200,
+              "place": "annex"
+            },
+            {
+              "from": 1200,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 480,
+              "place": "transit"
+            },
+            {
+              "from": 480,
+              "to": 720,
+              "place": "annex"
+            },
+            {
+              "from": 720,
+              "to": 780,
+              "place": "media"
+            },
+            {
+              "from": 780,
+              "to": 840,
+              "place": "transit"
+            },
+            {
+              "from": 840,
+              "to": 1080,
+              "place": "hall"
+            },
+            {
+              "from": 1080,
+              "to": 1320,
+              "place": "annex"
+            },
+            {
+              "from": 1320,
+              "to": 1500,
+              "place": "transit"
+            }
+          ]
+        ],
+        "region": [
+          [
+            {
+              "from": 420,
+              "to": 660,
+              "place": "region"
+            },
+            {
+              "from": 660,
+              "to": 840,
+              "place": "transit"
+            },
+            {
+              "from": 840,
+              "to": 1020,
+              "place": "hall"
+            },
+            {
+              "from": 1020,
+              "to": 1200,
+              "place": "annex"
+            },
+            {
+              "from": 1200,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 600,
+              "place": "annex"
+            },
+            {
+              "from": 600,
+              "to": 840,
+              "place": "hall"
+            },
+            {
+              "from": 840,
+              "to": 960,
+              "place": "annex"
+            },
+            {
+              "from": 960,
+              "to": 1080,
+              "place": "transit"
+            },
+            {
+              "from": 1080,
+              "to": 1500,
+              "place": "region"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 540,
+              "place": "annex"
+            },
+            {
+              "from": 540,
+              "to": 840,
+              "place": "hall"
+            },
+            {
+              "from": 840,
+              "to": 1080,
+              "place": "annex"
+            },
+            {
+              "from": 1080,
+              "to": 1260,
+              "place": "party"
+            },
+            {
+              "from": 1260,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 780,
+              "place": "region"
+            },
+            {
+              "from": 780,
+              "to": 960,
+              "place": "transit"
+            },
+            {
+              "from": 960,
+              "to": 1200,
+              "place": "annex"
+            },
+            {
+              "from": 1200,
+              "to": 1500,
+              "place": "transit"
+            }
+          ]
+        ],
+        "media": [
+          [
+            {
+              "from": 420,
+              "to": 540,
+              "place": "media"
+            },
+            {
+              "from": 540,
+              "to": 600,
+              "place": "transit"
+            },
+            {
+              "from": 600,
+              "to": 840,
+              "place": "annex"
+            },
+            {
+              "from": 840,
+              "to": 1020,
+              "place": "hall"
+            },
+            {
+              "from": 1020,
+              "to": 1140,
+              "place": "annex"
+            },
+            {
+              "from": 1140,
+              "to": 1260,
+              "place": "media"
+            },
+            {
+              "from": 1260,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 600,
+              "place": "annex"
+            },
+            {
+              "from": 600,
+              "to": 720,
+              "place": "media"
+            },
+            {
+              "from": 720,
+              "to": 840,
+              "place": "annex"
+            },
+            {
+              "from": 840,
+              "to": 1080,
+              "place": "hall"
+            },
+            {
+              "from": 1080,
+              "to": 1500,
+              "place": "annex"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 480,
+              "place": "transit"
+            },
+            {
+              "from": 480,
+              "to": 600,
+              "place": "media"
+            },
+            {
+              "from": 600,
+              "to": 900,
+              "place": "hall"
+            },
+            {
+              "from": 900,
+              "to": 1080,
+              "place": "annex"
+            },
+            {
+              "from": 1080,
+              "to": 1200,
+              "place": "backroom"
+            },
+            {
+              "from": 1200,
+              "to": 1500,
+              "place": "transit"
+            }
+          ]
+        ],
+        "party": [
+          [
+            {
+              "from": 420,
+              "to": 540,
+              "place": "party"
+            },
+            {
+              "from": 540,
+              "to": 600,
+              "place": "transit"
+            },
+            {
+              "from": 600,
+              "to": 840,
+              "place": "annex"
+            },
+            {
+              "from": 840,
+              "to": 1020,
+              "place": "hall"
+            },
+            {
+              "from": 1020,
+              "to": 1200,
+              "place": "party"
+            },
+            {
+              "from": 1200,
+              "to": 1320,
+              "place": "backroom"
+            },
+            {
+              "from": 1320,
+              "to": 1500,
+              "place": "transit"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 660,
+              "place": "party"
+            },
+            {
+              "from": 660,
+              "to": 840,
+              "place": "backroom"
+            },
+            {
+              "from": 840,
+              "to": 1080,
+              "place": "hall"
+            },
+            {
+              "from": 1080,
+              "to": 1500,
+              "place": "annex"
+            }
+          ],
+          [
+            {
+              "from": 420,
+              "to": 600,
+              "place": "annex"
+            },
+            {
+              "from": 600,
+              "to": 780,
+              "place": "party"
+            },
+            {
+              "from": 780,
+              "to": 840,
+              "place": "transit"
+            },
+            {
+              "from": 840,
+              "to": 1080,
+              "place": "hall"
+            },
+            {
+              "from": 1080,
+              "to": 1260,
+              "place": "party"
+            },
+            {
+              "from": 1260,
+              "to": 1500,
+              "place": "transit"
+            }
+          ]
+        ]
       }
     }
   },

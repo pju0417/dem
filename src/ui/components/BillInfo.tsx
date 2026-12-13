@@ -1,4 +1,4 @@
-import { forecastBill, oppositionLine, strikeChance, type Bill, type GameState, type Scenario } from '../../engine';
+import { forecastBill, memberSwing, oppositionLine, strikeChance, type Bill, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips } from '../feedback';
@@ -6,6 +6,7 @@ import { Button, Modal, SIDE_LABEL, Stamp } from './common';
 import { CATEGORY, STANCE, STANCE_COLOR } from './BillList';
 import { EffectChips } from './Guide';
 import { TalkLink } from './Talk';
+import { WaveringMembers } from './Members';
 
 const LIVE = ['pending', 'scheduled', 'filibuster'];
 
@@ -26,6 +27,7 @@ export function Forecast({ sc, s, bill, compact }: { sc: Scenario; s: GameState;
   if (!LIVE.includes(st.status)) return null;
   const f = forecastBill(s, bill, sc.totalSeats);
   const swing = st.support ?? 0;
+  const people = memberSwing(s, bill.id);
   const fog = sc.difficulty?.forecastFog ?? 0;
   const cell = (label: string, yes: number, needed: number) => {
     const r = fogged(yes, needed, fog);
@@ -46,6 +48,11 @@ export function Forecast({ sc, s, bill, compact }: { sc: Scenario; s: GameState;
       {swing !== 0 && (
         <span className={`rounded-md px-1.5 py-0.5 font-black ${swing * (s.playerSide === 'ruling' ? 1 : -1) > 0 ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`}>
           면담으로 움직인 표 {swing > 0 ? `+${swing}` : swing}
+        </span>
+      )}
+      {people !== 0 && (
+        <span className={`rounded-md px-1.5 py-0.5 font-black ${people * (s.playerSide === 'ruling' ? 1 : -1) > 0 ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`}>
+          👥 의원 {people > 0 ? `+${people}` : people}
         </span>
       )}
     </span>
@@ -155,11 +162,12 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <p className="mt-2 text-xs leading-relaxed text-ink-400">
             {ruling.name} {f.vote.breakdown.ruling}표{f.vote.breakdown.defectors ? `(이탈 ${f.vote.breakdown.defectors})` : ''} · {s.parties.ally.name} {f.vote.breakdown.ally} · 무소속 약 {f.vote.breakdown.independent}
             {` · ${opp.name} ${f.vote.breakdown.opposition}${s.bills[b.id].amended ? '' : { block: '(당론 반대)', watch: '(자유투표)', amend: '' }[oppositionLine(s, b)]}`}
-            {f.vote.breakdown.swing ? ` · 면담으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}
+            {f.vote.breakdown.swing ? ` · 면담·의원 설득으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}
             <br />무소속 표는 기댓값입니다. 당내 결속·협력정당 관계·중도 신뢰·면담에 따라 표가 움직입니다.
           </p>
           )}
           <TalkLink sc={sc} s={s} billId={b.id} />
+          <WaveringMembers sc={sc} s={s} billId={b.id} />
         </div>
       )}
       <Button className="mt-5 w-full" variant="ghost" onClick={onClose}>닫기</Button>

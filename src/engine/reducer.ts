@@ -10,6 +10,7 @@ import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } 
 import { availableTalks, followPath, runTalk } from './talks';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
 import { actionCost, attend, canAttend, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost } from './clock';
+import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -51,6 +52,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     return s;
   }
   initChapters(sc, s);
+  initMembers(sc, s);
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -129,6 +131,7 @@ function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.lastTalk = undefined;
   s.ap = sc.clock ? 0 : apPerDay(sc, s);
   if (sc.clock) startClock(sc, s);
+  startMembersDay(sc, s, rng);
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
@@ -281,7 +284,7 @@ function evening(sc: Scenario, s: GameState, rng: Rng, floor: GameState['log'] =
     g.approval = clamp(Math.round(g.approval + approvalShift(s, side)));
   }
   s.dayStart = undefined;
-  const today = s.log.filter((l) => l.day === s.day);
+  const today = s.log.filter((l) => l.day === s.day && !l.offRecord);
   // 우선순위: 본회의 결과 → 그 밖의 결과(발각 등) → 그 밖의 기록 → 아침에 터진 속보
   const rank = (l: (typeof today)[number]) =>
     l.text.startsWith('[속보]') ? 3 : floor.includes(l) ? 0 : l.tone && l.tone !== 'neutral' ? 1 : 2;
@@ -399,6 +402,14 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       attend(sc, s, f);
       break;
     }
+    case 'visit': {
+      if (!visit(sc, s, cmd.memberId, cmd.approach, rng, cmd.billId, cmd.promiseKind)) return prev;
+      break;
+    }
+    case 'keepPromise': {
+      if (!keepPromise(sc, s, cmd.promiseId)) return prev;
+      break;
+    }
     case 'endStrategy': {
       if (s.phase !== 'strategy') return prev;
       if (sc.clock && s.clock) closeClock(sc, s);
@@ -417,6 +428,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
             log(s, `회기 종료로 「${billById(sc, id).title}」 처리 무산`, 'opposition', 'good');
           }
         }
+        expirePromises(sc, s, s.day);
         scoreChapter(sc, s);
         s.ending = finalize(sc, s, rng);
         s.phase = 'ended';
@@ -444,6 +456,7 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
     s.world.allyRelation = clamp(s.world.allyRelation - decay);
     log(s, `${s.parties.ally.name}, "법안마다 따로 판단" — 협력 관계 ${decay} 식음`, 'opposition');
   }
+  expirePromises(sc, s, s.day);
   s.day += 1;
   startMorning(sc, s, rng);
 }

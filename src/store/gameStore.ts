@@ -76,6 +76,9 @@ interface Store {
   /** 진행 중인 면담 창 */
   talkOpen?: string;
   openTalk: (id?: string) => void;
+  /** 찾아가는 중인 의원 */
+  memberOpen?: string;
+  openMember: (id?: string) => void;
   /** 오늘 아침 시점의 수치 — 저녁 「오늘의 결산」 비교 기준 */
   dayBaseline?: Metrics;
   /** 처음 하는 사람용 안내 */
@@ -189,6 +192,7 @@ export const useGame = create<Store>((set, get) => ({
   openBill: (id) => set({ billInfo: id }),
   // 면담 창을 열면 법안 설명 창은 닫는다 (창이 겹치지 않게)
   openTalk: (id) => set(id ? { talkOpen: id, billInfo: undefined } : { talkOpen: undefined, talkResult: undefined }),
+  openMember: (id) => set(id ? { memberOpen: id, billInfo: undefined } : { memberOpen: undefined }),
   openTutorial: () => set({ tutorialOpen: true }),
   glossaryOpen: false,
   // 안내 창에서 열면 안내 창은 닫는다 (창이 겹치지 않게)
@@ -217,7 +221,7 @@ export const useGame = create<Store>((set, get) => ({
     set({
       game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', savesOpen: false,
       dayBaseline: sc.night ? undefined : metrics(sc, g),
-      result: undefined, talkResult: undefined, talkOpen: undefined, billInfo: undefined, tutorialOpen: false, chapterCard: undefined,
+      result: undefined, talkResult: undefined, talkOpen: undefined, memberOpen: undefined, billInfo: undefined, tutorialOpen: false, chapterCard: undefined,
     });
   },
   hasSave: () => !!readSlot('auto'),

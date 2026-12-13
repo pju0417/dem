@@ -115,6 +115,15 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
         brief: `${org} ${t.who.title}의 상반신 초상. 「${t.topic}」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. ${party ? '배지·넥타이 등 소품에만 정당 색.' : '정당 색 없이 중립 톤.'}`,
       };
     }),
+    ...(sc.members ?? []).map((m) => {
+      const party = sc.parties.find((x) => x.role === m.party)!;
+      const sen = m.seniority <= 1 ? '초선' : `${m.seniority}선`;
+      return {
+        id: `${sc.id}/member-${m.id}`, w: 512, h: 512,
+        where: `의원 명부·찾아가기 창 초상 — ${party.name} ${sen} 의원 (${m.committee}) (원형으로 잘림)`,
+        brief: `${party.name}(${party.color}) ${sen} 국회의원의 상반신 초상. 이 인물의 한마디: "${m.lines[0]}" — 그 말투가 느껴지는 표정. 실존 인물을 닮지 않은 가상의 얼굴. 배지·넥타이 등 소품에만 정당 색.`,
+      };
+    }),
     ...(sc.issues ?? []).map((i) => ({
       id: `${sc.id}/issue-${i.id}`, w: 480, h: 270,
       where: `이슈 보드 카드 — ${i.title}${i.spawnOnly ? (i.id.startsWith('S_') ? ' (스캔들)' : ' (가짜뉴스)') : ''} · 없으면 outlet-${i.outlet} 사용`,

@@ -20,6 +20,7 @@ import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
 import { ChapterCard, ChapterInterlude, ChapterTag } from '../components/Chapters';
 import { ClockChip, DayPlan } from '../components/Clock';
+import { MemberModal, MemberRoster } from '../components/Members';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -599,6 +600,7 @@ export function Main() {
   const agenda = sc.aides ? (
     <div className="space-y-3">
       <DayPlan sc={sc} s={s} color={me.color} />
+      <MemberRoster sc={sc} s={s} color={me.color} />
       <SectionTitle>🗓 오늘의 일정</SectionTitle>
       <AgendaHub sc={sc} s={s} />
       <button
@@ -615,6 +617,7 @@ export function Main() {
   ) : (
     <div className="space-y-3">
       <DayPlan sc={sc} s={s} color={me.color} />
+      <MemberRoster sc={sc} s={s} color={me.color} />
       <ActionPanel sc={sc} s={s} />
     </div>
   );
@@ -714,6 +717,7 @@ export function Main() {
       <GlossaryModal sc={sc} />
       <ResultModal sc={sc} s={s} />
       <TalkModal sc={sc} s={s} />
+      <MemberModal sc={sc} s={s} />
       <BillInfo sc={sc} s={s} />
       <ConfirmModal
         open={leaving}

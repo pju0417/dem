@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import { getScenario } from '../src/data/scenarios';
+import regions from '../src/data/regions.json';
+import {
+  canKeep, canVisit, createGame, forecastBill, memberById, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
+  type GameState, type Scenario, type Side,
+} from '../src/engine';
+
+const sc = getScenario('s01-majority', 'adult');
+const rules = sc.memberRules!;
+
+function toStrategy(s: GameState, on: Scenario = sc): GameState {
+  for (let g = 0; g < 30 && s.phase !== 'strategy' && s.phase !== 'ended'; g++) {
+    if (s.phase === 'morning') s = s.currentEventId ? reduce(on, s, { type: 'chooseEvent', index: 0 }) : reduce(on, s, { type: 'brief', billId: s.briefs![0], index: 0 });
+    else if (s.phase === 'evening') s = reduce(on, s, { type: 'nextDay' });
+    else if (s.phase === 'interlude') s = reduce(on, s, { type: 'chooseTransition', index: 0 });
+  }
+  return s;
+}
+
+const game = (role: string, seed = 3) => {
+  const r = sc.roles!.find((x) => x.id === role)!;
+  return toStrategy(createGame(sc, r.side, seed, { role }));
+};
+
+const nextDay = (s: GameState) => toStrategy(reduce(sc, reduce(sc, s, { type: 'endStrategy' }), { type: 'nextDay' }));
+
+describe('의원 명부 데이터 (S01 심화판)', () => {
+  const ms = sc.members!;
+
+  it('24명 — 이름 없이 부르는 말이 서로 겹치지 않고, 권역·일정표가 있다', () => {
+    expect(ms.length).toBe(24);
+    const labels = ms.map((m) => memberLabel(sc, m));
+    expect(new Set(labels).size).toBe(ms.length);
+    const regionIds = regions.regions.map((r) => r.id);
+    for (const m of ms) {
+      expect(regionIds).toContain(m.region);
+      expect(sc.clock!.regions!.map((r) => r.id)).toContain(m.region);
+      expect(Object.keys(rules.schedules)).toContain(m.schedule);
+      expect(m.lines.length).toBeGreaterThanOrEqual(2);
+      expect(m.lines.length).toBeLessThanOrEqual(3);
+      for (const v of Object.values(m.lean)) expect(Math.abs(v!)).toBeLessThanOrEqual(2);
+      expect(rules.promiseKinds.ruling.map((k) => k.want)).toContain(m.wants);
+    }
+    const lines = ms.flatMap((m) => m.lines);
+    expect(new Set(lines).size).toBe(lines.length);
+  });
+
+  it('양 진영 대칭 — 여당·야당 의원 수, 처음부터 고민 중인 의원 수가 같다', () => {
+    const count = (p: string) => ms.filter((m) => m.party === p).length;
+    expect(count('ruling')).toBe(count('opposition'));
+    const torn = (party: string, sign: number) => ms.filter((m) => m.party === party && Object.values(m.lean).some((v) => v! * sign >= 2)).length;
+    expect(torn('ruling', -1)).toBe(torn('opposition', 1));
+  });
+
+  it('약속 종류는 진영마다 같은 수·같은 무게, 원하는 것 셋을 하나씩 맞춘다', () => {
+    const weight = (side: Side) =>
+      rules.promiseKinds[side].map((k) => [k.want, k.due, k.keepMinutes, k.keepEffects.reduce((n, e) => n + (e.delta ?? 0), 0), k.brokenEffects.reduce((n, e) => n + (e.delta ?? 0), 0)]).sort();
+    expect(weight('ruling')).toEqual(weight('opposition'));
+    expect(new Set(rules.promiseKinds.ruling.map((k) => k.want))).toEqual(new Set(['region', 'stage', 'leader']));
+  });
+
+  it('⚠ 절차 밖 접근은 다른 절차 밖 행동과 같은 강도로 처벌', () => {
+    const oop = rules.approaches.filter((a) => a.outOfProcedure);
+    expect(oop.length).toBe(1);
+    const action = sc.actions.find((a) => a.outOfProcedure)!;
+    expect(oop[0].effects).toEqual(action.effects);
+  });
+
+  it('일정표의 장소는 모두 아는 곳이고, 시간 블록이 겹치지 않는다', () => {
+    const ids = new Set([...sc.clock!.places.map((p) => p.id), 'region', 'transit']);
+    for (const variants of Object.values(rules.schedules)) {
+      for (const day of variants) {
+        for (let i = 0; i < day.length; i++) {
+          expect(ids).toContain(day[i].place);
+          expect(day[i].from).toBeLessThan(day[i].to);
+          if (i) expect(day[i].from).toBeGreaterThanOrEqual(day[i - 1].to);
+        }
+      }
+    }
+  });
+});
+
+describe('의원 표 → 표결', () => {
+  it('야당 의원 찬성은 +1, 여당 의원 반대는 −1, 고민 중·당론은 0', () => {
+    const s = game('r_floor');
+    const b = sc.bills.find((x) => x.id === 'B1')!;
+    for (const m of Object.values(s.members!)) for (const k of Object.keys(m.stance)) m.stance[k] = 'line';
+    const base = forecastBill(s, b, 300).vote.yes;
+    s.members!.m_o1.stance.B1 = 'yes';
+    expect(memberSwing(s, 'B1')).toBe(1);
+    expect(forecastBill(s, b, 300).vote.yes).toBe(base + 1);
+    s.members!.m_r1.stance.B1 = 'no';
+    s.members!.m_r2.stance.B1 = 'undecided';
+    expect(memberSwing(s, 'B1')).toBe(0);
+    expect(forecastBill(s, b, 300).vote.yes).toBe(base);
+  });
+
+  it('처음 입장 — 당과 성향이 크게 어긋나는 의원은 그 분야 법안에서 고민 중', () => {
+    const s = createGame(sc, 'ruling', 5, { role: 'r_floor' });
+    expect(s.members!.m_r1.stance.B1).toBe('undecided'); // 사법 −2 여당 의원
+    expect(s.members!.m_o2.stance.B5).toBe('undecided'); // 경제 +2 야당 의원
+    expect(s.members!.m_r6.stance.B1).toBe('line');
+  });
+});
+
+describe('찾아가기', () => {
+  it('어디 있는지는 날·시드로 정해지고, 들여다봐도 판이 바뀌지 않는다', () => {
+    const s = game('r_floor');
+    const m = memberById(sc, 'm_r5')!;
+    const before = s.rngState;
+    const a = memberPlace(sc, s, m, 600);
+    expect(memberPlace(sc, s, m, 600)).toBe(a);
+    expect(s.rngState).toBe(before);
+  });
+
+  it('권역 지역 사무실은 멀다 — 이름은 권역까지만', () => {
+    const s = game('r_floor');
+    expect(travelTime(sc.clock!, 'hall', 'region:honam')).toBe(160);
+    expect(travelTime(sc.clock!, 'region:jeju', 'region:honam')).toBe(310);
+    expect(placeOf(sc, s, 'region:honam').name).toBe('호남 지역 사무실');
+  });
+
+  it('찾아가면 이동+대화 시간을 쓰고, 같은 의원은 하루 한 번', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = game('r_floor', seed);
+      const target = sc.members!.find((m) => m.party === 'opposition' && reachMember(sc, s, m).ok && canVisit(sc, s, m.id, 'chat'));
+      if (!target) continue;
+      const r = reachMember(sc, s, target);
+      const t = reduce(sc, s, { type: 'visit', memberId: target.id, approach: 'chat' });
+      expect(t.clock!.now).toBe(s.clock!.now + r.travel + rules.approaches.find((a) => a.id === 'chat')!.minutes);
+      expect(t.clock!.place).toBe(r.place);
+      expect(t.members![target.id].rel.ruling).toBeGreaterThan(s.members![target.id].rel.ruling);
+      expect(t.log[t.log.length - 1].at).toBeDefined();
+      expect(reduce(sc, t, { type: 'visit', memberId: target.id, approach: 'chat' })).toBe(t);
+      return;
+    }
+    throw new Error('찾아갈 수 있는 의원이 없음');
+  });
+
+  it('이동 중인 의원은 만날 수 없다', () => {
+    const s = game('r_floor');
+    const m = sc.members![0];
+    s.clock!.now = 1300; // 저녁 — 대부분 이동 중
+    if (memberPlace(sc, s, m, 1300) === 'transit') expect(canVisit(sc, s, m.id, 'chat')).toBe(false);
+  });
+
+  it('설득에 성공하면 그 법안 입장이 바뀌고, 이미 원하는 입장이면 다시 묻지 않는다', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const s = game('o_floor', seed);
+      const bill = 'B1';
+      if (!s.bills[bill].known) continue;
+      const m = sc.members!.find((x) => x.party === 'ruling' && canVisit(sc, s, x.id, 'persuade', bill));
+      if (!m) continue;
+      const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: 'persuade', billId: bill });
+      if (t.members![m.id].stance[bill] !== 'no') continue;
+      expect(memberSwing(t, bill)).toBeLessThan(memberSwing(s, bill));
+      return;
+    }
+    throw new Error('설득 성공 사례가 없음');
+  });
+});
+
+describe('약속 장부', () => {
+  /** 약속하고 부탁해서 성공한 판을 찾는다 */
+  function promised(): GameState {
+    for (let seed = 1; seed < 80; seed++) {
+      const s = game('r_floor', seed);
+      for (const m of sc.members!.filter((x) => x.party !== 'ruling')) {
+        const k = rules.promiseKinds.ruling.find((x) => x.want === m.wants)!;
+        const bill = sc.bills.find((b) => canVisit(sc, s, m.id, 'promise', b.id, k.id));
+        if (!bill) continue;
+        const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: 'promise', billId: bill.id, promiseKind: k.id });
+        if (openPromises(t, 'ruling').length) return t;
+        break;
+      }
+    }
+    throw new Error('약속 성공 사례가 없음');
+  }
+
+  it('약속은 장부에 남고, 지키면 값을 치르고 관계가 오른다', () => {
+    const s = promised();
+    const p = openPromises(s, 'ruling')[0];
+    expect(p.dueDay).toBeGreaterThan(s.day);
+    s.clock!.now = 600; // 시간 넉넉히
+    expect(canKeep(sc, s, p.id)).toBe(true);
+    const t = reduce(sc, s, { type: 'keepPromise', promiseId: p.id });
+    expect(t.promises!.find((x) => x.id === p.id)!.state).toBe('kept');
+    expect(t.members![p.memberId].rel.ruling).toBe(s.members![p.memberId].rel.ruling + 5);
+  });
+
+  it('기한을 넘기면 깨진다 — 관계 −25, 표가 돌아서고, 기록이 남는다', () => {
+    let s = promised();
+    const p = openPromises(s, 'ruling')[0];
+    const rel = s.members![p.memberId].rel.ruling;
+    for (let d = s.day; d <= p.dueDay && s.phase !== 'ended'; d++) s = nextDay(s);
+    const after = s.promises!.find((x) => x.id === p.id)!;
+    expect(after.state).toBe('broken');
+    expect(s.members![p.memberId].rel.ruling).toBeLessThanOrEqual(rel - 25 + 10);
+    expect(s.members![p.memberId].stance[p.billId!]).toBe('no');
+    expect(s.flags['brokenPromises.ruling']).toBe(1);
+    expect(s.log.some((l) => l.text.includes('약속 깨짐'))).toBe(true);
+  });
+});
+
+describe('시간 모드가 없는 판', () => {
+  it('기본 모드에는 의원 명부가 없고 표결은 그대로', () => {
+    const std = getScenario('s01-majority');
+    const s = createGame(std, 'ruling', 3);
+    expect(s.members).toBeUndefined();
+    expect(memberSwing(s, 'B1')).toBe(0);
+  });
+});

@@ -49,8 +49,21 @@ function countIndependents(state: GameState, p: number, rng?: Rng): number {
   return yes;
 }
 
-/** 면담 등으로 움직인 법안별 표 (+찬성 / −이탈) */
-export const swingOf = (state: GameState, billId?: string): number => (billId ? state.bills[billId]?.support ?? 0 : 0);
+/** 의원 명부에서 움직인 표 — 야당·무소속 의원의 찬성 +1, 여당·협력정당 의원의 반대 −1 */
+export function memberSwing(state: GameState, billId: string): number {
+  let n = 0;
+  for (const ms of Object.values(state.members ?? {})) {
+    const st = ms.stance[billId];
+    const bloc = ms.party === 'ruling' || ms.party === 'ally';
+    if (st === 'yes' && !bloc) n += 1;
+    else if (st === 'no' && bloc) n -= 1;
+  }
+  return n;
+}
+
+/** 면담·의원 설득 등으로 움직인 법안별 표 (+찬성 / −이탈) */
+export const swingOf = (state: GameState, billId?: string): number =>
+  billId ? (state.bills[billId]?.support ?? 0) + memberSwing(state, billId) : 0;
 
 /** 필리버스터 종결 표결 (재적 3/5). billId를 주면 그 법안에 대한 표 이동을 반영. rng가 없으면 예상치 */
 export function clotureVote(state: GameState, totalSeats: number, rng?: Rng, billId?: string): VoteResult {

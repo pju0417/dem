@@ -1,0 +1,390 @@
+/** 의원 명부 — 표를 숫자가 아니라 사람으로. 찾아가서 설득하고, 약속은 장부에 남는다 */
+import { useState, type CSSProperties } from 'react';
+import {
+  canAsk, canKeep, canVisit, keepCost, liveBill, memberById, memberPlace, membersOn, openPromises, placeOf, promiseKindsFor, reachMember,
+  seniorityLabel, regionName, visitChance, visitCost, wantedStance, isOurs, leanOn,
+  type BillCategoryKey, type GameState, type MemberApproach, type MemberConfig, type MemberStance, type Scenario,
+} from '../../engine';
+import { useGame } from '../../store/gameStore';
+import { Art } from '../art/Art';
+import { Button, ConfirmModal, Modal } from './common';
+import { CostTag, TimeWarnings } from './Clock';
+
+export const STANCE_LABEL: Record<MemberStance, string> = { line: '당론', yes: '찬성', no: '반대', undecided: '고민 중' };
+const STANCE_COLOR: Record<MemberStance, string> = { line: '#6b7385', yes: '#4fb286', no: '#e0576b', undecided: '#d9a404' };
+const WANT_LABEL = { region: '🗺 지역을 챙겨 주길', stage: '🎤 자리·이름이 서길', leader: '👑 다음 지도부 선거' } as const;
+const CAT_LABEL: Record<BillCategoryKey, string> = { judicial: '사법', economic: '경제', welfare: '복지', procedural: '절차' };
+
+/** 확률은 말로만 — 사람 마음은 숫자로 딱 떨어지지 않는다 */
+export const oddsWord = (p: number) => (p >= 0.7 ? '가능성 높음' : p >= 0.45 ? '반반' : p >= 0.25 ? '어려움' : '희박');
+
+const partyOf = (s: GameState, m: MemberConfig) => s.parties[m.party];
+
+function Portrait({ sc, s, m, className = '' }: { sc: Scenario; s: GameState; m: MemberConfig; className?: string }) {
+  const c = partyOf(s, m).color;
+  return (
+    <Art id={`${sc.id}/member-${m.id}`} tint={c} glyph="🧑‍💼" size="512²" className={`shrink-0 rounded-full ring-2 ${className}`} style={{ '--tw-ring-color': c } as CSSProperties} />
+  );
+}
+
+/** 지금 어디 있나 — 「🏢 의원회관」 / 「🚗 이동 중」 */
+function whereNow(sc: Scenario, s: GameState, m: MemberConfig) {
+  const p = memberPlace(sc, s, m, s.clock?.now ?? sc.clock!.start);
+  return p === 'transit' ? { glyph: '🚗', name: '이동 중' } : placeOf(sc, s, p);
+}
+
+/** 이 진영이 바라는 쪽으로 움직일 거리가 있는 의원인가 */
+const movable = (sc: Scenario, s: GameState, m: MemberConfig) => sc.bills.some((b) => canAsk(s, s.playerSide, m.id, b.id));
+
+function RelBar({ v, color }: { v: number; color: string }) {
+  return (
+    <span className="inline-flex items-center gap-1" title={`관계 ${v}`}>
+      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-black/50">
+        <span className="block h-full rounded-full" style={{ width: `${v}%`, background: color }} />
+      </span>
+      <span className="text-[11px] font-black tabular-nums text-ink-300">{v}</span>
+    </span>
+  );
+}
+
+/** 전략 회의 화면의 의원 명부 */
+export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; color: string }) {
+  const open = useGame((x) => x.openMember);
+  const [filter, setFilter] = useState<'target' | 'ours' | 'all'>('target');
+  const [fold, setFold] = useState(true);
+  if (!membersOn(sc) || !s.members || s.phase !== 'strategy') return null;
+  const side = s.playerSide;
+  const list = sc.members!.filter((m) =>
+    filter === 'all' ? true : filter === 'ours' ? isOurs(side, m.party) : movable(sc, s, m),
+  );
+  const live = sc.bills.filter((b) => liveBill(s, b.id));
+  return (
+    <section className="panel p-3" data-testid="roster" aria-label="의원 명부">
+      <button onClick={() => setFold(!fold)} aria-expanded={!fold} className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
+        <span>
+          <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">👥 의원 명부 — 표를 사람으로</span>
+          <span className="block text-xs text-ink-300">
+            {fold
+              ? <>지금 설득할 수 있는 의원 <b className="text-paper">{sc.members!.filter((m) => movable(sc, s, m)).length}명</b> · 펼쳐서 찾아가기</>
+              : '찾아가 설득하면 그 법안 표가 움직인다. 같은 의원은 하루 한 번.'}
+          </span>
+        </span>
+        <span className={`text-ink-300 transition ${fold ? '' : 'rotate-180'}`}>▾</span>
+      </button>
+      <PromiseLedger sc={sc} s={s} />
+      {!fold && (
+        <>
+          <div className="my-2 grid grid-cols-3 gap-1 rounded-lg bg-black/40 p-1 text-xs font-black" role="tablist">
+            {([['target', '설득할 의원'], ['ours', '우리 편'], ['all', '전체 24명']] as const).map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={filter === k}
+                onClick={() => setFilter(k)}
+                className={`min-h-11 rounded-md transition ${filter === k ? 'text-white' : 'text-ink-400'}`}
+                style={filter === k ? { background: color } : undefined}
+              >
+                {label === '전체 24명' ? `전체 ${sc.members!.length}명` : label}
+              </button>
+            ))}
+          </div>
+          <ul className="space-y-1.5">
+            {list.length === 0 && <li className="py-2 text-center text-xs text-ink-400">지금 움직일 의원이 없다</li>}
+            {list.map((m) => {
+              const ms = s.members![m.id];
+              const p = partyOf(s, m);
+              const here = whereNow(sc, s, m);
+              const met = ms.metToday.includes(side);
+              const rival = ms.metToday.includes(side === 'ruling' ? 'opposition' : 'ruling');
+              const shown = live.filter((b) => (ms.stance[b.id] ?? 'line') !== 'line');
+              return (
+                <li key={m.id}>
+                  <button
+                    onClick={() => open(m.id)}
+                    data-member={m.id}
+                    className="flex min-h-14 w-full items-center gap-2.5 rounded-xl border p-2 text-left transition hover:brightness-125"
+                    style={{
+                      borderColor: `color-mix(in srgb, ${p.color} 45%, transparent)`,
+                      background: `linear-gradient(90deg, color-mix(in srgb, ${p.color} 14%, #1d222b), #14181e 60%)`,
+                      opacity: met ? 0.6 : 1,
+                    }}
+                  >
+                    <Portrait sc={sc} s={s} m={m} className="h-10 w-10" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1 text-xs font-black">
+                        <span className="rounded px-1 text-white" style={{ background: p.color }}>{p.name}</span>
+                        <span className="text-paper">{seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
+                        <span className="text-ink-400">{m.committee}</span>
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-ink-300">
+                        <span>{here.glyph} {here.name}</span>
+                        <RelBar v={ms.rel[side]} color={color} />
+                        {met && <span className="text-lamp-dim">✔ 오늘 만남</span>}
+                        {rival && <span className="text-bad">상대가 다녀감</span>}
+                      </span>
+                      {shown.length > 0 && (
+                        <span className="mt-1 flex flex-wrap gap-1">
+                          {shown.map((b) => {
+                            const st = ms.stance[b.id];
+                            return (
+                              <span key={b.id} className="rounded px-1 text-[11px] font-black" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 15%, transparent)` }}>
+                                {b.title} {STANCE_LABEL[st]}
+                              </span>
+                            );
+                          })}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** 약속 장부 — 내가 한 약속, 기한, 지키기 */
+export function PromiseLedger({ sc, s }: { sc: Scenario; s: GameState }) {
+  const dispatch = useGame((x) => x.dispatch);
+  const mine = (s.promises ?? []).filter((p) => p.side === s.playerSide);
+  if (!mine.length) return null;
+  const kinds = promiseKindsFor(sc, s.playerSide);
+  return (
+    <div className="mt-2 rounded-xl border border-lamp/30 bg-black/40 p-2.5" data-testid="ledger">
+      <div className="mb-1.5 text-xs font-black tracking-widest text-lamp">📒 약속 장부</div>
+      <ul className="space-y-1.5">
+        {mine.map((p) => {
+          const k = kinds.find((x) => x.id === p.kind)!;
+          const m = memberById(sc, p.memberId)!;
+          const left = p.dueDay - s.day;
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="min-w-0 flex-1">
+                <b className="text-paper">「{k.label}」</b>
+                <span className="text-ink-300"> → {partyOf(s, m).name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
+                {p.state === 'open' && <span className={`ml-1 font-black ${left <= 0 ? 'text-bad' : 'text-lamp-dim'}`}>{left <= 0 ? '오늘까지!' : `${p.dueDay}일째까지`}</span>}
+                {p.state === 'kept' && <span className="ml-1 font-black text-good">✔ 지킴</span>}
+                {p.state === 'broken' && <span className="ml-1 font-black text-bad">✖ 깨짐</span>}
+              </span>
+              {p.state === 'open' && (
+                <button
+                  disabled={!canKeep(sc, s, p.id)}
+                  onClick={() => dispatch({ type: 'keepPromise', promiseId: p.id })}
+                  data-testid={`keep-${p.id}`}
+                  className="flex min-h-11 items-center gap-1.5 rounded-lg border border-lamp/50 px-2.5 font-black text-lamp transition enabled:hover:bg-lamp/10 disabled:opacity-40"
+                >
+                  지키기 <CostTag sc={sc} s={s} apCost={0} cost={keepCost(sc, s, k)} color="#E8B04A" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {openPromises(s, s.playerSide).length > 0 && <p className="mt-1.5 text-[11px] text-ink-400">기한을 넘기면 관계가 크게 무너지고 그 의원의 표가 돌아선다.</p>}
+    </div>
+  );
+}
+
+/** 찾아가기 창 */
+export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
+  const id = useGame((x) => x.memberOpen);
+  const open = useGame((x) => x.openMember);
+  const dispatch = useGame((x) => x.dispatch);
+  const [billId, setBillId] = useState<string>();
+  const [kindId, setKindId] = useState<string>();
+  const [from, setFrom] = useState<number>();
+  const [confirm, setConfirm] = useState<MemberApproach>();
+  const m = id ? memberById(sc, id) : undefined;
+  const close = () => {
+    open(undefined);
+    setBillId(undefined);
+    setKindId(undefined);
+    setFrom(undefined);
+  };
+  if (!m || !s.members) return <Modal open={false}>{null}</Modal>;
+  const side = s.playerSide;
+  const ms = s.members[m.id];
+  const p = partyOf(s, m);
+  const reach = reachMember(sc, s, m);
+  const here = whereNow(sc, s, m);
+  const met = ms.metToday.includes(side);
+  const askable = sc.bills.filter((b) => canAsk(s, side, m.id, b.id));
+  const bill = askable.find((b) => b.id === billId) ?? askable[0];
+  const kinds = promiseKindsFor(sc, side);
+  const kind = kinds.find((k) => k.id === kindId) ?? kinds.find((k) => k.want === m.wants) ?? kinds[0];
+  const line = m.lines[(s.day + m.id.length) % m.lines.length];
+  const result = from !== undefined ? s.log.slice(from) : [];
+  const go = (a: MemberApproach) => {
+    setFrom(s.log.length);
+    dispatch({ type: 'visit', memberId: m.id, approach: a.id, billId: a.kind === 'chat' ? undefined : bill?.id, promiseKind: a.kind === 'promise' ? kind?.id : undefined });
+  };
+  const live = sc.bills.filter((b) => liveBill(s, b.id));
+
+  return (
+    <Modal open wide>
+      <div data-testid="member-modal">
+        <div className="flex items-start gap-3">
+          <Portrait sc={sc} s={s} m={m} className="h-20 w-20 sm:h-24 sm:w-24" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-black">
+              <span className="rounded px-1.5 text-white" style={{ background: p.color }}>{p.name}</span>
+              <span className="text-paper">{seniorityLabel(m.seniority)} 의원</span>
+            </div>
+            <div className="mt-0.5 text-xs font-bold text-ink-300">{regionName(sc, m.region)} · {m.committee} · {WANT_LABEL[m.wants]}</div>
+            <p className="mt-2 rounded-lg border-l-2 bg-black/40 px-3 py-2 text-sm italic leading-relaxed text-paper" style={{ borderColor: p.color }}>"{line}"</p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          {(Object.keys(CAT_LABEL) as BillCategoryKey[]).map((c) => {
+            const v = m.lean[c] ?? 0;
+            return (
+              <div key={c} className="rounded-lg bg-black/40 px-2 py-1.5">
+                <div className="font-black text-ink-300">{CAT_LABEL[c]} 법안</div>
+                <div className="font-bold" style={{ color: v > 0 ? s.parties.ruling.color : v < 0 ? s.parties.opposition.color : '#8A8A8A' }}>
+                  {v === 0 ? '중간' : `${v > 0 ? '여당' : '야당'} 쪽 ${'●'.repeat(Math.abs(v))}`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-300">
+          <span>지금: {here.glyph} {here.name}{reach.ok && reach.travel > 0 && ` (가는 데 ${reach.travel}분)`}</span>
+          <span className="flex items-center gap-1">관계 <RelBar v={ms.rel[side]} color={s.parties[side].color} /></span>
+          {ms.metToday.includes(side === 'ruling' ? 'opposition' : 'ruling') && <span className="text-bad">오늘 상대 진영이 먼저 다녀감</span>}
+        </div>
+
+        {live.length > 0 && (
+          <div className="mt-3">
+            <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">법안별 입장</div>
+            <div className="flex flex-wrap gap-1">
+              {live.map((b) => {
+                const st = ms.stance[b.id] ?? 'line';
+                const want = wantedStance(side, m.party);
+                return (
+                  <span key={b.id} className="rounded-md px-1.5 py-0.5 text-[12px] font-bold" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 14%, #12151b)` }}>
+                    {b.title} · {STANCE_LABEL[st]}{st === want && st !== 'line' && ' ✔'}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {result.length > 0 ? (
+          <div className="mt-4 space-y-1.5" data-testid="visit-result">
+            {result.map((l, i) => (
+              <p key={i} className={`rounded-lg px-3 py-2 text-sm font-bold ${l.tone === 'good' ? 'bg-good/15 text-good' : l.tone === 'bad' ? 'bg-bad/15 text-bad' : 'bg-black/40 text-paper'}`}>{l.text}</p>
+            ))}
+            <Button className="mt-2 w-full" onClick={close}>명부로 돌아가기</Button>
+          </div>
+        ) : met ? (
+          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">오늘은 이미 만났다. 내일 다시.</p>
+        ) : !reach.ok ? (
+          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">지금은 만날 수 없다 — {reach.why}</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {askable.length > 0 && (
+              <div>
+                <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">무슨 법안으로?</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {askable.map((b) => (
+                    <button
+                      key={b.id}
+                      onClick={() => setBillId(b.id)}
+                      aria-pressed={bill?.id === b.id}
+                      className={`min-h-11 rounded-lg border px-2.5 text-xs font-black transition ${bill?.id === b.id ? 'border-lamp text-lamp' : 'border-white/15 text-ink-300'}`}
+                    >
+                      {b.title} <span className="font-bold text-ink-400">({CAT_LABEL[b.category as BillCategoryKey]} {leanOn(m, b) > 0 ? '+' : ''}{leanOn(m, b)})</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {sc.memberRules!.approaches.map((a) => {
+              const needsBill = a.kind !== 'chat';
+              if (needsBill && !bill) return null;
+              const ok = canVisit(sc, s, m.id, a.id, needsBill ? bill!.id : undefined, a.kind === 'promise' ? kind?.id : undefined);
+              const cost = visitCost(sc, s, m, a);
+              const chance = needsBill ? visitChance(sc, s, side, m, a, bill!.id, a.kind === 'promise' ? kind?.id : undefined) : 1;
+              return (
+                <div key={a.id} className={`rounded-xl border p-2.5 ${a.outOfProcedure ? 'border-bad/50 bg-bad/5' : 'border-white/10 bg-black/40'}`}>
+                  {a.kind === 'promise' && (
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {kinds.map((k) => (
+                        <button
+                          key={k.id}
+                          onClick={() => setKindId(k.id)}
+                          aria-pressed={kind?.id === k.id}
+                          title={k.desc}
+                          className={`min-h-11 rounded-lg border px-2.5 text-xs font-black transition ${kind?.id === k.id ? 'border-lamp text-lamp' : 'border-white/15 text-ink-300'}`}
+                        >
+                          {k.label}{k.want === m.wants && ' ★'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    disabled={!ok}
+                    data-testid={`approach-${a.id}`}
+                    onClick={() => (a.outOfProcedure ? setConfirm(a) : go(a))}
+                    className="flex min-h-11 w-full items-center gap-2 text-left disabled:opacity-40"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-sm font-black ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
+                      <span className="block text-xs leading-snug text-ink-300">{a.kind === 'promise' && kind ? `${kind.desc} ${kind.due}일 안에 지켜야 한다.` : a.desc}</span>
+                      <TimeWarnings sc={sc} s={s} cost={cost} />
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <CostTag sc={sc} s={s} apCost={0} cost={cost} color={p.color} />
+                      {needsBill && <span className="text-[11px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {result.length === 0 && <button onClick={close} className="mt-3 min-h-11 w-full rounded-xl text-sm font-black text-ink-300 hover:text-paper">닫기</button>}
+      </div>
+      <ConfirmModal
+        open={!!confirm}
+        title={confirm?.label ?? ''}
+        body={`${confirm?.desc ?? ''} 정당성과 중도층 신뢰를 크게 잃는다.`}
+        confirmLabel="그래도 한다"
+        onCancel={() => setConfirm(undefined)}
+        onConfirm={() => { const a = confirm!; setConfirm(undefined); go(a); }}
+      />
+    </Modal>
+  );
+}
+
+/** 법안 설명 창: 이 법안에서 흔들리는 의원 */
+export function WaveringMembers({ sc, s, billId }: { sc: Scenario; s: GameState; billId: string }) {
+  const open = useGame((x) => x.openMember);
+  if (!membersOn(sc) || !s.members) return null;
+  const rows = sc.members!.map((m) => ({ m, st: s.members![m.id].stance[billId] ?? 'line' })).filter((x) => x.st !== 'line');
+  if (!rows.length) return null;
+  return (
+    <div className="mt-3" data-testid="wavering">
+      <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">👥 이 법안에서 흔들리는 의원</div>
+      <div className="flex flex-wrap gap-1.5">
+        {rows.map(({ m, st }) => (
+          <button
+            key={m.id}
+            onClick={() => s.phase === 'strategy' && open(m.id)}
+            className="min-h-11 rounded-lg border px-2 text-xs font-bold"
+            style={{ borderColor: `color-mix(in srgb, ${partyOf(s, m).color} 50%, transparent)` }}
+          >
+            <span className="text-paper">{partyOf(s, m).name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>{' '}
+            <span style={{ color: STANCE_COLOR[st] }}>{STANCE_LABEL[st]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

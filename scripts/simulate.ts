@@ -2,14 +2,15 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
 type Policy = 'random' | 'greedy';
 const N = Number(process.argv[2] ?? 1000);
 
-type Move = { actionId: string; billId?: string } | { issueId: string; index: number } | { talkId: string; path: number[]; leaf: TalkChoice[] };
+type Move = { actionId: string; billId?: string } | { issueId: string; index: number } | { talkId: string; path: number[]; leaf: TalkChoice[] }
+  | { memberId: string; approach: string; billId?: string; promiseKind?: string } | { promiseId: string };
 
 /** 면담의 끝까지 가는 모든 길 */
 function talkPaths(s: GameState, choices: TalkChoice[], prefix: number[] = [], trail: TalkChoice[] = []): { path: number[]; leaf: TalkChoice[] }[] {
@@ -46,6 +47,19 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     if (!playerCanTalk(sc, s, t.id)) continue;
     for (const p of talkPaths(s, t.choices)) moves.push({ talkId: t.id, ...p });
   }
+  if (membersOn(sc) && s.clock) {
+    for (const p of openPromises(s, s.playerSide)) if (canKeep(sc, s, p.id)) moves.push({ promiseId: p.id });
+    for (const m of sc.members!) {
+      if (s.members![m.id].metToday.includes(s.playerSide)) continue;
+      if (canVisit(sc, s, m.id, 'chat') && policy === 'random') moves.push({ memberId: m.id, approach: 'chat' });
+      for (const b of sc.bills) {
+        if (!liveBill(s, b.id) || !canAsk(s, s.playerSide, m.id, b.id)) continue;
+        if (canVisit(sc, s, m.id, 'persuade', b.id)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
+        const k = promiseKindsFor(sc, s.playerSide).find((x) => x.want === m.wants);
+        if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
+      }
+    }
+  }
   for (const a of sc.actions) {
     if (a.side !== s.playerSide || a.outOfProcedure) continue;
     if (policy === 'greedy' && a.covert) continue; // greedy = 깨끗한 정공법
@@ -60,6 +74,23 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   const side = s.playerSide;
   const live = (id: string) => s.issues.find((i) => i.id === id)?.heat ?? 0;
   const score = (m: Move) => {
+    if ('promiseId' in m) {
+      const p = s.promises!.find((x) => x.id === m.promiseId)!;
+      return rng.next() + (p.dueDay <= s.day ? 9 : 2);
+    }
+    if ('memberId' in m) {
+      if (!m.billId) return rng.next() * 0.5;
+      const bill = sc.bills.find((b) => b.id === m.billId)!;
+      const member = sc.members!.find((x) => x.id === m.memberId)!;
+      const a = sc.memberRules!.approaches.find((x) => x.id === m.approach)!;
+      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind);
+      const travel = visitCost(sc, s, member, a).travel;
+      // 표가 아슬할 때만 사람을 찾아간다 — 넉넉하거나 가망 없으면 다른 일이 낫다
+      const f = forecastBill(s, bill, sc.totalSeats);
+      const margin = Math.min(Math.abs(f.vote.yes - f.vote.needed), Math.abs(f.cloture.yes - f.cloture.needed));
+      const close = margin <= 4 ? 1 : margin <= 10 ? 0.45 : 0.1;
+      return rng.next() + p * (1 + bill.weight[side]) * 1.6 * close - travel / 60 - (a.kind === 'promise' ? 1 : 0);
+    }
     if ('talkId' in m) {
       const chosen = m.leaf;
       const last = chosen[chosen.length - 1];
@@ -133,11 +164,17 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         s = reduce(sc, s, { type: 'endStrategy' });
         continue;
       }
-      const m = policy === 'random' ? moves[Math.floor(rng.next() * moves.length)] : greedyPick(sc, s, moves, rng);
+      // random: 의원 방문 선택지가 수백 개라 고르게 뽑으면 방문만 하게 된다 — 방문은 4번에 1번꼴로
+      const visits = moves.filter((x) => 'memberId' in x || 'promiseId' in x);
+      const others = moves.filter((x) => !('memberId' in x || 'promiseId' in x));
+      const pool = !visits.length ? others : !others.length || rng.chance(0.25) ? visits : others;
+      const m = policy === 'random' ? pool[Math.floor(rng.next() * pool.length)] : greedyPick(sc, s, moves, rng);
       if (sc.clock) {
         // 시간 모드: 마감이 있는 일(상정·필버)을 이 일 뒤로 미루면 못 하게 될 때, greedy는 마감 일부터
-        const costOf = (x: Move) => 'talkId' in x ? talkCost(sc, s, sc.talks!.find((t) => t.id === x.talkId)!)
+        const costOf = (x: Move): TimeCost => 'talkId' in x ? talkCost(sc, s, sc.talks!.find((t) => t.id === x.talkId)!)
           : 'issueId' in x ? issueCost(sc, s, sc.issues!.find((i) => i.id === x.issueId)!.responses[side][x.index])
+          : 'memberId' in x ? visitCost(sc, s, sc.members!.find((mm) => mm.id === x.memberId)!, sc.memberRules!.approaches.find((a) => a.id === x.approach)!)
+          : 'promiseId' in x ? (() => { const p = s.promises!.find((y) => y.id === x.promiseId)!; return keepCost(sc, s, promiseKindsFor(sc, side).find((k) => k.id === p.kind)!); })()
           : actionCost(sc, s, sc.actions.find((a) => a.id === x.actionId)!);
         const dl = (x: Move) => ('actionId' in x ? deadlineOf(sc, sc.actions.find((a) => a.id === x.actionId)!.kind) : undefined);
         if (policy === 'greedy' && dl(m) === undefined) {
@@ -148,16 +185,15 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
           }
         }
         // 이 일 때문에 빠지게 될 일정이 있으면 greedy는 먼저 일정에 간다, random은 반반
-        const cost = 'talkId' in m ? talkCost(sc, s, sc.talks!.find((t) => t.id === m.talkId)!)
-          : 'issueId' in m ? issueCost(sc, s, sc.issues!.find((i) => i.id === m.issueId)!.responses[side][m.index])
-          : actionCost(sc, s, sc.actions.find((a) => a.id === m.actionId)!);
+        const cost = costOf(m);
         const next = upcomingSlots(sc, s).find((f) => canAttend(sc, s, f));
         if (next && wouldMiss(sc, s, cost).some((f) => f.id === next.id) && (policy === 'greedy' || rng.chance(0.5))) {
           s = reduce(sc, s, { type: 'attend', slotId: next.id });
           continue;
         }
       }
-      const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m } : { type: 'act', ...m };
+      const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m }
+        : 'memberId' in m ? { type: 'visit', ...m } : 'promiseId' in m ? { type: 'keepPromise', promiseId: m.promiseId } : { type: 'act', ...m };
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
       s = reduce(sc, s, { type: 'nextDay' });

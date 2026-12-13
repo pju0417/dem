@@ -363,6 +363,9 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
           {sc.clock ? (
             <>
               <li><b className="text-paper">② 하루 일과</b> — 행동력 대신 <b className="text-paper">시간</b>을 씁니다({hhmm(sc.clock.start)}~{hhmm(sc.clock.end)}). 행동·면담·이슈 대응마다 걸리는 시간과 이동 시간이 있고, 회의·본회의 같은 고정 일정은 제시각에 그 자리에 있어야 참석입니다. 상정·필리버스터는 본회의 시작({hhmm(sc.clock.deadlines?.schedule ?? 840)}) 전에 끝내야 합니다. 밤늦게까지 일하면 다음 날 늦게 시작합니다.</li>
+              {sc.members?.length ? (
+                <li><b className="text-paper">👥 의원 명부</b> — 표는 사람입니다. 의원 {sc.members.length}명마다 성향·원하는 것·하루 일정이 있어, 지금 있는 곳(의원회관·본관·지역 사무실…)으로 찾아가 설득합니다. 원하는 것을 약속하면 잘 넘어오지만, 약속은 장부에 남고 기한을 넘기면 그 의원이 등을 돌립니다. 상대 진영도 아침마다 의원을 찾아다닙니다.</li>
+              ) : null}
               <li><b className="text-paper">③ 본회의·뉴스</b> — 「오늘 일 마치기」를 누르면 상대가 움직이고, 상정된 법안이 표결되고, 하루 결산이 나옵니다.</li>
             </>
           ) : (

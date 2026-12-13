@@ -48,15 +48,23 @@ export function homePlace(sc: Scenario, s: GameState): string {
   return roleById(sc, s.playerRole)?.controls?.includes('office') ? 'office' : c.venuePlace.assembly ?? c.places[0].id;
 }
 
+export const REGION = 'region:';
+
 export function placeOf(sc: Scenario, s: GameState, id: string): { name: string; glyph: string } {
   const home = roleById(sc, s.playerRole)?.home;
   if (id === 'office' && home) return { name: home.label, glyph: home.glyph };
+  if (id.startsWith(REGION)) {
+    const r = sc.clock?.regions?.find((x) => x.id === id.slice(REGION.length));
+    return { name: `${r?.name ?? id} 지역 사무실`, glyph: '🗺' };
+  }
   const p = sc.clock?.places.find((x) => x.id === id);
   return p ? { name: p.name, glyph: p.glyph } : { name: id, glyph: '📍' };
 }
 
 export function travelTime(c: ClockRules, a: string, b: string): number {
   if (a === b) return 0;
+  const far = (x: string) => (x.startsWith(REGION) ? (c.regions?.find((r) => r.id === x.slice(REGION.length))?.minutes ?? 120) : 0);
+  if (far(a) || far(b)) return far(a) + far(b);
   const hit = c.travel.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
   return hit ? hit[2] : c.travelDefault;
 }
