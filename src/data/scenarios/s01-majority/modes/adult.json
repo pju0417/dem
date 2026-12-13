@@ -1244,7 +1244,13 @@
             }
           ]
         }
-      ]
+      ],
+      "delegation": {
+        "scale": 0.5,
+        "issues": 2,
+        "committee": 1,
+        "promises": 2
+      }
     },
     "members": [
       {

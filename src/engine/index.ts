@@ -21,4 +21,4 @@ export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpris
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';
-export { sceneById, scenesFor, delegateCount, sceneChoiceOpen } from './meetings';
+export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } from './meetings';

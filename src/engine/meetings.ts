@@ -4,7 +4,7 @@
  * 맡기면 시간을 쓰지 않고 그 자리에서 처리된다 — 대신 그 장면의 다른 선택(효과)을 포기한다.
  * 장면이 없으면 참석은 예전처럼 기록 한 줄.
  */
-import type { DelegateKind, FixedSlot, GameState, Scenario, SceneChoice, SlotScene } from './types';
+import type { DelegateKind, DelegationRules, FixedSlot, GameState, Scenario, SceneChoice, SlotScene } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { canUse, log } from './actions';
@@ -45,19 +45,14 @@ export function delegateCount(sc: Scenario, s: GameState, kind: DelegateKind): n
   const me = s.playerSide;
   switch (kind) {
     case 'issues':
-      return s.issues.filter((live) => {
-        const card = issueById(sc, live.id);
-        if (!card || card.against !== me) return false;
-        const idx = card.responses[me].findIndex((r) => r.resolve);
-        return idx >= 0 && canRespond(sc, s, live.id, idx, me);
-      }).length;
+      return Math.min(delegationOf(sc).issues, issuesToHandle(sc, s).length);
     case 'committee':
       if (!sc.committee) return 0;
       return sc.actions.filter(
         (a) => a.side === me && (a.kind === 'advance' || a.kind === 'hold') && !a.outOfProcedure && roleAllows(sc, s, a) && sc.bills.some((b) => canUse(sc, s, a, me, b.id)),
       ).length > 0 ? 1 : 0;
     case 'promises':
-      return (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day + 1).length;
+      return Math.min(delegationOf(sc).promises, promisesToKeep(s).length);
   }
 }
 
@@ -74,6 +69,9 @@ export function openMeeting(sc: Scenario, s: GameState, f: FixedSlot, rng: Rng) 
   s.seenScenes = [...(s.seenScenes ?? []), x.id];
 }
 
+const DEFAULT_RULES: DelegationRules = { scale: 0.5, issues: 2, committee: 1, promises: 2 };
+export const delegationOf = (sc: Scenario): DelegationRules => sc.clock?.delegation ?? DEFAULT_RULES;
+
 const LABEL: Record<DelegateKind, string> = { issues: '뉴스 대응', committee: '상임위 일', promises: '약속 챙기기' };
 /** 받침에 따라 은/는 */
 const eunNeun = (w: string) => {
@@ -81,21 +79,34 @@ const eunNeun = (w: string) => {
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '은' : '는';
 };
 
-/** 맡긴 일을 처리한다 — 시간은 쓰지 않는다 */
+/** 맡길 뉴스 이슈 — 열기 높은 것부터 */
+function issuesToHandle(sc: Scenario, s: GameState) {
+  const me = s.playerSide;
+  return s.issues
+    .map((live) => {
+      const card = issueById(sc, live.id);
+      const idx = card && card.against === me ? card.responses[me].findIndex((r) => r.resolve) : -1;
+      return { live, idx };
+    })
+    .filter(({ live, idx }) => idx >= 0 && canRespond(sc, s, live.id, idx, me))
+    .sort((a, b) => b.live.heat - a.live.heat);
+}
+
+/** 맡길 약속 — 기한 이른 것부터 */
+const promisesToKeep = (s: GameState) =>
+  (s.promises ?? []).filter((p) => p.side === s.playerSide && p.state === 'open' && p.dueDay <= s.day + 1).sort((a, b) => a.dueDay - b.dueDay);
+
+/** 맡긴 일을 처리한다 — 시간은 쓰지 않지만 직접 하는 것보다 약하고(효과 배율), 한 번에 맡길 양에 한계가 있다 */
 function delegate(sc: Scenario, s: GameState, kinds: DelegateKind[], rng: Rng) {
   const me = s.playerSide;
+  const r = delegationOf(sc);
   for (const k of kinds) {
     if (k === 'issues') {
-      for (const live of [...s.issues]) {
-        const card = issueById(sc, live.id);
-        if (!card || card.against !== me) continue;
-        const idx = card.responses[me].findIndex((r) => r.resolve);
-        if (idx >= 0 && canRespond(sc, s, live.id, idx, me)) respondIssue(sc, s, live.id, idx, me);
-      }
+      for (const { live, idx } of issuesToHandle(sc, s).slice(0, r.issues)) respondIssue(sc, s, live.id, idx, me, r.scale);
     } else if (k === 'committee') {
-      committeeMoves(sc, s, me, (a) => roleAllows(sc, s, a), rng, 2);
+      committeeMoves(sc, s, me, (a) => roleAllows(sc, s, a), rng, r.committee);
     } else {
-      for (const p of s.promises ?? []) if (p.side === me && p.state === 'open' && p.dueDay <= s.day + 1) fulfil(sc, s, p, '보좌진');
+      for (const p of promisesToKeep(s).slice(0, r.promises)) fulfil(sc, s, p, '보좌진');
     }
   }
 }

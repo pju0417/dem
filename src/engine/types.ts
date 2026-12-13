@@ -406,6 +406,8 @@ export interface ClockRules {
   fixed: FixedSlot[];
   /** 고정 일정에 직접 참석하면 열리는 짧은 장면 — 그 자리에서 고르고, 할 일을 참모에게 맡길 수도 있다 */
   scenes?: SlotScene[];
+  /** 참모진에게 맡길 때 — 효과 배율과 한 번에 맡길 수 있는 양 (직접 하는 것보다 약하고 적다) */
+  delegation?: DelegationRules;
   /** 행동 종류별 마감 시각 — 이 시각까지 끝내야 오늘 본회의에 들어간다 */
   deadlines?: Partial<Record<ActionKind, number>>;
   /** 권역 지역구 사무실 — 장소 id 「region:권역id」. 어디서 가든 minutes 분 (두 권역 사이는 합) */
@@ -437,6 +439,15 @@ export interface FixedSlot {
 
 /** 참모에게 맡길 수 있는 일 — 뉴스 이슈 대응·상임위 수·오늘 기한 약속 */
 export type DelegateKind = 'issues' | 'committee' | 'promises';
+
+export interface DelegationRules {
+  /** 맡긴 일 효과 배율 (뉴스 대응·약속 효과, 0~1) */
+  scale: number;
+  /** 한 번에 처리하는 최대 건수 — 뉴스 이슈(열기 높은 것부터)·상임위 수·약속(기한 이른 것부터) */
+  issues: number;
+  committee: number;
+  promises: number;
+}
 
 export interface SceneChoice {
   label: string;

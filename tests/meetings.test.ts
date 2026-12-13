@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { delegateCount, reduce, sceneById, slotsFor, type GameState, type Scenario } from '../src/engine';
+import { delegateCount, delegationOf, reduce, sceneById, slotsFor, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 
 const sc = getScenario('s01-majority', 'adult');
@@ -94,5 +94,29 @@ describe('회의 장면 진행', () => {
     const auto = s.log.filter((l) => l.day === s.day && /^\d\d:\d\d \[/.test(l.text));
     expect(auto.length).toBeGreaterThanOrEqual(2); // 아침 회의 + 본회의 개의·의원총회
     expect(auto.every((l) => !l.text.includes('참모진이 처리'))).toBe(true);
+  });
+
+  it('맡긴 일은 직접보다 약하고 양에 한계가 있다 — 뉴스는 열기 높은 2건만, 효과 절반', () => {
+    const rules = delegationOf(sc);
+    expect(rules.scale).toBeLessThan(1);
+    let s = meet('r_leader', 'M_message');
+    const mine = sc.issues!.filter((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve)).slice(0, 3);
+    expect(mine.length).toBe(3);
+    s.issues = mine.map((i, k) => ({ id: i.id, heat: k + 1, age: 0 }));
+    expect(delegateCount(sc, s, 'issues')).toBe(rules.issues);
+    s = reduce(sc, s, { type: 'meeting', index: 0 });
+    expect(s.issues.map((i) => i.id)).toEqual([mine[0].id]); // 열기 가장 낮은 것만 남는다
+  });
+
+  it('보좌진이 지킨 약속은 관계가 덜 오르고, 한 번에 2건까지', () => {
+    let s = meet('r_floor', 'M_promises');
+    const kind = sc.memberRules!.promiseKinds.ruling[0];
+    const ms = sc.members!.slice(0, 3);
+    s.promises = ms.map((m, k) => ({ id: `p${k}`, side: 'ruling' as const, memberId: m.id, kind: kind.id, madeDay: s.day, dueDay: s.day, state: 'open' as const }));
+    const rel0 = ms.map((m) => s.members![m.id].rel.ruling);
+    s = reduce(sc, s, { type: 'meeting', index: 0 });
+    expect(s.promises!.filter((p) => p.state === 'kept').length).toBe(delegationOf(sc).promises);
+    const gained = ms.map((m, k) => s.members![m.id].rel.ruling - rel0[k]).filter((d) => d > 0);
+    for (const d of gained) expect(d).toBeLessThan(5);
   });
 });

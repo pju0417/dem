@@ -5,7 +5,7 @@
  *  · 비공개 행동(covert): 효과는 즉시, 저녁마다 확률로 발각 → 스캔들 이슈 + 처벌.
  * 시나리오에 media 블록이 없으면 모든 함수가 아무것도 하지 않는다.
  */
-import type { Action, GameState, IssueCard, Scenario, Side } from './types';
+import type { Action, Effect, GameState, IssueCard, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { clamp } from './rules';
@@ -58,11 +58,18 @@ export function canRespond(sc: Scenario, s: GameState, issueId: string, index: n
   return !!issueById(sc, issueId)?.responses[side]?.[index];
 }
 
-export function respondIssue(sc: Scenario, s: GameState, issueId: string, index: number, side: Side) {
+/** 효과를 줄인다 — 수치 변화는 배율만큼(0이 되지 않게 최소 1), 값 지정은 그대로 */
+export function scaleEffects(effects: Effect[], k: number): Effect[] {
+  if (k === 1) return effects;
+  return effects.map((e) => (e.delta ? { ...e, delta: Math.sign(e.delta) * Math.max(1, Math.floor(Math.abs(e.delta) * k)) } : e));
+}
+
+/** 이슈 대응. scale < 1 이면 참모진이 대신한 대응 — 효과가 줄어든다 */
+export function respondIssue(sc: Scenario, s: GameState, issueId: string, index: number, side: Side, scale = 1) {
   const card = issueById(sc, issueId)!;
   const r = card.responses[side][index];
   s.usedToday.push(respondedKey(issueId, side));
-  applyEffects(s, r.effects, side);
+  applyEffects(s, scaleEffects(r.effects, scale), side);
   const live = s.issues.find((i) => i.id === issueId)!;
   const who = s.parties[side].name;
   if (r.resolve) {
