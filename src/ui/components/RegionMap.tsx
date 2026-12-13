@@ -10,6 +10,21 @@ import type { PartyConfig, PartyRole } from '../../engine';
 export type RegionSeats = Partial<Record<PartyRole, number>>;
 export const REGIONS = regionData.regions;
 
+/** 아주 작은 섬 — 반지름 r 둘레에 고르지 않은 점 6개를 이어 둥글게 */
+function islet(cx: number, cy: number, r: number, k: number[]) {
+  const pts = k.map((f, i) => {
+    const a = (i / k.length) * Math.PI * 2;
+    return [cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * f * 0.85];
+  });
+  const mid = (i: number) => {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  };
+  const start = mid(pts.length - 1);
+  return `M${start[0].toFixed(2)},${start[1].toFixed(2)} ` + pts.map((p, i) => `Q${p[0].toFixed(2)},${p[1].toFixed(2)} ${mid(i)[0].toFixed(2)},${mid(i)[1].toFixed(2)}`).join(' ') + 'Z';
+}
+
 export function RegionMap({
   parties, results, selected, onSelect, view = 'full', className = '', label = '권역 지도',
 }: {
@@ -110,8 +125,10 @@ export function RegionMap({
               const fill = lead ? color(lead) : '#c9d1dc';
               return (
                 <g key={dot.name} onClick={onSelect ? () => onSelect(dot.region) : undefined} className={onSelect ? 'cursor-pointer' : undefined}>
-                  <circle cx={dot.at[0] - 1.1} cy={dot.at[1]} r={1.2} fill={fill} />
-                  <circle cx={dot.at[0] + 1.3} cy={dot.at[1] + 0.4} r={0.9} fill={fill} />
+                  {/* 독도 — 서도(왼쪽, 조금 더 큼)와 동도(오른쪽) */}
+                  <path d={islet(dot.at[0] - 1.5, dot.at[1] - 0.2, 1.5, [1, 0.8, 1.05, 0.9, 1, 0.85])} fill={fill} stroke="rgb(255 255 255 / 0.3)" strokeWidth={0.25} />
+                  <path d={islet(dot.at[0] + 1.6, dot.at[1] + 0.5, 1.15, [0.9, 1, 0.8, 1, 0.95, 0.85])} fill={fill} stroke="rgb(255 255 255 / 0.3)" strokeWidth={0.25} />
+                  {onSelect && <circle cx={dot.at[0]} cy={dot.at[1]} r={6} fill="transparent" />}
                   <text x={dot.label[0]} y={dot.label[1]} textAnchor="middle" fontSize={6} fontWeight={800} fill="rgb(243 239 230 / 0.8)" pointerEvents="none">{dot.name}</text>
                 </g>
               );

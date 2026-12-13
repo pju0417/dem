@@ -46,6 +46,22 @@ def place(poly, cx, cy, k):
     mx, my = (x0 + x1) / 2, (y0 + y1) / 2
     return [[[cx + (x - mx) * k, cy + (y - my) * k] for x, y in r] for r in poly]
 
+def smooth(poly, rounds=2):
+    """Chaikin 다듬기 — 상자 안에서 크게 키운 섬의 각진 윤곽을 부드럽게 (원본 점이 18개뿐이라)"""
+    out_rings = []
+    for r in poly:
+        pts = r[:-1] if r[0] == r[-1] else r
+        for _ in range(rounds):
+            nxt = []
+            for i, (x0, y0) in enumerate(pts):
+                x1, y1 = pts[(i + 1) % len(pts)]
+                nxt += [[0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1], [0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1]]
+            pts = nxt
+        out_rings.append(pts + [pts[0]])
+    return out_rings
+
+far = {k: smooth(v) for k, v in far.items()}
+
 ex, ey, ew, eh = BOX['east']
 wx, wy, ww, wh = BOX['west']
 ulleung = place(far['ulleung'], ex + ew * 0.3, ey - eh * 0.42, 2.8)
