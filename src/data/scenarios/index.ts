@@ -23,6 +23,9 @@ export const scenarios: Scenario[] = [
   },
 ];
 
+/** 연대기에 「준비 중」 시나리오를 보여줄지 — 지금은 열린 시나리오만 보인다 */
+export const showUpcoming = false;
+
 /** 아직 구현되지 않은 후속 시나리오 (연대기 화면 표시용) */
 export const upcoming = [
   { year: '1987', title: '6월의 개헌 협상' },
