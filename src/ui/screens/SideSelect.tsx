@@ -67,7 +67,7 @@ export function SideSelect() {
           </div>
         </div>
 
-        <div className={`relative mt-8 grid gap-5 md:grid-cols-2 ${cards.length === 3 ? 'lg:grid-cols-3' : ''}`}>
+        <div className={`relative mt-8 grid gap-5 md:grid-cols-2 ${cards.length === 3 || cards.length >= 5 ? 'lg:grid-cols-3' : ''}`}>
           {/* VS 배지 — 시계 모드는 서로 겨루는 판이 아니다 */}
           {!night && <div className="pointer-events-none absolute left-1/2 top-[7.5rem] z-10 hidden h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-lamp bg-ink-950 text-xl font-black text-lamp shadow-[0_0_30px_rgb(242_223_167/0.4)] md:flex">
             VS

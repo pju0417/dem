@@ -251,6 +251,12 @@ describe.each(scenarios.filter((s) => s.night))('시계 모드 시나리오 $id 
       expect(a.label.startsWith('⚠'), a.id).toBe(true);
       expect(a.effects.find((e) => e.path === 'night.tracks.conduct')?.delta, a.id).toBe(-35);
     }
+    // 장면 선택지의 ⚠도 같은 강도
+    for (const b of cfg.beats) for (const c of Object.values(b.choices ?? {}).flat()) {
+      if (!c!.outOfProcedure) continue;
+      expect(c!.label.startsWith('⚠'), `${b.id} ${c!.label}`).toBe(true);
+      expect(c!.effects.find((e) => e.path === 'night.tracks.conduct')?.delta, b.id).toBe(-35);
+    }
   });
 
   it('엔딩 — 4분면 + 진영별 특수 엔딩 수가 같다, 당적 없는 역할은 자기 엔딩이 있다', () => {

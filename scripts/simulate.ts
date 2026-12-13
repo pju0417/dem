@@ -146,7 +146,8 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
 /** 시계 모드 greedy: 들어가기 → 개의 준비 → 의원 모으기 → 문 지키기 순. 선 넘는 카드는 쓰지 않는다 */
 const NIGHT_PRIORITY = ['to_chamber_o', 'to_chamber_r', 'enter_gate', 'climb_fence', 'go_assembly', 'safe_leave', 'hq_leave', 'resolution', 'speaker', 'whip_o', 'guide_o', 'cross_r', 'whip_r', 'guide_r', 'barricade', 'staff_door', 'cross_o', 'calm_crowd', 'sns_alert', 'call_staff', 'live_chamber',
   'c_go', 'c_enter', 'c_chain', 'c_stand', 'c_talk', 'c_lane', 'c_lift', 'c_live', 'c_sns', 'c_call', 'c_chant', 'c_supply',
-  'm_push', 'm_convene', 'm_statement', 'm_object', 'm_record', 'm_calls_min', 'm_defense', 'm_calls_mp', 'm_to_office'];
+  'm_push', 'm_convene', 'm_statement', 'm_object', 'm_record', 'm_calls_min', 'm_defense', 'm_calls_mp', 'm_to_office',
+  'k_ammo', 'k_ask', 'k_brief', 'k_stall', 'k_go', 'k_radio', 'k_hold', 'k_talk'];
 
 function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 31);

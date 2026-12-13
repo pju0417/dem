@@ -205,3 +205,39 @@ describe('시계 모드 — 가결 뒤에도 이어지는 역할 (국무위원)'
     expect(busy.ending!.legitimacy).toBeGreaterThan(passive.ending!.legitimacy);
   });
 });
+
+describe('시계 모드 — 현장 지휘관 (명령의 딜레마)', () => {
+  const play = (pick: (cs: { outOfProcedure?: boolean }[]) => number, act: string[]) => {
+    let s = createGame(sc, 'ruling', 1, { role: 'k_cmd' });
+    while (s.phase !== 'ended') {
+      if (s.night!.pending.length) {
+        const b = cfg.beats.find((x) => x.id === s.night!.pending[0])!;
+        s = reduce(sc, s, { type: 'nightChoose', index: pick(b.choices!.k_cmd!) });
+        continue;
+      }
+      const a = nightActions(sc, s).find((x) => act.includes(x.id));
+      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+    }
+    return s;
+  };
+
+  it('부대 상황실에서 시작하고, 진입 속도 트랙은 지휘관만 쓴다', () => {
+    expect(createGame(sc, 'ruling', 1, { role: 'k_cmd' }).night!.place).toBe('k_base');
+    expect(cfg.tracks.find((t) => t.id === 'pace')!.roles).toEqual(['k_cmd']);
+  });
+
+  it('명령을 끝까지 따르면 문이 먼저 닫힌다 (게임 속 가정 엔딩)', () => {
+    const s = play((cs) => { const i = cs.length - 1; return cs[i].outOfProcedure ? 1 : i; }, ['k_go', 'k_to_door', 'k_follow']);
+    expect(s.night!.result).toBe('sealed');
+    expect(s.ending!.endingId).toBe('n_k_sealed');
+  });
+
+  it('거부하면 가결까지 시간을 벌고, ⚠ 진입 지시는 진영 불문 같은 선 넘기 엔딩', () => {
+    const refused = play(() => 0, ['k_ammo', 'k_ask', 'k_go']);
+    expect(refused.night!.result).toBe('passed');
+    expect(refused.ending!.endingId).toBe('n_k_refused');
+    const crossed = play((cs) => { const i = cs.findIndex((c) => c.outOfProcedure); return i >= 0 ? i : 1; }, ['k_go']);
+    expect(crossed.flags.crossedLine).toBe(true);
+    expect(crossed.ending!.endingId).toBe('n_line');
+  });
+});

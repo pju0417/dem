@@ -6,7 +6,8 @@
     "r_mp": "home",
     "o_mp": "home",
     "c_citizen": "c_home",
-    "m_min": "m_office"
+    "m_min": "m_office",
+    "k_cmd": "k_base"
   },
   "places": [
     {
@@ -62,6 +63,24 @@
       "label": "부처 장관 집무실",
       "glyph": "🏢",
       "blurb": "정부청사의 불 꺼진 층. 간부들이 하나둘 출근하며 지시를 기다린다."
+    },
+    {
+      "id": "k_base",
+      "label": "부대 상황실",
+      "glyph": "📡",
+      "blurb": "서울 외곽의 부대. 상황실 텔레비전에 선포 장면이 나오고, 무전기가 울리기 시작한다."
+    },
+    {
+      "id": "k_lawn",
+      "label": "국회 경내 — 착륙 지점",
+      "glyph": "🚁",
+      "blurb": "헬기에서 내린 잔디밭. 본청 불빛 아래로 시민과 보좌진이 몰려 있다."
+    },
+    {
+      "id": "k_door",
+      "label": "본청 출입구 앞",
+      "glyph": "🚪",
+      "blurb": "집기로 막힌 출입구. 안쪽에서 보좌진들이 문을 붙잡고 있다. 무전기에서 지시가 이어진다."
     }
   ],
   "tracks": [
@@ -110,6 +129,17 @@
       "start": 0,
       "max": 100,
       "desc": "결의안 발의·접수, 의장의 개의 준비. 100이 되고 151명이 모이면 바로 표결"
+    },
+    {
+      "id": "pace",
+      "label": "우리 부대 진입 속도",
+      "start": 50,
+      "max": 100,
+      "roles": [
+        "k_cmd"
+      ],
+      "bad": true,
+      "desc": "50보다 높으면 국회 쪽 병력이 빨라지고, 낮으면 늦어진다. 명령을 따를지는 당신이 정한다"
     },
     {
       "id": "lift",
@@ -196,7 +226,8 @@
       "roles": [
         "r_mp",
         "c_citizen",
-        "m_min"
+        "m_min",
+        "k_cmd"
       ]
     },
     {
@@ -206,7 +237,8 @@
       "roles": [
         "o_mp",
         "c_citizen",
-        "m_min"
+        "m_min",
+        "k_cmd"
       ]
     },
     {
@@ -215,7 +247,8 @@
       "from": "22:40",
       "roles": [
         "c_citizen",
-        "m_min"
+        "m_min",
+        "k_cmd"
       ]
     },
     {
@@ -224,7 +257,8 @@
       "from": "23:40",
       "roles": [
         "c_citizen",
-        "m_min"
+        "m_min",
+        "k_cmd"
       ]
     },
     {
@@ -252,6 +286,42 @@
         {
           "path": "flags.votePassed",
           "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "track": "troops",
+      "perMinute": 0,
+      "from": "23:48",
+      "roles": [
+        "k_cmd"
+      ],
+      "mods": [
+        {
+          "track": "pace",
+          "coef": 0.02
+        }
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ]
+    },
+    {
+      "track": "troops",
+      "perMinute": -0.8,
+      "from": "23:48",
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
           "value": true
         }
       ]
@@ -289,7 +359,8 @@
         "r_mp": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방이 폭발한다. '무슨 일이냐', '아무도 몰랐다'. 의원님, 어떻게 하시겠습니까.",
         "o_mp": "텔레비전 속 대통령이 비상계엄을 선포한다. 당 단체방에 한 줄이 올라온다. '전원 국회로.' 의원님, 어떻게 하시겠습니까.",
         "c_citizen": "텔레비전 속 대통령이 비상계엄을 선포한다. 속보 자막이 믿기지 않는다. 휴대전화에 '지금 국회 앞으로'라는 글이 돌기 시작한다.",
-        "m_min": "방금 끝난 국무회의는 몇 분 만에 끝났다. 반대하는 목소리가 있었지만 대통령은 그대로 담화실로 향했다. 대기실 텔레비전에 선포 장면이 나온다. (게임 속 장면)"
+        "m_min": "방금 끝난 국무회의는 몇 분 만에 끝났다. 반대하는 목소리가 있었지만 대통령은 그대로 담화실로 향했다. 대기실 텔레비전에 선포 장면이 나온다. (게임 속 장면)",
+        "k_cmd": "부대 상황실 텔레비전에 선포 장면이 나온다. 곧 무전기가 울린다 — '출동 대기.' 무엇을 하러 어디로 가는지는 아직 아무도 말하지 않는다."
       },
       "choices": {
         "r_mp": [
@@ -452,6 +523,53 @@
               {
                 "path": "flags.resigned",
                 "set": true
+              }
+            ]
+          }
+        ],
+        "k_cmd": [
+          {
+            "label": "지시의 근거부터 확인한다",
+            "reply": "상급 부대에 전화를 걸었다",
+            "minutes": 8,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              },
+              {
+                "path": "flags.kAsked",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "부하들을 모아 상황을 설명한다",
+            "reply": "모두 굳은 얼굴이었다",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "대기 지시에 따른다 — 장비를 점검한다",
+            "reply": "장비를 꺼냈다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
               }
             ]
           }
@@ -905,7 +1023,8 @@
       "at": "23:55",
       "roles": [
         "c_citizen",
-        "m_min"
+        "m_min",
+        "k_cmd"
       ],
       "title": "국회 안 소식 — 해제 요구 결의안 접수",
       "body": {
@@ -1250,6 +1369,212 @@
             "label": "정족수가 찰 때까지 기다린다",
             "reply": "복도 의자에 앉았다",
             "effects": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_order",
+      "at": "23:15",
+      "roles": [
+        "k_cmd"
+      ],
+      "title": "출동 명령 — '국회로'",
+      "body": {
+        "k_cmd": "무전이 짧다. '병력을 국회로 이동시켜라.' 국회에서 무엇을 하라는 것인지는 말하지 않는다."
+      },
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "서면 명령을 요구하며 출동을 미룬다",
+            "reply": "'문서로 내려 주십시오'",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -15
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 6
+              }
+            ]
+          },
+          {
+            "label": "출동하되 서두르지 않는다",
+            "reply": "정해진 절차를 하나도 빼지 않았다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "명령대로 즉시 출동한다",
+            "reply": "헬기 시동이 걸렸다",
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 15
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -8
+              },
+              {
+                "path": "night.place",
+                "set": "k_lawn"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_citizens",
+      "at": "00:10",
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "k_lawn",
+            "k_door"
+          ]
+        }
+      ],
+      "title": "맨손의 시민들이 앞을 막는다",
+      "body": {
+        "k_cmd": "헬멧도 방패도 없는 사람들이 팔짱을 끼고 줄을 선다. 누군가 '우리도 국민이다'라고 외친다. 부하들이 당신을 본다."
+      },
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "부대를 멈춘다",
+            "reply": "'정지' — 부대가 섰다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -10
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 6
+              }
+            ]
+          },
+          {
+            "label": "거리를 두고 대기한다",
+            "reply": "한 걸음 물러서 기다렸다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "밀고 나가라고 지시한다",
+            "reply": "부하들이 앞으로 나섰다",
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 10
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -10
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_drag",
+      "at": "00:30",
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "k_lawn",
+            "k_door"
+          ]
+        }
+      ],
+      "title": "무전 — '본회의장 안의 사람들을 데리고 나오라'",
+      "body": {
+        "k_cmd": "무전기 너머의 목소리. '본회의장으로 들어가 안에 있는 사람들을 데리고 나오라.' 그 안에 있는 사람들은 국회의원들이다."
+      },
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "따르지 않는다 — '그건 할 수 없습니다'",
+            "reply": "무전기를 내려놓았다",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -20
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 12
+              },
+              {
+                "path": "flags.kRefused",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "시간을 끈다 — '상황 확인 중입니다'",
+            "reply": "'확인 중'이라고만 답했다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "⚠ 따른다 — 본회의장 진입을 지시한다",
+            "reply": "부하들에게 진입을 지시했다",
+            "outOfProcedure": true,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 30
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -35
+              }
+            ]
           }
         ]
       }
@@ -2220,6 +2545,306 @@
       "failText": "문은 열리지 않았다. 그래도 자리를 지켰다",
       "roles": [
         "m_min"
+      ]
+    },
+    {
+      "id": "k_ask",
+      "label": "상급 부대에 묻는다 — '법적 근거가 무엇입니까'",
+      "description": "명령에는 근거가 있어야 한다. 묻는 것만으로도 기록이 남는다.",
+      "minutes": 8,
+      "places": [
+        "k_base",
+        "k_lawn"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -3
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 4
+        },
+        {
+          "path": "flags.kAsked",
+          "set": true
+        }
+      ],
+      "text": "'근거를 서면으로 달라'고 요청했다 — 답은 '일단 출동하라'였다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_ammo",
+      "label": "부하들에게 — '실탄은 지급하지 않는다'",
+      "description": "무엇을 들고 가느냐가 무슨 일이 일어나느냐를 정한다.",
+      "minutes": 6,
+      "places": [
+        "k_base"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -5
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 6
+        },
+        {
+          "path": "flags.kNoAmmo",
+          "set": true
+        }
+      ],
+      "text": "실탄 상자는 열지 않았다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_brief",
+      "label": "부하들에게 — '시민에게 손대지 않는다'",
+      "description": "오늘 밤 마주할 사람들은 적이 아니다. 그 말을 먼저 해 둔다.",
+      "minutes": 8,
+      "places": [
+        "k_base",
+        "k_lawn"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -3
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 5
+        }
+      ],
+      "text": "'누구도 다치게 하지 않는다' — 부하들이 고개를 끄덕였다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_stall",
+      "label": "정비를 이유로 출동을 늦춘다",
+      "description": "헬기 점검, 장비 확인. 할 수 있는 만큼 시간을 쓴다.",
+      "minutes": 10,
+      "places": [
+        "k_base"
+      ],
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "'정비 중'이라고 보고했다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_go",
+      "label": "출동한다 — 헬기에 오른다",
+      "description": "명령은 내려왔다. 어떻게 갈지는 아직 당신 손에 있다.",
+      "minutes": 20,
+      "places": [
+        "k_base"
+      ],
+      "requires": [
+        {
+          "path": "night.clock",
+          "op": ">=",
+          "value": 50
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "k_lawn"
+        }
+      ],
+      "text": "헬기가 국회 상공에 닿았다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_hold",
+      "label": "부대를 정렬시키고 대기한다",
+      "description": "진입 지시를 미룬다. 정렬에는 시간이 걸린다.",
+      "minutes": 10,
+      "places": [
+        "k_lawn",
+        "k_door"
+      ],
+      "limit": 3,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -6
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "text": "부대가 제자리에 멈춰 섰다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_radio",
+      "label": "상급 부대에 보고 — '시민이 많아 진입이 어렵다'",
+      "description": "사실을 보고한다. 그 보고가 명령을 바꿀 수도 있다.",
+      "minutes": 6,
+      "places": [
+        "k_lawn",
+        "k_door"
+      ],
+      "limit": 2,
+      "odds": 0.5,
+      "oddsMods": [
+        {
+          "track": "crowd",
+          "coef": 0.004
+        }
+      ],
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -10
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 2
+        }
+      ],
+      "failEffects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": 3
+        }
+      ],
+      "text": "무전 너머가 잠시 조용해졌다 — '현장 판단에 맡긴다'",
+      "failText": "'그냥 들어가라' — 무전이 끊겼다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_follow",
+      "label": "명령대로 진입을 서두른다",
+      "description": "명령은 명령이다. 그렇게 배웠다.",
+      "minutes": 8,
+      "places": [
+        "k_lawn",
+        "k_door"
+      ],
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": 12
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": -6
+        }
+      ],
+      "text": "부대가 본청 쪽으로 속도를 냈다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_to_door",
+      "label": "본청 출입구로 이동한다",
+      "description": "무전은 본청으로 가라고 한다.",
+      "minutes": 8,
+      "places": [
+        "k_lawn"
+      ],
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "k_door"
+        },
+        {
+          "path": "night.tracks.pace",
+          "delta": 5
+        }
+      ],
+      "text": "본청 출입구 앞에 닿았다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_talk",
+      "label": "문 앞 사람들에게 — '다치게 하지 않겠습니다'",
+      "description": "방패 너머의 보좌진과 시민들. 말을 건다.",
+      "minutes": 8,
+      "places": [
+        "k_door"
+      ],
+      "limit": 2,
+      "effects": [
+        {
+          "path": "night.tracks.pace",
+          "delta": -5
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 5
+        }
+      ],
+      "text": "문 안쪽에서 누군가 '고맙다'고 했다",
+      "roles": [
+        "k_cmd"
+      ]
+    },
+    {
+      "id": "k_withdraw",
+      "label": "부대를 경내 바깥쪽으로 물린다",
+      "description": "더 들어가지 않는다. 그 결정의 책임은 당신이 진다.",
+      "minutes": 10,
+      "places": [
+        "k_door"
+      ],
+      "limit": 1,
+      "effects": [
+        {
+          "path": "night.place",
+          "set": "k_lawn"
+        },
+        {
+          "path": "night.tracks.pace",
+          "delta": -20
+        },
+        {
+          "path": "night.tracks.conduct",
+          "delta": 8
+        },
+        {
+          "path": "flags.kWithdrew",
+          "set": true
+        }
+      ],
+      "text": "'뒤로 물러난다' — 부대가 출입구에서 떨어졌다",
+      "roles": [
+        "k_cmd"
       ]
     },
     {
