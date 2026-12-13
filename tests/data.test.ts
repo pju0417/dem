@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { scenarios } from '../src/data/scenarios';
+import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 import type { Effect, NightConfig, Side, TalkChoice } from '../src/engine';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 const QUADS = ['HH', 'HL', 'LH', 'LL'];
 
-describe.each(scenarios.filter((s) => !s.night))('시나리오 $id 데이터', (sc) => {
+/** 모드별 판까지 모두 — 학생용·심화도 같은 규칙을 지켜야 한다 */
+const variants = scenarios.flatMap((s) => scenarioModes(s.id).map((m) => getScenario(s.id, m)));
+
+describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.id}${s.mode ? `[${s.mode}]` : ''}` })))('시나리오 $label 데이터', (sc) => {
   it('의석 합계 = 재적', () => {
     expect(sc.parties.reduce((s, p) => s + p.seats, 0)).toBe(sc.totalSeats);
   });
@@ -72,8 +75,9 @@ describe.each(scenarios.filter((s) => !s.night))('시나리오 $id 데이터', (
     for (const e of sc.events) for (const id of e.excludeRoles ?? []) expect(e.excludeRoles, `${e.id} ${id}`).toContain(pairOf(id));
   });
 
-  it('보좌관 브리핑(사건 본문)은 존댓말', () => {
-    for (const e of sc.events) for (const t of Object.values(e.body)) expect(t, e.id).toMatch(/(니다|세요|까요)\.?["”]?$/);
+  it('보좌관 브리핑(사건 본문)은 존댓말 — 학생용은 해요체', () => {
+    const polite = sc.mode === 'student' ? /요[.!?]?["”]?$/ : /(니다|세요|까요)\.?["”]?$/;
+    for (const e of sc.events) for (const t of Object.values(e.body)) expect(t, e.id).toMatch(polite);
   });
 
   it('진영마다 4분면 엔딩 + 특수 엔딩', () => {

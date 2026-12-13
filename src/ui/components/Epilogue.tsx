@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { buildEpilogue, epilogueOutcome, startSeats } from '../../engine';
 import type { GameState, Scenario } from '../../engine/types';
 import { Art } from '../art/Art';
-import { getScenario } from '../../data/scenarios';
+import { scenarioOf } from '../../data/scenarios';
 
 /** 자막 한 줄이 머무는 시간(ms) — 글자 수에 비례 */
 const lineMs = (t: string) => Math.max(3000, 1600 + t.length * 70);
@@ -34,7 +34,7 @@ export function SeatReveal({ s, total, animate }: { s: GameState; total: number;
   const pr = s.parties.ruling;
   const po = s.parties.opposition;
   const pct = (n: number) => `${(n / total) * 100}%`;
-  const now = startSeats(getScenario(s.scenarioId));
+  const now = startSeats(scenarioOf(s));
   const change = (side: 'ruling' | 'opposition') => {
     const d = seats[side] - now[side];
     return (

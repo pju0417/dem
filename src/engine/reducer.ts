@@ -19,6 +19,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   for (const p of sc.parties) parties[p.role] = { ...p, gauges: { ...(p.gauges ?? DEFAULT_GAUGES) } };
   const s: GameState = {
     scenarioId: sc.id,
+    ...(sc.mode && sc.mode !== 'standard' ? { mode: sc.mode } : {}),
     playerSide,
     playerRole: role?.id,
     playerName: opts.name?.trim() || undefined,

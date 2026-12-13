@@ -331,6 +331,55 @@ export interface Scenario {
   aides?: Record<Side, Partial<Record<Venue, AideConfig>>>;
   /** 있으면 시계 모드 — 턴 대신 게임 안 시계가 흐른다(12·3 계엄의 밤) */
   night?: NightConfig;
+  /** 이 시나리오 데이터가 어느 난이도 모드로 만들어졌는지 (없으면 standard) */
+  mode?: GameMode;
+  /** 용어 풀이 — 학생 모드에서 헤더 「📖」로 연다 */
+  glossary?: GlossaryTerm[];
+  /** 엔딩 뒤 「생각해 볼 질문」 */
+  questions?: string[];
+  /** 선택지 효과 수치를 늘 보여 줌 (설정과 무관) */
+  forceEffects?: boolean;
+  /** 「처음 하는 분께」 안내를 이 글로 바꾼다 (모드별) */
+  tutorial?: TutorialPage[];
+}
+
+/** ── 난이도 모드 ── student(초등 6학년 눈높이) / standard(기본) / adult(심화) */
+export type GameMode = 'student' | 'standard' | 'adult';
+
+export interface GlossaryTerm {
+  term: string;
+  meaning: string;
+}
+
+export interface TutorialPage {
+  glyph: string;
+  title: string;
+  /** 문단들. **굵게** 표시를 쓸 수 있다 */
+  body: string[];
+}
+
+/** id로 찾는 콘텐츠 묶음 — 모드 오버레이가 고르고(include)·고치고(patch)·더한다(add) */
+export type ModeCollection = 'bills' | 'actions' | 'events' | 'endings' | 'issues' | 'talks' | 'roles' | 'epilogue';
+
+/**
+ * 모드 오버레이 — 기본 시나리오와 다른 점만 적는다 (src/data/scenarios/<id>/modes/<mode>.json).
+ * 적용 순서: set → include → patch → add. patch는 깊은 병합이며, 객체 배열은 같은 자리끼리 병합하고
+ * 문자열·숫자 배열은 통째로 바꾼다.
+ */
+export interface ModeOverlay {
+  mode: GameMode;
+  /** 시나리오 최상위 값을 덮어쓴다 (days·apPerDay·summary·sideIntro·media 등) — 깊은 병합 */
+  set?: Record<string, unknown>;
+  /** 남길 id 목록. 빈 배열이면 그 묶음을 끈다 */
+  include?: Partial<Record<ModeCollection, string[]>>;
+  /** id별 고칠 내용 */
+  patch?: Partial<Record<ModeCollection, Record<string, Record<string, unknown>>>>;
+  /** 새로 더할 항목 */
+  add?: Partial<Record<ModeCollection, { id: string }[]>>;
+  glossary?: GlossaryTerm[];
+  questions?: string[];
+  forceEffects?: boolean;
+  tutorial?: TutorialPage[];
 }
 
 /** ── 시계 모드 ── 시각은 "HH:MM". 자정을 넘기면 다음 날로 본다(시작 시각보다 이르면 +24h) */
@@ -615,6 +664,8 @@ export interface VoteRecord {
 
 export interface GameState {
   scenarioId: string;
+  /** 난이도 모드 (없으면 standard) */
+  mode?: GameMode;
   playerSide: Side;
   /** 플레이어가 맡은 역할 id (시나리오 roles 사용 시) */
   playerRole?: string;

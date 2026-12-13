@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
-import { getScenario } from '../../data/scenarios';
+import { scenarioOf } from '../../data/scenarios';
 import { approvalPreview, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
@@ -16,6 +16,7 @@ import { Hemicycle } from '../components/Hemicycle';
 import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
 import { diffRows, effectChips, metrics, toneFor, whoDid } from '../feedback';
 import { ApGem, Button, ConfirmModal, InfoButton, InfoText, Modal, Panel, Stamp, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
+import { GlossaryButton, GlossaryModal } from '../components/Modes';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -48,7 +49,7 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
   // 상대 당은 지지율만 — 나머지 셋은 펼쳐서
   const [open, setOpen] = useState(false);
   const pre = mine ? 'me.' : 'op.';
-  const np = !!playerRole(getScenario(s.scenarioId), s)?.nonpartisan;
+  const np = !!playerRole(scenarioOf(s), s)?.nonpartisan;
   const baseOf = (k: string) => (k === 'approval' ? base?.[mine ? 'approval' : 'opApproval']?.value : base?.[pre + k]?.value);
   const full = mine || open;
   const shown = full ? GAUGES : GAUGES.filter((g) => g.key === 'approval');
@@ -546,12 +547,12 @@ function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
 
 
 export function Main() {
-  const { game: s, scenarioId, dispatch, goTitle, openTutorial } = useGame();
+  const { game: s, dispatch, goTitle, openTutorial } = useGame();
   const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('actions');
   const [direct, setDirect] = useState(false);
   const [leaving, setLeaving] = useState(false);
   if (!s) return null;
-  const sc = getScenario(scenarioId);
+  const sc = scenarioOf(s);
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
   const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
@@ -629,6 +630,7 @@ export function Main() {
               <span className="hidden text-xs font-black tracking-widest text-ink-300 sm:inline">AP</span>
               {Array.from({ length: Math.max(sc.apPerDay, s.ap) }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={i >= sc.apPerDay ? '#8B7FA8' : me.color} size={12} />)}
             </span>
+            <GlossaryButton sc={sc} className="hidden sm:flex" />
             <button
               onClick={openTutorial}
               aria-label="도움말"
@@ -688,6 +690,7 @@ export function Main() {
       <TeammateReport sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
       <HelpModal sc={sc} s={s} onLeave={() => setLeaving(true)} />
+      <GlossaryModal sc={sc} />
       <ResultModal sc={sc} s={s} />
       <TalkModal sc={sc} s={s} />
       <BillInfo sc={sc} s={s} />

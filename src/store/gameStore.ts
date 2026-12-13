@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { createGame, reduce, type Command, type GameState, type Side } from '../engine';
-import { getScenario } from '../data/scenarios';
+import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
+import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
@@ -34,6 +34,14 @@ function showEffectsSaved(): boolean {
   try { return localStorage.getItem(EFFECTS_KEY) === '1'; } catch { return false; }
 }
 
+/** 주소의 ?mode=student|standard|adult — 수업에서 링크로 모드를 정해 줄 때 */
+function urlMode(): GameMode | undefined {
+  try {
+    const m = new URLSearchParams(location.search).get('mode');
+    return m === 'student' || m === 'standard' || m === 'adult' ? m : undefined;
+  } catch { return undefined; }
+}
+
 function seenTutorial(): boolean {
   try { return localStorage.getItem(TUTORIAL_KEY) === '1'; } catch { return true; }
 }
@@ -41,6 +49,9 @@ function seenTutorial(): boolean {
 interface Store {
   screen: Screen;
   scenarioId: string;
+  /** 난이도 모드 — 학생용 / 기본 / 심화 */
+  mode: GameMode;
+  setMode: (m: GameMode) => void;
   game?: GameState;
   goTitle: () => void;
   pickScenario: (id: string) => void;
@@ -70,6 +81,9 @@ interface Store {
   /** 처음 하는 사람용 안내 */
   tutorialOpen: boolean;
   openTutorial: () => void;
+  /** 용어 풀이 창 (학생용) */
+  glossaryOpen: boolean;
+  openGlossary: (open: boolean) => void;
   /** 선택지에 효과 수치를 미리 보여 줄까 (기본: 숨김 — 고른 뒤 결과 창에서 확인) */
   showEffects: boolean;
   toggleEffects: () => void;
@@ -95,6 +109,8 @@ function load(): GameState | undefined {
 export const useGame = create<Store>((set, get) => ({
   screen: 'title',
   scenarioId: 's01-majority',
+  mode: urlMode() ?? 'standard',
+  setMode: (mode) => set({ mode }),
   tutorialOpen: false,
   showEffects: showEffectsSaved(),
   toggleEffects: () => {
@@ -103,27 +119,28 @@ export const useGame = create<Store>((set, get) => ({
     set({ showEffects: v });
   },
   goTitle: () => set({ screen: 'title', game: undefined, result: undefined, talkResult: undefined, billInfo: undefined }),
-  pickScenario: (id) => set({ scenarioId: id, screen: 'side' }),
+  // 그 시나리오에 없는 모드면 기본으로
+  pickScenario: (id) => set({ scenarioId: id, screen: 'side', mode: scenarioModes(id).includes(get().mode) ? get().mode : 'standard' }),
   pickSide: (side) => {
-    const sc = getScenario(get().scenarioId);
+    const sc = getScenario(get().scenarioId, get().mode);
     if (sc.roles?.some((r) => r.side === side)) set({ pendingSide: side, pendingRole: undefined, screen: 'role' });
     else get().start(side);
   },
   pickRole: (roleId) => {
-    const r = getScenario(get().scenarioId).roles?.find((x) => x.id === roleId);
+    const r = getScenario(get().scenarioId, get().mode).roles?.find((x) => x.id === roleId);
     if (r) set({ pendingSide: r.side, pendingRole: r.id, screen: 'role' });
   },
   start: (side, role, name) => {
-    const sc = getScenario(get().scenarioId);
+    const sc = getScenario(get().scenarioId, get().mode);
     const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) | 0;
     const game = createGame(sc, side, seed, { role, name });
     save(game);
-    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !sc.night && !seenTutorial() });
+    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !sc.night && (!!sc.tutorial || !seenTutorial()) });
   },
   dispatch: (cmd) => {
-    const { game, scenarioId } = get();
+    const { game } = get();
     if (!game) return;
-    const sc = getScenario(scenarioId);
+    const sc = scenarioOf(game);
     const next = reduce(sc, game, cmd);
     save(next);
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
@@ -160,6 +177,9 @@ export const useGame = create<Store>((set, get) => ({
   // 면담 창을 열면 법안 설명 창은 닫는다 (창이 겹치지 않게)
   openTalk: (id) => set(id ? { talkOpen: id, billInfo: undefined } : { talkOpen: undefined, talkResult: undefined }),
   openTutorial: () => set({ tutorialOpen: true }),
+  glossaryOpen: false,
+  // 안내 창에서 열면 안내 창은 닫는다 (창이 겹치지 않게)
+  openGlossary: (open) => set(open ? { glossaryOpen: true, tutorialOpen: false } : { glossaryOpen: false }),
   closeTutorial: () => {
     try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* 무시 */ }
     set({ tutorialOpen: false });
@@ -167,9 +187,12 @@ export const useGame = create<Store>((set, get) => ({
   resume: () => {
     const g = load();
     if (!g) return false;
-    const sc = getScenario(g.scenarioId);
-    set({ game: g, scenarioId: g.scenarioId, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, g), result: undefined, tutorialOpen: false });
+    const sc = scenarioOf(g);
+    set({ game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, g), result: undefined, tutorialOpen: false });
     return true;
   },
   hasSave: () => !!load(),
 }));
+
+/** 선택지 효과 수치를 보여 줄까 — 설정이 켜져 있거나, 모드가 늘 보이게 할 때(학생용) */
+export const useShowEffects = () => useGame((x) => x.showEffects || !!(x.game && scenarioOf(x.game).forceEffects));

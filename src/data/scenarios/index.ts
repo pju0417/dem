@@ -1,4 +1,5 @@
-import type { Action, Bill, Ending, EpilogueShot, EventCard, IssueCard, NightConfig, RealityCard, Scenario, TalkCard } from '../../engine/types';
+import type { Action, Bill, Ending, EpilogueShot, EventCard, GameMode, IssueCard, ModeOverlay, NightConfig, RealityCard, Scenario, TalkCard } from '../../engine/types';
+import { applyMode } from './modes';
 import s01 from './s01-majority/scenario.json';
 import s01Bills from './s01-majority/bills.json';
 import s01Actions from './s01-majority/actions.json';
@@ -8,6 +9,7 @@ import s01Reality from './s01-majority/reality.json';
 import s01Issues from './s01-majority/issues.json';
 import s01Talks from './s01-majority/talks.json';
 import s01Epilogue from './s01-majority/epilogue.json';
+import s01Student from './s01-majority/modes/student.json';
 import s06 from './s06-martial-law/scenario.json';
 import s06Night from './s06-martial-law/night.json';
 import s06Endings from './s06-martial-law/endings.json';
@@ -53,8 +55,27 @@ export const upcoming = [
   { year: '2025', title: '60일 조기 대선' },
 ];
 
-export const getScenario = (id: string) => {
-  const s = scenarios.find((x) => x.id === id);
-  if (!s) throw new Error(`unknown scenario ${id}`);
-  return s;
+/** 시나리오별 모드 오버레이 — 기본(standard)과 다른 점만 담는다 */
+export const overlays: Record<string, Partial<Record<GameMode, ModeOverlay>>> = {
+  's01-majority': { student: s01Student as ModeOverlay },
 };
+
+/** 이 시나리오에서 고를 수 있는 모드 (학생 → 기본 → 심화 순) */
+export const scenarioModes = (id: string): GameMode[] =>
+  (['student', 'standard', 'adult'] as GameMode[]).filter((m) => m === 'standard' || !!overlays[id]?.[m]);
+
+const cache = new Map<string, Scenario>();
+
+/** 시나리오 데이터 — mode를 주면 그 모드 오버레이를 입힌 판 (없는 모드는 기본) */
+export const getScenario = (id: string, mode: GameMode = 'standard'): Scenario => {
+  const base = scenarios.find((x) => x.id === id);
+  if (!base) throw new Error(`unknown scenario ${id}`);
+  const o = overlays[id]?.[mode];
+  if (!o) return base;
+  const key = `${id}:${mode}`;
+  if (!cache.has(key)) cache.set(key, applyMode(base, o));
+  return cache.get(key)!;
+};
+
+/** 진행 중인 게임의 시나리오 (저장된 모드 포함) */
+export const scenarioOf = (g: { scenarioId: string; mode?: GameMode }) => getScenario(g.scenarioId, g.mode);

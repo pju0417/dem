@@ -10,7 +10,7 @@ import { getScenario } from './data/scenarios';
 
 export default function App() {
   const screen = useGame((s) => s.screen);
-  const night = useGame((s) => !!getScenario(s.scenarioId).night);
+  const night = useGame((s) => !!getScenario(s.scenarioId, s.mode).night);
   // 화면이 바뀌면 맨 위에서 시작 (진영 선택에서 내려간 스크롤이 남지 않게)
   useEffect(() => {
     window.scrollTo(0, 0);

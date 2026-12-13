@@ -22,8 +22,8 @@ function conductWord(v: number) {
 
 /** 시계 모드 엔딩 — 결과 × 나의 밤 */
 export function NightEnding() {
-  const { game: s, scenarioId, pickRole, goTitle } = useGame();
-  const sc = getScenario(scenarioId);
+  const { game: s, scenarioId, mode, pickRole, goTitle } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   if (!s?.ending || !s.night) return null;
   const n = s.night;

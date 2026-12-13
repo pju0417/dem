@@ -2,9 +2,9 @@
  * 밸런스 시뮬레이터 — npm run simulate [판수]
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
-import { availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
-import { scenarios } from '../src/data/scenarios';
+import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
 type Policy = 'random' | 'greedy';
 const N = Number(process.argv[2] ?? 1000);
@@ -195,8 +195,12 @@ function simulateNight(sc: Scenario) {
   }
 }
 
-for (const sc of scenarios) {
-  console.log(`\n=== ${sc.title} (${N}판씩) ===`);
+// 두 번째 인자로 모드를 고를 수 있다: npm run simulate -- 1000 student
+const MODE = process.argv[3] as GameMode | undefined;
+const variants = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)));
+
+for (const sc of variants) {
+  console.log(`\n=== ${sc.title}${sc.mode && sc.mode !== 'standard' ? ` [${sc.mode}]` : ''} (${N}판씩) ===`);
   if (sc.night) {
     simulateNight(sc);
     continue;

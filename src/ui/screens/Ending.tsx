@@ -9,6 +9,7 @@ import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
+import { Questions } from '../components/Modes';
 import { NightEnding } from './NightEnding';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
@@ -47,8 +48,8 @@ const GRADE: Record<string, { label: string; color: string }> = {
 };
 
 export function Ending() {
-  const { game: s, scenarioId, pickSide, goTitle } = useGame();
-  const sc = getScenario(scenarioId);
+  const { game: s, scenarioId, mode, pickSide, goTitle } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const hasFilm = !!sc.epilogue?.length;
   // 에필로그 장면을 먼저 전체 화면으로 보여 주고, 끝나면 결과 화면
   const [film, setFilm] = useState(hasFilm);
@@ -144,6 +145,8 @@ export function Ending() {
             ))}
           </ol>
         </section>
+
+        <Questions sc={sc} />
 
         <section className="mt-10">
           <SectionTitle>실제 역사에서는…</SectionTitle>

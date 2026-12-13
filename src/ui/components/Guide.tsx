@@ -4,7 +4,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
-import { useGame, type DecisionResult } from '../../store/gameStore';
+import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
+import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
 import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } from './common';
@@ -16,7 +17,7 @@ import { identity } from '../identity';
  * 규칙 안내(역풍 위험·발각 위험·표결 일정 등 수치 없는 칩)만 보인다. always면 늘 보인다(법안 통과 효과 등 규칙 설명).
  */
 export function EffectChips({ chips: all, className = '', size = 'sm', always }: { chips: Chip[]; className?: string; size?: 'sm' | 'md'; always?: boolean }) {
-  const show = useGame((x) => x.showEffects);
+  const show = useShowEffects();
   const chips = always || show ? all : all.filter((c) => c.delta === undefined);
   if (chips.length === 0) return null;
   return (
@@ -333,7 +334,11 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
   const who = identity(sc, s);
   const [majority, cloture] = thresholds(sc.totalSeats);
 
-  const pages = [
+  const pages = sc.tutorial ? sc.tutorial.map((p) => ({
+    glyph: p.glyph,
+    title: p.title,
+    body: <>{p.body.map((x, i) => <p key={i} className={i ? 'mt-2' : ''}><Rich text={x} /></p>)}</>,
+  })) : [
     {
       glyph: '🎯',
       title: `당신은 ${who.title}${who.name ? ` ${who.name}` : ''}`,
@@ -410,7 +415,8 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
             {last ? '시작하기 ▶' : '다음 ▶'}
           </Button>
         </div>
-        <EffectsToggle />
+        {!sc.forceEffects && <EffectsToggle />}
+        <GlossaryButton sc={sc} className="mt-3 flex w-full" />
         {onLeave && (
           <button className="mt-2 min-h-11 w-full text-xs text-ink-400 hover:text-paper" onClick={() => { finish(); onLeave(); }} data-testid="leave">
             처음 화면으로 나가기 (자동 저장)

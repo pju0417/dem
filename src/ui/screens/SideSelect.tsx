@@ -6,10 +6,11 @@ import { Art } from '../art/Art';
 import { roleCardName, roleColor } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, Panel, SIDE_LABEL, seatGroups, thresholds } from '../components/common';
+import { ModePicker } from '../components/Modes';
 
 export function SideSelect() {
-  const { scenarioId, pickSide, pickRole, goTitle } = useGame();
-  const sc = getScenario(scenarioId);
+  const { scenarioId, mode, pickSide, pickRole, goTitle } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const night = !!sc.night;
   // 시계 모드는 진영 대신 역할 카드(새솔당 의원 / 한결당 의원 / 시민)
   const cards = night
@@ -66,6 +67,8 @@ export function SideSelect() {
             ))}
           </div>
         </div>
+
+        <ModePicker scenarioId={sc.id} />
 
         <div className={`relative mt-8 grid gap-5 md:grid-cols-2 ${cards.length === 3 || cards.length >= 5 ? 'lg:grid-cols-3' : ''}`}>
           {/* VS 배지 — 시계 모드는 서로 겨루는 판이 아니다 */}

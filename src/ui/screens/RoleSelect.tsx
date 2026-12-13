@@ -10,8 +10,8 @@ import { ApGem, Button, Panel, SIDE_LABEL } from '../components/common';
 
 /** 인물 선택 — 같은 진영 안에서 누구의 자리에 앉을지 */
 export function RoleSelect() {
-  const { scenarioId, pendingSide, pendingRole, start, goTitle, pickScenario } = useGame();
-  const sc = getScenario(scenarioId);
+  const { scenarioId, mode, pendingSide, pendingRole, start, goTitle, pickScenario } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const side = pendingSide ?? 'ruling';
   const party = sc.parties.find((p) => p.role === side)!;
   const roles = (sc.roles ?? []).filter((r) => (sc.night && pendingRole ? r.id === pendingRole : r.side === side));

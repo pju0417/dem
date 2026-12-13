@@ -12,8 +12,8 @@ type Tab = 'act' | 'status' | 'log';
 
 /** 시계 모드 메인 — 시계가 흐르는 하룻밤 */
 export function NightMain() {
-  const { game: s, scenarioId, dispatch, goTitle } = useGame();
-  const sc = getScenario(scenarioId);
+  const { game: s, scenarioId, mode, dispatch, goTitle } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   const [tab, setTab] = useState<Tab>('act');
   const [confirm, setConfirm] = useState<NightAction | null>(null);
@@ -249,8 +249,8 @@ function ActionCard({ a, odds, color, onPick }: { a: NightAction; odds: number; 
 
 /** 왼쪽 — 본회의장 의석과 밤의 흐름 */
 function StatusPanel() {
-  const { game: s, scenarioId } = useGame();
-  const sc = getScenario(scenarioId);
+  const { game: s, scenarioId, mode } = useGame();
+  const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   const n = s!.night!;
   const present = presentOf(cfg, n);
