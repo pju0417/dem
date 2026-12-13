@@ -47,9 +47,9 @@ export function NightMain() {
   ];
 
   return (
-    <div className="relative min-h-screen pb-24 lg:pb-8">
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden">
       {/* 머리 — 시계 */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950">
+      <header className="z-30 shrink-0 border-b border-white/10 bg-ink-950">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
           <button className="btn-ghost min-h-11 shrink-0 px-3 text-sm" onClick={() => setQuit(true)}>← 나가기</button>
           <div className="min-w-0 flex-1">
@@ -95,14 +95,14 @@ export function NightMain() {
         </nav>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[18rem_1fr_18rem]">
+      <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[minmax(0,1fr)] gap-4 px-4 lg:grid-cols-[18rem_1fr_18rem]">
         {/* 왼쪽 — 상황 */}
-        <aside className={`${tab === 'status' ? 'block' : 'hidden'} space-y-4 lg:block`}>
+        <aside className={`${tab === 'status' ? 'block' : 'hidden'} min-h-0 space-y-4 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-status">
           <StatusPanel />
         </aside>
 
         {/* 가운데 — 장소와 행동 */}
-        <main className={`${tab === 'act' ? 'block' : 'hidden'} min-w-0 space-y-4 lg:block`}>
+        <main className={`${tab === 'act' ? 'block' : 'hidden'} min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-act">
           <Panel className="overflow-hidden">
             <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[12/5] w-full">
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
@@ -150,8 +150,8 @@ export function NightMain() {
         </main>
 
         {/* 오른쪽 — 기록 */}
-        <aside className={`${tab === 'log' ? 'block' : 'hidden'} lg:block`}>
-          <Panel className="p-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+        <aside className={`${tab === 'log' ? 'block' : 'hidden'} min-h-0 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-log">
+          <Panel className="p-4">
             <SectionTitle>오늘 밤의 기록</SectionTitle>
             <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-3 text-sm">
               {[...s.log].reverse().filter((l) => l.at !== undefined).map((l, i) => (

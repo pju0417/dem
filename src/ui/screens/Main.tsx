@@ -620,14 +620,15 @@ export function Main() {
   );
 
   return (
-    <div className="relative min-h-screen pb-24 lg:pb-6">
+    // 머리줄·탭·「마치기」는 고정하고, 단(PC)·탭(모바일)마다 따로 스크롤한다 — 페이지 전체가 내려가지 않게
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden">
       {/* 배경: 본회의장 */}
       <div className="pointer-events-none fixed inset-0 -z-10">
         <Art id="bg-chamber" tint={me.color} size="1920×1080" className="h-full w-full opacity-35" />
         <div className="game-vignette absolute inset-0" />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/95">
+      <header className="z-40 shrink-0 border-b border-white/10 bg-ink-950/95">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
           <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp sm:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
@@ -653,45 +654,53 @@ export function Main() {
         </div>
       </header>
 
-      {/* 모바일·아이패드 세로: 탭 */}
-      <div className="mx-auto max-w-7xl px-4 pt-3 lg:hidden">
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
-          {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              className={`min-h-11 rounded-lg text-sm font-black transition ${tab === k ? 'text-white' : 'text-ink-400'}`}
-              style={tab === k ? { background: me.color, boxShadow: `0 0 14px -4px ${me.color}` } : undefined}
-            >
-              {label}
-              {k === 'actions' && s.phase === 'strategy' && s.ap > 0 && <span className="ml-1 rounded-full bg-lamp px-1.5 text-[12px] text-ink-950">{s.ap}</span>}
-              {k === 'actions' && issuesAgainstMe > 0 && <span className="ml-1 rounded-full bg-bad px-1.5 text-[12px] text-white">📰{issuesAgainstMe}</span>}
-            </button>
-          ))}
+      {/* 모바일·아이패드 세로: 탭 — 탭마다 스크롤 위치를 따로 기억한다 */}
+      <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+        <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pt-3">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1" role="tablist">
+            {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`min-h-11 rounded-lg text-sm font-black transition ${tab === k ? 'text-white' : 'text-ink-400'}`}
+                style={tab === k ? { background: me.color, boxShadow: `0 0 14px -4px ${me.color}` } : undefined}
+              >
+                {label}
+                {k === 'actions' && s.phase === 'strategy' && !sc.clock && s.ap > 0 && <span className="ml-1 rounded-full bg-lamp px-1.5 text-[12px] text-ink-950">{s.ap}</span>}
+                {k === 'actions' && issuesAgainstMe > 0 && <span className="ml-1 rounded-full bg-bad px-1.5 text-[12px] text-white">📰{issuesAgainstMe}</span>}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="mt-3"><AdvisorBar sc={sc} s={s} /></div>
-        <div className="mt-3">
-          {tab === 'situation' && situation}
-          {tab === 'bills' && <BillList sc={sc} s={s} />}
-          {tab === 'actions' && agenda}
-        </div>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95">
-          <div className="p-3">{endTurn}</div>
-        </div>
+        {(['situation', 'bills', 'actions'] as const).map((k) => (
+          <div key={k} role="tabpanel" data-testid={`tabpanel-${k}`} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${tab === k ? '' : 'hidden'}`}>
+            <div className="mx-auto max-w-7xl space-y-3 px-4 py-3">
+              <AdvisorBar sc={sc} s={s} />
+              {k === 'situation' && situation}
+              {k === 'bills' && <BillList sc={sc} s={s} />}
+              {k === 'actions' && agenda}
+            </div>
+          </div>
+        ))}
+        <div className="shrink-0 border-t border-white/10 bg-ink-950/95 p-3">{endTurn}</div>
       </div>
 
-      {/* PC: 3단 */}
-      <div className="mx-auto hidden max-w-7xl grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 pt-4 lg:grid">
-        <section>
+      {/* PC: 3단 — 단마다 따로 스크롤 */}
+      <div className="mx-auto hidden min-h-0 w-full max-w-7xl flex-1 grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 lg:grid">
+        <section className="min-h-0 overflow-y-auto overscroll-contain py-4 pr-1" data-testid="col-bills">
           <SectionTitle className="mb-2">법안 서류철</SectionTitle>
           <BillList sc={sc} s={s} />
         </section>
-        <section>{situation}</section>
-        <section className="space-y-3">
-          <SectionTitle className="mb-2">전략 회의 — {identity(sc, s).nonpartisan ? identity(sc, s).role?.home?.label ?? identity(sc, s).title : me.name}</SectionTitle>
-          <AdvisorBar sc={sc} s={s} />
-          {agenda}
-          <div className="sticky bottom-3 pt-1">{endTurn}</div>
+        <section className="min-h-0 overflow-y-auto overscroll-contain py-4 pr-1" data-testid="col-situation">{situation}</section>
+        <section className="flex min-h-0 flex-col py-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1" data-testid="col-actions">
+            <SectionTitle className="mb-2">전략 회의 — {identity(sc, s).nonpartisan ? identity(sc, s).role?.home?.label ?? identity(sc, s).title : me.name}</SectionTitle>
+            <AdvisorBar sc={sc} s={s} />
+            {agenda}
+          </div>
+          <div className="shrink-0 pt-3">{endTurn}</div>
         </section>
       </div>
 
