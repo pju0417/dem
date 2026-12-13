@@ -31,5 +31,11 @@ describe('지명 — 권역까지만', () => {
     const ids = new Set(regions.regions.map((r) => r.id));
     expect(ids.size).toBe(regions.regions.length);
     for (const r of regions.regions) for (const w of DISTRICTS) expect(r.name.includes(w), r.name).toBe(false);
+    // 지도 — 권역마다 윤곽과 이름 자리가 있고, 이름 자리는 지도 안에
+    const [, , w, h] = regions.viewBox;
+    for (const r of regions.regions) {
+      expect(r.path, r.id).toMatch(/^M[\d.]+,[\d.]+/);
+      expect(r.label[0] > 0 && r.label[0] < w && r.label[1] > 0 && r.label[1] < h, r.id).toBe(true);
+    }
   });
 });
