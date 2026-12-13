@@ -1,4 +1,4 @@
-import { forecastBill, oppositionLine, type Bill, type GameState, type Scenario } from '../../engine';
+import { forecastBill, oppositionLine, strikeChance, type Bill, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips } from '../feedback';
@@ -116,7 +116,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: ruling.color }} />{ruling.name}({SIDE_LABEL.ruling})에게 {stars(b.weight.ruling)}</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: opp.color }} />{opp.name}({SIDE_LABEL.opposition})에게 {stars(b.weight.opposition)}</span>
           <span>중도층 반응 <b style={{ color: STANCE_COLOR[b.centristStance + 2] }}>{STANCE[b.centristStance + 2]}</b></span>
-          <span>헌재에서 뒤집힐 위험 <b className={b.constitutionalRisk >= 0.15 ? 'text-bad' : 'text-paper'}>{Math.round(Math.min(0.9, b.constitutionalRisk * 2.5) * 100)}%</b> <span className="text-xs text-ink-400">(청구 시)</span></span>
+          <span>헌재에서 뒤집힐 위험 <b className={strikeChance(b, st.amended) >= 0.375 ? 'text-bad' : 'text-paper'}>{Math.round(strikeChance(b, st.amended) * 100)}%</b> <span className="text-xs text-ink-400">(청구 시{st.amended ? ' · 수정안이라 절반' : ''})</span></span>
         </div>
         <p className="mt-1.5 text-xs text-ink-400">
           ★은 그 진영에게 이 법안이 얼마나 중요한지입니다. {me === 'ruling' ? '통과시키면 ★만큼 성과가 쌓입니다.' : '막아 내면 ★만큼 성과를 지킵니다.'}

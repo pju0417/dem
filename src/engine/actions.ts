@@ -48,13 +48,10 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
 function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
   const accepter = otherSide(proposer);
   const a = s.parties[accepter];
-  let p: number;
-  if (accepter === 'opposition') {
-    p = bill.weight.opposition <= 2 || a.gauges.centrist < 40 ? 0.8 : 0.35;
-  } else {
-    p = a.gauges.centrist < 45 || bill.weight.ruling <= 2 ? 0.75 : 0.3;
-    if (s.world.allyRelation < 50) p += 0.2;
-  }
+  // 양 진영 같은 기준: 받는 쪽에 덜 중요한 법안이거나 중도층이 떠나는 중이면 받아들인다.
+  // 저지 수단이 무너지면(여당은 종결선, 야당은 필리버스터 토큰) 더 쉽게 받는다.
+  let p = bill.weight[accepter] <= 2 || a.gauges.centrist < 40 ? 0.75 : 0.35;
+  if (accepter === 'ruling' ? s.world.allyRelation < 50 : s.world.filibusterTokens <= 0) p += 0.2;
   return rng.chance(clamp(p * 100) / 100);
 }
 

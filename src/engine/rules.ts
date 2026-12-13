@@ -15,6 +15,11 @@ export const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, 
 export const isControversial = (bill: Bill) =>
   bill.category === 'judicial' || bill.category === 'procedural' || bill.centristStance < 0;
 
+/** 헌법재판소에서 뒤집힐 확률(청구 시). 수정 합의안은 위헌 소지를 덜어낸 안이라 절반 */
+export function strikeChance(bill: Bill, amended: boolean): number {
+  return Math.min(0.9, bill.constitutionalRisk * 2.5) * (amended ? 0.5 : 1);
+}
+
 /** 여당 이탈표: 결속 60 미만이면 5포인트당 1명 (쟁점 법안만) */
 export function rulingDefectors(unity: number): number {
   return Math.max(0, Math.floor((60 - unity) / 5));

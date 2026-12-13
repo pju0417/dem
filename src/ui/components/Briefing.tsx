@@ -158,7 +158,7 @@ export function aideProposals(sc: Scenario, s: GameState, venue: Venue, max = 3)
       for (const b of sc.bills) {
         if (!playerCanUse(sc, s, a.id, b.id)) continue;
         const st = s.bills[b.id];
-        const fits = st.stance ? (stanceAllows(st.stance, a.kind, side, st.amended) ? 3 : -2) : 0;
+        const fits = st.stance ? (stanceAllows(st.stance, a.kind, side, st.amended, st.amendTried?.includes(side)) ? 3 : -2) : 0;
         const score = 3 + b.weight[side] + fits;
         if (!best || score > best.score) best = { a, billId: b.id, score };
       }

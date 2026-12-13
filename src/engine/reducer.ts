@@ -137,6 +137,8 @@ function teammateTurn(sc: Scenario, s: GameState, rng: Rng) {
     respond: !playerHandlesMedia(sc, s),
     // 방침(당론)으로 정한 법안은 하루 두 건까지 올린다 — 방침이 없으면 한 건, 나머지는 지휘하는 플레이어 몫
     maxSchedule: sc.briefing ? 2 : 1,
+    // 동료는 상대 진영 AI와 같은 손으로 움직인다: 여당 AI는 하루 두 건 상정, 야당 AI는 하루 한 건 필리버스터
+    maxFilibuster: 1,
     who: role.teammate,
   });
   for (const l of s.log.slice(from)) l.byTeammate = true;

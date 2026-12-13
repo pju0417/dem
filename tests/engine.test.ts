@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, type GameState, type Scenario } from '../src/engine';
+import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, createGame, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
 import { applyEffect, getAt } from '../src/engine/paths';
@@ -595,5 +595,18 @@ describe('수정안은 법안마다 진영별 한 번', () => {
       }
       expect(tried, role).toBe(true);
     }
+  });
+});
+
+describe('당 대표 밸런스 — 수정안·헌재', () => {
+  it('수정 합의안은 헌재에서 뒤집힐 확률이 절반', () => {
+    const b1 = sc.bills.find((b) => b.id === 'B1')!;
+    expect(strikeChance(b1, true)).toBeCloseTo(strikeChance(b1, false) / 2);
+  });
+  it('수정안이 거부되면 「수정」 방침은 정면 대응으로 — 여당은 원안 상정, 야당은 저지', () => {
+    expect(stanceAllows('amend', 'schedule', 'ruling', false, false)).toBe(false);
+    expect(stanceAllows('amend', 'schedule', 'ruling', false, true)).toBe(true);
+    expect(stanceAllows('amend', 'filibuster', 'opposition', false, false)).toBe(false);
+    expect(stanceAllows('amend', 'filibuster', 'opposition', false, true)).toBe(true);
   });
 });

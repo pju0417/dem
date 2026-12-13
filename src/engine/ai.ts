@@ -9,6 +9,7 @@ const ORDER_SAY: Partial<Record<Action['kind'], string>> = {
 };
 import { getAt } from './paths';
 import { canRespond, issueById, respondIssue } from './media';
+import { strikeChance } from './rules';
 
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
 export function scoreGeneric(s: GameState, a: Action, side: Side): number {
@@ -134,8 +135,8 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
   if (challenge && s.day >= sc.days - 1) {
     const target = sc.bills
       .filter((b) => canUse(sc, s, challenge, side, b.id))
-      .sort((a, b) => b.constitutionalRisk - a.constitutionalRisk)[0];
-    if (target && target.constitutionalRisk >= 0.1) performAction(sc, s, challenge, side, target.id, rng);
+      .sort((a, b) => strikeChance(b, s.bills[b.id].amended) - strikeChance(a, s.bills[a.id].amended))[0];
+    if (target && strikeChance(target, s.bills[target.id].amended) >= 0.25) performAction(sc, s, challenge, side, target.id, rng);
   }
 }
 
@@ -158,6 +159,8 @@ export interface TeammateOptions {
   respond: boolean;
   /** 하루 상정 상한 — 지휘하는 플레이어 몫으로 자리를 남긴다 */
   maxSchedule: number;
+  /** 하루 필리버스터 상한 — 상대 진영 야당 AI와 같은 손(하루 한 건) */
+  maxFilibuster?: number;
   /** 동료 직함 — 방침을 받든 행동을 보고할 때 */
   who?: string;
 }
@@ -166,8 +169,10 @@ export interface TeammateOptions {
  * 플레이어가 법안 보고 때 정한 방침(stance)이 동료 AI의 손을 묶는다.
  * 방침이 없으면(보고 단계가 없는 시나리오) 예전처럼 동료가 알아서 판단한다.
  */
-export function stanceAllows(stance: BillStance | undefined, kind: Action['kind'], side: Side, amended?: boolean): boolean {
+export function stanceAllows(stance: BillStance | undefined, kind: Action['kind'], side: Side, amended?: boolean, amendRejected?: boolean): boolean {
   if (!stance) return true;
+  // 수정안이 거부되면 「수정」 방침은 정면 대응으로 넘어간다 — 여당은 원안 상정, 야당은 저지
+  if (stance === 'amend' && !amended && amendRejected) stance = side === 'ruling' ? 'push' : 'block';
   if (stance === 'hold' || stance === 'watch') return false;
   if (side === 'ruling') {
     if (kind === 'schedule') return stance === 'push' || (stance === 'amend' && !!amended);
@@ -188,16 +193,18 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
   const g = s.parties[side].gauges;
   let ap = o.ap;
   let scheduled = 0;
+  let filibustered = 0;
   const billScore = (a: Action, b: Scenario['bills'][number]): number => {
     const st = s.bills[b.id];
     const w = b.weight[side];
-    if (!stanceAllows(st.stance, a.kind, side, st.amended)) return 0;
+    if (!stanceAllows(st.stance, a.kind, side, st.amended, st.amendTried?.includes(side))) return 0;
     switch (a.kind) {
       case 'schedule':
         if (scheduled >= o.maxSchedule) return 0;
         if (st.stance) return 7 + w + b.centristStance * 0.5; // 플레이어가 정한 방침은 지시로 받든다
         return 4 + w + b.centristStance * 1.5 - (b.centristStance < 0 && g.centrist < 45 ? 3 : 0);
       case 'filibuster':
+        if (filibustered >= (o.maxFilibuster ?? Infinity)) return 0;
         if (st.stance) return 10 + w; // 「결사 저지」 지시는 무엇보다 먼저 — 민생 법안이어도 막는다
         return b.centristStance > 0 ? 0 : 4 + w - b.centristStance;
       case 'amend':
@@ -205,7 +212,7 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
         if (side === 'ruling') return b.centristStance < 0 ? 3 + w : 0;
         return st.status === 'pending' ? 0 : 3 + w;
       case 'challenge':
-        return s.day >= sc.days - 1 && b.constitutionalRisk >= 0.1 ? 3 + b.constitutionalRisk * 10 : 0;
+        return s.day >= sc.days - 1 && strikeChance(b, st.amended) >= 0.25 ? 3 + strikeChance(b, st.amended) * 4 : 0;
       default:
         return 0;
     }
@@ -233,6 +240,7 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
             if (s.bills[b.id].stance && o.who) log(s, `${o.who}: 지시하신 「${b.title}」 — ${ORDER_SAY[a.kind] ?? '오늘 움직입니다'}`, side);
             performAction(sc, s, a, side, b.id, rng);
             if (a.kind === 'schedule') scheduled++;
+            if (a.kind === 'filibuster') filibustered++;
           } });
         }
       } else if (canUse(sc, s, a, side)) {

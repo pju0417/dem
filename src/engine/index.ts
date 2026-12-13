@@ -1,7 +1,7 @@
 export * from './types';
 export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playerCanTalk, approvalPreview } from './reducer';
 export { issueById, mediaOn } from './media';
-export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare } from './rules';
+export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
 export { canUse, validTarget } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';

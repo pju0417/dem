@@ -3,6 +3,7 @@ import { Rng } from './rng';
 import { checkAll } from './paths';
 import { log } from './actions';
 import { rollExposure } from './media';
+import { strikeChance } from './rules';
 
 /** 회기 종료 후 헌법재판소 판단 */
 export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
@@ -10,7 +11,7 @@ export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
     const st = s.bills[bill.id];
     // 절차 하자로 가결 선포된 법안은 청구 여부와 무관하게 권한쟁의 대상
     if (!(st.challenged || st.forced) || st.status !== 'passed') continue;
-    const p = st.forced ? 1 : Math.min(0.9, bill.constitutionalRisk * 2.5);
+    const p = st.forced ? 1 : strikeChance(bill, st.amended);
     if (rng.chance(p)) {
       st.struck = true;
       log(s, `헌법재판소, 「${bill.title}」 ${st.forced ? '권한침해 인정 — 가결 무효' : '일부 위헌 결정'}`, 'opposition', 'good');
