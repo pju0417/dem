@@ -247,6 +247,8 @@ export interface IssueResponse {
   effects: Effect[];
   /** true면 이슈가 정리되어 사라짐 */
   resolve?: boolean;
+  /** 본인이 직접 해야 하는 대응(사과·인터뷰 등) — 참모진에게 맡길 수 없다 */
+  inPerson?: boolean;
   /** 이슈 열기 변화(+1 키우기 / −1 식히기). 0이 되면 사라짐 */
   heat?: number;
 }
@@ -438,15 +440,14 @@ export interface FixedSlot {
 }
 
 /** 참모에게 맡길 수 있는 일 — 뉴스 이슈 대응·상임위 수·오늘 기한 약속 */
-export type DelegateKind = 'issues' | 'committee' | 'promises';
+/** 참모진이 대신할 수 있는 일 — 언론 대응(논평·브리핑)뿐. 의원과의 약속·상임위 수·사과·인터뷰·토론은 본인이 해야 한다 */
+export type DelegateKind = 'issues';
 
 export interface DelegationRules {
-  /** 맡긴 일 효과 배율 (뉴스 대응·약속 효과, 0~1) */
+  /** 맡긴 일 효과 배율 (0~1) */
   scale: number;
-  /** 한 번에 처리하는 최대 건수 — 뉴스 이슈(열기 높은 것부터)·상임위 수·약속(기한 이른 것부터) */
+  /** 한 번에 처리하는 뉴스 이슈 최대 건수 (열기 높은 것부터) */
   issues: number;
-  committee: number;
-  promises: number;
 }
 
 export interface SceneChoice {
@@ -471,6 +472,8 @@ export interface SlotScene {
   speaker: string;
   text: string;
   choices: SceneChoice[];
+  /** 챙길 일이 있을 때만 쓸모 있는 장면 (promises: 오늘·내일 기한 약속이 있을 때) */
+  remind?: 'promises';
   /** 「오늘 일 마치기」로 자동 참석할 때 고르는 선택지 (기본 0) */
   autoChoice?: number;
 }

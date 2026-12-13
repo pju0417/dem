@@ -62,7 +62,7 @@ describe('회의 장면 진행', () => {
 
   it('뉴스 대응을 맡기면 우리를 겨냥한 이슈가 시간 없이 처리된다', () => {
     let s = meet('r_leader', 'M_message');
-    const issue = sc.issues!.find((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve))!;
+    const issue = sc.issues!.find((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve && !r.inPerson))!;
     s.issues = [{ id: issue.id, heat: 1, age: 0 }];
     expect(delegateCount(sc, s, 'issues')).toBe(1);
     const now = s.clock!.now;
@@ -71,19 +71,27 @@ describe('회의 장면 진행', () => {
     expect(s.clock!.now).toBe(now);
   });
 
-  it('맡길 일이 없으면 그 선택지는 닫힌다', () => {
-    const s = meet('r_leader', 'M_promises');
-    s.promises = [];
+  it('대변인실이 정리할 이슈가 없으면 맡기는 선택지는 닫힌다 — 사과는 본인이 해야 한다', () => {
+    const s = meet('r_leader', 'M_message');
+    s.issues = [];
+    expect(reduce(sc, s, { type: 'meeting', index: 0 })).toBe(s);
+    const scandal = sc.issues!.find((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve && r.inPerson))!;
+    expect(scandal.responses.ruling.some((r) => r.resolve && !r.inPerson)).toBe(false);
+    s.issues = [{ id: scandal.id, heat: 3, age: 0 }];
+    expect(delegateCount(sc, s, 'issues')).toBe(0);
     expect(reduce(sc, s, { type: 'meeting', index: 0 })).toBe(s);
   });
 
-  it('약속을 맡기면 오늘·내일 기한 약속을 지킨 것으로', () => {
+  it('참모진은 언론 대응만 — 의원 약속·상임위는 맡길 수 없다', () => {
+    for (const x of scenes) for (const c of x.choices) for (const k of c.delegate ?? []) expect(k).toBe('issues');
+    // 약속 알림 장면은 기한 약속이 있을 때만 뜨고, 골라도 약속은 열린 채로 남는다
     let s = meet('r_floor', 'M_promises');
     const m = sc.members![0];
     const kind = sc.memberRules!.promiseKinds.ruling[0];
     s.promises = [{ id: 'p1', side: 'ruling', memberId: m.id, kind: kind.id, madeDay: s.day, dueDay: s.day, state: 'open' }];
     s = reduce(sc, s, { type: 'meeting', index: 0 });
-    expect(s.promises![0].state).toBe('kept');
+    expect(s.meeting).toBeUndefined();
+    expect(s.promises![0].state).toBe('open');
   });
 
   it('하루를 닫으면 열린 장면·남은 회의는 무난한 쪽으로 자동 정리된다', () => {
@@ -100,23 +108,11 @@ describe('회의 장면 진행', () => {
     const rules = delegationOf(sc);
     expect(rules.scale).toBeLessThan(1);
     let s = meet('r_leader', 'M_message');
-    const mine = sc.issues!.filter((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve)).slice(0, 3);
+    const mine = sc.issues!.filter((i) => i.against === 'ruling' && i.responses.ruling.some((r) => r.resolve && !r.inPerson)).slice(0, 3);
     expect(mine.length).toBe(3);
     s.issues = mine.map((i, k) => ({ id: i.id, heat: k + 1, age: 0 }));
     expect(delegateCount(sc, s, 'issues')).toBe(rules.issues);
     s = reduce(sc, s, { type: 'meeting', index: 0 });
     expect(s.issues.map((i) => i.id)).toEqual([mine[0].id]); // 열기 가장 낮은 것만 남는다
-  });
-
-  it('보좌진이 지킨 약속은 관계가 덜 오르고, 한 번에 2건까지', () => {
-    let s = meet('r_floor', 'M_promises');
-    const kind = sc.memberRules!.promiseKinds.ruling[0];
-    const ms = sc.members!.slice(0, 3);
-    s.promises = ms.map((m, k) => ({ id: `p${k}`, side: 'ruling' as const, memberId: m.id, kind: kind.id, madeDay: s.day, dueDay: s.day, state: 'open' as const }));
-    const rel0 = ms.map((m) => s.members![m.id].rel.ruling);
-    s = reduce(sc, s, { type: 'meeting', index: 0 });
-    expect(s.promises!.filter((p) => p.state === 'kept').length).toBe(delegationOf(sc).promises);
-    const gained = ms.map((m, k) => s.members![m.id].rel.ruling - rel0[k]).filter((d) => d > 0);
-    for (const d of gained) expect(d).toBeLessThan(5);
   });
 });

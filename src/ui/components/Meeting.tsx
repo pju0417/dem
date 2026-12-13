@@ -1,14 +1,12 @@
-/** 회의 장면 — 고정 일정에 참석하면 그 자리의 짧은 장면. 할 일을 참모진에게 맡길 수도 있다 */
+/** 회의 장면 — 고정 일정에 참석하면 그 자리의 짧은 장면. 언론 대응을 참모진에게 맡길 수도 있다 */
 import { delegateCount, delegationOf, hhmm, sceneById, sceneChoiceOpen, slotsFor, type DelegateKind, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { effectChips } from '../feedback';
 import { Modal } from './common';
 import { EffectChips } from './Guide';
 
-const WHAT: Record<DelegateKind, (n: number, pct: number, max: number) => string> = {
-  issues: (n, pct) => `뉴스 이슈 ${n}건 진화 (열기 높은 것부터, 효과 ${pct}%)`,
-  committee: (_n, _p, max) => `상임위 ${max}수 (간사단 판단)`,
-  promises: (n, pct) => `기한 약속 ${n}건 (효과 ${pct}%, 관계는 덜 오름)`,
+const WHAT: Record<DelegateKind, (n: number, pct: number) => string> = {
+  issues: (n, pct) => `뉴스 이슈 ${n}건 논평으로 진화 (열기 높은 것부터, 효과 ${pct}%)`,
 };
 
 export function MeetingModal({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -43,7 +41,7 @@ export function MeetingModal({ sc, s }: { sc: Scenario; s: GameState }) {
                     <span className="text-sm font-black text-paper">{c.label}</span>
                     {c.delegate && (
                       <span className="text-xs font-bold text-lamp">
-                        🤝 참모진에게 맡김 — {ok ? c.delegate.filter((k) => delegateCount(sc, s, k) > 0).map((k) => WHAT[k](delegateCount(sc, s, k), Math.round(rules.scale * 100), rules[k])).join(' · ') : '지금 맡길 일이 없습니다'} · 시간 안 듦
+                        🤝 참모진에게 맡김 — {ok ? c.delegate.filter((k) => delegateCount(sc, s, k) > 0).map((k) => WHAT[k](delegateCount(sc, s, k), Math.round(rules.scale * 100))).join(' · ') : '대변인실이 정리할 수 있는 이슈가 없습니다 (사과는 직접)'} · 시간 안 듦
                       </span>
                     )}
                     {c.effects.length > 0 && <EffectChips chips={effectChips(c.effects, me, me, sc)} />}
@@ -51,7 +49,7 @@ export function MeetingModal({ sc, s }: { sc: Scenario; s: GameState }) {
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-ink-400">참모진에게 맡긴 일은 시간이 들지 않지만 직접 하는 것보다 효과가 약하고, 한 번에 맡길 수 있는 양에 한계가 있습니다. 「오늘 일 마치기」로 자동 참석한 회의는 무난한 쪽으로 정리되고, 맡기는 일은 하지 않습니다.</p>
+            <p className="mt-3 text-xs text-ink-400">참모진이 대신할 수 있는 건 논평·브리핑 같은 언론 대응뿐입니다 — 의원과의 약속, 상임위, 사과·인터뷰·토론은 직접 하셔야 합니다. 맡긴 대응은 시간이 들지 않지만 효과가 약하고 한 번에 2건까지입니다. 「오늘 일 마치기」로 자동 참석한 회의는 무난한 쪽으로 정리되고, 맡기는 일은 하지 않습니다.</p>
           </div>
         </div>
       )}

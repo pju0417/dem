@@ -703,11 +703,11 @@
             "am_hope"
           ],
           "speaker": "비서실장",
-          "text": "오늘 챙길 일이 많습니다. 뉴스 대응은 대변인실이 맡아도 되고, 직접 하셔도 됩니다.",
+          "text": "오늘 챙길 일이 많습니다. 뉴스 논평·브리핑은 대변인실이 맡아도 됩니다. 다만 사과나 인터뷰는 직접 하셔야 합니다.",
           "autoChoice": 1,
           "choices": [
             {
-              "label": "뉴스 대응은 대변인실에 맡긴다",
+              "label": "뉴스 논평·브리핑은 대변인실에 맡긴다",
               "effects": [],
               "delegate": [
                 "issues"
@@ -746,14 +746,16 @@
             "am_hope"
           ],
           "speaker": "원내수석부대표",
-          "text": "상임위 일정표입니다. 간사단에 맡겨 주시면 오늘 밀 것은 밀고 묶을 것은 묶겠습니다.",
+          "text": "상임위 일정표입니다. 간사들은 의원님 지시를 기다립니다 — 상임위에서 밀고 묶는 건 직접 정하셔야 합니다.",
           "autoChoice": 1,
           "choices": [
             {
-              "label": "상임위는 간사단에 맡긴다",
-              "effects": [],
-              "delegate": [
-                "committee"
+              "label": "오후에 상임위를 직접 챙기겠다 — 간사단엔 방향만 준다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
               ]
             },
             {
@@ -789,24 +791,18 @@
             "am_hope"
           ],
           "speaker": "보좌관",
-          "text": "기한이 다가오는 약속이 장부에 있습니다. 보좌진이 처리해 둘까요?",
-          "autoChoice": 1,
+          "text": "오늘·내일 기한인 의원 약속이 장부에 있습니다. 약속은 저희가 대신 갈 수 없습니다 — 보좌진이 나가면 오히려 서운해하십니다.",
+          "autoChoice": 0,
           "choices": [
             {
-              "label": "약속 장부는 보좌진에게 맡긴다 (오늘·내일 기한)",
-              "effects": [],
-              "delegate": [
-                "promises"
-              ]
-            },
-            {
-              "label": "오늘 표결 계산이 먼저다 — 회의를 표 점검으로",
+              "label": "약속 의원부터 직접 들르게 동선을 짜라",
               "effects": [
                 {
                   "path": "self.gauges.unity",
                   "delta": 1
                 }
-              ]
+              ],
+              "log": "약속은 직접 — 오늘 동선에 약속 의원부터 넣기로"
             },
             {
               "label": "지역 일정도 챙기라고 지시한다",
@@ -817,7 +813,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "remind": "promises"
         },
         {
           "id": "M_poll",
@@ -959,19 +956,12 @@
           "slots": [
             "plenary"
           ],
-          "speaker": "원내수석부대표",
-          "text": "본회의 도중 회의장 밖 일이 몰려옵니다. 맡겨 주시면 저희가 처리하겠습니다.",
-          "autoChoice": 2,
+          "speaker": "대변인",
+          "text": "본회의 도중 회의장 밖에서 기사가 쏟아집니다. 논평은 저희가 내겠습니다.",
+          "autoChoice": 1,
           "choices": [
             {
-              "label": "상임위 일은 간사단에 맡긴다",
-              "effects": [],
-              "delegate": [
-                "committee"
-              ]
-            },
-            {
-              "label": "언론 대응은 대변인실에 맡긴다",
+              "label": "논평·브리핑은 대변인실에 맡긴다",
               "effects": [],
               "delegate": [
                 "issues"
@@ -983,6 +973,19 @@
                 {
                   "path": "self.gauges.unity",
                   "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "정회 시간에 기자들 앞에 직접 선다",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
                 }
               ]
             }
@@ -1044,7 +1047,7 @@
           "autoChoice": 2,
           "choices": [
             {
-              "label": "언론 대응은 홍보수석실에 맡긴다",
+              "label": "논평·브리핑은 홍보수석실에 맡긴다",
               "effects": [],
               "delegate": [
                 "issues"
@@ -1148,10 +1151,16 @@
               ]
             },
             {
-              "label": "약속 장부는 보좌진에게 — 기한 약속부터 처리",
-              "effects": [],
-              "delegate": [
-                "promises"
+              "label": "이탈 조짐 의원은 내가 따로 직접 만나겠다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
               ]
             }
           ]
@@ -1192,10 +1201,12 @@
               ]
             },
             {
-              "label": "내일 상임위 일은 간사단에 맡기고 토론을 이어 간다",
-              "effects": [],
-              "delegate": [
-                "committee"
+              "label": "끝까지 듣고 결론은 다음 의총으로",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
               ]
             }
           ]
@@ -1223,7 +1234,7 @@
               ]
             },
             {
-              "label": "언론 대응은 대변인실에 맡긴다",
+              "label": "논평·브리핑은 대변인실에 맡긴다",
               "effects": [],
               "delegate": [
                 "issues"
@@ -1247,9 +1258,7 @@
       ],
       "delegation": {
         "scale": 0.5,
-        "issues": 2,
-        "committee": 1,
-        "promises": 2
+        "issues": 2
       }
     },
     "members": [

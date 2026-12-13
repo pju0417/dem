@@ -65,13 +65,13 @@ export function scaleEffects(effects: Effect[], k: number): Effect[] {
 }
 
 /** 이슈 대응. scale < 1 이면 참모진이 대신한 대응 — 효과가 줄어든다 */
-export function respondIssue(sc: Scenario, s: GameState, issueId: string, index: number, side: Side, scale = 1) {
+export function respondIssue(sc: Scenario, s: GameState, issueId: string, index: number, side: Side, scale = 1, by?: string) {
   const card = issueById(sc, issueId)!;
   const r = card.responses[side][index];
   s.usedToday.push(respondedKey(issueId, side));
   applyEffects(s, scaleEffects(r.effects, scale), side);
   const live = s.issues.find((i) => i.id === issueId)!;
-  const who = s.parties[side].name;
+  const who = s.parties[side].name + (by ? `(${by})` : '');
   if (r.resolve) {
     s.issues = s.issues.filter((i) => i.id !== issueId);
     log(s, `${who}, 「${card.title}」 ${r.label} — 이슈 진화`, side, 'good');

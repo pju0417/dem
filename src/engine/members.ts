@@ -16,7 +16,6 @@ function log(s: GameState, text: string, side?: Side, tone?: 'good' | 'bad' | 'n
   s.log[s.log.length - 1].offRecord = true;
 }
 import { clamp } from './rules';
-import { scaleEffects } from './media';
 export { memberSwing } from './rules';
 import { canSpend, hhmm, REGION, spend, travelTime, type TimeCost } from './clock';
 
@@ -263,14 +262,13 @@ export function keepPromise(sc: Scenario, s: GameState, promiseId: string): bool
 }
 
 /** 약속을 지킨 것으로 — 효과·관계·기록 (시간은 호출 측) */
-export function fulfil(sc: Scenario, s: GameState, p: NonNullable<GameState['promises']>[number], by?: string) {
+export function fulfil(sc: Scenario, s: GameState, p: NonNullable<GameState['promises']>[number]) {
   const k = kindOf(sc, p);
   p.state = 'kept';
-  // 보좌진이 대신 지키면 약속은 지켜지지만 생색은 덜 난다 — 효과 절반, 관계 +2 (직접이면 +5)
-  applyEffects(s, by ? scaleEffects(k.keepEffects, 0.5) : k.keepEffects, p.side);
+  applyEffects(s, k.keepEffects, p.side);
   const ms = s.members![p.memberId];
-  ms.rel[p.side] = clamp(ms.rel[p.side] + (by ? 2 : 5));
-  log(s, `약속 지킴${by ? `(${by})` : ''}: ${memberLabel(sc, memberById(sc, p.memberId)!)} 의원에게 「${k.label}」`, p.side, 'good');
+  ms.rel[p.side] = clamp(ms.rel[p.side] + 5);
+  log(s, `약속 지킴: ${memberLabel(sc, memberById(sc, p.memberId)!)} 의원에게 「${k.label}」`, p.side, 'good');
 }
 
 /** 기한이 지난 약속은 깨진 것 — 관계가 무너지고 표가 돌아선다. AI 쪽 약속은 늘 지킨 것으로 친다 */

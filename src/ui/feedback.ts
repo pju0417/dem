@@ -161,9 +161,9 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const raising = (path: string, sign = 1) =>
     mine.filter((a) => a.effects.some((e) => e.path === path && (e.delta ?? 0) * sign > 0)).slice(0, 2).map(where).join(' 또는 ');
   const against = s.issues.filter((i) => issueById(sc, i.id)?.against === me);
-  // 다음 회의에서 참모진에게 맡길 수 있으면 알려 준다
+  // 다음 회의에서 언론 대응을 참모진에게 맡길 수 있으면 알려 준다
   const nextMeet = sc.clock?.scenes && s.clock ? upcomingSlots(sc, s).find((f) => canAttend(sc, s, f) && sc.clock!.scenes!.some((x) => x.slots.includes(f.id))) : undefined;
-  const handOff = nextMeet ? ` ${hhmm(nextMeet.at)} ${nextMeet.label}에 참석하면 참모진에게 맡길 수도 있어요.` : '';
+  const handOff = nextMeet ? ` ${hhmm(nextMeet.at)} ${nextMeet.label}에 참석하면 논평은 대변인실에 맡길 수도 있어요.` : '';
   // 시간 모드: 마감 시각 안내
   const deadline = (a: Action) => {
     const d = deadlineOf(sc, a.kind);
@@ -191,7 +191,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     }
   }
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
-  if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다.${handOff}`, tone: 'urgent' });
+  if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다. 약속은 대신 지켜 줄 사람이 없어요.`, tone: 'urgent' });
   if (s.director?.floorSuspended) {
     out.push({ text: '오늘은 돌발 사태로 본회의 표결이 없습니다 — 상정·필리버스터는 내일로 미루고, 관계·여론을 다지는 날로 쓰세요.', tone: 'tip' });
   } else if (me === 'ruling') {

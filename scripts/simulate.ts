@@ -170,11 +170,11 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const n = ev.choices[side]!.length;
       s = reduce(sc, s, { type: 'chooseEvent', index: Math.floor(rng.next() * n) });
     } else if (s.phase === 'strategy' && s.meeting) {
-      // 회의 장면: greedy는 효과 + 맡길 일의 값(뉴스 이슈·약속은 건당, 상임위는 한 덩어리), random은 아무거나
+      // 회의 장면: greedy는 효과 + 맡길 뉴스 이슈 건당 값, random은 아무거나
       const x = sceneById(sc, s.meeting.sceneId)!;
       const open = x.choices.map((c, i) => ({ c, i })).filter(({ c }) => sceneChoiceOpen(sc, s, c));
       const val = ({ c }: { c: (typeof x.choices)[number] }) =>
-        effectValue(c.effects, side) + (c.delegate ?? []).reduce((n, k) => n + delegateCount(sc, s, k) * (k === 'committee' ? 3 : 2.5), 0);
+        effectValue(c.effects, side) + (c.delegate ?? []).reduce((n, k) => n + delegateCount(sc, s, k) * 2.5, 0);
       const pick = policy === 'random' ? open[Math.floor(rng.next() * open.length)] : open.reduce((a, b) => (val(b) > val(a) ? b : a));
       s = reduce(sc, s, { type: 'meeting', index: pick.i });
     } else if (s.phase === 'strategy' && s.director?.live && !(policy === 'random' && rng.chance(0.3))) {
