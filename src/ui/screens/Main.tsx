@@ -309,7 +309,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </span>
           <span className="rounded bg-black/60 px-2 py-0.5 text-xs font-black tracking-widest text-lamp">DAY {s.day} · 저녁 뉴스</span>
         </div>
-        <div className="absolute inset-x-0 bottom-0 border-l-4 border-lamp bg-black/70 px-5 py-3 backdrop-blur">
+        <div className="absolute inset-x-0 bottom-0 border-l-4 border-lamp bg-black/75 px-5 py-3">
           <h2 className="text-xl font-black leading-snug text-white sm:text-2xl">{s.headlines[0] ?? '조용한 하루'}</h2>
         </div>
       </Art>
@@ -618,7 +618,7 @@ export function Main() {
         <div className="game-vignette absolute inset-0" />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/95">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
           <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp sm:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
@@ -663,7 +663,7 @@ export function Main() {
           {tab === 'bills' && <BillList sc={sc} s={s} />}
           {tab === 'actions' && agenda}
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/90 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95">
           <div className="p-3">{endTurn}</div>
         </div>
       </div>

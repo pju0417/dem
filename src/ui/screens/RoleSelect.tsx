@@ -65,7 +65,7 @@ export function RoleSelect() {
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/90 p-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/95 p-3">
         <div className="mx-auto max-w-5xl">
           <Button className="w-full text-base" shine color={party.color} disabled={!role} data-testid="start-role" onClick={() => role && start(side, role.id, name)}>
             {role ? `${role.title}${name.trim() ? ` ${name.trim()}` : ''}(으)로 회기 시작 ▶` : '인물을 고르세요'}

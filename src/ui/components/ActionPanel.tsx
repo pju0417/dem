@@ -159,7 +159,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   className={`shrink-0 ${oop ? 'w-24 self-stretch' : 'aspect-[16/8] max-h-28 w-full'} ${ok ? '' : 'grayscale'}`}
                 >
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-transparent to-transparent" />
-                  <div className="absolute left-2 top-2 flex gap-1.5 rounded-full bg-black/55 px-2 py-1.5 backdrop-blur">
+                  <div className="absolute left-2 top-2 flex gap-1.5 rounded-full bg-black/70 px-2 py-1.5">
                     {Array.from({ length: a.apCost }).map((_, i) => <ApGem key={i} filled color={accent} size={9} />)}
                     {a.tokenCost ? <span className="ml-0.5 text-[12px] font-black leading-none text-lamp">+🎙</span> : null}
                   </div>

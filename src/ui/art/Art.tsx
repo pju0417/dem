@@ -39,7 +39,7 @@ export function Art({ id, tint = '#3A3F4B', glyph, size, className = '', style, 
   return (
     <div className={`relative overflow-hidden ${className}`} style={style} data-art-slot={ids[0]}>
       {url ? (
-        <img src={url} alt={alt} draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />
+        <img src={url} alt={alt} draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: position }} />
       ) : (
         <div
           className="art-placeholder absolute inset-0"

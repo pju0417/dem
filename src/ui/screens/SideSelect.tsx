@@ -64,7 +64,7 @@ export function SideSelect() {
                     <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: party.color }} />
                     <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between">
                       <h2 className="text-4xl font-black" style={{ color: party.color, textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>{party.name}</h2>
-                      <span className="rounded-full bg-black/60 px-2.5 py-1 text-sm font-black text-paper backdrop-blur">
+                      <span className="rounded-full bg-black/70 px-2.5 py-1 text-sm font-black text-paper">
                         {SIDE_LABEL[side]} · {party.seats}석
                       </span>
                     </div>
