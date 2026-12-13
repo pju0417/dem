@@ -579,3 +579,21 @@ describe('역풍·되풀이 피로', () => {
     expect(shape('opposition')).toEqual(shape('ruling'));
   });
 });
+
+describe('수정안은 법안마다 진영별 한 번', () => {
+  it('거부된 수정안은 같은 진영이 다시 낼 수 없다 — 양 진영', () => {
+    for (const [side, role, id] of [['ruling', 'r_floor', 'r_amend'], ['opposition', 'o_floor', 'o_amend']] as const) {
+      let tried = false;
+      for (let seed = 1; seed <= 40 && !tried; seed++) {
+        let s = toStrategy(createGame(sc, side, seed, { role }));
+        s.ap = 6;
+        s = reduce(sc, s, { type: 'act', actionId: id, billId: 'B1' });
+        if (s.bills.B1.amended) continue;
+        tried = true;
+        expect(s.bills.B1.amendTried).toContain(side);
+        expect(reduce(sc, s, { type: 'act', actionId: id, billId: 'B1' })).toBe(s);
+      }
+      expect(tried, role).toBe(true);
+    }
+  });
+});

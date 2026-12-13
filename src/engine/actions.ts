@@ -31,7 +31,7 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
     case 'passedBill':
       return st.status === 'passed' && !st.challenged && !st.struck;
     case 'amendableBill':
-      return !!bill.amendment && !st.amended && ['pending', 'scheduled', 'filibuster'].includes(st.status);
+      return !!bill.amendment && !st.amended && !st.amendTried?.includes(action.side) && ['pending', 'scheduled', 'filibuster'].includes(st.status);
   }
 }
 
@@ -77,6 +77,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       log(s, `${who}, 「${bill!.title}」 필리버스터 신청`, side);
       break;
     case 'amend': {
+      (st!.amendTried ??= []).push(side);
       if (amendmentAccepted(s, bill!, side, rng)) {
         st!.amended = true;
         if (s.filibusterTargets.includes(billId!)) {
@@ -91,7 +92,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
         log(s, `여야, 「${bill!.title}」 수정안(${bill!.amendment!.title})에 합의`, side, 'good');
       } else {
         s.world.legitimacy[side] = clamp(s.world.legitimacy[side] + 3);
-        log(s, `${s.parties[otherSide(side)].name}, 「${bill!.title}」 수정 제안 거부`, side, 'bad');
+        log(s, `${s.parties[otherSide(side)].name}, 「${bill!.title}」 수정 제안 거부 — 같은 안을 다시 낼 수는 없다`, side, 'bad');
       }
       break;
     }

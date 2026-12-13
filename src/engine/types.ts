@@ -419,6 +419,8 @@ export interface BillState {
   /** 보고 때 정한 플레이어 진영의 방침 */
   stance?: BillStance;
   amended: boolean;
+  /** 이 법안에 수정안을 이미 낸 진영 — 거부되면 같은 진영은 다시 낼 수 없다 */
+  amendTried?: Side[];
   passedDay?: number;
   challenged?: boolean;
   struck?: boolean;
