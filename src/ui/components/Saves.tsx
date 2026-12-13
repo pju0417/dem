@@ -1,7 +1,7 @@
-/** 저장·불러오기 창 — 수동 3칸, 자동 저장, 하루 시작 기록 3칸, 파일로 내보내기·불러오기 */
+/** 저장·불러오기 창 — 수동 3칸, 자동 저장, 하루 시작 기록 3칸, 장 시작 칸, 파일로 내보내기·불러오기 */
 import { useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
-import { CHECKPOINTS, fileName, MANUAL, makeSave, parseSave, readSlot, clearSlot, type SaveFile, type SlotId } from '../../store/saves';
+import { CHAPTER_SLOTS, CHECKPOINTS, fileName, MANUAL, makeSave, parseSave, readSlot, clearSlot, type SaveFile, type SlotId } from '../../store/saves';
 import { Button, Modal, SectionTitle } from './common';
 import { MODE_LABEL } from './Modes';
 
@@ -95,6 +95,8 @@ export function SavesModal() {
     else askLoad(f, `파일 「${fl.name}」`);
   };
 
+  const chapters = savesOpen ? CHAPTER_SLOTS.filter((k) => readSlot(k)) : [];
+
   const row = (slot: SlotId, label: string, opts: { canSave?: boolean; canDelete?: boolean }) => {
     const f = readSlot(slot);
     return (
@@ -181,6 +183,14 @@ export function SavesModal() {
       <SectionTitle className="mb-2 mt-5">되돌아가기 기록</SectionTitle>
       <p className="-mt-1 mb-2 text-xs text-ink-400">판을 시작할 때, 그리고 하루가 시작될 때마다 자동으로 남아요 (최근 3개). 그 시점으로 되돌아갈 수 있어요.</p>
       <ul className="space-y-2">{CHECKPOINTS.map((s, i) => row(s, ['가장 최근', '그 전', '그 전전'][i], {}))}</ul>
+
+      {chapters.length > 0 && (
+        <>
+          <SectionTitle className="mb-2 mt-5">장 시작</SectionTitle>
+          <p className="-mt-1 mb-2 text-xs text-ink-400">장이 나뉜 판에서는 장마다 첫날 아침이 따로 남아요. 다른 방향을 골라 그 장을 다시 해 볼 수 있어요.</p>
+          <ul className="space-y-2">{chapters.map((s) => row(s, `${CHAPTER_SLOTS.indexOf(s) + 1}장 첫날 아침`, {}))}</ul>
+        </>
+      )}
 
       <SectionTitle className="mb-2 mt-5">파일</SectionTitle>
       <div className="grid gap-2 sm:grid-cols-2">

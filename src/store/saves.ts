@@ -11,10 +11,12 @@ export const SAVE_VERSION = 1;
 export const LEGACY_KEY = 'jeongjoksu-save-v3';
 const PREFIX = 'jeongjoksu-slot-';
 
-export type SlotId = 'auto' | 'm1' | 'm2' | 'm3' | 'c1' | 'c2' | 'c3';
+export type SlotId = 'auto' | 'm1' | 'm2' | 'm3' | 'c1' | 'c2' | 'c3' | 'k1' | 'k2' | 'k3' | 'k4' | 'k5';
 export const MANUAL: SlotId[] = ['m1', 'm2', 'm3'];
 export const CHECKPOINTS: SlotId[] = ['c1', 'c2', 'c3'];
-export const ALL_SLOTS: SlotId[] = ['auto', ...MANUAL, ...CHECKPOINTS];
+/** 장 시작 칸 — 장 구조가 있는 판에서 각 장의 첫날 아침 */
+export const CHAPTER_SLOTS: SlotId[] = ['k1', 'k2', 'k3', 'k4', 'k5'];
+export const ALL_SLOTS: SlotId[] = ['auto', ...MANUAL, ...CHECKPOINTS, ...CHAPTER_SLOTS];
 
 export interface SaveMeta {
   savedAt: number;
@@ -41,7 +43,7 @@ export interface KV {
   removeItem(k: string): void;
 }
 
-const PHASE: Record<GameState['phase'], string> = { morning: '아침', strategy: '낮', evening: '저녁', ended: '끝' };
+const PHASE: Record<GameState['phase'], string> = { morning: '아침', strategy: '낮', evening: '저녁', interlude: '장 결산', ended: '끝' };
 
 function defaultKV(): KV | undefined {
   try {
@@ -56,7 +58,8 @@ export function describe(game: GameState, now: number): SaveMeta {
   const role = sc.roles?.find((r) => r.id === game.playerRole);
   const party = sc.parties.find((p) => p.role === game.playerSide);
   const who = role ? (role.nonpartisan ? role.title : `${party?.name ?? ''} ${role.title}`.trim()) : party?.name ?? game.playerSide;
-  const where = sc.night && game.night ? clockLabel(sc.night, game.night.clock) : `${game.day}일째 · ${PHASE[game.phase]}`;
+  const ch = game.chapter ? `${game.chapter.index + 1}장 · ` : '';
+  const where = sc.night && game.night ? clockLabel(sc.night, game.night.clock) : `${ch}${game.day}일째 · ${PHASE[game.phase]}`;
   return { savedAt: now, scenarioId: game.scenarioId, scenarioTitle: sc.title, mode: game.mode, side: game.playerSide, who, where };
 }
 
@@ -135,9 +138,23 @@ export function pushCheckpoint(game: GameState, kv = defaultKV(), now = Date.now
   } catch { /* 무시 */ }
 }
 
-/** 새 판을 시작하면 지난 판의 체크포인트는 지운다 (다른 판과 섞이지 않게) */
+/** 새 판을 시작하면 지난 판의 체크포인트·장 시작 칸은 지운다 (다른 판과 섞이지 않게) */
 export function clearCheckpoints(kv = defaultKV()) {
-  for (const c of CHECKPOINTS) clearSlot(c, kv);
+  for (const c of [...CHECKPOINTS, ...CHAPTER_SLOTS]) clearSlot(c, kv);
+}
+
+/** 장이 시작되는 아침 — 그 장의 칸에 넣는다 (장 구조가 없거나 칸이 모자라면 아무것도 안 함) */
+export function writeChapterStart(game: GameState, kv = defaultKV(), now = Date.now()) {
+  const slot = game.chapter ? CHAPTER_SLOTS[game.chapter.index] : undefined;
+  if (slot) writeSlot(slot, game, kv, now);
+}
+
+/** 이 판의 장 시작 칸 (결산 화면에서 장 처음과 비교할 때) */
+export function chapterStart(game: GameState, index: number, kv = defaultKV()): GameState | undefined {
+  const slot = CHAPTER_SLOTS[index];
+  const f = slot ? readSlot(slot, kv) : undefined;
+  // 다른 판의 칸이면 쓰지 않는다 — 같은 시드에서 출발한 판인지로 가늠
+  return f && f.game.seed === game.seed && f.game.scenarioId === game.scenarioId && f.game.chapter?.index === index ? f.game : undefined;
 }
 
 function migrateLegacy(kv: KV) {

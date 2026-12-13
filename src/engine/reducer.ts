@@ -8,6 +8,7 @@ import { finalize } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
+import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -41,12 +42,14 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     covertOps: [],
     talksDone: [],
     rngState: seed | 0,
+    seed: seed | 0,
   };
   if (sc.media) s.world.media = { ...sc.media.start };
   if (sc.night) {
     startNight(sc, s);
     return s;
   }
+  initChapters(sc, s);
   const rng = new Rng(s.rngState);
   startMorning(sc, s, rng);
   s.rngState = rng.state;
@@ -123,7 +126,7 @@ function snapshot(s: GameState): Record<Side, Gauges> {
 function beginStrategy(sc: Scenario, s: GameState, rng: Rng) {
   s.phase = 'strategy';
   s.lastTalk = undefined;
-  s.ap = roleById(sc, s.playerRole)?.ap ?? sc.apPerDay;
+  s.ap = apPerDay(sc, s);
   s.usedToday = [];
   s.agenda = [];
   s.filibusterTargets = [];
@@ -240,7 +243,7 @@ export function resolveFloor(sc: Scenario, s: GameState, rng: Rng) {
     log(s, '의장석 점거로 오늘 본회의 표결 무산', 'opposition', 'bad');
     return;
   }
-  let slots = sc.floorSlotsPerDay;
+  let slots = floorSlots(sc, s);
   const carried = sc.bills.map((b) => b.id).filter((id) => s.bills[id].status === 'filibuster');
   const queue = [...carried, ...s.agenda];
   for (const id of queue) {
@@ -392,22 +395,35 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
             log(s, `회기 종료로 「${billById(sc, id).title}」 처리 무산`, 'opposition', 'good');
           }
         }
+        scoreChapter(sc, s);
         s.ending = finalize(sc, s, rng);
         s.phase = 'ended';
+      } else if (atChapterBreak(sc, s)) {
+        closeChapter(sc, s);
       } else {
-        const decay = sc.difficulty?.allyDecay ?? 0;
-        if (decay && s.world.allyRelation > 40) {
-          s.world.allyRelation = clamp(s.world.allyRelation - decay);
-          log(s, `${s.parties.ally.name}, "법안마다 따로 판단" — 협력 관계 ${decay} 식음`, 'opposition');
-        }
-        s.day += 1;
-        startMorning(sc, s, rng);
+        advanceDay(sc, s, rng);
       }
+      break;
+    }
+    case 'chooseTransition': {
+      if (s.phase !== 'interlude' || !chooseTransition(sc, s, cmd.index, rng)) return prev;
+      advanceDay(sc, s, rng);
       break;
     }
   }
   s.rngState = rng.state;
   return s;
+}
+
+/** 밤이 지나고 다음 날 아침으로 */
+function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
+  const decay = sc.difficulty?.allyDecay ?? 0;
+  if (decay && s.world.allyRelation > 40) {
+    s.world.allyRelation = clamp(s.world.allyRelation - decay);
+    log(s, `${s.parties.ally.name}, "법안마다 따로 판단" — 협력 관계 ${decay} 식음`, 'opposition');
+  }
+  s.day += 1;
+  startMorning(sc, s, rng);
 }
 
 /** UI용: 플레이어가 지금 이 이슈 대응을 쓸 수 있는지 */

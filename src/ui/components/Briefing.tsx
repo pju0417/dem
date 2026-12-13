@@ -25,12 +25,13 @@ const fill = (t: string, vars: Record<string, string>) => t.replace(/\{(\w+)\}/g
 export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const tutorialOpen = useGame((x) => x.tutorialOpen);
+  const chapterCard = useGame((x) => x.chapterCard);
   const openBill = useGame((x) => x.openBill);
   const side = s.playerSide;
   const cfg = sc.briefing?.[side];
   const billId = s.briefs?.[0];
   const bill = billId ? sc.bills.find((b) => b.id === billId) : undefined;
-  const open = s.phase === 'morning' && !s.currentEventId && !!bill && !!cfg && !tutorialOpen;
+  const open = s.phase === 'morning' && !s.currentEventId && !!bill && !!cfg && !tutorialOpen && chapterCard === undefined;
   const color = s.parties[side].color;
   const me = identity(sc, s);
   const who = me.nonpartisan ? me.aide : cfg?.who.title ?? '';
@@ -109,9 +110,10 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
 export function TeammateReport({ sc, s }: { sc: Scenario; s: GameState }) {
   const [seen, setSeen] = useState(0);
   const tutorialOpen = useGame((x) => x.tutorialOpen);
+  const chapterCard = useGame((x) => x.chapterCard);
   const role = playerRole(sc, s);
   const done = s.log.filter((l) => l.day === s.day && l.byTeammate);
-  const open = s.phase === 'strategy' && !!role && done.length > 0 && seen !== s.day && !tutorialOpen;
+  const open = s.phase === 'strategy' && !!role && done.length > 0 && seen !== s.day && !tutorialOpen && chapterCard === undefined;
   const color = s.parties[s.playerSide].color;
   const me = identity(sc, s);
   const mate = sc.roles?.find((r) => r.side === s.playerSide && r.title === role?.teammate);

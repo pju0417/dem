@@ -1,3 +1,4 @@
+import { floorSlots } from './chapters';
 import type { Action, Bill, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
@@ -40,7 +41,7 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
   if (action.side !== side) return false;
   if (action.oncePerDay && s.usedToday.includes(action.id)) return false;
   if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
-  if (action.kind === 'schedule' && s.agenda.length >= sc.floorSlotsPerDay) return false;
+  if (action.kind === 'schedule' && s.agenda.length >= floorSlots(sc, s)) return false;
   if (!checkAll(s, action.requires, side)) return false;
   return validTarget(sc, s, action, billId);
 }

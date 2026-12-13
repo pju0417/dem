@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -18,6 +18,7 @@ import { diffRows, effectChips, metrics, toneFor, whoDid } from '../feedback';
 import { ApGem, Button, ConfirmModal, InfoButton, InfoText, Modal, Panel, Stamp, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
+import { ChapterCard, ChapterInterlude, ChapterTag } from '../components/Chapters';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -211,9 +212,10 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
   const color = s.parties[side].color;
   const tutorialOpen = useGame((x) => x.tutorialOpen);
+  const chapterCard = useGame((x) => x.chapterCard);
   const who = identity(sc, s);
   return (
-    <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen} flush>
+    <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen && chapterCard === undefined} flush>
       {ev && (
         <>
           {/* 조간 1면 머리 — 어제 저녁 뉴스가 오늘 아침 신문이 된다 */}
@@ -401,7 +403,7 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       <div className="mt-6 flex gap-2">
         <Button variant="ghost" className="flex-1" onClick={onBack}>◀ 뉴스</Button>
         <Button className="flex-[2] text-base" shine color={color} data-testid="next-day" onClick={onNext}>
-          {last ? '회기 종료 — 결과 보기' : `DAY ${s.day + 1}로 ▶`}
+          {last ? '회기 종료 — 결과 보기' : atChapterBreak(sc, s) ? `📕 ${sc.chapters![s.chapter!.index].title.split('·')[0].trim()} 결산 보기 ▶` : `DAY ${s.day + 1}로 ▶`}
         </Button>
       </div>
     </div>
@@ -625,6 +627,7 @@ export function Main() {
           <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp sm:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
           <DayChip s={s} days={sc.days} color={me.color} />
+          <ChapterTag sc={sc} s={s} />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <ApprovalBoard sc={sc} s={s} />
             <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 sm:gap-2 sm:px-3" aria-label={`행동력 ${s.ap}/${sc.apPerDay}`}>
@@ -691,6 +694,8 @@ export function Main() {
       <BriefModal sc={sc} s={s} />
       <TeammateReport sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
+      <ChapterCard sc={sc} s={s} />
+      <ChapterInterlude sc={sc} s={s} />
       <HelpModal sc={sc} s={s} onLeave={() => setLeaving(true)} />
       <GlossaryModal sc={sc} />
       <ResultModal sc={sc} s={s} />

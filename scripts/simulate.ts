@@ -138,6 +138,9 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
       s = reduce(sc, s, { type: 'nextDay' });
+    } else if (s.phase === 'interlude') {
+      const n = sc.chapters![s.chapter!.index].transition![side].choices.length;
+      s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
   }
   return s;

@@ -343,6 +343,67 @@ export interface Scenario {
   tutorial?: TutorialPage[];
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
+  /** 장(章) 구조 — 있으면 회기를 여러 장으로 나누고, 장 사이에 결산과 방향 선택(막간)을 둔다. 날 수 합 = days */
+  chapters?: ChapterConfig[];
+}
+
+/** 장마다 바꿀 수 있는 기본 규칙 */
+export interface ChapterRules {
+  /** 하루 행동력 (역할의 ap보다 우선) */
+  apPerDay?: number;
+  /** 하루 본회의 상정 수 */
+  floorSlotsPerDay?: number;
+}
+
+export interface ChapterGoal {
+  text: string;
+  /** 장이 끝날 때 이 조건을 모두 만족하면 달성 (self/other는 그 진영 기준) */
+  when: Condition[];
+  /** 달성하면 받는 것 */
+  reward?: Effect[];
+  /** 보상 설명 (결산 화면) */
+  rewardText?: string;
+}
+
+export interface ChapterChoice {
+  id: string;
+  label: string;
+  desc: string;
+  effects: Effect[];
+  /** 다음 장 동안 바뀌는 규칙 (장 규칙 위에 덮어씀) */
+  rules?: ChapterRules;
+  /** 선택하면 남는 기록 */
+  log?: string;
+}
+
+export interface ChapterConfig {
+  id: string;
+  title: string;
+  /** 이 장의 날 수 */
+  days: number;
+  /** 장 시작 카드의 글 (진영별) */
+  intro: Record<Side, string>;
+  rules?: ChapterRules;
+  goals?: Partial<Record<Side, ChapterGoal[]>>;
+  /** 이 장이 끝난 뒤 다음 장의 방향 — 마지막 장에는 두지 않는다. 양 진영 같은 수 */
+  transition?: Record<Side, { prompt: string; choices: ChapterChoice[] }>;
+}
+
+/** 장 진행 상태 */
+export interface ChapterState {
+  index: number;
+  startDay: number;
+  /** 이번 장에 적용 중인 규칙 (장 규칙 + 고른 방향) */
+  rules?: ChapterRules;
+  /** 막간: 방금 끝난 장의 결산 */
+  report?: ChapterReport;
+  /** 지금까지 고른 방향 (장 순서대로) */
+  picks: Record<Side, string>[];
+}
+
+export interface ChapterReport {
+  index: number;
+  goals: Record<Side, { text: string; met: boolean; rewardText?: string }[]>;
 }
 
 export interface Difficulty {
@@ -659,7 +720,7 @@ export interface PartyState extends PartyConfig {
   gauges: Gauges;
 }
 
-export type Phase = 'morning' | 'strategy' | 'evening' | 'ended';
+export type Phase = 'morning' | 'strategy' | 'evening' | 'interlude' | 'ended';
 
 export interface LogEntry {
   day: number;
@@ -726,8 +787,12 @@ export interface GameState {
   /** 방금 끝낸 면담 — 고른 길과 성공 여부 (UI가 마지막 대답을 보여 줌) */
   lastTalk?: { id: string; path: number[]; ok: boolean };
   rngState: number;
+  /** 판을 시작한 시드 — 같은 판인지 알아보는 데 쓴다 */
+  seed?: number;
   /** 시계 모드 상태 */
   night?: NightState;
+  /** 장 구조 상태 (시나리오에 chapters가 있을 때) */
+  chapter?: ChapterState;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -740,6 +805,7 @@ export type Command =
   | { type: 'brief'; billId: string; index: number }
   | { type: 'endStrategy' }
   | { type: 'nextDay' }
+  | { type: 'chooseTransition'; index: number }
   | { type: 'nightAct'; actionId: string }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };

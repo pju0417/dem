@@ -1,3 +1,4 @@
+import { floorSlots } from './chapters';
 import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { canUse, log, performAction } from './actions';
@@ -101,7 +102,7 @@ export function rulingAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiOptio
   const schedule = findKind(sc, side, 'schedule', allow);
   if (!schedule) return;
   const carried = Object.values(s.bills).filter((b) => b.status === 'filibuster').length;
-  const slots = Math.min(opts.maxSchedule ?? Infinity, Math.max(0, sc.floorSlotsPerDay - carried));
+  const slots = Math.min(opts.maxSchedule ?? Infinity, Math.max(0, floorSlots(sc, s) - carried));
   const pending = sc.bills
     .filter((b) => s.bills[b.id].status === 'pending')
     .sort((a, b) => b.weight.ruling - a.weight.ruling || a.centristStance - b.centristStance);

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
-import { askPersist, clearCheckpoints, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
+import { askPersist, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
@@ -80,6 +80,9 @@ interface Store {
   dayBaseline?: Metrics;
   /** 처음 하는 사람용 안내 */
   tutorialOpen: boolean;
+  /** 장 시작 카드를 띄울 장 번호 — 아침 사건보다 먼저 */
+  chapterCard?: number;
+  closeChapterCard: () => void;
   openTutorial: () => void;
   /** 용어 풀이 창 (학생용) */
   glossaryOpen: boolean;
@@ -114,7 +117,7 @@ export const useGame = create<Store>((set, get) => ({
     try { localStorage.setItem(EFFECTS_KEY, v ? '1' : '0'); } catch { /* 무시 */ }
     set({ showEffects: v });
   },
-  goTitle: () => set({ screen: 'title', game: undefined, result: undefined, talkResult: undefined, billInfo: undefined }),
+  goTitle: () => set({ screen: 'title', chapterCard: undefined, game: undefined, result: undefined, talkResult: undefined, billInfo: undefined }),
   // 그 시나리오에 없는 모드면 기본으로
   pickScenario: (id) => set({ scenarioId: id, screen: 'side', mode: scenarioModes(id).includes(get().mode) ? get().mode : 'standard' }),
   pickSide: (side) => {
@@ -133,8 +136,9 @@ export const useGame = create<Store>((set, get) => ({
     save(game);
     clearCheckpoints();
     pushCheckpoint(game);
+    writeChapterStart(game);
     askPersist();
-    set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !!sc.tutorial || (!sc.night && !seenTutorial()) });
+    set({ game, screen: 'game', chapterCard: game.chapter ? 0 : undefined, dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !!sc.tutorial || (!sc.night && !seenTutorial()) });
   },
   dispatch: (cmd) => {
     const { game } = get();
@@ -145,9 +149,15 @@ export const useGame = create<Store>((set, get) => ({
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
     if (sc.night) { set(patch); return; }
-    if (cmd.type === 'nextDay') {
+    if (cmd.type === 'nextDay' && next.phase !== 'interlude') {
       patch.dayBaseline = metrics(sc, next);
       if (next.phase !== 'ended') pushCheckpoint(next);
+    }
+    if (cmd.type === 'chooseTransition' && next !== game) {
+      patch.dayBaseline = metrics(sc, next);
+      pushCheckpoint(next);
+      writeChapterStart(next);
+      patch.chapterCard = next.chapter?.index;
     }
     if (cmd.type === 'talk' && next !== game) {
       patch.talkResult = {
@@ -174,6 +184,7 @@ export const useGame = create<Store>((set, get) => ({
     set(patch);
   },
   dismissResult: () => set({ result: undefined }),
+  closeChapterCard: () => set({ chapterCard: undefined }),
   dismissTalk: () => set({ talkResult: undefined }),
   openBill: (id) => set({ billInfo: id }),
   // 면담 창을 열면 법안 설명 창은 닫는다 (창이 겹치지 않게)
@@ -206,7 +217,7 @@ export const useGame = create<Store>((set, get) => ({
     set({
       game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', savesOpen: false,
       dayBaseline: sc.night ? undefined : metrics(sc, g),
-      result: undefined, talkResult: undefined, talkOpen: undefined, billInfo: undefined, tutorialOpen: false,
+      result: undefined, talkResult: undefined, talkOpen: undefined, billInfo: undefined, tutorialOpen: false, chapterCard: undefined,
     });
   },
   hasSave: () => !!readSlot('auto'),

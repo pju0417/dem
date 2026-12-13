@@ -24,7 +24,305 @@
       "forecastFog": 6,
       "lockEffects": true,
       "allyDecay": 4
-    }
+    },
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "1장 · 기선 제압",
+        "days": 4,
+        "intro": {
+          "ruling": "임시회 첫 나흘. 사법 개편 법안이 먼저 올라왔다. 야당은 필리버스터 토큰 여섯 개를 쥐고 있고, 바른길당은 아직 표를 정하지 않았다. 첫 고비를 넘겨야 뒤가 열린다.",
+          "opposition": "임시회 첫 나흘. 범여권은 재적 5분의 3을 간신히 넘긴다. 사법 개편 법안을 붙잡아 두고, 왜 막는지 국민에게 설명할 시간을 벌어야 한다."
+        },
+        "goals": {
+          "ruling": [
+            {
+              "text": "대법관 증원법을 1장 안에 처리",
+              "when": [
+                {
+                  "path": "bills.B1.status",
+                  "op": "==",
+                  "value": "passed"
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                }
+              ],
+              "rewardText": "지지층 결집 +4"
+            },
+            {
+              "text": "정당성 55 이상 지키기",
+              "when": [
+                {
+                  "path": "world.legitimacy.self",
+                  "op": ">=",
+                  "value": 55
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "중도 신뢰 +3"
+            }
+          ],
+          "opposition": [
+            {
+              "text": "대법관 증원법을 1장 안에 넘기지 않기",
+              "when": [
+                {
+                  "path": "bills.B1.status",
+                  "op": "!=",
+                  "value": "passed"
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 4
+                }
+              ],
+              "rewardText": "지지층 결집 +4"
+            },
+            {
+              "text": "정당성 55 이상 지키기",
+              "when": [
+                {
+                  "path": "world.legitimacy.self",
+                  "op": ">=",
+                  "value": 55
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "중도 신뢰 +3"
+            }
+          ]
+        },
+        "transition": {
+          "ruling": {
+            "prompt": "나흘이 지났다. 남은 사흘 안에 선거법까지 가려면 어떻게 갈까?",
+            "choices": [
+              {
+                "id": "r_speed",
+                "label": "속도전",
+                "desc": "남은 법안을 몰아서 처리한다. 하루 행동 +1(4개). 대신 '독주' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
+                "rules": {
+                  "apPerDay": 4
+                },
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": -4
+                  },
+                  {
+                    "path": "other.gauges.base",
+                    "delta": 2
+                  }
+                ],
+                "log": "속도전 — \"남은 법안 이번 회기에 다 처리\""
+              },
+              {
+                "id": "r_coop",
+                "label": "협치 손짓",
+                "desc": "쟁점 법안 일부를 협상 테이블에 올린다. 정당성 +4, 협력정당 관계 +6. 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 4
+                  },
+                  {
+                    "path": "world.allyRelation",
+                    "delta": 6
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "협치 손짓 — \"쟁점 법안, 협상 테이블에\""
+              },
+              {
+                "id": "r_media",
+                "label": "여론전",
+                "desc": "법안의 필요를 직접 설명하러 나선다. 언론 주도권 +8, 중도 신뢰 +2. 대신 당내 결속 −2(현장보다 방송에 매달린다는 불만).",
+                "effects": [
+                  {
+                    "path": "world.media.self",
+                    "delta": 8
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": -2
+                  }
+                ],
+                "log": "여론전 — 지도부가 방송·간담회 일정 늘려"
+              }
+            ]
+          },
+          "opposition": {
+            "prompt": "나흘이 지났다. 남은 사흘, 선거법만큼은 합의 없이 넘기지 않으려면 어떻게 싸울까?",
+            "choices": [
+              {
+                "id": "o_fight",
+                "label": "원내 총력전",
+                "desc": "모든 절차 수단을 동원한다. 하루 행동 +1(4개). 대신 '발목잡기' 비판으로 정당성 −4, 상대 지지층 결집 +2.",
+                "rules": {
+                  "apPerDay": 4
+                },
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": -4
+                  },
+                  {
+                    "path": "other.gauges.base",
+                    "delta": 2
+                  }
+                ],
+                "log": "원내 총력전 — \"가진 수단은 다 쓴다\""
+              },
+              {
+                "id": "o_alt",
+                "label": "대안 제시",
+                "desc": "반대만 하지 않고 대안 법안을 낸다. 정당성 +4, 범여권 협력 균열(협력정당 관계 −6). 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 4
+                  },
+                  {
+                    "path": "world.allyRelation",
+                    "delta": -6
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "대안 제시 — 자체 수정안 묶음 발표"
+              },
+              {
+                "id": "o_media",
+                "label": "여론전",
+                "desc": "법안의 문제를 직접 설명하러 나선다. 언론 주도권 +8, 중도 신뢰 +2. 대신 당내 결속 −2(현장보다 방송에 매달린다는 불만).",
+                "effects": [
+                  {
+                    "path": "world.media.self",
+                    "delta": 8
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": -2
+                  }
+                ],
+                "log": "여론전 — 지도부가 방송·간담회 일정 늘려"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ch2",
+        "title": "2장 · 선거법 정국",
+        "days": 3,
+        "intro": {
+          "ruling": "회기 마지막 사흘. 손실보상 특별법과 선거법이 서류철에 들어온다. 선거판의 규칙을 바꾸는 법은 이긴 쪽이 정했다는 말을 듣는 순간 정당성을 잃는다.",
+          "opposition": "회기 마지막 사흘. 선거법이 올라온다. 선거판의 규칙만큼은 합의 없이 넘어가면 안 된다 — 다만 반대만 하다가는 손실보상 특별법까지 막은 쪽이 된다."
+        },
+        "goals": {
+          "ruling": [
+            {
+              "text": "선거법 처리",
+              "when": [
+                {
+                  "path": "bills.B9.status",
+                  "op": "==",
+                  "value": "passed"
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "지지층 결집 +3"
+            },
+            {
+              "text": "중도 신뢰 50 이상",
+              "when": [
+                {
+                  "path": "self.gauges.centrist",
+                  "op": ">=",
+                  "value": 50
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            }
+          ],
+          "opposition": [
+            {
+              "text": "선거법 단독 처리 막기",
+              "when": [
+                {
+                  "path": "bills.B9.status",
+                  "op": "!=",
+                  "value": "passed"
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "지지층 결집 +3"
+            },
+            {
+              "text": "중도 신뢰 50 이상",
+              "when": [
+                {
+                  "path": "self.gauges.centrist",
+                  "op": ">=",
+                  "value": 50
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            }
+          ]
+        }
+      }
+    ]
   },
   "patch": {
     "issues": {
