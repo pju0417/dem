@@ -417,6 +417,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
         </div>
         {!sc.forceEffects && !sc.difficulty?.lockEffects && <EffectsToggle />}
         <GlossaryButton sc={sc} className="mt-3 flex w-full" />
+        {onLeave && <SavesRow />}
         {onLeave && (
           <button className="mt-2 min-h-11 w-full text-xs text-ink-400 hover:text-paper" onClick={() => { finish(); onLeave(); }} data-testid="leave">
             처음 화면으로 나가기 (자동 저장)
@@ -446,6 +447,16 @@ export function EffectsToggle() {
       <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${show ? 'bg-lamp' : 'bg-white/15'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-ink-950 transition ${show ? 'left-[1.375rem]' : 'left-0.5'}`} />
       </span>
+    </button>
+  );
+}
+
+/** 도움말 창 안의 저장 버튼 (좁은 화면에서는 머리줄에 저장 버튼이 없다) */
+function SavesRow() {
+  const openSaves = useGame((x) => x.openSaves);
+  return (
+    <button className="btn-ghost mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-black" onClick={() => openSaves(true)} data-testid="help-saves">
+      💾 저장 · 불러오기
     </button>
   );
 }

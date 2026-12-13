@@ -1,0 +1,19 @@
+{
+  "name": "정족수 — 한국 정치 시뮬레이션",
+  "short_name": "정족수",
+  "description": "숫자와 민심 사이, 당신의 한 표가 역사를 바꾼다. 한국 국회의 사건을 시나리오로 플레이하는 턴제 정치 시뮬레이션.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0d11",
+  "theme_color": "#0b0d11",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

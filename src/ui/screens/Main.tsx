@@ -17,6 +17,7 @@ import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal
 import { diffRows, effectChips, metrics, toneFor, whoDid } from '../feedback';
 import { ApGem, Button, ConfirmModal, InfoButton, InfoText, Modal, Panel, Stamp, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
+import { SavesButton } from '../components/Saves';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -631,6 +632,7 @@ export function Main() {
               {Array.from({ length: Math.max(sc.apPerDay, s.ap) }).map((_, i) => <ApGem key={i} filled={i < s.ap} color={i >= sc.apPerDay ? '#8B7FA8' : me.color} size={12} />)}
             </span>
             <GlossaryButton sc={sc} className="hidden sm:flex" />
+            <SavesButton className="hidden sm:flex" />
             <button
               onClick={openTutorial}
               aria-label="도움말"

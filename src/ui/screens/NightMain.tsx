@@ -8,6 +8,7 @@ import { identity, roleColor } from '../identity';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/common';
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
+import { SavesButton } from '../components/Saves';
 import { HelpModal } from '../components/Guide';
 
 type Tab = 'act' | 'status' | 'log';
@@ -70,14 +71,13 @@ export function NightMain() {
             </motion.div>
             <div className="text-[12px] font-bold text-ink-400">마감 {deadline}</div>
           </div>
-          {(sc.tutorial || sc.glossary) && (
-            <div className="flex shrink-0 items-center gap-1.5">
-              <GlossaryButton sc={sc} className="hidden sm:flex" />
-              {sc.tutorial && (
-                <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
-              )}
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <GlossaryButton sc={sc} className="hidden sm:flex" />
+            <SavesButton className="flex" />
+            {sc.tutorial && (
+              <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
+            )}
+          </div>
         </div>
         {/* 태블릿·폰: 탭 */}
         <nav className="mx-auto grid max-w-7xl grid-cols-3 gap-1 px-3 pb-2 lg:hidden" role="tablist">

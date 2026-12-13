@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { scenarios as all, showUpcoming, unreleased, upcoming } from '../../data/scenarios';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
+import { InstallHint } from '../components/Pwa';
 import { Hemicycle } from '../components/Hemicycle';
 import { Button, SectionTitle, seatGroups, thresholds } from '../components/common';
 
@@ -9,7 +10,7 @@ const preview = import.meta.env.DEV || (typeof location !== 'undefined' && new U
 const scenarios = all.filter((s) => preview || !unreleased.includes(s.id));
 
 export function Title() {
-  const { pickScenario, resume, hasSave } = useGame();
+  const { pickScenario, resume, hasSave, openSaves } = useGame();
   const sc = scenarios[0];
   const timeline = [
     ...upcoming.filter((u) => showUpcoming && u.year < '2026' && !scenarios.some((s) => s.title === u.title)).map((u) => ({ ...u, key: u.year, id: undefined as string | undefined })),
@@ -61,7 +62,9 @@ export function Title() {
           <Button shine color="#5A6478" className="text-base" onClick={() => pickScenario(sc.id)} data-testid="new-game">
             새 게임 시작
           </Button>
-          {saved && <Button variant="ghost" onClick={() => resume()}>이어하기</Button>}
+          {saved && <Button variant="ghost" onClick={() => resume()} data-testid="resume">이어하기</Button>}
+          <Button variant="ghost" onClick={() => openSaves(true)} data-testid="title-saves">💾 저장한 판 불러오기</Button>
+          <InstallHint />
         </motion.div>
 
         <section className="mt-12">

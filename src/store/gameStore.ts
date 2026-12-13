@@ -2,9 +2,9 @@ import { create } from 'zustand';
 import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
+import { askPersist, clearCheckpoints, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
-const SAVE_KEY = 'jeongjoksu-save-v3';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
 const EFFECTS_KEY = 'jeongjoksu-show-effects';
 
@@ -88,22 +88,18 @@ interface Store {
   showEffects: boolean;
   toggleEffects: () => void;
   closeTutorial: () => void;
+  /** 저장·불러오기 창 */
+  savesOpen: boolean;
+  openSaves: (open: boolean) => void;
+  /** 지금 판을 수동 칸에 저장 */
+  saveTo: (slot: SlotId) => boolean;
+  /** 저장 칸·파일에서 판을 연다 */
+  loadSave: (f: SaveFile) => void;
 }
 
 function save(g: GameState | undefined) {
-  try {
-    if (g && g.phase !== 'ended') localStorage.setItem(SAVE_KEY, JSON.stringify(g));
-    else localStorage.removeItem(SAVE_KEY);
-  } catch { /* 저장소를 쓸 수 없는 환경 */ }
-}
-
-function load(): GameState | undefined {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? (JSON.parse(raw) as GameState) : undefined;
-  } catch {
-    return undefined;
-  }
+  if (g && g.phase !== 'ended') writeSlot('auto', g);
+  else clearSlot('auto');
 }
 
 export const useGame = create<Store>((set, get) => ({
@@ -135,6 +131,9 @@ export const useGame = create<Store>((set, get) => ({
     const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) | 0;
     const game = createGame(sc, side, seed, { role, name });
     save(game);
+    clearCheckpoints();
+    pushCheckpoint(game);
+    askPersist();
     set({ game, screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, game), result: undefined, tutorialOpen: !!sc.tutorial || (!sc.night && !seenTutorial()) });
   },
   dispatch: (cmd) => {
@@ -146,7 +145,10 @@ export const useGame = create<Store>((set, get) => ({
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
     if (sc.night) { set(patch); return; }
-    if (cmd.type === 'nextDay') patch.dayBaseline = metrics(sc, next);
+    if (cmd.type === 'nextDay') {
+      patch.dayBaseline = metrics(sc, next);
+      if (next.phase !== 'ended') pushCheckpoint(next);
+    }
     if (cmd.type === 'talk' && next !== game) {
       patch.talkResult = {
         id: ++resultSeq,
@@ -185,13 +187,29 @@ export const useGame = create<Store>((set, get) => ({
     set({ tutorialOpen: false });
   },
   resume: () => {
-    const g = load();
-    if (!g) return false;
-    const sc = scenarioOf(g);
-    set({ game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', dayBaseline: sc.night ? undefined : metrics(sc, g), result: undefined, tutorialOpen: false });
+    const f = readSlot('auto');
+    if (!f) return false;
+    get().loadSave(f);
     return true;
   },
-  hasSave: () => !!load(),
+  savesOpen: false,
+  // 도움말 창에서 열면 도움말 창은 닫는다
+  openSaves: (open) => set(open ? { savesOpen: true, tutorialOpen: false, glossaryOpen: false } : { savesOpen: false }),
+  saveTo: (slot) => {
+    const g = get().game;
+    return !!g && g.phase !== 'ended' && writeSlot(slot, g);
+  },
+  loadSave: (f) => {
+    const g = f.game;
+    const sc = scenarioOf(g);
+    save(g);
+    set({
+      game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', savesOpen: false,
+      dayBaseline: sc.night ? undefined : metrics(sc, g),
+      result: undefined, talkResult: undefined, talkOpen: undefined, billInfo: undefined, tutorialOpen: false,
+    });
+  },
+  hasSave: () => !!readSlot('auto'),
 }));
 
 /** 선택지 효과 수치를 보여 줄까 — 모드가 정하면 그대로(학생용은 늘 보임, 심화는 늘 숨김), 아니면 설정대로 */
