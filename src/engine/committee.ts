@@ -3,6 +3,7 @@
  * 시나리오 `committee`로 켠다. 밤마다 묶이지 않은 법안은 그 단계 위원장이 autoFor 진영이면 저절로 한 단계 나아가고,
  * 행동(advance·hold)으로 밀거나 묶는다. 단계를 다 밟은 법안만 본회의에 상정할 수 있다.
  */
+import { sessionClosed } from './chapters';
 import type { Action, BillState, CommitteeStage, GameState, Scenario, Side } from './types';
 import { billById, log } from './actions';
 import { otherSide } from './paths';
@@ -14,7 +15,7 @@ export const floorStage = (sc: Scenario) => sc.committee?.stages.length ?? 0;
 
 export function initCommittee(sc: Scenario, s: GameState) {
   const c = sc.committee;
-  if (!c) return;
+  if (!c || sessionClosed(s)) return;
   s.committee = { chairs: { ...c.startChairs } };
   for (const b of sc.bills) s.bills[b.id].stage = Math.min(c.stages.length, c.start?.[b.id] ?? 0);
 }

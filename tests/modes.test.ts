@@ -119,8 +119,10 @@ describe('S01 심화판', () => {
     }
   });
 
-  it('뉴스 이슈가 회기 끝까지 나온다', () => {
-    for (const i of sc.issues!) if (i.dayRange) expect(i.dayRange[1], i.id).toBeGreaterThanOrEqual(sc.days);
+  it('뉴스 이슈가 판 끝까지 날마다 나온다', () => {
+    for (let day = 1; day <= sc.days; day++) {
+      expect(sc.issues!.some((i) => !i.spawnOnly && (!i.dayRange || (day >= i.dayRange[0] && day <= i.dayRange[1]))), `day ${day}`).toBe(true);
+    }
   });
 
   it('난이도 손잡이 — 효과 숨김·예상 표 흐림·AI 추가 행동·협력정당 냉각', () => {

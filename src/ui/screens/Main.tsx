@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -24,6 +24,7 @@ import { ClockChip, DayPlan } from '../components/Clock';
 import { MemberModal, MemberRoster } from '../components/Members';
 import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 import { ScandalBoard } from '../components/Scandals';
+import { ByElectionPanel } from '../components/ByElection';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
 
 const GAUGES = [
@@ -509,8 +510,14 @@ function ScoreLine({ label, from, to, color }: { label: string; from: number; to
 function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }) {
   const ruling = s.playerSide === 'ruling';
   const items: string[] = [];
-  if (last) items.push('회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
-  else {
+  if (last) items.push(s.flags.courtDone ? '판이 끝났습니다. 다음 화면에서 결과가 발표됩니다.' : '회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
+  else if (sessionClosed(s) || s.day >= sessionEndDay(sc)) {
+    if (!sessionClosed(s)) items.push('오늘로 정기회 회기가 끝납니다 — 상정·필리버스터 중인 법안은 무산되고, 다음 장 첫날 아침 헌법재판소 결정이 나옵니다.');
+    if (sc.byElection && !s.byElection?.results) {
+      const left = sc.byElection.day - s.day;
+      if (left > 0) items.push(`재보궐 개표까지 ${left}일 — 접전 권역에 유세를 집중하세요.`);
+    }
+  } else {
     for (const b of sc.bills.filter((x) => s.bills[x.id].status === 'filibuster'))
       items.push(`「${b.title}」 필리버스터 중 — 내일 본회의에서 종결 표결(${thresholds(sc.totalSeats)[1].at}표)이 먼저 열립니다.`);
     const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);
@@ -570,6 +577,7 @@ export function Main() {
     <div className="space-y-3">
       <ObjectivePanel sc={sc} s={s} />
       <SituationCard sc={sc} s={s} />
+      <ByElectionPanel sc={sc} s={s} />
       <CommitteePanel sc={sc} s={s} />
       <ScandalBoard sc={sc} s={s} />
       <PartyGauges s={s} side={s.playerSide} />

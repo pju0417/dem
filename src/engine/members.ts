@@ -3,6 +3,7 @@
  * 의원마다 성향·원하는 것·하루 일정이 있다. 찾아가서(시간·이동) 설득하면 그 법안에 대한 입장이 바뀌고,
  * 바뀐 입장은 표결에 그대로 들어간다(swingOf). 약속으로 얻은 표는 장부에 남고, 못 지키면 돌아선다.
  */
+import { sessionClosed } from './chapters';
 import type {
   Bill, BillCategoryKey, GameState, MemberApproach, MemberConfig, MemberStance, MemberState, PartyRole, PromiseEntry, PromiseKind, Scenario, Side,
 } from './types';
@@ -138,7 +139,7 @@ export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: Member
 /** 이 법안이 지금 설득할 거리가 되나 (보고된, 아직 처리 안 된 법안) */
 export const liveBill = (s: GameState, billId: string) => {
   const st = s.bills[billId];
-  return !!st && st.known !== false && (st.status === 'pending' || st.status === 'scheduled' || st.status === 'filibuster');
+  return !!st && !sessionClosed(s) && st.known !== false && (st.status === 'pending' || st.status === 'scheduled' || st.status === 'filibuster');
 };
 
 /** 이 의원에게 이 법안으로 할 말이 있나 — 이미 원하는 입장이면 없다 */

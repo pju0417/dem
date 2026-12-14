@@ -1,4 +1,4 @@
-import { floorSlots } from './chapters';
+import { floorSlots, sessionEndDay } from './chapters';
 import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { canUse, log, performAction } from './actions';
@@ -180,7 +180,7 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
   genericMoves(sc, s, side, allow, rng);
 
   const challenge = findKind(sc, side, 'challenge', allow);
-  if (challenge && s.day >= sc.days - 1) {
+  if (challenge && s.day >= sessionEndDay(sc) - 1) {
     const target = sc.bills
       .filter((b) => canUse(sc, s, challenge, side, b.id))
       .sort((a, b) => strikeChance(b, s.bills[b.id].amended) - strikeChance(a, s.bills[a.id].amended))[0];
@@ -264,7 +264,7 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
         if (side === 'ruling') return b.centristStance < 0 ? 3 + w : 0;
         return st.status === 'pending' ? 0 : 3 + w;
       case 'challenge':
-        return s.day >= sc.days - 1 && strikeChance(b, st.amended) >= 0.25 ? 3 + strikeChance(b, st.amended) * 4 : 0;
+        return s.day >= sessionEndDay(sc) - 1 && strikeChance(b, st.amended) >= 0.25 ? 3 + strikeChance(b, st.amended) * 4 : 0;
       default:
         return 0;
     }

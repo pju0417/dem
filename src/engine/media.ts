@@ -5,6 +5,7 @@
  *  · 비공개 행동(covert): 효과는 즉시, 저녁마다 확률로 발각 → 스캔들 이슈 + 처벌.
  * 시나리오에 media 블록이 없으면 모든 함수가 아무것도 하지 않는다.
  */
+import { inWindow } from './chapters';
 import type { Action, Effect, GameState, IssueCard, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
@@ -39,7 +40,7 @@ export function drawIssues(sc: Scenario, s: GameState, rng: Rng) {
         !i.spawnOnly &&
         !s.issues.some((a) => a.id === i.id) &&
         !s.seenEvents.includes(`issue:${i.id}`) &&
-        (!i.dayRange || (s.day >= i.dayRange[0] && s.day <= i.dayRange[1])) &&
+        inWindow(s, i.dayRange) &&
         checkAll(s, i.trigger, i.against),
     );
     const pick = rng.pickWeighted(pool, (i) => i.weight ?? 1);

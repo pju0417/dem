@@ -385,6 +385,8 @@ export interface Scenario {
   committee?: CommitteeRules;
   /** 서장 — 우선순위·원 구성 (없으면 바로 첫날 아침) */
   prologue?: PrologueConfig;
+  /** 재보궐선거 (시간 모드 필요 — 유세는 권역 사무실까지 가서 한다) */
+  byElection?: ByElectionConfig;
 }
 
 /** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
@@ -732,6 +734,12 @@ export interface ChapterRules {
   apPerDay?: number;
   /** 하루 본회의 상정 수 */
   floorSlotsPerDay?: number;
+  /** 이 장에서 쓸 수 없는 행동 종류 (회기가 끝난 뒤의 상정·상임위 등) */
+  offKinds?: ActionKind[];
+  /** 이 장에서 쓸 수 없는 행동 id */
+  offActions?: string[];
+  /** 날짜(dayRange)가 붙은 사건·이슈·면담만 나온다 — 앞 장의 법안 이야기가 끼어들지 않게 */
+  datedOnly?: boolean;
 }
 
 export interface ChapterGoal {
@@ -766,6 +774,54 @@ export interface ChapterConfig {
   goals?: Partial<Record<Side, ChapterGoal[]>>;
   /** 이 장이 끝난 뒤 다음 장의 방향 — 마지막 장에는 두지 않는다. 양 진영 같은 수 */
   transition?: Record<Side, { prompt: string; choices: ChapterChoice[] }>;
+  /** 이 장이 끝나면 회기가 끝난다 — 남은 상정·필리버스터 법안은 무산, 상임위도 멈춘다 */
+  closeSession?: boolean;
+  /** 이 장 첫날 아침에 헌법재판소 결정이 나온다 (회기 끝이 아니라) */
+  court?: boolean;
+}
+
+/** ── 재보궐선거 ── 권역마다 한 석, 유세로 판세를 움직이고 정한 날 밤에 개표. 의석이 실제로 바뀐다 */
+export interface ByElectionSeat {
+  id: string;
+  /** 권역 id (src/data/regions.json) */
+  region: string;
+  /** 직전 의원의 진영 (independent면 무소속) */
+  holder: PartyRole;
+  /** 왜 비었나 */
+  why: string;
+  /** 권역 기본 판세 (+면 여당 쪽) */
+  lean: number;
+}
+
+export interface ByElectionConfig {
+  /** 유세를 할 수 있는 첫날 */
+  fromDay: number;
+  /** 개표하는 날 (그날 밤) */
+  day: number;
+  seats: ByElectionSeat[];
+  /** 유세 한 번: 연설·악수에 쓰는 분(이동 따로), 판세 이동(같은 권역에서 거듭할수록 줄어든다) */
+  campaign: { minutes: number; swing: number[] };
+  /** 판세 가중치 — 중도 신뢰 차이·지지층 차이·의혹 열기 */
+  weights: { centrist: number; base: number; scandal: number };
+  /** 당 조직이 하루에 저절로 하는 유세 수 (진영마다) */
+  machinePerDay: number;
+  /** 상대 진영 AI 지도부가 더 하는 유세 수 */
+  aiPerDay: number;
+  /** 유세할 수 없는 역할 (예: 대통령 — 선거 중립) */
+  noCampaignRoles?: string[];
+  /** 개표 뒤 과반 의석을 얻은 쪽·잃은 쪽 효과 (self = 그 진영) */
+  win: Effect[];
+  lose: Effect[];
+}
+
+export interface ByElectionState {
+  /** 권역별 유세로 쌓인 판세 (+ 여당) */
+  swing: Record<string, number>;
+  /** 권역·진영별 유세 횟수 */
+  visits: Record<string, Record<Side, number>>;
+  /** 오늘 유세한 권역 (진영마다 권역당 하루 한 번) */
+  today: Record<Side, string[]>;
+  results?: { seat: string; winner: PartyRole; margin: number }[];
 }
 
 /** 장 진행 상태 */
@@ -1210,6 +1266,8 @@ export interface GameState {
   members?: Record<string, MemberState>;
   /** 약속 장부 */
   promises?: PromiseEntry[];
+  /** 재보궐선거 */
+  byElection?: ByElectionState;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -1227,6 +1285,7 @@ export type Command =
   | { type: 'meeting'; index: number }
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
   | { type: 'keepPromise'; promiseId: string }
+  | { type: 'campaign'; region: string }
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }

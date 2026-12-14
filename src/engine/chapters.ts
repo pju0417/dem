@@ -1,4 +1,4 @@
-import type { ChapterConfig, ChapterReport, ChapterRules, GameState, Scenario, Side } from './types';
+import type { ActionKind, ChapterConfig, ChapterReport, ChapterRules, GameState, Scenario, Side } from './types';
 import type { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { log } from './actions';
@@ -24,6 +24,27 @@ export function apPerDay(sc: Scenario, s: GameState): number {
 /** 하루 본회의 상정 수 — 장 규칙 > 시나리오 */
 export function floorSlots(sc: Scenario, s: GameState): number {
   return s.chapter?.rules?.floorSlotsPerDay ?? sc.floorSlotsPerDay;
+}
+
+/** 날짜 창 — dayRange가 있으면 그 안, 없으면 장 규칙이 datedOnly가 아닐 때만 */
+export function inWindow(s: GameState, range?: [number, number]): boolean {
+  if (range) return s.day >= range[0] && s.day <= range[1];
+  return !s.chapter?.rules?.datedOnly;
+}
+
+/** 회기(법안을 처리할 수 있는 기간)의 마지막 날 — closeSession 장이 있으면 그 장 끝, 없으면 판 끝 */
+export function sessionEndDay(sc: Scenario): number {
+  const i = (sc.chapters ?? []).findIndex((c) => c.closeSession);
+  return i >= 0 ? chapterEndDay(sc, i) : sc.days;
+}
+
+/** 회기가 끝났나 (closeSession 장이 끝난 뒤) */
+export const sessionClosed = (s: GameState) => !!s.flags.sessionClosed;
+
+/** 이 장에서 이 행동을 쓸 수 있나 */
+export function chapterAllows(s: GameState, a: { id: string; kind: ActionKind }): boolean {
+  const r = s.chapter?.rules;
+  return !r || (!r.offKinds?.includes(a.kind) && !r.offActions?.includes(a.id));
 }
 
 export function initChapters(sc: Scenario, s: GameState) {
@@ -56,8 +77,25 @@ export function scoreChapter(sc: Scenario, s: GameState) {
   s.chapter!.report = report;
 }
 
+/** 회기 종료 — 상정·필리버스터 중이던 법안은 무산되고, 상임위도 멈춘다 */
+export function closeSession(sc: Scenario, s: GameState) {
+  if (sessionClosed(s)) return;
+  for (const b of sc.bills) {
+    const st = s.bills[b.id];
+    if (st.status === 'filibuster' || st.status === 'scheduled') {
+      st.status = 'pending';
+      log(s, `회기 종료로 「${b.title}」 처리 무산`, 'opposition', 'good');
+    }
+  }
+  s.agenda = [];
+  s.filibusterTargets = [];
+  s.flags.sessionClosed = true;
+  log(s, '정기회 회기 종료 — 남은 법안은 다음 회기로');
+}
+
 /** 장 결산 → 막간 (다음 장 방향 고르기) */
 export function closeChapter(sc: Scenario, s: GameState) {
+  if (currentChapter(sc, s)?.closeSession) closeSession(sc, s);
   scoreChapter(sc, s);
   s.phase = 'interlude';
 }

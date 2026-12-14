@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { buildEpilogue, epilogueOutcome, startSeats } from '../../engine';
+import { buildEpilogue, currentSeats, epilogueOutcome } from '../../engine';
 import type { GameState, Scenario } from '../../engine/types';
 import { Art } from '../art/Art';
 import { scenarioOf } from '../../data/scenarios';
@@ -34,7 +34,7 @@ export function SeatReveal({ s, total, animate }: { s: GameState; total: number;
   const pr = s.parties.ruling;
   const po = s.parties.opposition;
   const pct = (n: number) => `${(n / total) * 100}%`;
-  const now = startSeats(scenarioOf(s));
+  const now = currentSeats(s);
   const change = (side: 'ruling' | 'opposition') => {
     const d = seats[side] - now[side];
     return (

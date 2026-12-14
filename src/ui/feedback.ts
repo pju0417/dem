@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { affordTalk, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -176,7 +176,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   if (live) out.push({ text: `⚡ 돌발 「${live.title}」 — ${hhmm(s.director!.live!.deadline)}까지 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
   const hot = (s.scandals ?? []).find((x) => x.target === me && x.stage !== 'done' && x.stage !== 'tip' && !x.picks[me] && !x.covered);
   if (hot) out.push({ text: `🕵 우리 쪽 의혹이 ${x2(hot.stage)} 단계입니다 — 상황 칸의 의혹 카드에서 사실 확인 후 대응하세요. 침묵하면 사실일 때 더 크게 다칩니다.`, tone: 'urgent' });
-  if (sc.committee) {
+  if (sc.committee && !sessionClosed(s)) {
     const N = sc.committee.stages.length;
     const mineFirst = (id: string) => (s.priorities?.[me]?.includes(id) ? 0 : 1);
     const inCommittee = sc.bills
@@ -192,7 +192,16 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   }
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
   if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다. 약속은 대신 지켜 줄 사람이 없어요.`, tone: 'urgent' });
-  if (s.director?.floorSuspended) {
+  if (sessionClosed(s)) {
+    if (campaignOpen(sc, s)) {
+      const left = sc.byElection!.day - s.day;
+      const tight = sc.byElection!.seats.filter((x) => !seatOutlook(sc, s, x).lead).length;
+      out.push({
+        text: `🗳 재보궐 ${left ? `개표까지 ${left}일` : '오늘 밤 개표'} — 초접전 ${tight}곳. ${roleCanCampaign(sc, s) ? '상황 칸의 재보궐 판에서 접전 권역으로 유세를 가세요(이동 시간이 큽니다).' : '대통령은 선거 중립 — 유세는 당 지도부가 합니다. 중도 신뢰를 지키는 게 곧 선거 운동입니다.'}`,
+        tone: left <= 1 ? 'urgent' : 'tip',
+      });
+    }
+  } else if (s.director?.floorSuspended) {
     out.push({ text: '오늘은 돌발 사태로 본회의 표결이 없습니다 — 상정·필리버스터는 내일로 미루고, 관계·여론을 다지는 날로 쓰세요.', tone: 'tip' });
   } else if (me === 'ruling') {
     const pending = sc.bills.filter((b) => s.bills[b.id].status === 'pending' && s.bills[b.id].known !== false);

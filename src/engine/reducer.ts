@@ -1,3 +1,4 @@
+import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
 import { initCommittee, morningCommittee } from './committee';
 import { choosePrologue } from './prologue';
 import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
@@ -6,12 +7,12 @@ import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
 import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, committeeMoves, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
-import { finalize } from './endings';
+import { finalize, resolveChallenges } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { chooseMeeting, openMeeting } from './meetings';
-import { apPerDay, atChapterBreak, chooseTransition, closeChapter, floorSlots, initChapters, scoreChapter } from './chapters';
+import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
@@ -57,6 +58,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     return s;
   }
   initChapters(sc, s);
+  initByElection(sc, s);
   initMembers(sc, s);
   initDirector(sc, s);
   initScandals(sc, s);
@@ -75,7 +77,7 @@ function eligibleEvents(sc: Scenario, s: GameState): EventCard[] {
   return sc.events.filter(
     (e) =>
       !s.seenEvents.includes(e.id) &&
-      (!e.dayRange || (s.day >= e.dayRange[0] && s.day <= e.dayRange[1])) &&
+      inWindow(s, e.dayRange) &&
       checkAll(s, e.trigger, s.playerSide) &&
       (!e.roles || (!!s.playerRole && e.roles.includes(s.playerRole))) &&
       !(s.playerRole && e.excludeRoles?.includes(s.playerRole)) &&
@@ -444,6 +446,10 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!visit(sc, s, cmd.memberId, cmd.approach, rng, cmd.billId, cmd.promiseKind)) return prev;
       break;
     }
+    case 'campaign': {
+      if (!campaign(sc, s, cmd.region)) return prev;
+      break;
+    }
     case 'keepPromise': {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
@@ -471,6 +477,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       });
       closeSurprise(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
+      aiCampaigns(sc, s);
       eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
       // 시간 모드: 표결은 낮 일정(본회의 개의·의원총회·약속)을 다 마친 뒤 밤 본회의에서 — 그 시각을 찍는다
@@ -485,6 +492,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     }
     case 'nextDay': {
       if (s.phase !== 'evening') return prev;
+      countByElection(sc, s, rng);
       if (s.day >= sc.days) {
         for (const id of Object.keys(s.bills)) {
           if (s.bills[id].status === 'filibuster' || s.bills[id].status === 'scheduled') {
@@ -526,6 +534,12 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
   expirePromises(sc, s, s.day);
   coolDown(sc, s);
   s.day += 1;
+  newCampaignDay(s);
+  // 이 장 첫날: 헌법재판소 결정 (회기 끝이 아니라 장 첫머리에)
+  if (currentChapter(sc, s)?.court && s.chapter!.startDay === s.day && !s.flags.courtDone) {
+    resolveChallenges(sc, s, rng);
+    s.flags.courtDone = true;
+  }
   morningCommittee(sc, s);
   startMorning(sc, s, rng);
 }

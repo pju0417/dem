@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf } from '../src/engine/endings';
-import { sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -204,6 +204,19 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       return false;
     })()) {
       continue;
+    } else if (s.phase === 'strategy' && sc.byElection && (() => {
+      // 재보궐 유세: greedy는 판세가 가장 팽팽한 권역부터 하루 두 번, random은 가끔 아무 데나
+      const today = s.byElection?.today[side].length ?? 0;
+      const open = sc.byElection!.seats.filter((x) => canCampaign(sc, s, x.region));
+      if (!open.length) return false;
+      const x = policy === 'greedy'
+        ? today < 2 ? open.sort((a, b) => Math.abs(rulingWinChance(sc, s, a) - 0.5) - Math.abs(rulingWinChance(sc, s, b) - 0.5))[0] : undefined
+        : rng.chance(0.2) ? open[Math.floor(rng.next() * open.length)] : undefined;
+      if (!x) return false;
+      s = reduce(sc, s, { type: 'campaign', region: x.region });
+      return true;
+    })()) {
+      continue;
     } else if (s.phase === 'strategy') {
       const moves = legalMoves(sc, s, policy);
       if (moves.length === 0 || (policy === 'random' && rng.chance(0.15))) {
@@ -347,6 +360,8 @@ for (const sc of variants) {
       let ready1 = 0;
       const chairs: Record<string, number> = {};
       const byHit = { with: [0, 0], without: [0, 0] }; // [HH, 판]
+      let byWins = 0;
+      let byMajor = 0;
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
@@ -363,6 +378,8 @@ for (const sc of variants) {
           for (const [k, v] of Object.entries(s.usedCount ?? {})) if (sc.actions.find((x) => x.id === k)?.side === side) diag[`g:${k}`] = (diag[`g:${k}`] ?? 0) + v;
         }
         missed += (s.priorities?.[side] ?? []).filter((id) => priorityMissed(s, side, id)).length;
+        byWins += Number(s.flags[`byWins_${side}`] ?? 0);
+        if (Number(s.flags[`byWins_${side}`] ?? 0) >= 3) byMajor++;
         ready1 += Number(s.flags.ch1Ready ?? 0);
         if (s.committee) {
           const k = Object.entries(s.committee.chairs).map(([c, v]) => `${c}:${v === 'ruling' ? 'R' : 'O'}`).join(' ');
@@ -386,6 +403,7 @@ for (const sc of variants) {
         for (const k of Object.keys(DAYS)) delete DAYS[Number(k)];
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
+      if (sc.byElection) console.log(`  재보궐 평균 ${(byWins / N).toFixed(2)}석 · 과반(3석+) ${Math.round((byMajor / N) * 100)}%`);
       if (sc.prologue) console.log(`  우선 과제 놓침 평균 ${(missed / N).toFixed(2)}개 · 원 구성 ${Object.entries(chairs).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);
       if (sc.committee) console.log(`  1장 끝 본회의 부의·처리된 법안 평균 ${(ready1 / N).toFixed(2)}개`);
       if (sc.scandalRules) console.log(`  의혹 평균 ${(scand / N).toFixed(2)}건${covered ? ` · 은폐 발각 ${covered}건` : ''}`);

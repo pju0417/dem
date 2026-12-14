@@ -1,7 +1,7 @@
 {
   "mode": "adult",
   "set": {
-    "days": 7,
+    "days": 11,
     "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 7일짜리 임시회에 사법·국회 제도 개편과 민생 법안, 그리고 회기 후반 선거법까지 올라온다. 야당은 '입법 독재'를 외치며 필리버스터로 맞서고, 바른길당은 법안마다 몸값을 따진다. 예상 표는 원내 집계일 뿐 — 열어 보기 전엔 모른다.",
     "world": {
       "filibusterTokens": 6
@@ -301,6 +301,243 @@
                 }
               ],
               "rewardText": "지지층 결집 +3"
+            },
+            {
+              "text": "중도 신뢰 50 이상",
+              "when": [
+                {
+                  "path": "self.gauges.centrist",
+                  "op": ">=",
+                  "value": 50
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            }
+          ]
+        },
+        "closeSession": true,
+        "transition": {
+          "ruling": {
+            "prompt": "회기가 끝났다. 재보궐선거까지 나흘 — 무엇을 들고 유권자 앞에 설까?",
+            "choices": [
+              {
+                "id": "r_record",
+                "label": "성과 홍보",
+                "desc": "처리한 법안을 앞세운다. 지지층 결집 +4, 언론 주도권 +4. 대신 \"자화자찬\" 비판으로 중도 신뢰 −2.",
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 4
+                  },
+                  {
+                    "path": "world.media.self",
+                    "delta": 4
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": -2
+                  }
+                ],
+                "log": "성과 홍보 — \"약속한 법, 해냈습니다\""
+              },
+              {
+                "id": "r_reach",
+                "label": "협치 손짓",
+                "desc": "야당에 민생 협의체를 제안한다. 중도 신뢰 +3, 정당성 +2. 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 3
+                  },
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "협치 손짓 — 여야 민생 협의체 제안"
+              },
+              {
+                "id": "r_rally",
+                "label": "지지층 결집",
+                "desc": "\"심판론에 맞서자\"며 조직을 깨운다. 매일 1시간 더 일한다. 지지층 결집 +3, 대신 중도 신뢰 −2.",
+                "rules": {
+                  "extraMinutes": 60
+                },
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": -2
+                  }
+                ],
+                "log": "지지층 결집 — 조직 총동원령"
+              }
+            ]
+          },
+          "opposition": {
+            "prompt": "회기가 끝났다. 재보궐선거까지 나흘 — 무엇을 들고 유권자 앞에 설까?",
+            "choices": [
+              {
+                "id": "o_judge",
+                "label": "심판론",
+                "desc": "\"독주를 심판해 달라\"를 앞세운다. 지지층 결집 +4, 언론 주도권 +4. 대신 \"반대만 한다\" 비판으로 중도 신뢰 −2.",
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 4
+                  },
+                  {
+                    "path": "world.media.self",
+                    "delta": 4
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": -2
+                  }
+                ],
+                "log": "심판론 — \"이번 선거는 회기 심판\""
+              },
+              {
+                "id": "o_altern",
+                "label": "대안 정당",
+                "desc": "민생 공약 묶음을 낸다. 중도 신뢰 +3, 정당성 +2. 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 3
+                  },
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "대안 정당 — 민생 공약 묶음 발표"
+              },
+              {
+                "id": "o_street",
+                "label": "지지층 결집",
+                "desc": "\"이번엔 투표로\"를 외치며 조직을 깨운다. 매일 1시간 더 일한다. 지지층 결집 +3, 대신 중도 신뢰 −2.",
+                "rules": {
+                  "extraMinutes": 60
+                },
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": -2
+                  }
+                ],
+                "log": "지지층 결집 — 조직 총동원령"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ch3",
+        "title": "3장 · 심판대",
+        "days": 4,
+        "court": true,
+        "intro": {
+          "ruling": "회기가 끝났다. 첫날 아침 헌법재판소 결정이 나온다. 그리고 나흘 뒤 재보궐선거 — 권역 다섯 곳의 빈자리가 회기의 성적표가 된다. 의석이 바뀌면 다음 장의 표 계산도 바뀐다.",
+          "opposition": "회기가 끝났다. 첫날 아침 헌법재판소 결정이 나온다. 그리고 나흘 뒤 재보궐선거 — 권역 다섯 곳의 빈자리가 회기의 성적표가 된다. 여기서 이기면 「심판」이 말이 아니라 숫자가 된다."
+        },
+        "rules": {
+          "floorSlotsPerDay": 0,
+          "offKinds": [
+            "schedule",
+            "filibuster",
+            "amend",
+            "challenge",
+            "forcePass",
+            "occupy",
+            "advance",
+            "hold"
+          ],
+          "offActions": [
+            "r_hearing",
+            "o_hearing",
+            "r_solo",
+            "r_split",
+            "o_split",
+            "r_speed"
+          ],
+          "datedOnly": true
+        },
+        "goals": {
+          "ruling": [
+            {
+              "text": "재보궐 5석 중 3석 이상",
+              "when": [
+                {
+                  "path": "flags.byWins_ruling",
+                  "op": ">=",
+                  "value": 3
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 4
+                }
+              ],
+              "rewardText": "당내 결속 +4"
+            },
+            {
+              "text": "중도 신뢰 50 이상",
+              "when": [
+                {
+                  "path": "self.gauges.centrist",
+                  "op": ">=",
+                  "value": 50
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            }
+          ],
+          "opposition": [
+            {
+              "text": "재보궐 5석 중 3석 이상",
+              "when": [
+                {
+                  "path": "flags.byWins_opposition",
+                  "op": ">=",
+                  "value": 3
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 4
+                }
+              ],
+              "rewardText": "당내 결속 +4"
             },
             {
               "text": "중도 신뢰 50 이상",
@@ -3891,6 +4128,81 @@
           }
         ]
       }
+    },
+    "byElection": {
+      "fromDay": 8,
+      "day": 11,
+      "seats": [
+        {
+          "id": "BE1",
+          "region": "capital",
+          "holder": "ruling",
+          "why": "의원직 상실 — 선거법 위반 확정 판결",
+          "lean": 0
+        },
+        {
+          "id": "BE2",
+          "region": "capital",
+          "holder": "opposition",
+          "why": "광역단체장 출마로 사퇴",
+          "lean": 0
+        },
+        {
+          "id": "BE3",
+          "region": "chungcheong",
+          "holder": "ruling",
+          "why": "장관 입각으로 사퇴",
+          "lean": 1
+        },
+        {
+          "id": "BE4",
+          "region": "bugyeong",
+          "holder": "opposition",
+          "why": "의원직 상실 — 정치자금법 위반 확정 판결",
+          "lean": -1
+        },
+        {
+          "id": "BE5",
+          "region": "gangwon",
+          "holder": "independent",
+          "why": "건강 문제로 사퇴",
+          "lean": 0
+        }
+      ],
+      "campaign": {
+        "minutes": 120,
+        "swing": [
+          2,
+          1,
+          1
+        ]
+      },
+      "weights": {
+        "centrist": 0.15,
+        "base": 0.05,
+        "scandal": 0.04
+      },
+      "machinePerDay": 1,
+      "aiPerDay": 1,
+      "noCampaignRoles": [
+        "r_president"
+      ],
+      "win": [
+        {
+          "path": "self.gauges.base",
+          "delta": 2
+        },
+        {
+          "path": "self.gauges.unity",
+          "delta": 2
+        }
+      ],
+      "lose": [
+        {
+          "path": "self.gauges.unity",
+          "delta": -3
+        }
+      ]
     }
   },
   "patch": {
@@ -4681,6 +4993,390 @@
             }
           ]
         }
+      },
+      {
+        "id": "E16",
+        "title": "헌재 결정 다음 날 — 결과를 어떻게 받을까",
+        "dayRange": [
+          8,
+          8
+        ],
+        "body": {
+          "ruling": "헌법재판소 결정이 나왔습니다. 결과가 어떻든 오늘 첫 메시지가 재보궐 첫 유세가 됩니다.",
+          "opposition": "헌법재판소 결정이 나왔습니다. 결과가 어떻든 오늘 첫 메시지가 재보궐 첫 유세가 됩니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "\"결정을 존중한다\" — 승복 메시지",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "결정의 의미를 우리 쪽으로 풀이한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "말을 아끼고 민생 일정으로",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "\"결정을 존중한다\" — 승복 메시지",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "결정의 의미를 우리 쪽으로 풀이한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "말을 아끼고 민생 일정으로",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E17",
+        "title": "재보궐 후보 공천 잡음",
+        "dayRange": [
+          8,
+          9
+        ],
+        "body": {
+          "ruling": "수도권 보궐 공천을 두고 당내 계파가 부딪쳤습니다. 경선을 하면 시간이 들고, 전략 공천을 하면 반발이 나옵니다.",
+          "opposition": "수도권 보궐 공천을 두고 당내 계파가 부딪쳤습니다. 경선을 하면 시간이 들고, 전략 공천을 하면 반발이 나옵니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "경선 — 절차대로 간다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "전략 공천 — 중도 확장형 인물",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "전략 공천 — 지지층이 원하는 인물",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "경선 — 절차대로 간다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "전략 공천 — 중도 확장형 인물",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "전략 공천 — 지지층이 원하는 인물",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E18",
+        "title": "재보궐 TV 토론 — 후보의 말실수",
+        "dayRange": [
+          9,
+          10
+        ],
+        "body": {
+          "ruling": "어젯밤 보궐 후보 토론에서 우리 후보가 지역 비하로 들릴 만한 말을 했습니다. 영상이 돌고 있습니다.",
+          "opposition": "어젯밤 보궐 후보 토론에서 우리 후보가 지역 비하로 들릴 만한 말을 했습니다. 영상이 돌고 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "후보가 곧바로 사과한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "\"앞뒤를 자른 편집\"이라고 반박",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "지도부가 대신 사과하고 지역 공약을 낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "후보가 곧바로 사과한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "\"앞뒤를 자른 편집\"이라고 반박",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "지도부가 대신 사과하고 지역 공약을 낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E19",
+        "title": "사전투표율 역대 최고",
+        "dayRange": [
+          10,
+          11
+        ],
+        "body": {
+          "ruling": "보궐 사전투표율이 역대 최고입니다. 누구에게 유리한지는 아무도 모릅니다. 마지막 메시지를 정해야 합니다.",
+          "opposition": "보궐 사전투표율이 역대 최고입니다. 누구에게 유리한지는 아무도 모릅니다. 마지막 메시지를 정해야 합니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "\"투표가 이깁니다\" — 지지층 투표 독려",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "마지막 날 중도층 공약 하나",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "네거티브 없이 조용히 마무리",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "\"투표가 이깁니다\" — 지지층 투표 독려",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "마지막 날 중도층 공약 하나",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "네거티브 없이 조용히 마무리",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
       }
     ],
     "issues": [
@@ -4927,6 +5623,282 @@
             },
             {
               "label": "\"상대 탓\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I13",
+        "title": "보궐 후보 위장전입 의혹",
+        "summary": "방송사가 한결당 보궐 후보의 과거 위장전입 의혹을 보도했다.",
+        "outlet": "broadcast",
+        "against": "ruling",
+        "heat": 2,
+        "dayRange": [
+          8,
+          11
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"선거용 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I14",
+        "title": "보궐 후보 위장전입 의혹",
+        "summary": "방송사가 새솔당 보궐 후보의 과거 위장전입 의혹을 보도했다.",
+        "outlet": "broadcast",
+        "against": "opposition",
+        "heat": 2,
+        "dayRange": [
+          8,
+          11
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"선거용 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I15",
+        "title": "\"회기 내내 싸움만\" — 국회 신뢰도 최저",
+        "summary": "여론조사에서 국회 신뢰도가 최저치를 찍었고, 응답자 다수가 여당 책임을 꼽았다.",
+        "outlet": "broadcast",
+        "against": "ruling",
+        "heat": 2,
+        "dayRange": [
+          8,
+          11
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"선거용 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I16",
+        "title": "\"회기 내내 싸움만\" — 국회 신뢰도 최저",
+        "summary": "여론조사에서 국회 신뢰도가 최저치를 찍었고, 응답자 다수가 야당 책임을 꼽았다.",
+        "outlet": "broadcast",
+        "against": "opposition",
+        "heat": 2,
+        "dayRange": [
+          8,
+          11
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"선거용 공세\" 역공",
               "apCost": 1,
               "effects": [
                 {
@@ -5305,6 +6277,178 @@
           {
             "path": "self.gauges.centrist",
             "delta": 1
+          }
+        ]
+      },
+      {
+        "id": "r_probe",
+        "side": "ruling",
+        "kind": "generic",
+        "venue": "assembly",
+        "label": "국정조사 요구 — 상대 당 의혹",
+        "apCost": 1,
+        "minutes": 60,
+        "oncePerDay": true,
+        "requires": [
+          {
+            "path": "flags.sessionClosed",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "flags.probe_ruling",
+            "op": "!=",
+            "value": true
+          }
+        ],
+        "description": "재적 4분의 1 이상의 서명으로 상대 당 관련 의혹의 국정조사를 요구한다. 상대는 흔들리지만 \"선거용 정쟁\"이라는 말도 듣는다. 한 번만.",
+        "effects": [
+          {
+            "path": "other.gauges.centrist",
+            "delta": -3
+          },
+          {
+            "path": "world.media.self",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          },
+          {
+            "path": "other.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "flags.probe_ruling",
+            "set": true
+          }
+        ]
+      },
+      {
+        "id": "o_probe",
+        "side": "opposition",
+        "kind": "generic",
+        "venue": "assembly",
+        "label": "국정조사 요구 — 상대 당 의혹",
+        "apCost": 1,
+        "minutes": 60,
+        "oncePerDay": true,
+        "requires": [
+          {
+            "path": "flags.sessionClosed",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "flags.probe_opposition",
+            "op": "!=",
+            "value": true
+          }
+        ],
+        "description": "재적 4분의 1 이상의 서명으로 상대 당 관련 의혹의 국정조사를 요구한다. 상대는 흔들리지만 \"선거용 정쟁\"이라는 말도 듣는다. 한 번만.",
+        "effects": [
+          {
+            "path": "other.gauges.centrist",
+            "delta": -3
+          },
+          {
+            "path": "world.media.self",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          },
+          {
+            "path": "other.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "flags.probe_opposition",
+            "set": true
+          }
+        ]
+      },
+      {
+        "id": "r_probedef",
+        "side": "ruling",
+        "kind": "generic",
+        "venue": "assembly",
+        "label": "국정조사 수용 — 증인·범위 협상",
+        "apCost": 1,
+        "minutes": 60,
+        "oncePerDay": true,
+        "requires": [
+          {
+            "path": "flags.probe_opposition",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "flags.probedef_ruling",
+            "op": "!=",
+            "value": true
+          }
+        ],
+        "description": "우리를 겨냥한 국정조사를 피하지 않고 받되, 증인과 조사 범위를 협상한다. \"떳떳하다\"는 인상을 주지만 지지층은 \"왜 받아 주냐\"고 한다. 한 번만.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          },
+          {
+            "path": "flags.probedef_ruling",
+            "set": true
+          }
+        ]
+      },
+      {
+        "id": "o_probedef",
+        "side": "opposition",
+        "kind": "generic",
+        "venue": "assembly",
+        "label": "국정조사 수용 — 증인·범위 협상",
+        "apCost": 1,
+        "minutes": 60,
+        "oncePerDay": true,
+        "requires": [
+          {
+            "path": "flags.probe_ruling",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "flags.probedef_opposition",
+            "op": "!=",
+            "value": true
+          }
+        ],
+        "description": "우리를 겨냥한 국정조사를 피하지 않고 받되, 증인과 조사 범위를 협상한다. \"떳떳하다\"는 인상을 주지만 지지층은 \"왜 받아 주냐\"고 한다. 한 번만.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          },
+          {
+            "path": "flags.probedef_opposition",
+            "set": true
           }
         ]
       }

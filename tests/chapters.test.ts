@@ -142,7 +142,8 @@ describe('장 진행 (S01 심화판)', () => {
   it('마지막 장이 끝나면 엔딩 — 마지막 장 목표도 판정된다', () => {
     let s = reduce(sc, play('opposition'), { type: 'nextDay' });
     s = reduce(sc, s, { type: 'chooseTransition', index: 0 });
-    for (let guard = 0; guard < 20 && s.phase !== 'ended'; guard++) {
+    for (let guard = 0; guard < 40 && s.phase !== 'ended'; guard++) {
+      if (s.phase === 'interlude') s = reduce(sc, s, { type: 'chooseTransition', index: 0 });
       s = toEvening(sc, s);
       if (s.phase === 'evening') s = reduce(sc, s, { type: 'nextDay' });
     }

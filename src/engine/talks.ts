@@ -1,3 +1,4 @@
+import { inWindow } from './chapters';
 import type { Effect, FixedSlot, GameState, Scenario, TalkCard, TalkChoice } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
@@ -23,7 +24,7 @@ export function availableTalks(sc: Scenario, s: GameState): TalkCard[] {
       !done.includes(t.id) &&
       (!t.bill || s.bills[t.bill]?.known !== false) &&
       talkAllowed(sc, s, t) &&
-      (!t.dayRange || (s.day >= t.dayRange[0] && s.day <= t.dayRange[1])) &&
+      inWindow(s, t.dayRange) &&
       checkAll(s, t.trigger, s.playerSide),
   );
 }

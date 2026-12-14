@@ -3,14 +3,14 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playe
 export { issueById, mediaOn } from './media';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
 export { canUse, validTarget } from './actions';
-export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
+export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
 export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
 export { scoreGeneric, stanceAllows, committeeScore } from './ai';
 export { briefEffects } from './reducer';
 export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById } from './night';
-export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak } from './chapters';
+export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak, inWindow, sessionClosed, chapterAllows, sessionEndDay } from './chapters';
 export { affordAction, affordTalk, affordResponse } from './reducer';
 export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, canBook, talkSlot, type TimeCost } from './clock';
 export {
@@ -22,3 +22,4 @@ export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canSca
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';
 export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } from './meetings';
+export { byElectionOn, campaignOpen, seatScore, rulingWinChance, seatOutlook, campaignCost, canCampaign, roleCanCampaign } from './byelection';

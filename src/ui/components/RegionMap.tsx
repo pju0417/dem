@@ -26,7 +26,7 @@ function islet(cx: number, cy: number, r: number, k: number[]) {
 }
 
 export function RegionMap({
-  parties, results, selected, onSelect, view = 'full', className = '', label = '권역 지도',
+  parties, results, selected, onSelect, view = 'full', className = '', label = '권역 지도', notes,
 }: {
   parties: PartyConfig[];
   /** 권역 id → 정당별 의석. 없으면 지역구 의석 수만 보인다 */
@@ -37,6 +37,8 @@ export function RegionMap({
   view?: 'full' | 'south';
   className?: string;
   label?: string;
+  /** 권역 이름 밑 글을 바꾼다 (예: 재보궐 판세) — 없는 권역은 기본(의석) */
+  notes?: Record<string, string>;
 }) {
   const vb = view === 'south' ? regionData.viewBoxSouth : regionData.viewBox;
   const color = (role: PartyRole) => parties.find((p) => p.role === role)?.color ?? '#8A8A8A';
@@ -169,7 +171,7 @@ export function RegionMap({
               x={lx} y={ly + fs + 1} textAnchor="middle" fontSize={fs - 2} fontWeight={700} fill="rgb(243 239 230 / 0.75)"
               stroke="#0b0d11" strokeWidth={2.2} paintOrder="stroke" strokeLinejoin="round" pointerEvents="none"
             >
-              {lead ? `${name(lead)} ${res?.[lead]}/${r.districtSeats}` : `${r.districtSeats}석`}
+              {notes?.[r.id] ?? (lead ? `${name(lead)} ${res?.[lead]}/${r.districtSeats}` : `${r.districtSeats}석`)}
             </text>
             {res && total > 0 && (
               <g pointerEvents="none">

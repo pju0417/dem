@@ -56,6 +56,9 @@ export function startSeats(sc: Scenario): Record<Side, number> {
   return { ruling: seat('ruling'), opposition: seat('opposition') };
 }
 
+/** 지금 의석 — 재보궐 등으로 바뀐 뒤의 의석 */
+export const currentSeats = (s: GameState): Record<Side, number> => ({ ruling: s.parties.ruling.seats, opposition: s.parties.opposition.seats });
+
 /**
  * 다음 총선 의석 예측 — 당마다 따로 계산한다(제로섬 아님, 남는 의석은 군소정당·무소속 몫).
  * 방향은 그 당의 정당성 축(엔딩의 정당성 = 정당성 점수·중도 신뢰 평균)이 50을 넘었는지로 정하고,
@@ -63,7 +66,7 @@ export function startSeats(sc: Scenario): Record<Side, number> {
  * 「중도층이 돌아섰다」는 엔딩과 「의석이 늘었다」는 에필로그가 함께 나오지 않게.
  */
 export function projectSeats(sc: Scenario, s: GameState): Record<Side | 'others', number> {
-  const start = startSeats(sc);
+  const start = currentSeats(s);
   const K = 1.5;
   const change = (side: Side) => {
     const startApproval = sc.parties.find((p) => p.role === side)?.gauges?.approval ?? s.parties[side].gauges.approval;
@@ -98,7 +101,7 @@ export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Q
 }
 
 export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
-  resolveChallenges(sc, s, rng);
+  if (!s.flags.courtDone) resolveChallenges(sc, s, rng);
   rollExposure(sc, s, rng, true);
   finalPriorities(sc, s);
   const side = s.playerSide;
@@ -173,7 +176,7 @@ export function buildEpilogue(sc: Scenario, s: GameState): EpilogueCut[] {
   const me = s.playerSide;
   const out = epilogueOutcome(seats, sc.totalSeats);
   const role = sc.roles?.find((r) => r.id === s.playerRole);
-  const now = startSeats(sc)[me];
+  const now = currentSeats(s)[me];
   const delta = seats[me] - now;
   const ctx = { me, out, quadrant: s.ending.quadrant, nonpartisan: !!role?.nonpartisan, trend: seatTrend(delta) };
   const vars: Record<string, string> = {
