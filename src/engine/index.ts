@@ -3,7 +3,7 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playe
 export { issueById, mediaOn } from './media';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
 export { canUse, validTarget } from './actions';
-export { performanceOf, legitimacyOf, quadrantOf, projectSeats, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
+export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
 export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
@@ -23,3 +23,5 @@ export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';
 export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } from './meetings';
 export { byElectionOn, campaignOpen, seatScore, rulingWinChance, seatOutlook, campaignCost, canCampaign, roleCanCampaign } from './byelection';
+export { budgetOn, budgetOpen, askById, used as budgetUsed, share as budgetShare, satisfied as budgetSatisfied, agreed as budgetAgreed, budgetCost, canPut, canMoveBudget, canNote } from './budget';
+export { budgetChoice } from './budget';

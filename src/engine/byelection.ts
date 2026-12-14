@@ -39,6 +39,7 @@ export function seatScore(sc: Scenario, s: GameState, seat: ByElectionSeat): num
   const g = (side: Side) => s.parties[side].gauges;
   return (
     seat.lean +
+    (s.regionLean?.[seat.region] ?? 0) +
     (s.byElection!.swing[seat.region] ?? 0) +
     w.centrist * (g('ruling').centrist - g('opposition').centrist) +
     w.base * (g('ruling').base - g('opposition').base) -
@@ -144,6 +145,8 @@ export function countByElection(sc: Scenario, s: GameState, rng: Rng) {
     s.parties[seat.holder].seats -= 1;
     s.parties[winner].seats += 1;
     const region = placeOf(sc, s, REGION + seat.region).name.replace(' 지역 사무실', '');
+    const lean = (s.regionLean ??= {});
+    lean[seat.region] = (lean[seat.region] ?? 0) + sign(winner);
     const flip = seat.holder !== winner;
     log(s, `${region}: ${s.parties[winner].name} 당선${flip ? ` — ${s.parties[seat.holder].name} 자리를 가져옴` : ' — 수성'}`, winner, flip ? 'good' : 'neutral');
   }

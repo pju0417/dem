@@ -1,7 +1,7 @@
 {
   "mode": "adult",
   "set": {
-    "days": 11,
+    "days": 15,
     "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 7일짜리 임시회에 사법·국회 제도 개편과 민생 법안, 그리고 회기 후반 선거법까지 올라온다. 야당은 '입법 독재'를 외치며 필리버스터로 맞서고, 바른길당은 법안마다 몸값을 따진다. 예상 표는 원내 집계일 뿐 — 열어 보기 전엔 모른다.",
     "world": {
       "filibusterTokens": 6
@@ -555,6 +555,243 @@
                 }
               ],
               "rewardText": "정당성 +3"
+            }
+          ]
+        },
+        "transition": {
+          "ruling": {
+            "prompt": "재보궐이 끝났다. 남은 것은 예산 — 법정 처리 기한까지 사흘. 어떤 자세로 테이블에 앉을까?",
+            "choices": [
+              {
+                "id": "r_hold",
+                "label": "원안 사수",
+                "desc": "정부 예산안의 골격은 못 건드린다고 선을 긋는다. 지지층 결집 +3, 당내 결속 +2. 대신 \"불통\" 비판으로 정당성 −3.",
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": 2
+                  },
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": -3
+                  }
+                ],
+                "log": "원안 사수 — \"정부 예산 골격은 지킨다\""
+              },
+              {
+                "id": "r_share",
+                "label": "협치 예산",
+                "desc": "야당 민생 예산을 먼저 받겠다고 손을 내민다. 정당성 +3, 중도 신뢰 +2. 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "협치 예산 — \"야당 민생 예산부터 보자\""
+              },
+              {
+                "id": "r_pr",
+                "label": "민생 예산 홍보",
+                "desc": "예산의 쓰임을 직접 설명하러 나선다. 언론 주도권 +6, 중도 신뢰 +1. 대신 당내 결속 −2.",
+                "effects": [
+                  {
+                    "path": "world.media.self",
+                    "delta": 6
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 1
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": -2
+                  }
+                ],
+                "log": "민생 예산 홍보 — 지도부 현장 설명회"
+              }
+            ]
+          },
+          "opposition": {
+            "prompt": "재보궐이 끝났다. 남은 것은 예산 — 법정 처리 기한까지 사흘. 어떤 자세로 테이블에 앉을까?",
+            "choices": [
+              {
+                "id": "o_cut",
+                "label": "감액 투쟁",
+                "desc": "정부 예산의 낭비부터 깎겠다고 선언한다. 지지층 결집 +3, 당내 결속 +2. 대신 \"발목 잡기\" 비판으로 정당성 −3.",
+                "effects": [
+                  {
+                    "path": "self.gauges.base",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": 2
+                  },
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": -3
+                  }
+                ],
+                "log": "감액 투쟁 — \"낭비 예산부터 깎는다\""
+              },
+              {
+                "id": "o_share",
+                "label": "협치 예산",
+                "desc": "기한 안 처리를 약속하고 협상에 나선다. 정당성 +3, 중도 신뢰 +2. 대신 지지층 결집 −3.",
+                "effects": [
+                  {
+                    "path": "world.legitimacy.self",
+                    "delta": 3
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 2
+                  },
+                  {
+                    "path": "self.gauges.base",
+                    "delta": -3
+                  }
+                ],
+                "log": "협치 예산 — \"기한 안 처리, 약속한다\""
+              },
+              {
+                "id": "o_pr",
+                "label": "민생 예산 홍보",
+                "desc": "우리 민생 예산안을 직접 설명하러 나선다. 언론 주도권 +6, 중도 신뢰 +1. 대신 당내 결속 −2.",
+                "effects": [
+                  {
+                    "path": "world.media.self",
+                    "delta": 6
+                  },
+                  {
+                    "path": "self.gauges.centrist",
+                    "delta": 1
+                  },
+                  {
+                    "path": "self.gauges.unity",
+                    "delta": -2
+                  }
+                ],
+                "log": "민생 예산 홍보 — 지도부 현장 설명회"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ch4",
+        "title": "4장 · 예산 정국",
+        "days": 4,
+        "intro": {
+          "ruling": "예산의 계절. 증액할 수 있는 칸은 여섯뿐인데, 정부 원안이 다섯 칸을 차지하고 있다. 야당은 자기 민생 예산을, 협력정당은 청구서를 내민다. 사흘째 밤이 법정 처리 기한 — 그때까지 합의하지 못하면 정부 원안이 그대로 본회의에 올라간다.",
+          "opposition": "예산의 계절. 증액할 수 있는 칸은 여섯뿐인데, 정부 원안이 다섯 칸을 차지하고 있다. 우리 민생 예산을 넣으려면 정부 예산을 깎아야 한다. 사흘째 밤이 법정 처리 기한 — 그때까지 합의하지 못하면 정부 원안이 그대로 올라가고, 우리 요구는 사라진다."
+        },
+        "rules": {
+          "floorSlotsPerDay": 0,
+          "offKinds": [
+            "schedule",
+            "filibuster",
+            "amend",
+            "challenge",
+            "forcePass",
+            "occupy",
+            "advance",
+            "hold"
+          ],
+          "offActions": [
+            "r_hearing",
+            "o_hearing",
+            "r_solo",
+            "r_split",
+            "o_split",
+            "r_speed"
+          ],
+          "datedOnly": true
+        },
+        "goals": {
+          "ruling": [
+            {
+              "text": "예산안 법정 기한 안 합의",
+              "when": [
+                {
+                  "path": "flags.budgetOnTime",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            },
+            {
+              "text": "우리 예산 요구 40% 이상 반영",
+              "when": [
+                {
+                  "path": "flags.budgetMet_ruling",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "지지층 결집 +3"
+            }
+          ],
+          "opposition": [
+            {
+              "text": "예산안 법정 기한 안 합의",
+              "when": [
+                {
+                  "path": "flags.budgetOnTime",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "reward": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "정당성 +3"
+            },
+            {
+              "text": "우리 예산 요구 40% 이상 반영",
+              "when": [
+                {
+                  "path": "flags.budgetMet_opposition",
+                  "op": "==",
+                  "value": true
+                }
+              ],
+              "reward": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                }
+              ],
+              "rewardText": "지지층 결집 +3"
             }
           ]
         }
@@ -4203,6 +4440,192 @@
           "delta": -3
         }
       ]
+    },
+    "budget": {
+      "fromDay": 12,
+      "deadlineDay": 14,
+      "voteDay": 15,
+      "pool": 6,
+      "agreeShare": 0.4,
+      "moveMinutes": 30,
+      "asks": [
+        {
+          "id": "R1",
+          "owner": "ruling",
+          "label": "광역 교통망 확충",
+          "region": "capital",
+          "cost": 2,
+          "weight": 3,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 2,
+          "original": true
+        },
+        {
+          "id": "R2",
+          "owner": "ruling",
+          "label": "신재생 에너지 단지",
+          "region": "honam",
+          "cost": 2,
+          "weight": 2,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 2,
+          "original": true
+        },
+        {
+          "id": "R3",
+          "owner": "ruling",
+          "label": "섬 지역 물류 지원",
+          "region": "jeju",
+          "cost": 1,
+          "weight": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 1,
+          "original": true
+        },
+        {
+          "id": "O1",
+          "owner": "opposition",
+          "label": "공공 돌봄 센터 확대",
+          "region": "capital",
+          "cost": 2,
+          "weight": 3,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 2
+        },
+        {
+          "id": "O2",
+          "owner": "opposition",
+          "label": "지방 의료원 신설",
+          "region": "daegyeong",
+          "cost": 2,
+          "weight": 2,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 2
+        },
+        {
+          "id": "O3",
+          "owner": "opposition",
+          "label": "폐광 지역 전환 지원",
+          "region": "gangwon",
+          "cost": 1,
+          "weight": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            }
+          ],
+          "lean": 1
+        },
+        {
+          "id": "A1",
+          "owner": "ally",
+          "label": "청년 주거 바우처",
+          "region": "chungcheong",
+          "cost": 1,
+          "weight": 2,
+          "effects": [],
+          "lean": 1,
+          "ally": 6
+        },
+        {
+          "id": "A2",
+          "owner": "ally",
+          "label": "항만 노동자 재교육",
+          "region": "bugyeong",
+          "cost": 1,
+          "weight": 1,
+          "effects": [],
+          "lean": 1,
+          "ally": 6
+        }
+      ],
+      "note": {
+        "max": 1,
+        "minutes": 20,
+        "lean": 2,
+        "rel": 10,
+        "exposeChance": 0.35,
+        "exposed": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -5
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          }
+        ]
+      },
+      "lateEffects": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": -2
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": -1
+        }
+      ],
+      "agreedEffects": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": 3
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": 2
+        }
+      ],
+      "soloEffects": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": -4
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": -2
+        },
+        {
+          "path": "other.gauges.base",
+          "delta": 3
+        }
+      ],
+      "failedEffects": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": -4
+        },
+        {
+          "path": "self.gauges.unity",
+          "delta": -2
+        }
+      ]
     }
   },
   "patch": {
@@ -5377,6 +5800,374 @@
             }
           ]
         }
+      },
+      {
+        "id": "E20",
+        "title": "예결위 「소소위」 밀실 논란",
+        "dayRange": [
+          12,
+          13
+        ],
+        "body": {
+          "ruling": "예산 막바지 조정이 속기록도 없는 비공식 협의체(소소위)로 넘어간다는 보도가 나왔습니다. 공개로 가면 느리고, 밀실로 가면 빠릅니다.",
+          "opposition": "예산 막바지 조정이 속기록도 없는 비공식 협의체(소소위)로 넘어간다는 보도가 나왔습니다. 공개로 가면 느리고, 밀실로 가면 빠릅니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "협상을 공개로 — 회의록을 남기자고 제안",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "관례대로 간다 — 빨리 끝내는 게 민생",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "말을 아끼고 대변인 논평만",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "협상을 공개로 — 회의록을 남기자고 제안",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "관례대로 간다 — 빨리 끝내는 게 민생",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "말을 아끼고 대변인 논평만",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E21",
+        "title": "협력정당의 예산 청구서",
+        "dayRange": [
+          12,
+          13
+        ],
+        "body": {
+          "ruling": "바른길당이 청년 주거·항만 재교육 예산 두 건을 들고 왔습니다. 들어주면 협력 관계가 오르지만, 그만큼 우리 칸이 줄어듭니다.",
+          "opposition": "바른길당이 청년 주거·항만 재교육 예산 두 건을 들고 왔습니다. 들어주면 협력 관계가 오르지만, 그만큼 우리 칸이 줄어듭니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "청구서를 공개적으로 환영한다",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "\"우리 예산이 먼저\"라고 선을 긋는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.allyRelation",
+                  "delta": -4
+                }
+              ]
+            },
+            {
+              "label": "답을 미루고 실무 협의로 넘긴다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "청구서를 공개적으로 환영한다",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "\"우리 예산이 먼저\"라고 선을 긋는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.allyRelation",
+                  "delta": -4
+                }
+              ]
+            },
+            {
+              "label": "답을 미루고 실무 협의로 넘긴다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E22",
+        "title": "법정 처리 기한 D-1",
+        "dayRange": [
+          13,
+          14
+        ],
+        "body": {
+          "ruling": "내일이 예산안 법정 처리 기한입니다. 언론은 \"올해도 기한을 넘기나\"를 세고 있습니다.",
+          "opposition": "내일이 예산안 법정 처리 기한입니다. 언론은 \"올해도 기한을 넘기나\"를 세고 있습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "\"기한은 지킨다\" — 밤샘 협상 선언",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "\"내용이 먼저, 기한은 그다음\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "상대에게 책임을 돌리는 회견",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "\"기한은 지킨다\" — 밤샘 협상 선언",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "\"내용이 먼저, 기한은 그다음\"",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ]
+            },
+            {
+              "label": "상대에게 책임을 돌리는 회견",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "E23",
+        "title": "예산안 표결 전야",
+        "dayRange": [
+          14,
+          15
+        ],
+        "body": {
+          "ruling": "내일 밤 예산안 표결입니다. 지역구 의원들이 「우리 지역 사업 하나만」을 들고 지도부 방 앞에 줄을 섰습니다.",
+          "opposition": "내일 밤 예산안 표결입니다. 지역구 의원들이 「우리 지역 사업 하나만」을 들고 지도부 방 앞에 줄을 섰습니다."
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "\"쪽지는 없다\" — 지도부가 먼저 선언",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "조용히 다독여 돌려보낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "\"표결만 잘해 달라\" — 대오 단속",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ],
+          "opposition": [
+            {
+              "label": "\"쪽지는 없다\" — 지도부가 먼저 선언",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ]
+            },
+            {
+              "label": "조용히 다독여 돌려보낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "\"표결만 잘해 달라\" — 대오 단속",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        }
       }
     ],
     "issues": [
@@ -5899,6 +6690,282 @@
             },
             {
               "label": "\"선거용 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I17",
+        "title": "\"선심성 예산\" — 여당 지역 사업 끼워 넣기 의혹",
+        "summary": "방송사가 정부 예산안의 지역 사업 일부가 여당 지도부 관심 사업이라고 보도했다.",
+        "outlet": "broadcast",
+        "against": "ruling",
+        "heat": 2,
+        "dayRange": [
+          12,
+          15
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"정치 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I18",
+        "title": "\"선심성 예산\" — 야당 지역 사업 끼워 넣기 의혹",
+        "summary": "방송사가 야당의 증액 요구 일부가 야당 지도부 관심 사업이라고 보도했다.",
+        "outlet": "broadcast",
+        "against": "opposition",
+        "heat": 2,
+        "dayRange": [
+          12,
+          15
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"정치 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "ruling": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I19",
+        "title": "\"예산 볼모\" — 협상 지연 책임론",
+        "summary": "신문이 예산 협상이 막힌 책임이 여당의 원안 고집에 있다고 사설을 냈다.",
+        "outlet": "broadcast",
+        "against": "ruling",
+        "heat": 2,
+        "dayRange": [
+          12,
+          15
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "ruling": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"정치 공세\" 역공",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.other",
+                  "delta": -3
+                }
+              ],
+              "heat": -1
+            }
+          ],
+          "opposition": [
+            {
+              "label": "보도 인용 총공세",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 4
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "heat": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "I20",
+        "title": "\"예산 볼모\" — 협상 지연 책임론",
+        "summary": "신문이 예산 협상이 막힌 책임이 야당의 감액 공세에 있다고 사설을 냈다.",
+        "outlet": "broadcast",
+        "against": "opposition",
+        "heat": 2,
+        "dayRange": [
+          12,
+          15
+        ],
+        "unanswered": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.media.self",
+            "delta": -2
+          }
+        ],
+        "responses": {
+          "opposition": [
+            {
+              "label": "해명 회견",
+              "apCost": 1,
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ],
+              "resolve": true
+            },
+            {
+              "label": "\"정치 공세\" 역공",
               "apCost": 1,
               "effects": [
                 {

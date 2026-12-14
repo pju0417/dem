@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { getScenario } from '../src/data/scenarios';
+import { budgetAgreed, budgetSatisfied, budgetUsed, canMoveBudget, canNote, reduce, type GameState, type Scenario } from '../src/engine';
+import { createGame } from './start';
+
+const sc = getScenario('s01-majority', 'adult');
+const bc = sc.budget!;
+
+function toStrategy(s: GameState): GameState {
+  for (let g = 0; g < 30 && (s.phase === 'morning' || s.phase === 'interlude'); g++) {
+    if (s.phase === 'interlude') s = reduce(sc, s, { type: 'chooseTransition', index: 0 });
+    else if (s.currentEventId) s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+    else if (s.briefs?.length) s = reduce(sc, s, { type: 'brief', billId: s.briefs[0], index: 0 });
+  }
+  return s;
+}
+function toDay(on: Scenario, role: string, day: number, seed = 4): GameState {
+  const r = on.roles!.find((x) => x.id === role)!;
+  let s = toStrategy(createGame(on, r.side, seed, { role }));
+  for (let g = 0; g < 80 && s.day < day && s.phase !== 'ended'; g++) {
+    if (s.phase === 'strategy') s = reduce(on, s, { type: 'endStrategy' });
+    if (s.phase === 'evening') s = reduce(on, s, { type: 'nextDay' });
+    s = toStrategy(s);
+  }
+  return s;
+}
+const cost = (owner: string) => bc.asks.filter((a) => a.owner === owner).reduce((n, a) => n + a.cost, 0);
+
+describe('예산 데이터', () => {
+  it('여야 요구가 같은 수·같은 칸, 정부 원안은 여당 요구, 칸은 원안보다 하나 많다', () => {
+    const r = bc.asks.filter((a) => a.owner === 'ruling');
+    const o = bc.asks.filter((a) => a.owner === 'opposition');
+    expect(r.length).toBe(o.length);
+    expect(r.map((a) => a.cost).sort()).toEqual(o.map((a) => a.cost).sort());
+    expect(bc.asks.filter((a) => a.original).every((a) => a.owner === 'ruling')).toBe(true);
+    expect(bc.pool).toBe(cost('ruling') + 1);
+    expect(bc.deadlineDay).toBeLessThan(bc.voteDay);
+    expect(bc.voteDay).toBe(sc.days);
+  });
+});
+
+describe('예산 정국 진행', () => {
+  it('4장 첫날: 정부 원안만 테이블에 — 여당은 만족, 야당은 아직', () => {
+    const s = toDay(sc, 'o_floor', bc.fromDay);
+    expect(s.day).toBe(bc.fromDay);
+    expect(budgetSatisfied(sc, s, 'ruling')).toBe(true);
+    expect(budgetSatisfied(sc, s, 'opposition')).toBe(false);
+  });
+
+  it('칸이 모자라면 못 넣는다 — 빼고 넣으면 합의안이 된다', () => {
+    let s = toDay(sc, 'o_floor', bc.fromDay);
+    s.budget!.table = bc.asks.filter((a) => a.original).map((a) => a.id);
+    expect(canMoveBudget(sc, s, 'O1', true)).toBe(false); // 2칸 필요, 1칸 남음
+    const now = s.clock!.now;
+    s = reduce(sc, s, { type: 'budget', askId: 'R2', put: false });
+    expect(s.clock!.now).toBeGreaterThan(now);
+    s = reduce(sc, s, { type: 'budget', askId: 'O1', put: true });
+    s = reduce(sc, s, { type: 'budget', askId: 'O3', put: true });
+    expect(budgetUsed(sc, s)).toBeLessThanOrEqual(bc.pool);
+    expect(budgetSatisfied(sc, s, 'opposition')).toBe(true);
+    expect(budgetSatisfied(sc, s, 'ruling')).toBe(true);
+    expect(budgetAgreed(sc, s)).toBe(true);
+  });
+
+  it('기한까지 합의하면 법정 기한 안 합의 처리 — 양쪽 정당성이 오른다', () => {
+    let s = toDay(sc, 'r_floor', bc.deadlineDay);
+    s.budget!.table = ['R1', 'R3', 'O1', 'O3'];
+    const legit = { ...s.world.legitimacy };
+    s = reduce(sc, s, { type: 'endStrategy' });
+    s = reduce(sc, s, { type: 'nextDay' });
+    expect(s.flags.budgetOnTime).toBe(true);
+    s = toStrategy(s);
+    s.budget!.table = ['R1', 'R3', 'O1', 'O3'];
+    s = reduce(sc, s, { type: 'endStrategy' });
+    s = reduce(sc, s, { type: 'nextDay' });
+    expect(s.phase).toBe('ended');
+    expect(s.budget!.result).toBe('agreed');
+    expect(s.world.legitimacy.opposition).toBeGreaterThan(legit.opposition);
+  });
+
+  it('기한을 넘기면 원안 자동 부의 — 야당 항목이 빠지고 테이블이 닫힌다, 표결은 여당 주도', () => {
+    let s = toDay(sc, 'r_floor', bc.deadlineDay);
+    s.budget!.table = ['R1', 'R2', 'R3'];
+    s = reduce(sc, s, { type: 'endStrategy' });
+    s.budget!.table = ['R1', 'R2', 'R3'];
+    s = reduce(sc, s, { type: 'nextDay' });
+    expect(s.budget!.late).toBe(true);
+    s = toStrategy(s);
+    expect(canMoveBudget(sc, s, 'R3', false)).toBe(false);
+    s = reduce(sc, s, { type: 'endStrategy' });
+    s = reduce(sc, s, { type: 'nextDay' });
+    expect(s.budget!.result).toBe('solo');
+  });
+
+  it('쪽지 예산: 권역 판세가 우리 쪽으로, 한 번만', () => {
+    let s = toDay(sc, 'o_floor', bc.fromDay);
+    const region = 'chungcheong';
+    expect(canNote(sc, s, region)).toBe(true);
+    const before = s.regionLean?.[region] ?? 0;
+    s = reduce(sc, s, { type: 'budgetNote', region });
+    expect(s.regionLean![region]).toBe(before - bc.note!.lean);
+    expect(canNote(sc, s, 'capital')).toBe(false);
+  });
+});

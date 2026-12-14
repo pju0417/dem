@@ -387,6 +387,8 @@ export interface Scenario {
   prologue?: PrologueConfig;
   /** 재보궐선거 (시간 모드 필요 — 유세는 권역 사무실까지 가서 한다) */
   byElection?: ByElectionConfig;
+  /** 예산 정국 (시간 모드 필요) */
+  budget?: BudgetConfig;
 }
 
 /** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
@@ -822,6 +824,64 @@ export interface ByElectionState {
   /** 오늘 유세한 권역 (진영마다 권역당 하루 한 번) */
   today: Record<Side, string[]>;
   results?: { seat: string; winner: PartyRole; margin: number }[];
+}
+
+/** ── 예산 정국 ── 증액 칸이 모자라는 협상 테이블 */
+export interface BudgetAsk {
+  id: string;
+  /** 누구의 요구인가 */
+  owner: 'ruling' | 'opposition' | 'ally';
+  label: string;
+  /** 권역 id — 반영되면 그 권역 판세가 주인 쪽으로 */
+  region: string;
+  /** 차지하는 칸 */
+  cost: number;
+  /** AI가 먼저 챙기는 순서 */
+  weight: number;
+  /** 정부 원안에 있는 항목 */
+  original?: boolean;
+  /** 반영되면 주인 진영에 (self = 주인) */
+  effects: Effect[];
+  /** 권역 판세 이동 (기본 1) */
+  lean?: number;
+  /** 협력정당 항목: 반영되면 협력 관계 + */
+  ally?: number;
+}
+
+export interface BudgetConfig {
+  /** 협상이 열리는 첫날 */
+  fromDay: number;
+  /** 법정 처리 기한 (이날 밤까지 합의가 없으면 정부 원안 자동 부의) */
+  deadlineDay: number;
+  /** 본회의 표결 날 (그날 밤) */
+  voteDay: number;
+  /** 증액 칸 수 */
+  pool: number;
+  /** 자기 요구가 이 비율(칸 기준) 이상 반영되면 합의한다 */
+  agreeShare: number;
+  /** 테이블에서 한 수 두는 분 (국회 본관) */
+  moveMinutes: number;
+  asks: BudgetAsk[];
+  /** 쪽지 예산 — 회색 지대 */
+  note?: { max: number; minutes: number; lean: number; rel: number; exposeChance: number; exposed: Effect[] };
+  /** 기한을 넘기면 양쪽에 (책임 공방) */
+  lateEffects: Effect[];
+  agreedEffects: Effect[];
+  /** 여당 주도 처리 — 여당에 */
+  soloEffects: Effect[];
+  failedEffects: Effect[];
+}
+
+export interface BudgetState {
+  /** 합의안에 올라간 항목 id */
+  table: string[];
+  /** 진영별 쪽지를 넣은 권역 */
+  notes: Record<Side, string[]>;
+  moves: Record<Side, number>;
+  /** 기한을 넘겨 원안이 자동 부의됨 — 테이블이 닫힌다 */
+  late?: boolean;
+  onTime?: boolean;
+  result?: 'agreed' | 'solo' | 'failed';
 }
 
 /** 장 진행 상태 */
@@ -1268,6 +1328,10 @@ export interface GameState {
   promises?: PromiseEntry[];
   /** 재보궐선거 */
   byElection?: ByElectionState;
+  /** 예산 정국 */
+  budget?: BudgetState;
+  /** 판이 진행되며 쌓인 권역 판세 (+ 여당) — 예산·쪽지 등 */
+  regionLean?: Record<string, number>;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }
@@ -1286,6 +1350,8 @@ export type Command =
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
   | { type: 'keepPromise'; promiseId: string }
   | { type: 'campaign'; region: string }
+  | { type: 'budget'; askId: string; put: boolean }
+  | { type: 'budgetNote'; region: string }
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }

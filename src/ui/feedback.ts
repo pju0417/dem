@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { affordTalk, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -193,6 +193,15 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
   if (dueToday.length) out.push({ text: `오늘까지 지켜야 할 약속이 ${dueToday.length}건 — 의원 명부의 📒 약속 장부에서 「지키기」를 누르세요. 넘기면 그 의원이 등을 돌립니다. 약속은 대신 지켜 줄 사람이 없어요.`, tone: 'urgent' });
   if (sessionClosed(s)) {
+    if (budgetOpen(sc, s)) {
+      const b = s.budget!;
+      const left = sc.budget!.deadlineDay - s.day;
+      out.push(b.late
+        ? { text: '💰 예산 법정 기한을 넘겨 정부 원안이 자동 부의됐습니다 — 오늘 밤 표결. 합의가 없으면 여당 주도 처리로 갑니다.', tone: 'urgent' }
+        : budgetAgreed(sc, s)
+          ? { text: `💰 지금 예산 합의안이면 양쪽 다 합의합니다 — ${left > 0 ? `기한까지 ${left}일, 지키기만 하면` : '오늘 밤 그대로 가면'} 법정 기한 안 처리.`, tone: 'tip' }
+          : { text: `💰 예산 ${left > 0 ? `법정 기한까지 ${left}일` : '오늘 밤이 법정 기한'} — ${budgetSatisfied(sc, s, me) ? '상대 요구가 덜 반영돼 합의가 안 됩니다. 상황 칸 예산 협상에서 상대 항목을 하나 받아 주세요.' : `우리 요구가 ${Math.round(sc.budget!.agreeShare * 100)}%에 못 미칩니다. 상황 칸 예산 협상에서 상대 항목을 빼고 우리 항목을 넣으세요.`}`, tone: left <= 0 ? 'urgent' : 'tip' });
+    }
     if (campaignOpen(sc, s)) {
       const left = sc.byElection!.day - s.day;
       const tight = sc.byElection!.seats.filter((x) => !seatOutlook(sc, s, x).lead).length;

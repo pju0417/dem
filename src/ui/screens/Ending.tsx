@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { otherSide } from '../../engine';
+import { otherSide, projectRegions, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -11,6 +11,7 @@ import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 import { Questions } from '../components/Modes';
 import { NightEnding } from './NightEnding';
+import { RegionMap, REGIONS } from '../components/RegionMap';
 
 function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; color: string }) {
   const x = 20 + (perf / 100) * 260;
@@ -133,6 +134,7 @@ export function Ending() {
             )}
           </Panel>
         </div>
+        {(sc.byElection || sc.budget) && <RegionForecast sc={sc} s={s} />}
 
         <section className="mt-10">
           <SectionTitle>나의 결정과 결과</SectionTitle>
@@ -176,5 +178,46 @@ export function Ending() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** 다음 총선 권역별 판세 — 판 동안 쌓인 권역 판세(예산·쪽지·재보궐)로 전국 예측을 권역에 나눈 것 */
+function RegionForecast({ sc, s }: { sc: Scenario; s: GameState }) {
+  const [pick, setPick] = useState<string>();
+  const seats = s.ending!.projectedSeats;
+  const byRegion = projectRegions(s, seats, REGIONS, sc.totalSeats);
+  const lean = s.regionLean ?? {};
+  const shown = REGIONS.filter((r) => !pick || r.id === pick);
+  const why = (id: string) => {
+    const v = lean[id] ?? 0;
+    if (!v) return '판 동안 움직임 없음';
+    const side = v > 0 ? s.parties.ruling : s.parties.opposition;
+    return `예산·재보궐로 ${side.name} 쪽으로 ${Math.abs(v) >= 4 ? '크게' : Math.abs(v) >= 2 ? '뚜렷이' : '조금'} 기울었다`;
+  };
+  return (
+    <section data-testid="region-forecast"><Panel ornate className="mt-4 p-4">
+      <SectionTitle>다음 총선 권역별 판세 — 지역구 {REGIONS.reduce((n, r) => n + r.districtSeats, 0)}석</SectionTitle>
+      <p className="mt-1 text-xs leading-relaxed text-ink-300">전국 예측을 권역에 나눈 것입니다. 이번 판에서 반영한 지역 예산·쪽지 예산·재보궐 결과가 그 권역의 판세를 움직였습니다. 권역을 누르면 자세히 봅니다.</p>
+      <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,320px)_1fr]">
+        <RegionMap parties={Object.values(s.parties)} results={byRegion} selected={pick} onSelect={(id) => setPick(pick === id ? undefined : id)} label="다음 총선 권역별 판세" />
+        <ul className="space-y-1.5 text-sm">
+          {shown.map((r) => {
+            const x = byRegion[r.id];
+            return (
+              <li key={r.id} className="rounded-lg bg-black/40 px-3 py-2" data-region={r.id}>
+                <div className="flex items-center justify-between gap-2 font-black">
+                  <span className="text-paper">{r.name}</span>
+                  <span className="tabular-nums text-xs">
+                    <b style={{ color: s.parties.ruling.color }}>{x.ruling}</b> : <b style={{ color: s.parties.opposition.color }}>{x.opposition}</b>
+                    {x.independent > 0 && <span className="text-ink-400"> : {x.independent}</span>} / {r.districtSeats}
+                  </span>
+                </div>
+                <div className="text-[11px] text-ink-400">{why(r.id)}</div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Panel></section>
   );
 }

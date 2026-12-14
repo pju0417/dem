@@ -1,3 +1,4 @@
+import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note } from './budget';
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
 import { initCommittee, morningCommittee } from './committee';
 import { choosePrologue } from './prologue';
@@ -59,6 +60,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   }
   initChapters(sc, s);
   initByElection(sc, s);
+  initBudget(sc, s);
   initMembers(sc, s);
   initDirector(sc, s);
   initScandals(sc, s);
@@ -450,6 +452,14 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!campaign(sc, s, cmd.region)) return prev;
       break;
     }
+    case 'budget': {
+      if (!moveBudget(sc, s, cmd.askId, cmd.put)) return prev;
+      break;
+    }
+    case 'budgetNote': {
+      if (!note(sc, s, cmd.region)) return prev;
+      break;
+    }
     case 'keepPromise': {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
@@ -478,6 +488,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       closeSurprise(sc, s);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       aiCampaigns(sc, s);
+      aiBudgetDay(sc, s);
       eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
       // 시간 모드: 표결은 낮 일정(본회의 개의·의원총회·약속)을 다 마친 뒤 밤 본회의에서 — 그 시각을 찍는다
@@ -493,6 +504,8 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'nextDay': {
       if (s.phase !== 'evening') return prev;
       countByElection(sc, s, rng);
+      budgetDeadline(sc, s);
+      budgetVote(sc, s, rng);
       if (s.day >= sc.days) {
         for (const id of Object.keys(s.bills)) {
           if (s.bills[id].status === 'filibuster' || s.bills[id].status === 'scheduled') {

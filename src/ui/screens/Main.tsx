@@ -25,6 +25,7 @@ import { MemberModal, MemberRoster } from '../components/Members';
 import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 import { ScandalBoard } from '../components/Scandals';
 import { ByElectionPanel } from '../components/ByElection';
+import { BudgetPanel } from '../components/Budget';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
 
 const GAUGES = [
@@ -513,6 +514,11 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
   if (last) items.push(s.flags.courtDone ? '판이 끝났습니다. 다음 화면에서 결과가 발표됩니다.' : '회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
   else if (sessionClosed(s) || s.day >= sessionEndDay(sc)) {
     if (!sessionClosed(s)) items.push('오늘로 정기회 회기가 끝납니다 — 상정·필리버스터 중인 법안은 무산되고, 다음 장 첫날 아침 헌법재판소 결정이 나옵니다.');
+    if (sc.budget && !s.budget?.result && s.day + 1 >= sc.budget.fromDay) {
+      const b = s.budget!;
+      if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push('내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
+      if (s.day + 1 === sc.budget.voteDay) items.push('내일 밤 예산안 본회의 표결 — 판의 마지막 장면입니다.');
+    }
     if (sc.byElection && !s.byElection?.results) {
       const left = sc.byElection.day - s.day;
       if (left > 0) items.push(`재보궐 개표까지 ${left}일 — 접전 권역에 유세를 집중하세요.`);
@@ -577,6 +583,7 @@ export function Main() {
     <div className="space-y-3">
       <ObjectivePanel sc={sc} s={s} />
       <SituationCard sc={sc} s={s} />
+      <BudgetPanel sc={sc} s={s} />
       <ByElectionPanel sc={sc} s={s} />
       <CommitteePanel sc={sc} s={s} />
       <ScandalBoard sc={sc} s={s} />

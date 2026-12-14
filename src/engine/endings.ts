@@ -91,6 +91,52 @@ export function projectSeats(sc: Scenario, s: GameState): Record<Side | 'others'
   return { ruling, opposition, others: sc.totalSeats - ruling - opposition };
 }
 
+/**
+ * 다음 총선 권역별 판세 — 전국 의석 예측을 지역구 몫(지역구/재적)만큼 권역에 나눈다.
+ * 권역마다 여당 몫 = 전국 여야 비율을 권역 판세(regionLean: 예산·쪽지·재보궐)로 기울인 것. 무소속·기타는 권역마다 같은 비율(지역구에선 전국 몫보다 약하게).
+ * 권역 성향은 시나리오가 정하고(기본 0) 판이 진행되며 움직인다 — 실제 정당 지형을 옮기지 않는다.
+ */
+export function projectRegions(
+  s: GameState,
+  seats: Record<Side | 'others', number>,
+  regions: { id: string; districtSeats: number }[],
+  totalSeats = 300,
+): Record<string, Record<Side | 'independent', number>> {
+  const district = regions.reduce((n, r) => n + r.districtSeats, 0);
+  const scale = district / totalSeats;
+  // 군소정당·무소속은 지역구에서 약하다 — 전국 몫의 40%만 지역구로, 나머지는 비례에서 얻는다고 본다
+  const others = Math.round(seats.others * scale * 0.4);
+  const fx = others / district;
+  const base = seats.ruling / Math.max(1, seats.ruling + seats.opposition);
+  const D = { ruling: Math.round((district - others) * base) };
+  const logit = (p: number) => Math.log(Math.max(1e-3, p) / Math.max(1e-3, 1 - p));
+  const out: Record<string, Record<Side | 'independent', number>> = {};
+  const rem: { id: string; r: number }[] = [];
+  for (const r of regions) {
+    const lean = s.regionLean?.[r.id] ?? 0;
+    const fr = 1 / (1 + Math.exp(-(logit(base) + 0.15 * lean)));
+    const two = r.districtSeats * (1 - fx);
+    const exact = two * fr;
+    const ru = Math.floor(exact);
+    rem.push({ id: r.id, r: exact - ru });
+    const ind = Math.round(r.districtSeats * fx);
+    out[r.id] = { ruling: ru, opposition: 0, independent: ind };
+  }
+  // 전국 지역구 여당 몫에 맞춰 나머지 큰 권역부터 한 석씩
+  let need = D.ruling - Object.values(out).reduce((n, x) => n + x.ruling, 0);
+  for (const x of rem.sort((a, b) => b.r - a.r)) {
+    if (need <= 0) break;
+    out[x.id].ruling += 1;
+    need -= 1;
+  }
+  for (const r of regions) {
+    const o = out[r.id];
+    o.ruling = Math.min(o.ruling, r.districtSeats - o.independent);
+    o.opposition = r.districtSeats - o.ruling - o.independent;
+  }
+  return out;
+}
+
 export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Quadrant): Ending {
   const mine = sc.endings.filter((e) => e.side === side || e.side === 'both').sort((a, b) => b.priority - a.priority);
   const special = mine.find((e) => e.when && checkAll(s, e.when, side));
