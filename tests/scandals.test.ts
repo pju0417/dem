@@ -21,6 +21,7 @@ function toStrategy(s: GameState, on: Scenario = sc): GameState {
 const game = (seed = 3, role = 'r_floor') => {
   const s = toStrategy(createGame(sc, sc.roles!.find((r) => r.id === role)!.side, seed, { role }));
   s.scandals = []; // 판마다 다른 자연 발생 의혹은 지우고 직접 심는다
+  s.softCap = undefined; // 정확한 수치를 보려고 「높을수록 오르기 어렵다」는 끈다
   return s;
 };
 

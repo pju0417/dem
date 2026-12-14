@@ -54,6 +54,10 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
     seed: seed | 0,
   };
   if (sc.media) s.world.media = { ...sc.media.start };
+  if (sc.softCap) {
+    s.softCap = sc.softCap.from;
+    if (sc.softCap.power && sc.softCap.power !== 1) s.softCapPower = sc.softCap.power;
+  }
   if (sc.night) {
     startNight(sc, s);
     return s;

@@ -3,7 +3,7 @@
  * 진영 × 정책(random / greedy)별 엔딩 분포를 출력한다.
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
-import { legitimacyOf } from '../src/engine/endings';
+import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
 import { budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
@@ -145,10 +145,20 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
 }
 
 const DAYS: Record<number, string[]> = {};
+/** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
+const CH: { dec: number[]; q: Record<string, number>[] } = { dec: [], q: [] };
 function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
+  let lastCh = -1;
   for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
+    const ci = s.chapter?.index ?? 0;
+    if (s.phase !== 'evening') CH.dec[ci] = (CH.dec[ci] ?? 0) + 1;
+    if (s.phase === 'interlude' && lastCh !== ci) {
+      lastCh = ci;
+      const q = quadrantOf(performanceOf(sc, s, side), legitimacyOf(s, side));
+      (CH.q[ci] ??= {})[q] = (CH.q[ci][q] ?? 0) + 1;
+    }
     if (s.phase === 'prologue') {
       // 서장: greedy는 무거운 법안을, random은 아무거나 셋. 원 구성 태도는 둘 다 무작위(모든 결과를 재 보려고)
       const cands = priorityCandidates(sc, side).map((b) => b.id);
@@ -336,7 +346,10 @@ function simulateNight(sc: Scenario) {
 const MODE = process.argv[3] as GameMode | undefined;
 // NO_SURPRISES=1 이면 돌발을 끄고 돌린다 — 돌발이 승률에 주는 영향 비교용
 const variants0 = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
-  .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc));
+  .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc))
+  // SOFTCAP=40: 높을수록 오르기 어렵다 기준을 바꿔 비교
+  .map((sc) => (process.env.SOFTCAP ? { ...sc, softCap: { from: Number(process.env.SOFTCAP), power: Number(process.env.SOFTPOW ?? 1) } } : sc))
+  .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc));
 // NOCM=1: 상임위·서장을 끈 판과 비교
 const variants = process.env.NOCM ? variants0.map((v) => ({ ...v, committee: undefined, prologue: undefined })) : process.env.NOPRO ? variants0.map((v) => ({ ...v, prologue: undefined })) : process.env.NOCOMM ? variants0.map((v) => ({ ...v, committee: undefined })) : variants0;
 
@@ -417,6 +430,16 @@ for (const sc of variants) {
       if (process.env.DAYS) {
         console.log('  날짜별 중도|정당성|통과: ' + Object.entries(DAYS).map(([d, v]) => `D${d} ` + [0, 1, 2].map((k) => (v.reduce((a, x) => a + Number(x.split('|')[k]), 0) / v.length).toFixed(1)).join('/')).join('  '));
         for (const k of Object.keys(DAYS)) delete DAYS[Number(k)];
+      }
+      if (sc.chapters) {
+        const last = sc.chapters.length - 1;
+        const qs = (i: number) => ['HH', 'HL', 'LH', 'LL'].map((k) => `${k} ${Math.round(((CH.q[i]?.[k] ?? 0) / N) * 100)}%`).join(' ');
+        console.log('  장별 결정 수·예상 시간(결정당 20초)·장 끝 4분면: ' + sc.chapters.map((c, i) => {
+          const d = (CH.dec[i] ?? 0) / N;
+          return `${i + 1}장 ${d.toFixed(0)}개 ≈${Math.round((d * 20) / 60)}분${i < last ? ` [${qs(i)}]` : ''}`;
+        }).join(' · '));
+        CH.dec = [];
+        CH.q = [];
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
       if (sc.budget) console.log(`  예산 ${Object.entries(budget).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

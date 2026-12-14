@@ -243,6 +243,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
       : { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${mate}가 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
   }
   const centrist = raising('self.gauges.centrist');
+  if (s.softCap !== undefined && g.centrist >= s.softCap + 20 && g.centrist < 90) out.push({ text: `중도 신뢰 ${g.centrist} — 높을수록 더 올리기 어렵습니다(같은 일도 효과가 줄어요). 지금은 지키는 쪽에 시간을 쓰는 게 낫습니다.`, tone: 'tip' });
   if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요.${centrist ? ` ${centrist}가 도움이 됩니다.` : ''}`, tone: 'tip' });
   const talks = availableTalks(sc, s).filter((t) => affordTalk(sc, s, t));
   if (talks.length && out.length < 2) {

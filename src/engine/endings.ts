@@ -37,8 +37,8 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side): number {
       else if (st.amended) got += w * 0.6;
     }
   }
-  // 야당은 의석 열세를 감안해 만점 기준을 60%로 둔다
-  const denom = side === 'ruling' ? total : total * 0.6;
+  // 야당은 의석 열세를 감안해 만점 기준을 낮춰 둔다(기본 60%, 시나리오가 정함)
+  const denom = side === 'ruling' ? total : total * (sc.oppositionPar ?? 0.6);
   return Math.round(Math.min(100, (got / Math.max(1, denom)) * 100));
 }
 

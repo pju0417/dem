@@ -39,7 +39,18 @@ export function applyEffect(state: GameState, effect: Effect, side: Side): void 
     cur[last] = effect.set;
   } else if (effect.delta !== undefined) {
     const prev = typeof cur[last] === 'number' ? (cur[last] as number) : 0;
-    const next = prev + effect.delta;
+    let delta = effect.delta;
+    // 높을수록 오르기 어렵다 (softCap) — 중도 신뢰·정당성만
+    const capped = last === 'centrist' && keys.includes('gauges') || keys[0] === 'world' && keys[1] === 'legitimacy';
+    if (state.softCap !== undefined && capped && delta > 0 && prev > state.softCap) {
+      // 줄어든 몫의 소수점은 버리지 않고 모아 두었다가 1이 차면 더한다(작은 +1이 통째로 사라지지 않게)
+      const carry = (state.softCarry ??= {});
+      const key = keys.join('.');
+      const exact = delta * Math.max(0, (100 - prev) / (100 - state.softCap)) ** (state.softCapPower ?? 1) + (carry[key] ?? 0);
+      delta = Math.floor(exact);
+      carry[key] = exact - delta;
+    }
+    const next = prev + delta;
     // 법안별 표 이동은 음수(이탈표)도 가능, ±30표로 제한
     cur[last] = isGaugeLike(keys) ? clamp(next) : keys[0] === 'bills' && last === 'support' ? clamp(next, -30, 30) : Math.max(0, next);
   }

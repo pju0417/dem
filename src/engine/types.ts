@@ -387,6 +387,13 @@ export interface Scenario {
   prologue?: PrologueConfig;
   /** 재보궐선거 (시간 모드 필요 — 유세는 권역 사무실까지 가서 한다) */
   byElection?: ByElectionConfig;
+  /**
+   * 높을수록 오르기 어렵다 — 중도 신뢰·정당성이 from 위에 있으면 오르는 효과가 (100−현재)/(100−from)배로 준다.
+   * 내리는 효과는 그대로. 엔딩의 정당성 축이 판 내내 쌓기만 하면 되는 축이 되지 않게.
+   */
+  softCap?: { from: number; power?: number };
+  /** 야당 성과 만점 기준(법안 무게 합 대비). 의석 열세를 감안한 값, 기본 0.6 */
+  oppositionPar?: number;
   /** 예산 정국 (시간 모드 필요) */
   budget?: BudgetConfig;
 }
@@ -1332,6 +1339,12 @@ export interface GameState {
   budget?: BudgetState;
   /** 판이 진행되며 쌓인 권역 판세 (+ 여당) — 예산·쪽지 등 */
   regionLean?: Record<string, number>;
+  /** 시나리오 softCap.from (판 시작 때 복사) */
+  softCap?: number;
+  /** softCap 곡선 지수(기본 1) */
+  softCapPower?: number;
+  /** softCap으로 줄어든 효과의 소수점 이월분(경로별) */
+  softCarry?: Record<string, number>;
   dayStart?: Record<Side, Gauges>;
   ending?: EndingResult;
 }

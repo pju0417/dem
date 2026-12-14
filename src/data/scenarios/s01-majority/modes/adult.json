@@ -514,11 +514,11 @@
               ],
               "reward": [
                 {
-                  "path": "world.legitimacy.self",
+                  "path": "self.gauges.approval",
                   "delta": 3
                 }
               ],
-              "rewardText": "정당성 +3"
+              "rewardText": "지지율 +3"
             }
           ],
           "opposition": [
@@ -550,11 +550,11 @@
               ],
               "reward": [
                 {
-                  "path": "world.legitimacy.self",
+                  "path": "self.gauges.approval",
                   "delta": 3
                 }
               ],
-              "rewardText": "정당성 +3"
+              "rewardText": "지지율 +3"
             }
           ]
         },
@@ -735,10 +735,10 @@
               "reward": [
                 {
                   "path": "world.legitimacy.self",
-                  "delta": 3
+                  "delta": 1
                 }
               ],
-              "rewardText": "정당성 +3"
+              "rewardText": "정당성 +1"
             },
             {
               "text": "우리 예산 요구 40% 이상 반영",
@@ -771,10 +771,10 @@
               "reward": [
                 {
                   "path": "world.legitimacy.self",
-                  "delta": 3
+                  "delta": 1
                 }
               ],
-              "rewardText": "정당성 +3"
+              "rewardText": "정당성 +1"
             },
             {
               "text": "우리 예산 요구 40% 이상 반영",
@@ -4626,7 +4626,12 @@
           "delta": -2
         }
       ]
-    }
+    },
+    "softCap": {
+      "from": 45,
+      "power": 2
+    },
+    "oppositionPar": 0.8
   },
   "patch": {
     "issues": {
