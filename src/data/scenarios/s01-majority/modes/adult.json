@@ -4631,7 +4631,275 @@
       "from": 45,
       "power": 2
     },
-    "oppositionPar": 0.8
+    "oppositionPar": 0.8,
+    "hearing": {
+      "nominateDay": 8,
+      "hearingDay": 10,
+      "decideDay": 11,
+      "probeMinutes": 90,
+      "focusMinutes": 30,
+      "decideMinutes": 30,
+      "maxFocus": 2,
+      "withdrawAt": 5,
+      "nominees": [
+        {
+          "id": "N1",
+          "office": "국토교통부 장관 후보자",
+          "blurb": "차관 출신 행정가. 지명되면 광역 교통망 사업을 맡는다.",
+          "doubts": [
+            {
+              "id": "land",
+              "label": "배우자 명의 개발 예정지 땅 매입",
+              "severity": 3,
+              "truthChance": 0.45
+            },
+            {
+              "id": "address",
+              "label": "위장 전입 두 차례",
+              "severity": 1,
+              "truthChance": 0.6
+            },
+            {
+              "id": "advisor",
+              "label": "산하 기관 퇴직 뒤 고액 고문료",
+              "severity": 2,
+              "truthChance": 0.4
+            }
+          ]
+        },
+        {
+          "id": "N2",
+          "office": "공정거래위원장 후보자",
+          "blurb": "대형 로펌 출신 경쟁법 전문가. 플랫폼 규제를 맡는다.",
+          "doubts": [
+            {
+              "id": "fee",
+              "label": "로펌 시절 대기업 사건 고액 수임",
+              "severity": 2,
+              "truthChance": 0.55
+            },
+            {
+              "id": "intern",
+              "label": "자녀 인턴 경력 특혜",
+              "severity": 2,
+              "truthChance": 0.35
+            },
+            {
+              "id": "paper",
+              "label": "논문 중복 게재",
+              "severity": 1,
+              "truthChance": 0.5
+            }
+          ]
+        }
+      ],
+      "exposed": {
+        "attacker": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": 1
+          }
+        ],
+        "target": [
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      },
+      "falsePress": [
+        {
+          "path": "self.gauges.centrist",
+          "delta": -2
+        },
+        {
+          "path": "world.legitimacy.self",
+          "delta": -1
+        }
+      ],
+      "cleared": [
+        {
+          "path": "self.gauges.centrist",
+          "delta": 1
+        }
+      ],
+      "withdraw": {
+        "attacker": [
+          {
+            "path": "self.gauges.base",
+            "delta": 1
+          }
+        ],
+        "target": [
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      "adopt": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": 1
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": -1
+        }
+      ],
+      "refuse": [
+        {
+          "path": "self.gauges.base",
+          "delta": 2
+        }
+      ],
+      "refuseClean": [
+        {
+          "path": "self.gauges.centrist",
+          "delta": -2
+        },
+        {
+          "path": "world.legitimacy.self",
+          "delta": -1
+        }
+      ],
+      "appoint": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": 1
+        }
+      ],
+      "forceAppoint": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": -1
+        }
+      ],
+      "forcePerPoint": [
+        {
+          "path": "self.gauges.centrist",
+          "delta": -1
+        }
+      ],
+      "impeachment": {
+        "fromDay": 12,
+        "lastDay": 14,
+        "minutes": 60,
+        "proposeSeats": 100,
+        "passSeats": 151,
+        "defect": {
+          "base": -2,
+          "perPoint": 3,
+          "unityPivot": 60,
+          "whip": 4,
+          "appeal": 4
+        },
+        "allyAt": 4,
+        "independentShare": 0.5,
+        "rallyMinutes": 60,
+        "passed": {
+          "attacker": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            }
+          ],
+          "target": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ]
+        },
+        "causeAt": 3,
+        "failed": {
+          "attacker": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": -3
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ],
+          "target": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ]
+        },
+        "failedCause": {
+          "attacker": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "target": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        "courtBase": 0.2,
+        "courtPerPoint": 0.1,
+        "upheld": {
+          "attacker": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 3
+            }
+          ],
+          "target": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ]
+        },
+        "dismissed": {
+          "attacker": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ],
+          "target": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            }
+          ]
+        }
+      }
+    }
   },
   "patch": {
     "issues": {

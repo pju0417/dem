@@ -25,3 +25,4 @@ export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } fr
 export { byElectionOn, campaignOpen, seatScore, rulingWinChance, seatOutlook, campaignCost, canCampaign, roleCanCampaign } from './byelection';
 export { budgetOn, budgetOpen, askById, used as budgetUsed, share as budgetShare, satisfied as budgetSatisfied, agreed as budgetAgreed, budgetCost, canPut, canMoveBudget, canNote } from './budget';
 export { budgetChoice } from './budget';
+export { hearingOn, hearingStep, nomineeById, knownTruth, canProbe, canFocus, canReport, canDecide, impeachOpen, impeachTargets, canImpeach, canRally, impeachForecast, verdictWord, assemblyCost as hearingCost, focusOrder, probeNext, TARGET as HEARING_TARGET, ATTACKER as HEARING_ATTACKER } from './hearing';

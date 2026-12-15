@@ -396,6 +396,7 @@ export interface Scenario {
   oppositionPar?: number;
   /** 예산 정국 (시간 모드 필요) */
   budget?: BudgetConfig;
+  hearing?: HearingConfig;
 }
 
 /** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
@@ -853,6 +854,132 @@ export interface BudgetAsk {
   lean?: number;
   /** 협력정당 항목: 반영되면 협력 관계 + */
   ally?: number;
+}
+
+/** 인사청문 후보자의 의혹 하나 — 진실은 시드로 정해지고, 검증한 진영만 미리 안다 */
+export interface HearingDoubt {
+  id: string;
+  label: string;
+  /** 사실로 드러나면 흠 점수 */
+  severity: number;
+  truthChance: number;
+}
+/** 인사청문 후보자 — 실명 없이 직함만 */
+export interface Nominee {
+  id: string;
+  /** 직함 — 예: 국토교통부 장관 후보자 */
+  office: string;
+  blurb: string;
+  doubts: HearingDoubt[];
+}
+/** 정부 쪽(target)·견제 쪽(attacker) 효과 짝 */
+export interface SidedEffects {
+  attacker: Effect[];
+  target: Effect[];
+}
+/**
+ * 인사청문회 — 정부(여당)가 지명한 후보자를 야당이 검증한다. 지명 → 검증(사실 확인) → 청문회(질의 집중/해명 준비) →
+ * 경과보고서(채택/거부) → 임명 또는 지명 철회. 보고서 없이도 임명할 수 있다(인사청문회법) — 대신 정당성 비용.
+ * 정부 쪽은 언제나 ruling, 견제 쪽은 opposition (시나리오 구도상).
+ */
+export interface HearingConfig {
+  nominateDay: number;
+  hearingDay: number;
+  /** 보고서·임명 결정 날 (그날 밤 처리) */
+  decideDay: number;
+  /** 의혹 하나 사실 확인 (분) */
+  probeMinutes: number;
+  /** 청문회 질의 집중·해명 준비 한 건 (분) */
+  focusMinutes: number;
+  /** 보고서·임명 결정 (분) */
+  decideMinutes: number;
+  /** 청문회에서 진영마다 후보자당 고를 수 있는 의혹 수 */
+  maxFocus: number;
+  /** AI 정부가 지명을 철회하는 흠 점수 */
+  withdrawAt: number;
+  nominees: Nominee[];
+  /** 드러난 흠 1점마다 */
+  exposed: SidedEffects;
+  /** 사실무근 의혹을 몰아붙임 — 견제 쪽에 */
+  falsePress: Effect[];
+  /** 사실무근 의혹을 해명 자료로 정리 — 정부 쪽에 */
+  cleared: Effect[];
+  /** 지명 철회·장관 경질 */
+  withdraw: SidedEffects;
+  /** 경과보고서 채택 — 견제 쪽에 */
+  adopt: Effect[];
+  /** 보고서 채택 거부 — 견제 쪽에 */
+  refuse: Effect[];
+  /** 흠이 거의 없는데(1점 이하) 보고서를 거부 — 견제 쪽에 (발목 잡기) */
+  refuseClean: Effect[];
+  /** 보고서를 받고 임명 — 정부 쪽에 */
+  appoint: Effect[];
+  /** 보고서 없이 임명 강행 — 정부 쪽에, 그리고 흠 1점마다 forcePerPoint */
+  forceAppoint: Effect[];
+  forcePerPoint: Effect[];
+  impeachment?: ImpeachConfig;
+}
+/** 공직자 탄핵소추 — 임명된 국무위원을 대상으로. 재적 1/3 발의, 과반 의결, 무기명. 헌재 심판은 회기 뒤 */
+export interface ImpeachConfig {
+  fromDay: number;
+  /** 발의할 수 있는 마지막 날 (표결은 다음 날 밤) */
+  lastDay: number;
+  minutes: number;
+  /** 발의 정족수 (재적 1/3) */
+  proposeSeats: number;
+  /** 의결 정족수 (재적 과반) */
+  passSeats: number;
+  /** 정부 쪽 이탈표 = base + perPoint×흠 + (unityPivot − 결속)/4 ± 3, 단속·호소로 가감 */
+  defect: { base: number; perPoint: number; unityPivot: number; whip: number; appeal: number };
+  /** 협력정당이 찬성으로 도는 흠 점수 */
+  allyAt: number;
+  /** 무소속·기타 찬성 비율 */
+  independentShare: number;
+  /** 이탈표 호소(견제 쪽)·표 단속(정부 쪽) (분) */
+  rallyMinutes: number;
+  passed: SidedEffects;
+  /** 부결 — 흠이 명분 기준(causeAt) 이상이면 failedCause, 아니면 failed */
+  causeAt: number;
+  failed: SidedEffects;
+  failedCause: SidedEffects;
+  /** 헌재 인용 확률 = courtBase + courtPerPoint×흠 (회기 뒤) */
+  courtBase: number;
+  courtPerPoint: number;
+  upheld: SidedEffects;
+  dismissed: SidedEffects;
+}
+export interface DoubtState {
+  truth: boolean;
+  /** 사실 확인한 진영 */
+  probed: Side[];
+  pressed?: boolean;
+  defended?: boolean;
+  /** 청문회에서 사실로 드러남 */
+  exposed?: boolean;
+}
+export interface NomineeState {
+  doubts: Record<string, DoubtState>;
+  stage: 'nominated' | 'heard' | 'appointed' | 'withdrawn';
+  /** 청문회에서 드러난 흠 점수 */
+  verdict?: number;
+  report?: 'adopted' | 'refused';
+  /** 정부 쪽이 정한 것 (밤에 처리) */
+  decision?: 'appoint' | 'withdraw';
+  /** 보고서 없이 임명 */
+  forced?: boolean;
+}
+export interface ImpeachState {
+  nomineeId: string;
+  day: number;
+  whip?: boolean;
+  appeal?: boolean;
+  yes?: number;
+  result?: 'passed' | 'failed' | 'void';
+  court?: 'upheld' | 'dismissed';
+}
+export interface HearingState {
+  nominees: Record<string, NomineeState>;
+  impeach?: ImpeachState;
 }
 
 export interface BudgetConfig {
@@ -1337,6 +1464,7 @@ export interface GameState {
   byElection?: ByElectionState;
   /** 예산 정국 */
   budget?: BudgetState;
+  hearing?: HearingState;
   /** 판이 진행되며 쌓인 권역 판세 (+ 여당) — 예산·쪽지 등 */
   regionLean?: Record<string, number>;
   /** 시나리오 softCap.from (판 시작 때 복사) */
@@ -1365,6 +1493,12 @@ export type Command =
   | { type: 'campaign'; region: string }
   | { type: 'budget'; askId: string; put: boolean }
   | { type: 'budgetNote'; region: string }
+  | { type: 'hearingProbe'; nomineeId: string; doubtId: string }
+  | { type: 'hearingFocus'; nomineeId: string; doubtId: string }
+  | { type: 'hearingReport'; nomineeId: string; adopt: boolean }
+  | { type: 'hearingDecide'; nomineeId: string; appoint: boolean }
+  | { type: 'impeach'; nomineeId: string }
+  | { type: 'impeachRally' }
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }

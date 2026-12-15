@@ -3,6 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
+import { hearingStep, impeachForecast, HEARING_ATTACKER } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -201,6 +202,19 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
         : budgetAgreed(sc, s)
           ? { text: `💰 지금 예산 합의안이면 양쪽 다 합의합니다 — ${left > 0 ? `기한까지 ${left}일, 지키기만 하면` : '오늘 밤 그대로 가면'} 법정 기한 안 처리.`, tone: 'tip' }
           : { text: `💰 예산 ${left > 0 ? `법정 기한까지 ${left}일` : '오늘 밤이 법정 기한'} — ${budgetSatisfied(sc, s, me) ? '상대 요구가 덜 반영돼 합의가 안 됩니다. 상황 칸 예산 협상에서 상대 항목을 하나 받아 주세요.' : `우리 요구가 ${Math.round(sc.budget!.agreeShare * 100)}%에 못 미칩니다. 상황 칸 예산 협상에서 상대 항목을 빼고 우리 항목을 넣으세요.`}`, tone: left <= 0 ? 'urgent' : 'tip' });
+    }
+    const step = hearingStep(sc, s);
+    if (step !== 'closed') {
+      const att = me === HEARING_ATTACKER;
+      out.push(step === 'probe'
+        ? { text: `🪑 인사청문회까지 ${sc.hearing!.hearingDay - s.day}일 — ${att ? '의혹을 사실 확인해 두면 청문회 날 헛다리를 피합니다.' : '사전 검증으로 사실인 의혹을 미리 알아 두세요. 해명 준비를 어디에 할지가 걸려 있습니다.'}`, tone: 'tip' }
+        : step === 'focus'
+          ? { text: `🪑 오늘 인사청문회 — 후보자마다 ${sc.hearing!.maxFocus}건씩 ${att ? '질의를 집중할 의혹을' : '해명을 준비할 의혹을'} 고르세요. 고르지 않으면 ${att ? '질의가 흩어집니다' : '맨몸으로 청문회에 나갑니다'}.`, tone: 'urgent' }
+          : { text: `🪑 오늘 밤 ${att ? '경과보고서 채택 여부' : '임명 여부'}가 정해집니다 — 상황 칸 인사청문회 판에서 고르세요.`, tone: 'urgent' });
+    }
+    if (s.hearing?.impeach && !s.hearing.impeach.result) {
+      const f = impeachForecast(sc, s);
+      out.push({ text: `🔨 탄핵소추안 표결 ${s.hearing.impeach.day === s.day ? '내일' : '오늘'} 밤 — 찬성 예상 약 ${f.yes}표 / 필요 ${f.needed}표.`, tone: 'urgent' });
     }
     if (campaignOpen(sc, s)) {
       const left = sc.byElection!.day - s.day;

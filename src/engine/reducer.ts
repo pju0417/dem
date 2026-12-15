@@ -1,5 +1,6 @@
 import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note } from './budget';
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
+import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, probe, rally, report } from './hearing';
 import { initCommittee, morningCommittee } from './committee';
 import { choosePrologue } from './prologue';
 import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
@@ -464,6 +465,30 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!note(sc, s, cmd.region)) return prev;
       break;
     }
+    case 'hearingProbe': {
+      if (!probe(sc, s, cmd.nomineeId, cmd.doubtId)) return prev;
+      break;
+    }
+    case 'hearingFocus': {
+      if (!focus(sc, s, cmd.nomineeId, cmd.doubtId)) return prev;
+      break;
+    }
+    case 'hearingReport': {
+      if (!report(sc, s, cmd.nomineeId, cmd.adopt)) return prev;
+      break;
+    }
+    case 'hearingDecide': {
+      if (!decide(sc, s, cmd.nomineeId, cmd.appoint)) return prev;
+      break;
+    }
+    case 'impeach': {
+      if (!impeach(sc, s, cmd.nomineeId)) return prev;
+      break;
+    }
+    case 'impeachRally': {
+      if (!rally(sc, s)) return prev;
+      break;
+    }
     case 'keepPromise': {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
@@ -493,6 +518,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       aiCampaigns(sc, s);
       aiBudgetDay(sc, s);
+      aiHearingDay(sc, s, rng);
       eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
       // 시간 모드: 표결은 낮 일정(본회의 개의·의원총회·약속)을 다 마친 뒤 밤 본회의에서 — 그 시각을 찍는다
@@ -510,6 +536,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       countByElection(sc, s, rng);
       budgetDeadline(sc, s);
       budgetVote(sc, s, rng);
+      hearingNight(sc, s, rng);
       if (s.day >= sc.days) {
         for (const id of Object.keys(s.bills)) {
           if (s.bills[id].status === 'filibuster' || s.bills[id].status === 'scheduled') {
@@ -558,6 +585,7 @@ function advanceDay(sc: Scenario, s: GameState, rng: Rng) {
     s.flags.courtDone = true;
   }
   morningCommittee(sc, s);
+  hearingMorning(sc, s, rng);
   startMorning(sc, s, rng);
 }
 

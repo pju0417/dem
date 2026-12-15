@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -144,6 +144,50 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
   return moves.sort((x, y) => score(y) - score(x))[0];
 }
 
+/**
+ * 인사청문회 한 수: greedy는 무거운 의혹부터 사실 확인(하루 두 건), 청문회 날 아는 사실부터 질의·해명,
+ * 견제 쪽은 흠 2점 이상이면 보고서 거부, 정부 쪽은 흠이 철회 기준 이상이면 철회. 탄핵은 흠이 명분 기준 이상일 때.
+ * random은 가끔 아무 칸이나.
+ */
+function hearingMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Command | undefined {
+  const h = sc.hearing!;
+  if (!s.hearing) return undefined;
+  const me = s.playerSide;
+  const step = hearingStep(sc, s);
+  const cands: Command[] = [];
+  for (const n of h.nominees) {
+    const st = s.hearing.nominees[n.id];
+    for (const d of n.doubts) {
+      if (step === 'probe' && canProbe(sc, s, n.id, d.id)) cands.push({ type: 'hearingProbe', nomineeId: n.id, doubtId: d.id });
+      if (step === 'focus' && canFocus(sc, s, n.id, d.id)) cands.push({ type: 'hearingFocus', nomineeId: n.id, doubtId: d.id });
+    }
+    for (const adopt of [true, false]) if (canReport(sc, s, n.id)) cands.push({ type: 'hearingReport', nomineeId: n.id, adopt });
+    for (const appoint of [true, false]) if (canDecide(sc, s, n.id, appoint) && (appoint || st.stage !== 'appointed' || policy === 'greedy')) cands.push({ type: 'hearingDecide', nomineeId: n.id, appoint });
+    if (canImpeach(sc, s, n.id)) cands.push({ type: 'impeach', nomineeId: n.id });
+  }
+  if (canRally(sc, s)) cands.push({ type: 'impeachRally' });
+  if (!cands.length) return undefined;
+  if (policy === 'random') return rng.chance(0.2) ? cands[Math.floor(rng.next() * cands.length)] : undefined;
+  const probes = s.log.filter((l) => l.day === s.day && l.side === me && /검증팀|사전 검증/.test(l.text) && l.text.startsWith('(비공개)')).length;
+  for (const n of h.nominees) {
+    const st = s.hearing.nominees[n.id];
+    const v = st.verdict ?? 0;
+    if (step === 'probe' && probes < 2) {
+      const d = probeNext(sc, s, me, n.id);
+      if (d && canProbe(sc, s, n.id, d)) return { type: 'hearingProbe', nomineeId: n.id, doubtId: d };
+    }
+    if (step === 'focus') for (const d of focusOrder(sc, s, me, n.id)) if (canFocus(sc, s, n.id, d)) return { type: 'hearingFocus', nomineeId: n.id, doubtId: d };
+    if (canReport(sc, s, n.id)) return { type: 'hearingReport', nomineeId: n.id, adopt: v < 2 };
+    if (step === 'decide' && st.stage === 'heard' && canDecide(sc, s, n.id, true)) return { type: 'hearingDecide', nomineeId: n.id, appoint: v < h.withdrawAt };
+    if (canImpeach(sc, s, n.id) && v >= h.impeachment!.causeAt) return { type: 'impeach', nomineeId: n.id };
+    if (st.stage === 'appointed' && s.hearing.impeach?.nomineeId === n.id && !s.hearing.impeach.result && canDecide(sc, s, n.id, false)) {
+      const f = impeachForecast(sc, s);
+      if (f.yes >= f.needed - 3) return { type: 'hearingDecide', nomineeId: n.id, appoint: false };
+    }
+  }
+  return canRally(sc, s) ? { type: 'impeachRally' } : undefined;
+}
+
 const DAYS: Record<number, string[]> = {};
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
 const CH: { dec: number[]; q: Record<string, number>[] } = { dec: [], q: [] };
@@ -238,6 +282,15 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       }
       if (!c || !canMoveBudget(sc, s, c.askId, c.put)) return false;
       s = reduce(sc, s, { type: 'budget', ...c });
+      return true;
+    })()) {
+      continue;
+    } else if (s.phase === 'strategy' && sc.hearing && (() => {
+      const c = hearingMove(sc, s, policy, rng);
+      if (!c) return false;
+      const next = reduce(sc, s, c);
+      if (next === s) return false;
+      s = next;
       return true;
     })()) {
       continue;
@@ -390,6 +443,7 @@ for (const sc of variants) {
       let byWins = 0;
       const budget: Record<string, number> = {};
       let byMajor = 0;
+      const hear: Record<string, number> = {};
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
@@ -409,6 +463,14 @@ for (const sc of variants) {
         byWins += Number(s.flags[`byWins_${side}`] ?? 0);
         if (s.budget?.result) budget[`${s.budget.result}${s.flags.budgetOnTime ? '(기한 내)' : ''}`] = (budget[`${s.budget.result}${s.flags.budgetOnTime ? '(기한 내)' : ''}`] ?? 0) + 1;
         if (Number(s.flags[`byWins_${side}`] ?? 0) >= 3) byMajor++;
+        if (s.hearing) {
+          const add = (k: string) => (hear[k] = (hear[k] ?? 0) + 1);
+          for (const st of Object.values(s.hearing.nominees)) {
+            add(st.stage === 'withdrawn' ? '철회·경질' : st.forced ? '보고서 없이 임명' : '임명');
+            hear['흠'] = (hear['흠'] ?? 0) + (st.verdict ?? 0);
+          }
+          if (s.hearing.impeach) add(`탄핵 ${s.hearing.impeach.result}${s.hearing.impeach.court ? `·${s.hearing.impeach.court}` : ''}`);
+        }
         ready1 += Number(s.flags.ch1Ready ?? 0);
         if (s.committee) {
           const k = Object.entries(s.committee.chairs).map(([c, v]) => `${c}:${v === 'ruling' ? 'R' : 'O'}`).join(' ');
@@ -443,6 +505,10 @@ for (const sc of variants) {
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
       if (sc.budget) console.log(`  예산 ${Object.entries(budget).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);
+      if (sc.hearing) {
+        const per = sc.hearing.nominees.length * N;
+        console.log(`  청문 후보자당 평균 흠 ${((hear['흠'] ?? 0) / per).toFixed(2)}점 · ` + Object.entries(hear).filter(([k]) => k !== '흠').map(([k, v]) => `${k} ${Math.round((v / (k.startsWith('탄핵') ? N : per)) * 100)}%`).join(' / '));
+      }
       if (sc.byElection) console.log(`  재보궐 평균 ${(byWins / N).toFixed(2)}석 · 과반(3석+) ${Math.round((byMajor / N) * 100)}%`);
       if (sc.prologue) console.log(`  우선 과제 놓침 평균 ${(missed / N).toFixed(2)}개 · 원 구성 ${Object.entries(chairs).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);
       if (sc.committee) console.log(`  1장 끝 본회의 부의·처리된 법안 평균 ${(ready1 / N).toFixed(2)}개`);

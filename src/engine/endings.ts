@@ -5,6 +5,7 @@ import { log } from './actions';
 import { rollExposure } from './media';
 import { strikeChance } from './rules';
 import { finalPriorities, priorityWeight } from './prologue';
+import { resolveImpeachCourt } from './hearing';
 
 /** 회기 종료 후 헌법재판소 판단 */
 export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
@@ -148,6 +149,7 @@ export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Q
 
 export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   if (!s.flags.courtDone) resolveChallenges(sc, s, rng);
+  resolveImpeachCourt(sc, s, rng);
   rollExposure(sc, s, rng, true);
   finalPriorities(sc, s);
   const side = s.playerSide;

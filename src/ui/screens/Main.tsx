@@ -26,6 +26,7 @@ import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 import { ScandalBoard } from '../components/Scandals';
 import { ByElectionPanel } from '../components/ByElection';
 import { BudgetPanel } from '../components/Budget';
+import { HearingPanel } from '../components/Hearing';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
 
 const GAUGES = [
@@ -514,6 +515,13 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
   if (last) items.push(s.flags.courtDone ? '판이 끝났습니다. 다음 화면에서 결과가 발표됩니다.' : '회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
   else if (sessionClosed(s) || s.day >= sessionEndDay(sc)) {
     if (!sessionClosed(s)) items.push('오늘로 정기회 회기가 끝납니다 — 상정·필리버스터 중인 법안은 무산되고, 다음 장 첫날 아침 헌법재판소 결정이 나옵니다.');
+    if (sc.hearing) {
+      const h = sc.hearing;
+      if (s.day + 1 === h.nominateDay) items.push('내일 대통령이 장관급 후보자를 지명합니다 — 인사청문회가 열립니다.');
+      if (s.day + 1 === h.hearingDay) items.push('내일 인사청문회 — 질의 집중·해명 준비할 의혹을 고르는 날입니다.');
+      if (s.day + 1 === h.decideDay) items.push('내일 밤 청문 경과보고서·임명이 정해집니다.');
+      if (s.hearing?.impeach && !s.hearing.impeach.result && s.hearing.impeach.day === s.day) items.push('내일 밤 탄핵소추안 무기명 표결.');
+    }
     if (sc.budget && !s.budget?.result && s.day + 1 >= sc.budget.fromDay) {
       const b = s.budget!;
       if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push('내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
@@ -584,6 +592,7 @@ export function Main() {
       <ObjectivePanel sc={sc} s={s} />
       <SituationCard sc={sc} s={s} />
       <BudgetPanel sc={sc} s={s} />
+      <HearingPanel sc={sc} s={s} />
       <ByElectionPanel sc={sc} s={s} />
       <CommitteePanel sc={sc} s={s} />
       <ScandalBoard sc={sc} s={s} />
