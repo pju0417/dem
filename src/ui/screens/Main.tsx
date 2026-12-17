@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerParty, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -54,9 +54,11 @@ function DayChip({ s, days, color }: { s: GameState; days: number; color: string
   );
 }
 
-function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean }) {
-  const p = s.parties[side];
-  const mine = side === s.playerSide;
+function PartyGauges({ s, side, dim, party }: { s: GameState; side: Side; dim?: boolean; party?: 'ally' }) {
+  // party: 협력정당 대표가 이끄는 당 — 진영과 따로 보인다
+  const p = party ? s.parties[party] : s.parties[side];
+  const leadsParty = playerParty(scenarioOf(s), s) !== s.playerSide;
+  const mine = party ? true : side === s.playerSide && !leadsParty;
   const base = useGame((x) => x.dayBaseline);
   // 상대 당은 지지율만 — 나머지 셋은 펼쳐서
   const [open, setOpen] = useState(false);
@@ -70,7 +72,7 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
       <div className="mb-2.5 flex items-center gap-2">
         <PartyChip name={p.name} color={p.color} />
         <span className={`rounded-full px-2 py-0.5 text-xs font-black ${mine ? 'bg-lamp text-ink-950' : 'bg-white/5 text-ink-400'}`}>
-          {SIDE_LABEL[side]}{np ? '' : mine ? ' · 나' : ' · 상대'}
+          {party ? '캐스팅보트 · 나' : `${SIDE_LABEL[side]}${np ? '' : mine ? ' · 나' : ' · 상대'}`}
         </span>
         {!mine && (
           <button
@@ -90,10 +92,10 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
             key={g.key}
             label={g.label}
             icon={g.icon}
-            hint={g.key === 'approval' ? '오늘 밤 예상 지지율 — 중도 신뢰·지지층 결집이 오르면 함께 오르고, 저녁 뉴스에서 확정' : g.hint}
-            tag={g.key === 'approval' && s.phase !== 'evening' ? '오늘 밤 예상' : undefined}
-            value={g.key === 'approval' ? approvalPreview(s, side) : p.gauges[g.key]}
-            base={baseOf(g.key)}
+            hint={party && g.key === 'approval' ? '당 지지율 — 총선 득표에 들어갑니다' : g.key === 'approval' ? '오늘 밤 예상 지지율 — 중도 신뢰·지지층 결집이 오르면 함께 오르고, 저녁 뉴스에서 확정' : g.hint}
+            tag={!party && g.key === 'approval' && s.phase !== 'evening' ? '오늘 밤 예상' : undefined}
+            value={party ? p.gauges[g.key] : g.key === 'approval' ? approvalPreview(s, side) : p.gauges[g.key]}
+            base={party ? base?.[`party.${g.key}`]?.value : baseOf(g.key)}
             color={p.color}
             dim={dim}
           />
@@ -636,7 +638,8 @@ export function Main() {
       <ByElectionPanel sc={sc} s={s} />
       <CommitteePanel sc={sc} s={s} />
       <ScandalBoard sc={sc} s={s} />
-      <PartyGauges s={s} side={s.playerSide} />
+      {playerParty(sc, s) === 'ally' && <PartyGauges s={s} side={s.playerSide} party="ally" />}
+      <PartyGauges s={s} side={s.playerSide} dim={playerParty(sc, s) !== s.playerSide} />
       <PartyGauges s={s} side={otherSide(s.playerSide)} dim />
       <Panel className="p-3">
         <SectionTitle className="mb-2">오늘의 기록</SectionTitle>

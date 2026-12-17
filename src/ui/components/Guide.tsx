@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { hhmm, otherSide, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
+import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
@@ -54,7 +54,8 @@ function AxisBar({ label, value, color }: { label: string; value: number; color:
 /** 목표 — 엔딩을 가르는 두 축(성과·정당성). 어떤 엔딩이 될지는 미리 알려 주지 않는다 */
 export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
-  const color = s.parties[side].color;
+  const party = playerParty(sc, s);
+  const color = s.parties[party].color;
   const pv = previewEnding(sc, s);
   const left = sc.days - s.day + (s.phase === 'evening' ? 0 : 1);
   const [info, setInfo] = useState(false);
@@ -70,8 +71,8 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
         <AxisBar label="정당성" value={pv.legitimacy} color={color} />
       </div>
       <InfoText open={info}>
-        <p><b className="text-paper">성과</b> — {sc.impeachCase ? (side === prosecutorOf(sc.impeachCase) ? '소추안 가결·헌재 인용·인정된 사유·총선 의석으로 쌓입니다.' : '소추를 부결·폐기로 막거나 헌재에서 기각되면, 그리고 총선 의석으로 쌓입니다.') : side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
-        <p><b className="text-paper">정당성</b> — 정당성 점수와 중도 신뢰의 평균. 무리수·스캔들에 깎입니다.</p>
+        <p><b className="text-paper">성과</b> — {sc.impeachCase && party !== side ? '당론이 옳았다고 판명될수록(인용되면 찬성, 저지·기각되면 불참이 옳음 · 자유 투표는 조금), 그리고 총선 의석으로 쌓입니다.' : sc.impeachCase ? (side === prosecutorOf(sc.impeachCase) ? '소추안 가결·헌재 인용·인정된 사유·총선 의석으로 쌓입니다.' : '소추를 부결·폐기로 막거나 헌재에서 기각되면, 그리고 총선 의석으로 쌓입니다.') : side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
+        <p><b className="text-paper">정당성</b> — 정당성 점수와 {party !== side ? `${s.parties[party].name} ` : ''}중도 신뢰의 평균. 무리수·스캔들에 깎입니다.</p>
         <p>회기가 끝나면 두 점수로 결말이 갈립니다. 둘 다 50(가운데 선)을 넘기는 것이 최선.{sc.impeachCase ? " 헌재 결정과 총선 결과가 반영됩니다." : " 헌재 판단·회기 후 수사는 아직 반영 전입니다."}</p>
       </InfoText>
     </Panel>
@@ -344,7 +345,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
       title: `당신은 ${who.title}${who.name ? ` ${who.name}` : ''}`,
       body: (
         <>
-          <p>{sc.days}일짜리 회기 동안 {who.nonpartisan ? `국정을 이끌며 ${SIDE_LABEL[side]}을 뒷받침합니다` : `${SIDE_LABEL[side]}을 이끕니다`}. 회기가 끝나면 두 가지 점수로 엔딩이 갈립니다.</p>
+          <p>{sc.days}일짜리 회기 동안 {who.role?.party ? `${s.parties[who.role.party].name}을 이끌며 캐스팅보트를 쥡니다` : who.nonpartisan ? `국정을 이끌며 ${SIDE_LABEL[side]}을 뒷받침합니다` : `${SIDE_LABEL[side]}을 이끕니다`}. 회기가 끝나면 두 가지 점수로 엔딩이 갈립니다.</p>
           {who.role && <p className="mt-2 rounded-lg bg-black/30 p-2 text-ink-300">{who.role.playstyle}</p>}
           <ul className="mt-2 space-y-1.5">
             <li><b className="text-paper">성과</b> — {side === 'ruling' ? '★표시된 법안을 통과시킬수록 오릅니다. 처음엔 0에서 시작합니다.' : '지금은 높지만, 여당 ★법안이 통과될 때마다 깎입니다. 막거나 수정시켜 지키세요.'}</li>

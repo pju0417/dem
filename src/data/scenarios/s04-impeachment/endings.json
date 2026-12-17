@@ -90,5 +90,125 @@
     "priority": 10,
     "title": "역풍만 남은 봄",
     "body": "소추는 뜻을 이루지 못했고 신뢰마저 깎였다. 당은 「누가 이 봄을 시작했나」를 두고 다시 갈라진다."
+  },
+  {
+    "id": "A_HH",
+    "side": "opposition",
+    "quadrant": "HH",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "a_leader"
+      }
+    ],
+    "title": "캐스팅보트의 무게",
+    "body": "당론을 정했고, 그 결정의 결과를 끝까지 감당했다. 총선을 지나고도 당은 남았다. 작은 당이 판을 가를 때 무엇을 해야 하는지에 대한 한 가지 답이 됐다."
+  },
+  {
+    "id": "A_HL",
+    "side": "opposition",
+    "quadrant": "HL",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "a_leader"
+      }
+    ],
+    "title": "남았지만 흐려진 이름",
+    "body": "의석과 당론의 결과는 지켰다. 그러나 「줄타기」라는 인상이 짙게 남았다. 다음 국회에서 우리 당의 한 표는 늘 의심받을 것이다."
+  },
+  {
+    "id": "A_LH",
+    "side": "opposition",
+    "quadrant": "LH",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "a_leader"
+      }
+    ],
+    "title": "명분은 남고 당은 작아졌다",
+    "body": "판단의 이유는 설명할 수 있었고, 그 설명은 받아들여졌다. 그러나 당은 원하는 자리를 지키지 못했다. 다음 선거는 더 작은 곳에서 시작한다."
+  },
+  {
+    "id": "A_LL",
+    "side": "opposition",
+    "quadrant": "LL",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "a_leader"
+      }
+    ],
+    "title": "갈림길에서 길을 잃다",
+    "body": "당론도, 의석도, 신뢰도 붙잡지 못했다. 당은 「그때 어느 쪽에 섰어야 했나」를 두고 오래 다툰다."
+  },
+  {
+    "id": "M_HH",
+    "side": "ruling",
+    "quadrant": "HH",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "r_pm"
+      }
+    ],
+    "title": "멈추지 않은 국정",
+    "body": "정쟁의 한가운데서도 정부는 멈추지 않았고, 총리는 어느 편의 도구로도 쓰이지 않았다. 사람들은 그 봄의 국정을 「조용했다」고 기억한다."
+  },
+  {
+    "id": "M_HL",
+    "side": "ruling",
+    "quadrant": "HL",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "r_pm"
+      }
+    ],
+    "title": "지켰지만 기울었다",
+    "body": "국정은 이어졌고 결과도 얻었다. 그러나 총리가 한쪽 편에 섰다는 인상이 남았다. 다음 정부의 총리 청문회에서 이 봄이 다시 거론될 것이다."
+  },
+  {
+    "id": "M_LH",
+    "side": "ruling",
+    "quadrant": "LH",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "r_pm"
+      }
+    ],
+    "title": "중재는 실패했지만",
+    "body": "다리를 놓으려던 시도는 대부분 무위로 끝났다. 다만 선을 넘지 않았다는 평은 남았다. 행정의 자리에서 할 수 있는 일의 한계도 함께 남았다."
+  },
+  {
+    "id": "M_LL",
+    "side": "ruling",
+    "quadrant": "LL",
+    "priority": 50,
+    "when": [
+      {
+        "path": "playerRole",
+        "op": "==",
+        "value": "r_pm"
+      }
+    ],
+    "title": "멈춰 선 두 달",
+    "body": "국정도, 중재도, 신뢰도 지키지 못했다. 총리 교체론이 가장 먼저 나왔다."
   }
 ]

@@ -7,7 +7,7 @@
  * 대칭: 소추 측 「표결 요구·증거 제출」 ↔ 방어 측 「합법 지연·해명」. 선 넘는 카드는 데이터의 행동(같은 처벌)으로,
  *  효과 경로 impeachCase.crossed.self — 방어 측이면 다음 표결 한 번을 막고(의장석 점거), 소추 측이면 이탈을 없앤다(비밀투표 침해).
  */
-import type { CaseGround, CaseOp, CaseState, Effect, GameState, ImpeachCaseConfig, Scenario, Side, Venue } from './types';
+import type { CaseGround, CaseOp, CaseState, Effect, GameState, ImpeachCaseConfig, PartyRole, Scenario, Side, Venue } from './types';
 import { playerRole } from './roles';
 import { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
@@ -72,7 +72,8 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
   // 협력정당 관계는 여당과의 관계 — 소추 측이 야당이면 관계가 낮을수록 찬성
   const rel = s.world.allyRelation;
   const lean = P === 'opposition' ? (50 - rel) / 100 : (rel - 50) / 100;
-  const allyShare = clamp((v.allyBase + lean + strength * v.allyPull + (pressure ? 0.15 : 0)) * 100) / 100;
+  const line = st.allyLine && st.allyLine !== 'free' ? (cfg.allyLineShare ?? { yes: 0.9, no: 0.1 })[st.allyLine] : undefined;
+  const allyShare = clamp(((line ?? v.allyBase + lean + strength * v.allyPull) + (pressure ? 0.15 : 0)) * 100) / 100;
   const ally = Math.round(s.parties.ally.seats * allyShare);
   const n = s.parties.independent.seats;
   let independent = Math.round(n * v.independentShare);
@@ -96,6 +97,7 @@ export const caseOpVenue = (cfg: ImpeachCaseConfig, op: CaseOp): Venue => cfg.ve
 /** 플레이어(역할)가 이 소추 조작을 직접 하는가 — 역할이 그 무대를 맡지 않으면 동료가 한다 */
 export function playerDoes(sc: Scenario, s: GameState, op: CaseOp): boolean {
   const role = playerRole(sc, s);
+  if (role?.caseOps) return role.caseOps.includes(op);
   return !role || role.controls.includes(caseOpVenue(sc.impeachCase!, op));
 }
 const afford = (s: GameState, n: number) => s.ap >= n;
@@ -253,12 +255,25 @@ function vote(sc: Scenario, s: GameState, rng: Rng) {
     st.stage = 'passed';
     st.suspended = true;
     applySided(s, cfg, cfg.passed);
+    allyLineResult(sc, s, 'passed');
     log(s, `⚖ 「${cfg.office} 탄핵소추안」 가결 — 찬성 ${f.yes} (기준 ${cfg.passSeats}). ${cfg.office} 직무 정지, 헌법재판소 심판으로`, P, 'good');
   } else {
     st.stage = 'failed';
     applySided(s, cfg, cfg.failed);
+    allyLineResult(sc, s, 'blocked');
     log(s, `⚖ 「${cfg.office} 탄핵소추안」 부결 — 찬성 ${f.yes}, 기준 ${cfg.passSeats}에 ${cfg.passSeats - f.yes}표 모자라`, D, 'good');
   }
+}
+
+/** 당론을 정한 협력정당이 표결 결과로 받는 것 */
+function allyLineResult(sc: Scenario, s: GameState, how: 'passed' | 'blocked') {
+  const cfg = sc.impeachCase!;
+  const line = s.impeachCase!.allyLine;
+  const eff = line ? cfg.allyLineEffects?.[line]?.[how] : undefined;
+  if (!eff?.length) return;
+  applyEffects(s, eff, prosecutorOf(cfg));
+  const word = { yes: '찬성 당론', free: '자유 투표', no: '불참 당론' }[line!];
+  log(s, `${s.parties.ally.name}, ${word}의 결과를 떠안는다 — ${how === 'passed' ? '가결' : '소추 무산'}`, undefined, 'neutral');
 }
 
 /** 헌재 결정 — 인정된 사유의 중대성 합을 재판관마다 자기 기준과 견준다 */
@@ -315,6 +330,7 @@ export function caseNight(sc: Scenario, s: GameState, rng: Rng) {
     if (st.stage === 'filed' && s.day >= lastVoteNight(sc, s)!) {
       st.stage = 'lapsed';
       applySided(s, cfg, cfg.lapsed);
+      allyLineResult(sc, s, 'blocked');
       log(s, `「${cfg.office} 탄핵소추안」 표결 기한을 넘겨 폐기`, D, 'good');
     }
   }
@@ -387,9 +403,21 @@ function aiDefend(sc: Scenario, s: GameState, rng: Rng, can: (op: CaseOp) => boo
 // ── 엔딩 ──
 
 /** 성과 — 소추 측: 가결·인용·인정된 사유·총선 의석. 방어 측: 저지 또는 기각·총선 의석 */
-export function casePerformance(sc: Scenario, s: GameState, side: Side): number {
+export function casePerformance(sc: Scenario, s: GameState, side: Side, party: PartyRole = side): number {
   const cfg = sc.impeachCase!;
   const st = s.impeachCase!;
+  if (party !== side && cfg.score.party) {
+    // 협력정당 대표: 당론이 옳았다고 판명됐는가 + 총선 의석
+    // 찬성 당론 — 인용되면 전부, 가결 뒤 기각(또는 선고 전)이면 절반. 불참 당론 — 저지되거나 기각되면 전부.
+    const k = cfg.score.party;
+    const passed = st.stage === 'passed';
+    const blocked = ['failed', 'lapsed', 'dropped', 'draft'].includes(st.stage);
+    const kept =
+      st.allyLine === 'yes' ? (passed ? (st.court === 'upheld' ? k.line : k.line / 2) : 0)
+      : st.allyLine === 'no' ? (blocked || st.court === 'dismissed' ? k.line : 0)
+      : st.allyLine === 'free' ? k.free : 0;
+    return Math.round(Math.min(100, kept + k.seats * Math.min(1, s.parties[party].seats / k.seatPar)));
+  }
   const seats = s.parties[side].seats;
   if (side === prosecutorOf(cfg)) {
     const k = cfg.score.prosecutor;

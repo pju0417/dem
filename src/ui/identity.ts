@@ -36,7 +36,7 @@ export function identity(sc: Scenario, s: GameState): Identity {
     teammate: role?.teammate,
     portrait: role ? `${sc.id}/role-${role.id}` : `aide-${s.playerSide}`,
     nonpartisan: np,
-    camp: np ? (s.playerSide === 'ruling' ? '여당' : '야당') : '우리',
+    camp: role?.party ? s.parties[role.party].name : np ? (s.playerSide === 'ruling' ? '여당' : '야당') : '우리',
     mate: role ? (np ? role.teammate : `${role.teammate}(동료)`) : '',
     aide: role?.aide ?? `${party} 보좌관`,
     aidePortrait: role?.aide ? [`${sc.id}/aide-${role.id}`, defaultAidePortrait] : defaultAidePortrait,
@@ -48,6 +48,7 @@ export const NEUTRAL_COLOR = '#8A8A8A';
 
 /** 역할의 대표 색 — 당적 없는 인물은 무소속 회색 */
 export function roleColor(sc: Scenario, role: Role | undefined, side: Side): string {
+  if (role?.party) return sc.parties.find((p) => p.role === role.party)!.color;
   if (role?.nonpartisan) return NEUTRAL_COLOR;
   return sc.parties.find((p) => p.role === side)!.color;
 }

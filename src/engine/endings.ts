@@ -1,4 +1,4 @@
-import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, Quadrant, Scenario, SeatTier, SeatTrend, Side } from './types';
+import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, PartyRole, Quadrant, Scenario, SeatTier, SeatTrend, Side } from './types';
 import { Rng } from './rng';
 import { checkAll } from './paths';
 import { log } from './actions';
@@ -25,8 +25,8 @@ export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
   }
 }
 
-export function performanceOf(sc: Scenario, s: GameState, side: Side): number {
-  if (sc.impeachCase && s.impeachCase) return casePerformance(sc, s, side);
+export function performanceOf(sc: Scenario, s: GameState, side: Side, party: PartyRole = side): number {
+  if (sc.impeachCase && s.impeachCase) return casePerformance(sc, s, side, party);
   let got = 0;
   let total = 0;
   for (const bill of sc.bills) {
@@ -46,8 +46,15 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side): number {
   return Math.round(Math.min(100, (got / Math.max(1, denom)) * 100));
 }
 
-export function legitimacyOf(s: GameState, side: Side): number {
-  return Math.round((s.world.legitimacy[side] + s.parties[side].gauges.centrist) / 2);
+/** 정당성 축 — 진영의 정당성 점수와 그 정당의 중도 신뢰 평균. party는 협력정당을 이끄는 역할일 때 */
+export function legitimacyOf(s: GameState, side: Side, party: PartyRole = side): number {
+  return Math.round((s.world.legitimacy[side] + s.parties[party].gauges.centrist) / 2);
+}
+
+/** 플레이어(또는 지정 진영)의 두 축 — 협력정당을 이끄는 역할이면 그 정당 기준 */
+function axes(sc: Scenario, s: GameState, side: Side) {
+  const party: PartyRole = side === s.playerSide ? sc.roles?.find((r) => r.id === s.playerRole)?.party ?? side : side;
+  return { performance: performanceOf(sc, s, side, party), legitimacy: legitimacyOf(s, side, party) };
 }
 
 export function quadrantOf(perf: number, legit: number): Quadrant {
@@ -144,7 +151,8 @@ export function projectRegions(
 
 export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Quadrant): Ending {
   const mine = sc.endings.filter((e) => e.side === side || e.side === 'both').sort((a, b) => b.priority - a.priority);
-  const special = mine.find((e) => e.when && checkAll(s, e.when, side));
+  // 조건 엔딩: 사분면을 적었으면 그 사분면에서만 (예: 역할별 4분면 엔딩)
+  const special = mine.find((e) => e.when && (!e.quadrant || e.quadrant === quadrant) && checkAll(s, e.when, side));
   if (special) return special;
   const q = mine.find((e) => !e.when && e.quadrant === quadrant);
   if (!q) throw new Error(`no ending for ${side} ${quadrant}`);
@@ -158,8 +166,7 @@ export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   rollExposure(sc, s, rng, true);
   finalPriorities(sc, s);
   const side = s.playerSide;
-  const performance = performanceOf(sc, s, side);
-  const legitimacy = legitimacyOf(s, side);
+  const { performance, legitimacy } = axes(sc, s, side);
   const quadrant = quadrantOf(performance, legitimacy);
   const ending = selectEnding(sc, s, side, quadrant);
   return { endingId: ending.id, performance, legitimacy, quadrant, projectedSeats: projectSeats(sc, s) };
@@ -167,8 +174,7 @@ export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
 
 /** UI용: 지금 회기가 끝난다면 — 헌재 판정·회기 후 수사는 반영하지 않은 현재 추정치 */
 export function previewEnding(sc: Scenario, s: GameState, side: Side = s.playerSide) {
-  const performance = performanceOf(sc, s, side);
-  const legitimacy = legitimacyOf(s, side);
+  const { performance, legitimacy } = axes(sc, s, side);
   const quadrant = quadrantOf(performance, legitimacy);
   const ending = selectEnding(sc, s, side, quadrant);
   return { performance, legitimacy, quadrant, ending };

@@ -496,5 +496,205 @@
         ]
       }
     ]
+  },
+  {
+    "id": "TM_staff",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_pm"
+    ],
+    "who": {
+      "title": "대통령비서실장",
+      "org": "대통령실"
+    },
+    "topic": "「총리께서 중재에 나서 주십시오」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      5
+    ],
+    "opening": [
+      "{호칭}, 대통령께서는 사과보다 정면 대응 쪽입니다.",
+      "다만 바른길당과 다리를 놓을 수 있는 분은 총리밖에 없다는 게 저희 판단입니다."
+    ],
+    "choices": [
+      {
+        "label": "바른길당 원로를 직접 만나 보겠습니다.",
+        "reply": "그 말씀이면 대통령께도 힘이 될 겁니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 6
+          },
+          {
+            "path": "impeachCase.push.no",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "만남 소식이 먼저 새어 나가 「총리가 정치를 한다」는 비판이 나왔습니다.",
+        "failEffects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "label": "대통령께 유감 표명을 건의하겠습니다.",
+        "reply": "쉽지 않겠지만, 전해 드리겠습니다.",
+        "effects": [
+          {
+            "path": "impeachCase.push.no",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "저는 국정을 지키겠습니다. 정치는 당에 맡기시지요.",
+        "reply": "원칙대로 가시겠다는 말씀, 알겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.approval",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TA_floor",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "a_leader"
+    ],
+    "who": {
+      "title": "새솔당 원내대표",
+      "party": "opposition"
+    },
+    "topic": "「바른길당 표가 있어야 2/3입니다」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      5
+    ],
+    "opening": [
+      "{호칭}, 숫자는 아실 겁니다. 바른길당 없이는 181이 안 됩니다.",
+      "함께 서 주시면 총선 공조도 열어 두겠습니다."
+    ],
+    "choices": [
+      {
+        "label": "함께하겠습니다. 대신 총선 공조는 약속해 주십시오.",
+        "reply": "약속드리지요. 역사가 기억할 겁니다.",
+        "effects": [
+          {
+            "path": "impeachCase.allyLine",
+            "set": "yes"
+          },
+          {
+            "path": "world.allyRelation",
+            "delta": -6
+          },
+          {
+            "path": "ally.gauges.base",
+            "delta": 2
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "공조 약속이 새어 나가 「표를 팔았다」는 말이 돌기 시작했습니다.",
+        "failEffects": [
+          {
+            "path": "impeachCase.allyLine",
+            "set": "yes"
+          },
+          {
+            "path": "ally.gauges.centrist",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "우리 당의 일은 우리가 정합니다.",
+        "reply": "…알겠습니다. 기다리지요.",
+        "effects": [
+          {
+            "path": "ally.gauges.unity",
+            "delta": 3
+          },
+          {
+            "path": "ally.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": -1
+          }
+        ]
+      },
+      {
+        "label": "의원들 판단에 맡기겠습니다.",
+        "reply": "자유 투표라… 몇 표나 올지 세어 봐야겠군요.",
+        "effects": [
+          {
+            "path": "impeachCase.allyLine",
+            "set": "free"
+          },
+          {
+            "path": "ally.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "ally.gauges.unity",
+            "delta": -1
+          }
+        ]
+      }
+    ]
   }
 ]

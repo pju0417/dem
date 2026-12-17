@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -144,14 +144,23 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
       const pros = side === sc.impeachCase.prosecutor;
       const live = s.impeachCase.stage === 'draft' || s.impeachCase.stage === 'filed';
       const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase.passSeats);
-      const legit = legitimacyOf(s, side);
+      const partyOf = playerParty(sc, s);
+      const legit = legitimacyOf(s, side, partyOf);
       for (const e of a.effects) {
         const d = e.delta ?? 0;
         if (e.path === 'impeachCase.push.yes' || e.path === 'impeachCase.push.no') {
           const mine = (e.path === 'impeachCase.push.yes') === pros;
-          if (live) v += d * (mine ? 1 : -1) * (gap <= 15 ? 0.6 : 0.2);
+          if (live) v += d * (mine ? 1 : -1) * (gap <= 15 ? 0.6 : gap <= 30 ? 0.4 : 0.2);
         } else if (e.path === 'self.gauges.centrist' || e.path === 'world.legitimacy.self') v += d * (legit < 55 ? 0.45 : 0.15);
         else if (e.path === 'self.gauges.approval') v += d * 0.2;
+        // 바른길당 대표: 당 게이지, 당론은 아직 없을 때 한 번 정한다
+        else if (partyOf === 'ally' && e.path.startsWith('ally.gauges.')) v += d * (e.path.endsWith('centrist') ? (legit < 55 ? 0.6 : 0.3) : 0.15);
+        else if (e.path === 'impeachCase.allyLine' && live) {
+          // 소추 쪽이 확인한 사유 중 사실이고 심판 대상인 것이 둘 이상이면 찬성, 아니면 불참 — 확인이 쌓인 3일째부터
+          const sure = draftedGrounds(sc, s).filter((g) => g.judiciable && caseTruth(s, g.id, side)).length;
+          const want = sure >= 2 ? 'yes' : 'no';
+          v += s.impeachCase.allyLine === want ? -6 : s.day >= 3 ? (e.set === want ? 7 : -2) : -2;
+        }
       }
     }
     return v;
@@ -495,7 +504,7 @@ for (const sc of variants) {
   }
   const hh: Record<string, number> = {};
   const runs: { side: Side; role?: string; label: string }[] = sc.roles
-    ? sc.roles.map((r) => ({ side: r.side, role: r.id, label: `${r.side} · ${r.title}` }))
+    ? sc.roles.filter((r) => !process.env.ROLES || process.env.ROLES.split(',').includes(r.id)).map((r) => ({ side: r.side, role: r.id, label: `${r.side} · ${r.title}` }))
     : sc.playableSides.map((side) => ({ side, label: side }));
   for (const { side, role, label } of runs) {
     for (const policy of ['random', 'greedy'] as Policy[]) {
@@ -549,6 +558,8 @@ for (const sc of variants) {
           if (s.impeachCase.yes !== undefined) cs['찬성표'] = (cs['찬성표'] ?? 0) + s.impeachCase.yes;
           cs['여당 의석'] = (cs['여당 의석'] ?? 0) + s.parties.ruling.seats;
           cs['야당 의석'] = (cs['야당 의석'] ?? 0) + s.parties.opposition.seats;
+          cs['바른길당 의석'] = (cs['바른길당 의석'] ?? 0) + s.parties.ally.seats;
+          if (s.impeachCase.allyLine) cs[`당론 ${s.impeachCase.allyLine}`] = (cs[`당론 ${s.impeachCase.allyLine}`] ?? 0) + 1;
           if (s.impeachCase.crossed?.[side]) add('⚠');
         }
         ready1 += Number(s.flags.ch1Ready ?? 0);
@@ -564,6 +575,7 @@ for (const sc of variants) {
         const title = sc.endings.find((x) => x.id === e.endingId)!.title;
         dist[`${e.quadrant} ${title}`] = (dist[`${e.quadrant} ${title}`] ?? 0) + 1;
         perf += e.performance;
+        if (process.env.HHDIAG && s.impeachCase) { const k = `${e.quadrant} ${s.impeachCase.allyLine ?? '-'}/${s.impeachCase.court ?? s.impeachCase.stage}/${s.parties.ally.seats}석 p${e.performance} l${e.legitimacy}`; diag[k] = (diag[k] ?? 0) + 1; }
         legit += e.legitimacy;
         passed += Object.values(s.bills).filter((b) => b.status === 'passed' && !b.struck).length;
       }
@@ -590,9 +602,9 @@ for (const sc of variants) {
         console.log(`  청문 후보자당 평균 흠 ${((hear['흠'] ?? 0) / per).toFixed(2)}점 · ` + Object.entries(hear).filter(([k]) => k !== '흠').map(([k, v]) => `${k} ${Math.round((v / (k.startsWith('탄핵') ? N : per)) * 100)}%`).join(' / '));
       }
       if (sc.impeachCase) {
-        const votes = Object.entries(cs).filter(([k]) => !['찬성표', '여당 의석', '야당 의석'].includes(k)).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ');
+        const votes = Object.entries(cs).filter(([k]) => !['찬성표', '여당 의석', '야당 의석', '바른길당 의석'].includes(k) && !k.startsWith('당론')).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ');
         const voted = Object.entries(cs).filter(([k]) => k.startsWith('passed') || k.startsWith('failed')).reduce((a, [, v]) => a + v, 0);
-        console.log(`  소추 ${votes} · 평균 찬성 ${voted ? ((cs['찬성표'] ?? 0) / voted).toFixed(1) : '-'} · 총선 여당 ${((cs['여당 의석'] ?? 0) / N).toFixed(0)} 야당 ${((cs['야당 의석'] ?? 0) / N).toFixed(0)}`);
+        console.log(`  소추 ${votes} · 평균 찬성 ${voted ? ((cs['찬성표'] ?? 0) / voted).toFixed(1) : '-'} · 총선 여당 ${((cs['여당 의석'] ?? 0) / N).toFixed(0)} 야당 ${((cs['야당 의석'] ?? 0) / N).toFixed(0)} 바른길당 ${((cs['바른길당 의석'] ?? 0) / N).toFixed(0)} · 당론 yes ${cs['당론 yes'] ?? 0} free ${cs['당론 free'] ?? 0} no ${cs['당론 no'] ?? 0}`);
       }
       if (sc.byElection) console.log(`  재보궐 평균 ${(byWins / N).toFixed(2)}석 · 과반(3석+) ${Math.round((byMajor / N) * 100)}%`);
       if (sc.prologue) console.log(`  우선 과제 놓침 평균 ${(missed / N).toFixed(2)}개 · 원 구성 ${Object.entries(chairs).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

@@ -1,12 +1,13 @@
 /** 탄핵 정국 — 소추 사유·발의·표결·헌재 변론, 그리고 장 중간 총선 결과 */
 import { useState } from 'react';
 import {
-  canArgue, canCall, canCaseProbe, casePlayerDoes, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
+  canArgue, canCall, canCaseProbe, casePlayerDoes, playerParty, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
   type GameState, type PartyRole, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { ConfirmModal } from './common';
 import { CostTag } from './Clock';
+import { ALLY_LINE } from '../feedback';
 
 type Ask = { title: string; body: string; label: string; run: () => void };
 
@@ -32,7 +33,9 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const floorDelegated = !does('file') && (st.stage === 'draft' || st.stage === 'filed');
 
   const guide =
-    st.stage === 'draft'
+    playerParty(sc, s) === 'ally' && (st.stage === 'draft' || st.stage === 'filed')
+      ? `${s.parties[P].name}은 ${s.parties.ally.name} 없이 의결선 ${cfg.passSeats}에 닿지 못합니다. 소추 쪽이 확인한 사유가 사실인지, 헌재가 판단할 사유인지 보고 당론을 정하세요. 당론은 표결 전까지 바꿀 수 있지만, 바꿀 때마다 대가가 따릅니다.`
+      : st.stage === 'draft'
       ? prosecutor
         ? `소추 사유를 고르고 ${cfg.fileFrom}~${cfg.fileTo}일째에 발의하세요(재적 과반 ${cfg.proposeSeats}명 서명). 사유를 넣을수록 명분이 쌓여 표가 모이지만, 헌재가 판단하지 않는 사유는 「무리한 소추」로 정당성을 깎습니다. 사실 여부는 「사실 확인」으로 미리 알 수 있습니다.`
         : `${s.parties[P].name}이 소추 사유를 고르는 중입니다(${cfg.fileTo}일째까지 발의). 우리는 사유가 사실인지 압니다. 발의 전에 바른길당 관계를 되살리고, 상대 의원을 흔들어 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
@@ -46,7 +49,12 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             ? '헌재 결정이 나왔습니다.'
             : st.stage === 'failed' ? '소추안이 부결됐습니다.' : st.stage === 'lapsed' ? '표결 기한을 넘겨 소추안이 폐기됐습니다.' : '소추안은 발의되지 않았습니다.';
 
-  const delegatedNote = floorDelegated
+  const leadsAlly = playerParty(sc, s) === 'ally';
+  const delegatedNote = leadsAlly
+    ? st.stage === 'draft' || st.stage === 'filed'
+      ? `당신은 ${s.parties.ally.name}(${s.parties.ally.seats}석)을 이끕니다. ${playerRole(sc, s)?.home?.label ?? '대표실'}에서 당론을 정하세요 — 찬성이면 우리 표 대부분이 찬성으로, 불참이면 대부분 빠집니다. 성과는 당론이 옳았는가(인용이면 찬성, 저지·기각이면 불참이 옳음)와 총선 의석으로, 정당성은 우리 당의 중도 신뢰로 매깁니다.${st.allyLine ? ` 지금 당론: ${ALLY_LINE[st.allyLine]}.` : ' 아직 당론이 없습니다.'}`
+      : `당론: ${st.allyLine ? ALLY_LINE[st.allyLine] : '정하지 않음'}. 이제 결과를 감당하며 총선까지 당을 지키세요.`
+    : floorDelegated
     ? prosecutor
       ? `사유 고르기·발의·표결 요구는 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
       : `표결 지연 같은 국회 일은 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
@@ -87,7 +95,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
               {st.stage === 'draft' && <span className="absolute inset-y-[-3px] w-0.5 bg-lamp" style={{ left: `${(f.propose / total) * 100}%` }} />}
             </div>
             <div className="text-[11px] leading-relaxed text-ink-300">
-              {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally} · 무소속·기타 약 {f.parts.independent}
+              {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally}{st.allyLine && <b className="text-paper" data-testid="case-ally-line">{` (당론: ${ALLY_LINE[st.allyLine]})`}</b>} · 무소속·기타 약 {f.parts.independent}
               {f.parts.push !== 0 && ` · 설득 ${f.parts.push > 0 ? '+' : ''}${f.parts.push}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
             </div>
             {st.stage === 'filed' && nightsLeft !== undefined && (

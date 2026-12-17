@@ -4,7 +4,7 @@
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
 import { hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
-import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -23,6 +23,7 @@ export function describePath(path: string, actor: Side, player: Side, sc?: Scena
   const whose = (side: string) => (side === player ? '' : '상대 ');
   const mine = (side: string): 1 | -1 => (side === player ? 1 : -1);
   if ((abs[0] === 'ruling' || abs[0] === 'opposition') && abs[1] === 'gauges') return { label: `${whose(abs[0])}${GAUGE[abs[2]] ?? abs[2]}`, sign: mine(abs[0]) };
+  if (abs[0] === 'ally' && abs[1] === 'gauges') return { label: `${sc?.parties.find((p) => p.role === 'ally')?.name ?? '협력정당'} ${GAUGE[abs[2]] ?? abs[2]}`, sign: 1 };
   if (abs[0] === 'parties' && abs[2] === 'gauges') return { label: `${whose(abs[1])}${GAUGE[abs[3]] ?? abs[3]}`, sign: mine(abs[1]) };
   if (abs[0] === 'world') {
     if (abs[1] === 'allyRelation') return { label: '협력정당 관계', sign: player === 'ruling' ? 1 : -1 };
@@ -36,6 +37,9 @@ export function describePath(path: string, actor: Side, player: Side, sc?: Scena
   return null;
 }
 
+/** 협력정당 당론 이름 */
+export const ALLY_LINE: Record<string, string> = { yes: '소추 찬성', free: '자유 투표', no: '표결 불참' };
+
 const billTitle = (sc: Scenario | undefined, id: string) => sc?.bills.find((b) => b.id === id)?.title ?? id;
 
 export function effectChips(effects: Effect[] | undefined, actor: Side, player: Side, sc?: Scenario): Chip[] {
@@ -44,6 +48,10 @@ export function effectChips(effects: Effect[] | undefined, actor: Side, player: 
     const bill = e.path.match(/^bills\.(\w+)\.status$/);
     if (bill && e.set === 'withheld') {
       out.push({ label: `「${billTitle(sc, bill[1])}」 이번 회기 보류`, good: player === 'opposition' });
+      continue;
+    }
+    if (e.path === 'impeachCase.allyLine' && typeof e.set === 'string') {
+      out.push({ label: `당론 → ${ALLY_LINE[e.set] ?? e.set}`, good: true });
       continue;
     }
     if (e.delta === undefined || e.delta === 0) continue;
@@ -92,6 +100,12 @@ export function metrics(sc: Scenario, s: GameState): Metrics {
   m.legit = { label: '예상 정당성', value: pv.legitimacy, sign: 1, max: 100 };
   for (const k of ['centrist', 'base', 'unity']) {
     m[`me.${k}`] = { label: GAUGE[k], value: s.parties[me].gauges[k as 'base'], sign: 1, max: 100 };
+  }
+  // 협력정당 대표: 내 당 게이지
+  if (playerParty(sc, s) === 'ally') {
+    for (const k of ['approval', 'centrist', 'base', 'unity']) {
+      m[`party.${k}`] = { label: `${s.parties.ally.name} ${GAUGE[k] ?? '지지율'}`, value: s.parties.ally.gauges[k as 'base'], sign: 1, max: 100 };
+    }
   }
   for (const k of ['centrist', 'base', 'unity']) {
     m[`op.${k}`] = { label: `상대 ${GAUGE[k]}`, value: s.parties[op].gauges[k as 'base'], sign: -1, max: 100 };

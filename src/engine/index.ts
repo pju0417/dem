@@ -6,7 +6,7 @@ export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControv
 export { canUse, validTarget } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
-export { roleById, playerRole, roleAllows, playerHandlesMedia, venueOf } from './roles';
+export { roleById, playerRole, playerParty, roleAllows, playerHandlesMedia, venueOf } from './roles';
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
 export { scoreGeneric, stanceAllows, committeeScore } from './ai';
 export { briefEffects } from './reducer';

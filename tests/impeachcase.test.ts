@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { previewEnding, reduce, type GameState, type Scenario, type Side } from '../src/engine';
 import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, prosecutorOf } from '../src/engine/impeachCase';
+import { selectEnding } from '../src/engine/endings';
 import { electionNight, electionSeats, electionShares } from '../src/engine/election';
 import { Rng } from '../src/engine/rng';
 import { createGame } from './start';
@@ -318,5 +319,69 @@ describe('탄핵 정국 — 역할(대통령·당 대표)', () => {
     expect(can('p_counsel', s)).toBe(true);
     decideCourt(sc, s, new Rng(1));
     expect(s.impeachCase!.suspended).toBe(s.impeachCase!.court === 'upheld');
+  });
+});
+
+describe('탄핵 정국 — 역할(국무총리·바른길당 대표)', () => {
+  const startAs = (role: string, seed = 7) => {
+    const r = sc.roles!.find((x) => x.id === role)!;
+    return toStrategy(sc, createGame(sc, r.side, seed, { role }));
+  };
+  const act = (s: GameState, id: string) => reduce(sc, s, { type: 'act', actionId: id });
+  it('바른길당 대표는 소추 조작을 하지 않고, 당론으로 바른길당 표를 움직인다', () => {
+    const s = startAs('a_leader');
+    expect(reduce(sc, s, { type: 'caseDraft', groundId: 'G1', on: true })).toBe(s);
+    const base = caseForecast(sc, s).parts.ally;
+    const yes = act(s, 'a_yes');
+    expect(yes.impeachCase!.allyLine).toBe('yes');
+    expect(caseForecast(sc, yes).parts.ally).toBe(Math.round(s.parties.ally.seats * 0.9));
+    const no = act(s, 'a_no');
+    expect(no.impeachCase!.allyLine).toBe('no');
+    expect(caseForecast(sc, no).parts.ally).toBeLessThan(base);
+  });
+  it('바른길당 대표의 성과 — 당론이 옳았는가(인용이면 찬성, 저지·기각이면 불참) + 의석', () => {
+    const s = clone(startAs('a_leader'));
+    const k = cfg.score.party!;
+    s.parties.ally.seats = 0;
+    s.impeachCase!.allyLine = 'yes';
+    s.impeachCase!.stage = 'passed';
+    s.impeachCase!.court = 'upheld';
+    expect(casePerformance(sc, s, 'opposition', 'ally')).toBe(k.line);
+    s.impeachCase!.court = 'dismissed';
+    expect(casePerformance(sc, s, 'opposition', 'ally')).toBe(Math.round(k.line / 2));
+    s.impeachCase!.allyLine = 'no';
+    expect(casePerformance(sc, s, 'opposition', 'ally')).toBe(k.line);
+    s.impeachCase!.stage = 'failed';
+    s.impeachCase!.court = undefined;
+    expect(casePerformance(sc, s, 'opposition', 'ally')).toBe(k.line);
+    s.parties.ally.seats = k.seatPar;
+    expect(casePerformance(sc, s, 'opposition', 'ally')).toBe(k.line + k.seats);
+  });
+  it('바른길당 대표의 판에서는 바른길당 게이지가 정당성 축이 된다', () => {
+    const s = clone(startAs('a_leader'));
+    s.parties.ally.gauges.centrist = 90;
+    const hi = previewEnding(sc, s).legitimacy;
+    s.parties.ally.gauges.centrist = 10;
+    expect(previewEnding(sc, s).legitimacy).toBeLessThan(hi);
+  });
+  it('총리는 소추 조작을 하지 않고, 가결되면 권한대행 카드가 열린다', () => {
+    const s = clone(startAs('r_pm'));
+    expect(reduce(sc, s, { type: 'caseDelay' })).toBe(s);
+    expect(act(s, 'pm_acting')).toBe(s);
+    s.impeachCase!.stage = 'passed';
+    s.impeachCase!.suspended = true;
+    expect(act(s, 'pm_acting')).not.toBe(s);
+  });
+  it('역할 전용 엔딩 — 같은 4분면이면 역할 엔딩이 일반 엔딩보다 먼저', () => {
+    for (const [role, side] of [['a_leader', 'opposition'], ['r_pm', 'ruling']] as const) {
+      const s = startAs(role);
+      for (const q of ['HH', 'HL', 'LH', 'LL'] as const) {
+        const e = selectEnding(sc, s, side, q);
+        expect(e.when?.[0]?.value, `${role} ${q}`).toBe(role);
+        expect(e.quadrant).toBe(q);
+      }
+    }
+    const other = startAs('o_floor');
+    expect(selectEnding(sc, other, 'opposition', 'HH').when?.some((c) => c.path === 'playerRole')).toBeFalsy();
   });
 });

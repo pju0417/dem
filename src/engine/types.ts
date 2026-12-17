@@ -46,6 +46,10 @@ export interface Role {
   aide?: string;
   /** 진영 대신 역할로 고르는 시나리오(시계 모드)의 선택 카드 소개 — 없으면 sideIntro */
   intro?: { goal: string; strengths: string[]; risks: string[] };
+  /** 진영의 주 정당이 아닌 정당을 이끄는 인물(예: 협력정당 대표) — 정당성·성과·총선을 이 정당 기준으로 본다. 화면은 당적 없는 인물처럼 진영을 여당/야당으로 부른다 */
+  party?: PartyRole;
+  /** 탄핵 정국에서 직접 하는 소추 조작 (없으면 맡은 무대로 정한다) */
+  caseOps?: CaseOp[];
 }
 
 /**
@@ -1050,8 +1054,15 @@ export interface ImpeachCaseConfig {
   score: {
     prosecutor: { passed: number; upheld: number; perRecognized: number; seats: number; seatPar: number };
     defender: { blocked: number; dismissed: number; seats: number; seatPar: number };
+    /** 협력정당을 이끄는 역할(Role.party) — 정한 당론대로 끝나면 line, 자유 투표면 free, 그리고 총선 의석 */
+    party?: { line: number; free: number; seats: number; seatPar: number };
   };
+  /** 협력정당 당론(impeachCase.allyLine)이 정해졌을 때의 찬성 비율 (기본 찬성 0.9·불참 0.1, 자유 투표는 계산값) */
+  allyLineShare?: { yes: number; no: number };
+  /** 표결 결과에 따라 당론을 정한 협력정당이 받는 것 — 경로는 절대 경로(ally.gauges…) */
+  allyLineEffects?: Partial<Record<AllyLine, { passed?: Effect[]; blocked?: Effect[] }>>;
 }
+export type AllyLine = 'yes' | 'free' | 'no';
 export type CaseStage = 'draft' | 'filed' | 'passed' | 'failed' | 'lapsed' | 'dropped';
 export interface CaseGroundState {
   truth: boolean;
@@ -1084,6 +1095,8 @@ export interface CaseState {
   court?: 'upheld' | 'dismissed';
   /** 직무 정지 중 (가결~기각, 인용되면 그대로) — 행동 조건 impeachCase.suspended */
   suspended?: boolean;
+  /** 협력정당 당론 (경로 impeachCase.allyLine, 효과 set) */
+  allyLine?: AllyLine;
 }
 
 /** ── 장 중간 총선 ── 그날 밤 의석을 다시 짠다. 득표율 = 기본 + 정당성·지지율, 의석은 득표율^gamma 비례 */

@@ -24,6 +24,14 @@ export function electionShares(sc: Scenario, s: GameState): Record<PartyRole, nu
       const start = sc.parties.find((p) => p.role === side)?.gauges?.approval ?? s.parties[side].gauges.approval;
       v += e.k.legit * (legitimacyOf(s, side) - 50) + e.k.approval * (s.parties[side].gauges.approval - start);
     }
+    else {
+      // 협력정당·무소속은 시나리오가 게이지를 준 정당만 움직인다(그 정당을 이끄는 역할이 있을 때)
+      const def = sc.parties.find((p) => p.role === r)?.gauges;
+      if (def) {
+        const g = s.parties[r].gauges;
+        v += e.k.legit * (g.centrist - def.centrist) + e.k.approval * (g.approval - def.approval);
+      }
+    }
     raw[r] = Math.max(0.02, v);
   }
   const sum = ROLES.reduce((n, r) => n + raw[r], 0);

@@ -5,7 +5,7 @@
  * 파일이 없으면 Art 컴포넌트가 플레이스홀더를 그린다. 슬롯 목록 문서는 `npm run art:slots`로 갱신.
  * (순수 데이터 모듈 — Vite 의존성 없음. scripts/art-slots.ts에서도 import 한다.)
  */
-import type { Scenario } from '../../engine/types';
+import type { PartyRole, Scenario } from '../../engine/types';
 
 export interface ArtSlot {
   id: string;
@@ -56,7 +56,7 @@ export const coverSlot = (key: string, title: string): ArtSlot => ({
 });
 
 export function scenarioSlots(sc: Scenario): ArtSlot[] {
-  const p = (side: 'ruling' | 'opposition') => sc.parties.find((x) => x.role === side)!;
+  const p = (side: PartyRole) => sc.parties.find((x) => x.role === side)!;
   return [
     coverSlot(sc.id, sc.title),
     ...(['ruling', 'opposition'] as const).map((side) => ({
@@ -67,7 +67,7 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
     ...(sc.roles ?? []).map((r) => {
       const party = p(r.side);
       const title = r.nonpartisan ? r.title : `${party.name} ${r.title}`;
-      const color = r.nonpartisan ? '당적 없는 인물의 초상은 중립 톤.' : `넥타이·배지 등 소품에만 정당 색(${party.color}).`;
+      const color = r.party ? `넥타이·배지 등 소품에만 정당 색(${p(r.party).color}).` : r.nonpartisan ? '당적 없는 인물의 초상은 중립 톤.' : `넥타이·배지 등 소품에만 정당 색(${party.color}).`;
       return {
         id: `${sc.id}/role-${r.id}`, w: 768, h: 768,
         where: `인물 선택 카드·헤더 초상 — ${title}`,
@@ -83,7 +83,7 @@ export function scenarioSlots(sc: Scenario): ArtSlot[] {
     ...(sc.roles ?? []).filter((r) => r.aide).map((r) => ({
       id: `${sc.id}/aide-${r.id}`, w: 512, h: 512,
       where: `아침 브리핑·보좌관 조언${r.nonpartisan ? '·법안 보고' : ''} — ${r.aide} 초상 (원형으로 잘림)`,
-      brief: `${r.aide}의 상반신. 얼굴이 잘 보이는 창작 인물 초상. ${r.nonpartisan ? '정당 색 없이 중립 톤.' : `소품에만 정당 색(${p(r.side).color}).`}`,
+      brief: `${r.aide}의 상반신. 얼굴이 잘 보이는 창작 인물 초상. ${r.party ? `소품에만 정당 색(${p(r.party).color}).` : r.nonpartisan ? '정당 색 없이 중립 톤.' : `소품에만 정당 색(${p(r.side).color}).`}`,
     })),
     ...(['ruling', 'opposition'] as const).filter((side) => sc.briefing?.[side]).map((side) => ({
       id: `${sc.id}/brief-${side}`, w: 512, h: 512,
