@@ -38,20 +38,17 @@ export function EffectChips({ chips: all, className = '', size = 'sm', always }:
 function AxisBar({ label, value, color }: { label: string; value: number; color: string }) {
   const high = value >= 50;
   return (
-    <div>
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="font-black text-paper">{label}</span>
-        <span className={`text-xl font-black tabular-nums ${high ? 'text-good' : 'text-bad'}`}>{value}</span>
-      </div>
-      <div className="relative mt-1 h-2.5 overflow-hidden rounded-full bg-white/5">
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      <span className="shrink-0 text-xs font-black text-paper">{label}</span>
+      <div className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/5">
         <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ background: color }} animate={{ width: `${value}%` }} transition={{ type: 'spring', stiffness: 90, damping: 18 }} />
         <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-lamp" title="50 — 이 선을 넘어야 '높음'" />
       </div>
+      <span className={`shrink-0 text-lg font-black tabular-nums ${high ? 'text-good' : 'text-bad'}`}>{value}</span>
     </div>
   );
 }
 
-/** 목표 — 엔딩을 가르는 두 축(성과·정당성). 어떤 엔딩이 될지는 미리 알려 주지 않는다 */
 export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const side = s.playerSide;
   const party = playerParty(sc, s);
@@ -60,17 +57,16 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const left = sc.days - s.day + (s.phase === 'evening' ? 0 : 1);
   const [info, setInfo] = useState(false);
   return (
-    <Panel ornate className="p-3">
-      <div className="flex items-center justify-between gap-2" data-testid="objective">
-        <span className="text-xs font-black tracking-[0.14em] text-lamp-dim">🎯 목표 — 성과와 정당성</span>
-        <span className="ml-auto text-xs text-ink-400">남은 날 {left}</span>
-        <InfoButton open={info} onClick={() => setInfo(!info)} label="목표 설명" />
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-4">
+    <Panel className="px-3 py-1.5">
+      {/* 점수는 늘 보이되 한 줄로 — 설명은 ⓘ 안에 */}
+      <div className="flex items-center gap-3" data-testid="objective">
+        <span className="shrink-0 text-sm" aria-label="목표">🎯</span>
         <AxisBar label="성과" value={pv.performance} color={color} />
         <AxisBar label="정당성" value={pv.legitimacy} color={color} />
+        <InfoButton open={info} onClick={() => setInfo(!info)} label="목표 설명" />
       </div>
       <InfoText open={info}>
+        <p><b className="text-paper">목표</b> — 남은 날 {left}일 동안 두 점수를 끌어올리세요.</p>
         <p><b className="text-paper">성과</b> — {sc.impeachCase && party !== side ? '당론이 옳았다고 판명될수록(인용되면 찬성, 저지·기각되면 불참이 옳음 · 자유 투표는 조금), 그리고 총선 의석으로 쌓입니다.' : sc.impeachCase ? (side === prosecutorOf(sc.impeachCase) ? '소추안 가결·헌재 인용·인정된 사유·총선 의석으로 쌓입니다.' : '소추를 부결·폐기로 막거나 헌재에서 기각되면, 그리고 총선 의석으로 쌓입니다.') : side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
         <p><b className="text-paper">정당성</b> — 정당성 점수와 {party !== side ? `${s.parties[party].name} ` : ''}중도 신뢰의 평균. 무리수·스캔들에 깎입니다.</p>
         <p>회기가 끝나면 두 점수로 결말이 갈립니다. 둘 다 50(가운데 선)을 넘기는 것이 최선.{sc.impeachCase ? " 헌재 결정과 총선 결과가 반영됩니다." : " 헌재 판단·회기 후 수사는 아직 반영 전입니다."}</p>

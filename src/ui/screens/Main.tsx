@@ -622,11 +622,14 @@ export function Main() {
   const { game: s, dispatch, goTitle, openTutorial } = useGame();
   const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('actions');
   const [direct, setDirect] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   if (!s) return null;
   const sc = scenarioOf(s);
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
+  // 접어 둘 때는 내가 한 일을 빼고(이미 안다) 상대·동료·사건 중 최근 3건만
+  const shownLog = today.filter((l) => whoDid(s, l, false).who !== 'me').slice(-3);
   const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
 
   const situation = (
@@ -642,10 +645,19 @@ export function Main() {
       <PartyGauges s={s} side={s.playerSide} dim={playerParty(sc, s) !== s.playerSide} />
       <PartyGauges s={s} side={otherSide(s.playerSide)} dim />
       <Panel className="p-3">
-        <SectionTitle className="mb-2">오늘의 기록</SectionTitle>
+        <button onClick={() => setLogOpen(!logOpen)} aria-expanded={logOpen} data-testid="today-log" className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
+          <span>
+            <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">오늘의 기록</span>
+            {!logOpen && (
+              <span className="block text-xs text-ink-400">
+                {today.length === 0 ? "아직 없음" : `${shownLog.length < today.length ? `최근 남이 한 일 ${shownLog.length}건 · ` : ""}전체 ${today.length}건 펼치기`}
+              </span>
+            )}
+          </span>
+          {today.length > 0 && <span className={`text-ink-300 transition ${logOpen ? 'rotate-180' : ''}`}>▾</span>}
+        </button>
         <ul className="space-y-1 text-xs text-ink-300">
-          {today.length === 0 && <li className="text-ink-400">아직 없음</li>}
-          {today.map((l, i) => {
+          {(logOpen ? today : shownLog).map((l, i) => {
             const w = whoDid(s, l, false);
             const tag = whoTag(w.who, identity(sc, s).nonpartisan, s.playerSide);
             const c = w.who === 'rival' ? s.parties[otherSide(s.playerSide)].color : w.who === 'ally' ? s.parties.ally.color : w.who === 'none' ? undefined : me.color;
