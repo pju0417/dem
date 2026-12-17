@@ -958,6 +958,8 @@ export interface ImpeachConfig {
   causeAt: number;
   failed: SidedEffects;
   failedCause: SidedEffects;
+  /** 재판관 수·인용 정족수 (기본 9·6) — 인용 확률을 재판관 한 명씩의 판단으로 나눠 굴린다 */
+  court?: { judges: number; needed: number };
   /** 헌재 인용 확률 = courtBase + courtPerPoint×흠 (회기 뒤) */
   courtBase: number;
   courtPerPoint: number;
@@ -992,6 +994,8 @@ export interface ImpeachState {
   yes?: number;
   result?: 'passed' | 'failed' | 'void';
   court?: 'upheld' | 'dismissed';
+  /** 인용 의견을 낸 재판관 수 */
+  courtVotes?: number;
 }
 export interface HearingState {
   nominees: Record<string, NomineeState>;

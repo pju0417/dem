@@ -12,6 +12,8 @@ import type { Rng } from './rng';
 import { applyEffects } from './paths';
 import { log } from './actions';
 import { canSpend, spend, travelTime, type TimeCost } from './clock';
+import { seatTotal } from './rules';
+import { ballotYes, courtResult, judgeVotes, perJudgeChance } from './impeachCore';
 
 /** 시나리오 구도: 정부 쪽(지명하는 쪽)과 견제 쪽 */
 export const TARGET: Side = 'ruling';
@@ -350,7 +352,8 @@ export function impeachForecast(sc: Scenario, s: GameState): { yes: number; need
   const defect = Math.max(0, Math.round(d.base + d.perPoint * v + (d.unityPivot - s.parties[TARGET].gauges.unity) / 4 + (imp.appeal ? d.appeal : 0) - (imp.whip ? d.whip : 0)));
   const ally = v >= i.allyAt ? s.parties.ally.seats : 0;
   const ind = Math.round(s.parties.independent.seats * i.independentShare);
-  return { yes: s.parties[ATTACKER].seats + ally + ind + Math.min(defect, s.parties[TARGET].seats), needed: i.passSeats, defect };
+  const yes = ballotYes({ own: s.parties[ATTACKER].seats, cross: Math.min(defect, s.parties[TARGET].seats), ally, independent: ind, max: seatTotal(sc, s) });
+  return { yes, needed: i.passSeats, defect };
 }
 
 function impeachVote(sc: Scenario, s: GameState, rng: Rng) {
@@ -360,8 +363,9 @@ function impeachVote(sc: Scenario, s: GameState, rng: Rng) {
   const n = nomineeById(sc, imp.nomineeId)!;
   const v = s.hearing!.nominees[imp.nomineeId].verdict ?? 0;
   const f = impeachForecast(sc, s);
-  const noise = Math.floor(rng.next() * 7) - 3;
-  imp.yes = Math.max(0, f.yes + Math.min(noise, s.parties[TARGET].seats - Math.min(f.defect, s.parties[TARGET].seats)));
+  // 흔들림 ±3 — 건너올 수 있는 표는 상대 의석까지만
+  const noise = Math.min(Math.floor(rng.next() * 7) - 3, s.parties[TARGET].seats - Math.min(f.defect, s.parties[TARGET].seats));
+  imp.yes = ballotYes({ own: f.yes, noise, max: seatTotal(sc, s) });
   const office = n.office.replace(' 후보자', '');
   if (imp.yes >= i.passSeats) {
     imp.result = 'passed';
@@ -383,14 +387,17 @@ export function resolveImpeachCourt(sc: Scenario, s: GameState, rng: Rng) {
   const i = sc.hearing!.impeachment!;
   const v = s.hearing!.nominees[imp.nomineeId].verdict ?? 0;
   const office = nomineeById(sc, imp.nomineeId)!.office.replace(' 후보자', '');
-  if (rng.chance(Math.min(0.95, i.courtBase + i.courtPerPoint * v))) {
+  // 인용 확률은 그대로, 재판관 한 명씩의 판단으로 나눠 굴린다(탄핵 정국과 같은 9명·6명)
+  const { judges, needed } = i.court ?? { judges: 9, needed: 6 };
+  imp.courtVotes = judgeVotes(rng, judges, perJudgeChance(Math.min(0.95, i.courtBase + i.courtPerPoint * v), judges, needed));
+  if (courtResult(imp.courtVotes, needed) === 'upheld') {
     imp.court = 'upheld';
     applySided(s, i.upheld);
-    log(s, `헌법재판소, ${office} 탄핵 인용 — 파면`, ATTACKER, 'good');
+    log(s, `헌법재판소, ${office} 탄핵 인용 — 파면 (재판관 ${imp.courtVotes}명 인용)`, ATTACKER, 'good');
   } else {
     imp.court = 'dismissed';
     applySided(s, i.dismissed);
-    log(s, `헌법재판소, ${office} 탄핵 기각 — 직무 복귀`, TARGET, 'good');
+    log(s, `헌법재판소, ${office} 탄핵 기각 — 직무 복귀 (인용 의견 ${imp.courtVotes}명, ${needed}명에 못 미침)`, TARGET, 'good');
   }
 }
 

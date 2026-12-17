@@ -14,6 +14,7 @@ import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
 import { clamp } from './rules';
 import { caseMemberSwing } from './members';
+import { ballotYes, courtResult, thresholdVotes } from './impeachCore';
 
 export const caseOn = (sc: Scenario, s: GameState) => !!sc.impeachCase && !!s.impeachCase;
 export const prosecutorOf = (cfg: ImpeachCaseConfig): Side => cfg.prosecutor;
@@ -86,7 +87,7 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
   const members = caseMemberSwing(sc, s);
   const noise = rng && v.noise ? Math.round((rng.next() * 2 - 1) * v.noise) : 0;
   const max = p.seats + s.parties.ally.seats + n;
-  const yes = Math.max(0, Math.min(max, p.seats - defect + ally + independent + push + members + noise));
+  const yes = ballotYes({ own: p.seats, defect, ally, independent, push: push + members, noise, max });
   return { yes, needed: cfg.passSeats, propose: cfg.proposeSeats, parts: { prosecutor: p.seats - defect, defect, ally, independent, push, members } };
 }
 
@@ -296,8 +297,8 @@ export function decideCourt(sc: Scenario, s: GameState, rng: Rng) {
     if (gs.recognized) total += g.severity;
     log(s, `헌재: 「${g.label}」 — ${gs.recognized ? '위반 인정' : '인정하지 않음'}`, gs.recognized ? prosecutorOf(cfg) : defenderOf(cfg));
   }
-  st.courtVotes = (st.judges ?? []).filter((t) => t <= total).length;
-  st.court = st.courtVotes >= c.needed ? 'upheld' : 'dismissed';
+  st.courtVotes = thresholdVotes(st.judges ?? [], total);
+  st.court = courtResult(st.courtVotes, c.needed);
   if (st.court === 'upheld') {
     applySided(s, cfg, cfg.upheld);
     log(s, `⚖ 헌법재판소, 탄핵 인용 — ${cfg.office} 파면 (게임 속 결과)`, prosecutorOf(cfg), 'good');
