@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
-  canKeep, canVisit, forecastBill, memberById, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
+  canKeep, canVisit, forecastBill, memberById, promiseKindsOn, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
   type GameState, type Scenario, type Side,
 } from '../src/engine';
 import { createGame } from './start';
@@ -168,7 +168,7 @@ describe('약속 장부', () => {
     for (let seed = 1; seed < 80; seed++) {
       const s = game('r_floor', seed);
       for (const m of sc.members!.filter((x) => x.party !== 'ruling')) {
-        const k = rules.promiseKinds.ruling.find((x) => x.want === m.wants)!;
+        const k = promiseKindsOn(sc, s, 'ruling', m).find((x) => x.want === m.wants)!;
         const bill = sc.bills.find((b) => canVisit(sc, s, m.id, 'promise', b.id, k.id));
         if (!bill) continue;
         const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: 'promise', billId: bill.id, promiseKind: k.id });
@@ -210,5 +210,49 @@ describe('시간 모드가 없는 판', () => {
     const s = createGame(std, 'ruling', 3);
     expect(s.members).toBeUndefined();
     expect(memberSwing(s, 'B1')).toBe(0);
+  });
+});
+
+describe('약속은 받을 수 있는 사람에게만', () => {
+  const memberOf = (party: string, want?: string) => sc.members!.find((m) => m.party === party && (!want || m.wants === want))!;
+  it('다른 당 의원에게 우리 당 지도부 선거·당 보직을 약속할 수 없다', () => {
+    const s = game('o_hopeful');
+    const ids = promiseKindsOn(sc, s, 'opposition', memberOf('ruling', 'leader')).map((k) => k.id);
+    expect(ids).not.toContain('o_p_leader');
+    expect(ids).not.toContain('o_p_post');
+    expect(ids).toContain('o_p_voice');
+    const r = game('r_floor');
+    const rids = promiseKindsOn(sc, r, 'ruling', memberOf('opposition', 'leader')).map((k) => k.id);
+    expect(rids).not.toContain('r_p_leader');
+    expect(rids).not.toContain('r_p_stage');
+  });
+  it('같은 당 의원에게는 지도부 선거 지지를, 무소속에게는 당 밖 약속만', () => {
+    const s = game('o_hopeful');
+    expect(promiseKindsOn(sc, s, 'opposition', memberOf('opposition', 'leader')).map((k) => k.id)).toContain('o_p_leader');
+    const ind = promiseKindsOn(sc, s, 'opposition', memberOf('independent')).map((k) => k.id);
+    expect(ind).not.toContain('o_p_leader');
+    expect(ind).not.toContain('o_p_post');
+  });
+  it('어느 의원이 무엇을 원하든, 양 진영 모두 맞춰 줄 약속이 하나는 있다', () => {
+    for (const role of ['r_floor', 'o_floor'] as const) {
+      const s = game(role);
+      for (const m of sc.members!) expect(promiseKindsOn(sc, s, s.playerSide, m).some((k) => k.want === m.wants)).toBe(true);
+    }
+  });
+  it('엔진도 막는다 — 다른 당 의원에게 지도부 선거 약속으로는 찾아갈 수 없다', () => {
+    const s = game('o_hopeful');
+    const m = memberOf('ruling', 'leader');
+    for (const b of sc.bills) expect(canVisit(sc, s, m.id, 'promise', b.id, 'o_p_leader')).toBe(false);
+  });
+});
+
+describe('약속 — 탄핵 시나리오의 바른길당 대표', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('바른길당 대표에게 「우리 당」은 바른길당 — 새솔당 의원에게는 지도부 선거를 약속할 수 없다', () => {
+    const s = createGame(s4, 'opposition', 1, { role: 'a_leader' });
+    const ally = s4.members!.find((m) => m.party === 'ally' && m.wants === 'leader')!;
+    const opp = s4.members!.find((m) => m.party === 'opposition' && m.wants === 'leader')!;
+    expect(promiseKindsOn(s4, s, 'opposition', ally).map((k) => k.id)).toContain('o_p_leader');
+    expect(promiseKindsOn(s4, s, 'opposition', opp).map((k) => k.id)).not.toContain('o_p_leader');
   });
 });

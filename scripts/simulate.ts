@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -57,7 +57,7 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
       for (const b of askTargets(sc, s)) {
         if (!canAskOn(sc, s, s.playerSide, m.id, b.id)) continue;
         if (canVisit(sc, s, m.id, 'persuade', b.id)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
-        const k = promiseKindsFor(sc, s.playerSide).find((x) => x.want === m.wants);
+        const k = promiseKindsOn(sc, s, s.playerSide, m).find((x) => x.want === m.wants);
         if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
       }
     }

@@ -695,11 +695,16 @@ export interface MemberApproach {
   ap?: number;
 }
 
+/** 약속하는 쪽에서 본 의원과의 관계 — 같은 당 / 다른 당 / 무소속 */
+export type MemberTie = 'own' | 'other' | 'independent';
+
 export interface PromiseKind {
   id: string;
   label: string;
   desc: string;
   want: MemberWant;
+  /** 이 약속을 건넬 수 있는 의원 (없으면 누구에게나). 당 보직·지도부 선거처럼 같은 당 안에서만 말이 되는 약속은 ['own'] */
+  to?: MemberTie[];
   /** 며칠 안에 지켜야 하나 */
   due: number;
   keepMinutes: number;

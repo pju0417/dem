@@ -5,9 +5,9 @@
  */
 import { sessionClosed } from './chapters';
 import type {
-  Bill, BillCategoryKey, GameState, MemberApproach, MemberConfig, MemberStance, MemberState, PartyRole, PromiseEntry, PromiseKind, Scenario, Side,
+  Bill, BillCategoryKey, GameState, MemberApproach, MemberConfig, MemberStance, MemberState, MemberTie, PartyRole, PromiseEntry, PromiseKind, Scenario, Side,
 } from './types';
-import { playerRole } from './roles';
+import { playerParty, playerRole } from './roles';
 import regionData from '../data/regions.json';
 
 /** 권역 이름 (시간 모드가 아니어서 clock.regions가 없을 때) */
@@ -201,6 +201,18 @@ export const approachById = (sc: Scenario, id: string): MemberApproach | undefin
 
 export const promiseKindsFor = (sc: Scenario, side: Side): PromiseKind[] => sc.memberRules?.promiseKinds[side] ?? [];
 
+/** 약속하는 쪽(그 진영의 당 — 플레이어면 역할의 당)에서 본 의원과의 관계 */
+export function tieOf(sc: Scenario, s: GameState, side: Side, m: MemberConfig): MemberTie {
+  const party = side === s.playerSide ? playerParty(sc, s) : side;
+  return m.party === party ? 'own' : m.party === 'independent' ? 'independent' : 'other';
+}
+
+/** 이 의원에게 건넬 수 있는 약속 — 다른 당 의원에게 우리 당 지도부 선거 지지를 약속할 수는 없다 */
+export const promiseKindsOn = (sc: Scenario, s: GameState, side: Side, m: MemberConfig): PromiseKind[] => {
+  const tie = tieOf(sc, s, side, m);
+  return promiseKindsFor(sc, side).filter((k) => !k.to || k.to.includes(tie));
+};
+
 export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: MemberApproach): TimeCost {
   const r = reachMember(sc, s, m);
   return { work: a.minutes, travel: r.travel, total: a.minutes + r.travel, to: r.place };
@@ -264,7 +276,7 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
   if (!reachMember(sc, s, m).ok) return false;
   if (a.kind !== 'chat') {
     if (!billId || !canAskOn(sc, s, s.playerSide, m.id, billId)) return false;
-    if (a.kind === 'promise' && !promiseKindsFor(sc, s.playerSide).some((k) => k.id === promiseKind)) return false;
+    if (a.kind === 'promise' && !promiseKindsOn(sc, s, s.playerSide, m).some((k) => k.id === promiseKind)) return false;
   }
   return sc.clock ? canSpend(sc, s, visitCost(sc, s, m, a)) : (a.ap ?? 1) <= s.ap;
 }

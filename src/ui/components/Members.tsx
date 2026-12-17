@@ -1,7 +1,7 @@
 /** 의원 명부 — 표를 숫자가 아니라 사람으로. 찾아가서 설득하고, 약속은 장부에 남는다 */
 import { useState, type CSSProperties } from 'react';
 import {
-  askTargets, canAskOn, canKeep, canVisit, keepCost, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, reachMember,
+  askTargets, canAskOn, canKeep, canVisit, keepCost, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, promiseKindsOn, reachMember,
   seniorityLabel, regionName, visitChance, visitCost, wantOn, isOurs, leanOn, CASE,
   type BillCategoryKey, type GameState, type MemberApproach, type MemberConfig, type MemberStance, type Scenario,
 } from '../../engine';
@@ -12,7 +12,7 @@ import { CostTag, TimeWarnings } from './Clock';
 
 export const STANCE_LABEL: Record<MemberStance, string> = { line: '당론', yes: '찬성', no: '반대', undecided: '고민 중' };
 const STANCE_COLOR: Record<MemberStance, string> = { line: '#6b7385', yes: '#4fb286', no: '#e0576b', undecided: '#d9a404' };
-const WANT_LABEL = { region: '🗺 지역을 챙겨 주길', stage: '🎤 자리·이름이 서길', leader: '👑 다음 지도부 선거' } as const;
+const WANT_LABEL = { region: '🗺 지역을 챙겨 주길', stage: '🎤 자리·이름이 서길', leader: '👑 입지 — 다음 자리' } as const;
 const CAT_LABEL: Record<BillCategoryKey, string> = { judicial: '사법', economic: '경제', welfare: '복지', procedural: '절차' };
 
 /** 확률은 말로만 — 사람 마음은 숫자로 딱 떨어지지 않는다 */
@@ -225,7 +225,8 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const askable = askTargets(sc, s).filter((b) => canAskOn(sc, s, side, m.id, b.id));
   const bill = askable.find((b) => b.id === billId) ?? askable[0];
   const self = playerVisits(sc, s);
-  const kinds = promiseKindsFor(sc, side);
+  // 이 의원에게 건넬 수 있는 약속만 — 같은 당 안에서만 말이 되는 약속(당 보직·지도부 선거)은 다른 당 의원에게 꺼내지 않는다
+  const kinds = promiseKindsOn(sc, s, side, m);
   const kind = kinds.find((k) => k.id === kindId) ?? kinds.find((k) => k.want === m.wants) ?? kinds[0];
   const line = m.lines[(s.day + m.id.length) % m.lines.length];
   const result = from !== undefined ? s.log.slice(from) : [];
@@ -331,6 +332,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
             {sc.memberRules!.approaches.map((a) => {
               const needsBill = a.kind !== 'chat';
               if (needsBill && !bill) return null;
+              if (a.kind === 'promise' && kinds.length === 0) return null;
               const ok = canVisit(sc, s, m.id, a.id, needsBill ? bill!.id : undefined, a.kind === 'promise' ? kind?.id : undefined);
               const cost = sc.clock ? visitCost(sc, s, m, a) : undefined;
               const chance = needsBill ? visitChance(sc, s, side, m, a, bill!.id, a.kind === 'promise' ? kind?.id : undefined) : 1;

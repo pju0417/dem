@@ -1847,7 +1847,7 @@
         "schedule": "party",
         "lines": [
           "네 번 당선되는 동안 배운 건 하나입니다. 표결 전날 밤에 오는 사람이 진짜다.",
-          "다음 지도부 얘기라면, 문 닫고 하죠."
+          "제 이름값을 키워 주실 얘기라면, 문 닫고 하죠."
         ]
       },
       {
@@ -1941,7 +1941,7 @@
         "wants": "leader",
         "schedule": "party",
         "lines": [
-          "저희 당 다음 대표 선거, 누가 밀어 주느냐가 다 보입니다.",
+          "작은 당에선 누가 협상 창구가 되느냐가 곧 다음 대표입니다.",
           "원칙은 원칙이고, 셈은 셈이죠."
         ]
       },
@@ -1999,7 +1999,7 @@
         "schedule": "media",
         "lines": [
           "방송에선 세게 말합니다. 표결은… 그날 봐야죠.",
-          "다음 지도부 선거에서 제 편이 되어 주실 분이면, 얘기가 길어질 수 있습니다."
+          "당 안에서 제 목소리가 커질 수 있다면, 얘기가 길어질 수 있습니다."
         ]
       },
       {
@@ -2268,8 +2268,36 @@
           {
             "id": "r_p_stage",
             "label": "상임위 자리 배려",
-            "desc": "원하는 상임위·간사 자리를 챙겨 준다.",
+            "desc": "우리 당 몫의 상임위·간사 자리를 챙겨 준다.",
             "want": "stage",
+            "to": [
+              "own"
+            ],
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "r_p_credit",
+            "label": "수정안에 이름 올리기",
+            "desc": "그 의원의 수정 의견을 법안에 담고, 공을 함께 나눈다.",
+            "want": "stage",
+            "to": [
+              "other",
+              "independent"
+            ],
             "due": 2,
             "keepMinutes": 60,
             "keepPlace": "party",
@@ -2289,8 +2317,36 @@
           {
             "id": "r_p_leader",
             "label": "다음 지도부 선거 지지",
-            "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+            "desc": "우리 당 다음 지도부 선거에서 그 사람 편에 선다.",
             "want": "leader",
+            "to": [
+              "own"
+            ],
+            "due": 3,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "r_p_voice",
+            "label": "협상 창구로 세워 주기",
+            "desc": "여야 협상에서 그 의원을 창구로 지목해 당 안팎의 존재감을 키워 준다.",
+            "want": "leader",
+            "to": [
+              "other",
+              "independent"
+            ],
             "due": 3,
             "keepMinutes": 60,
             "keepPlace": "party",
@@ -2331,10 +2387,38 @@
             ]
           },
           {
+            "id": "o_p_post",
+            "label": "원내 보직 배려",
+            "desc": "원내부대표·대변인 같은 당 보직을 챙겨 준다.",
+            "want": "stage",
+            "to": [
+              "own"
+            ],
+            "due": 2,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
             "id": "o_p_stage",
             "label": "공동 발의 이름 올리기",
-            "desc": "당의 간판 법안에 공동 발의자로 이름을 올려 준다.",
+            "desc": "우리 당 간판 법안에 공동 발의자로 이름을 올려 준다.",
             "want": "stage",
+            "to": [
+              "other",
+              "independent"
+            ],
             "due": 2,
             "keepMinutes": 60,
             "keepPlace": "party",
@@ -2354,8 +2438,36 @@
           {
             "id": "o_p_leader",
             "label": "다음 지도부 선거 지지",
-            "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+            "desc": "우리 당 다음 지도부 선거에서 그 사람 편에 선다.",
             "want": "leader",
+            "to": [
+              "own"
+            ],
+            "due": 3,
+            "keepMinutes": 60,
+            "keepPlace": "party",
+            "keepEffects": [
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ],
+            "brokenEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "id": "o_p_voice",
+            "label": "협상 창구로 세워 주기",
+            "desc": "여야 협상에서 그 의원을 창구로 지목해 당 안팎의 존재감을 키워 준다.",
+            "want": "leader",
+            "to": [
+              "other",
+              "independent"
+            ],
             "due": 3,
             "keepMinutes": 60,
             "keepPlace": "party",
