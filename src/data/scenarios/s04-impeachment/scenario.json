@@ -1248,5 +1248,409 @@
   "softCap": {
     "from": 40,
     "power": 2
+  },
+  "members": [
+    {
+      "id": "m_o1",
+      "party": "opposition",
+      "seniority": 3,
+      "region": "bugyeong",
+      "committee": "국방위",
+      "lean": {},
+      "caseLean": -2,
+      "wants": "region",
+      "schedule": "ap",
+      "lines": [
+        "부산·경남에서 탄핵은 「역풍」이라는 말부터 나옵니다.",
+        "저는 반대가 아니라, 순서가 틀렸다는 겁니다. 사과를 받는 게 먼저였어요."
+      ]
+    },
+    {
+      "id": "m_o2",
+      "party": "opposition",
+      "seniority": 1,
+      "region": "capital",
+      "committee": "법사위",
+      "lean": {},
+      "caseLean": -1,
+      "wants": "stage",
+      "schedule": "ap",
+      "lines": [
+        "헌재가 판단할 수 있는 사유인지, 법사위원으로서 묻고 싶습니다.",
+        "무기명 투표라도 제 이름은 남습니다. 회의록에, 그리고 제 양심에."
+      ]
+    },
+    {
+      "id": "m_o3",
+      "party": "opposition",
+      "seniority": 2,
+      "region": "daegyeong",
+      "committee": "행안위",
+      "lean": {},
+      "caseLean": -1,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "지역에선 「대통령을 끌어내린다」로만 들립니다.",
+        "당 지도부가 출구를 열어 둔다면, 저도 따라가겠습니다."
+      ]
+    },
+    {
+      "id": "m_o4",
+      "party": "opposition",
+      "seniority": 4,
+      "region": "capital",
+      "committee": "운영위",
+      "lean": {},
+      "caseLean": 1,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "이건 정쟁이 아니라 헌법 문제입니다.",
+        "망설이는 동료들, 제가 설득해 보겠습니다."
+      ]
+    },
+    {
+      "id": "m_r1",
+      "party": "ruling",
+      "seniority": 1,
+      "region": "capital",
+      "committee": "정무위",
+      "lean": {},
+      "caseLean": 1,
+      "wants": "stage",
+      "schedule": "ap",
+      "lines": [
+        "대통령 발언이 선을 넘은 건 맞습니다. 그렇다고 탄핵인지는…",
+        "초선이 당론을 어기면 다음은 없다는 것, 잘 압니다."
+      ]
+    },
+    {
+      "id": "m_r2",
+      "party": "ruling",
+      "seniority": 2,
+      "region": "chungcheong",
+      "committee": "환노위",
+      "lean": {},
+      "caseLean": 0,
+      "wants": "region",
+      "schedule": "ap",
+      "lines": [
+        "충청에선 「둘 다 똑같다」는 소리가 제일 많습니다.",
+        "사과 한마디면 끝날 일을 왜 여기까지 끌고 왔는지."
+      ]
+    },
+    {
+      "id": "m_r3",
+      "party": "ruling",
+      "seniority": 3,
+      "region": "honam",
+      "committee": "법사위",
+      "lean": {},
+      "caseLean": -2,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "탄핵은 의석수로 하는 쿠데타입니다.",
+        "표결장에 끝까지 남아 있겠습니다."
+      ]
+    },
+    {
+      "id": "m_a1",
+      "party": "ally",
+      "seniority": 3,
+      "region": "honam",
+      "committee": "외통위",
+      "lean": {},
+      "caseLean": 1,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "우리 당이 판을 가른다는 걸, 모두가 알고 있지요.",
+        "명분이 서면 찬성합니다. 다만 그 뒤를 누가 책임지느냐가 문제입니다."
+      ]
+    },
+    {
+      "id": "m_a2",
+      "party": "ally",
+      "seniority": 1,
+      "region": "capital",
+      "committee": "교육위",
+      "lean": {},
+      "caseLean": 0,
+      "wants": "stage",
+      "schedule": "ap",
+      "lines": [
+        "초선은 당론보다 지역 여론을 먼저 봅니다.",
+        "지금 지역구 전화는 반반입니다. 정말로 반반."
+      ]
+    },
+    {
+      "id": "m_a3",
+      "party": "ally",
+      "seniority": 2,
+      "region": "honam",
+      "committee": "농해수위",
+      "lean": {},
+      "caseLean": -1,
+      "wants": "region",
+      "schedule": "ap",
+      "lines": [
+        "호남에서 탄핵 찬성은 「옛 동지를 친다」로 읽힙니다.",
+        "표결장에 안 들어가는 것도 하나의 표입니다."
+      ]
+    },
+    {
+      "id": "m_a4",
+      "party": "ally",
+      "seniority": 4,
+      "region": "capital",
+      "committee": "정보위",
+      "lean": {},
+      "caseLean": 1,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "이번 일은 정치적 계산보다 헌정 질서의 문제입니다.",
+        "당론과 상관없이 제 판단대로 하겠습니다."
+      ]
+    },
+    {
+      "id": "m_i1",
+      "party": "independent",
+      "seniority": 2,
+      "region": "gangwon",
+      "committee": "산자위",
+      "lean": {},
+      "caseLean": 0,
+      "wants": "region",
+      "schedule": "ap",
+      "lines": [
+        "무소속은 아무도 챙겨 주지 않습니다. 그래서 자유롭지요.",
+        "강원 숙원 사업 얘기라면 들을 준비가 돼 있습니다."
+      ]
+    },
+    {
+      "id": "m_i2",
+      "party": "independent",
+      "seniority": 1,
+      "region": "jeju",
+      "committee": "농해수위",
+      "lean": {},
+      "caseLean": 1,
+      "wants": "stage",
+      "schedule": "ap",
+      "lines": [
+        "제주에선 정당보다 사람을 봅니다.",
+        "대통령이 사과했다면, 저는 반대했을 겁니다."
+      ]
+    },
+    {
+      "id": "m_i3",
+      "party": "independent",
+      "seniority": 3,
+      "region": "daegyeong",
+      "committee": "국토위",
+      "lean": {},
+      "caseLean": -1,
+      "wants": "leader",
+      "schedule": "ap",
+      "lines": [
+        "대구·경북에서 탄핵 찬성은 다음 선거를 접는다는 뜻입니다.",
+        "표결은 하겠습니다. 다만 어느 쪽인지는 마지막까지 묻지 마십시오."
+      ]
+    }
+  ],
+  "memberRules": {
+    "venue": "assembly",
+    "aiVisits": 1,
+    "schedules": {
+      "ap": [
+        []
+      ]
+    },
+    "approaches": [
+      {
+        "id": "chat",
+        "kind": "chat",
+        "label": "차 한잔 — 안부",
+        "desc": "소추안 얘기는 꺼내지 않는다. 관계만 다진다.",
+        "minutes": 0,
+        "ap": 1,
+        "rel": 8
+      },
+      {
+        "id": "persuade",
+        "kind": "persuade",
+        "label": "표결 설득",
+        "desc": "사유와 명분을 들고 가서 입장을 묻는다. 성향·관계·찾아온 횟수가 확률을 정한다.",
+        "minutes": 0,
+        "ap": 1,
+        "base": 0.35,
+        "rel": 2
+      },
+      {
+        "id": "promise",
+        "kind": "promise",
+        "label": "약속하고 부탁",
+        "desc": "원하는 것을 약속하고 표를 부탁한다. 성공하면 약속 장부에 남고, 기한 안에 지켜야 한다(지키기 1AP).",
+        "minutes": 0,
+        "ap": 1,
+        "base": 0.6,
+        "rel": 4
+      },
+      {
+        "id": "bribe",
+        "kind": "bribe",
+        "label": "⚠ 공천 거래 제안",
+        "desc": "다음 공천을 걸고 표를 산다. 절차 밖의 선택 — 되돌릴 수 없다.",
+        "minutes": 0,
+        "ap": 1,
+        "base": 0.9,
+        "outOfProcedure": true,
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -30
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -10
+          }
+        ]
+      }
+    ],
+    "promiseKinds": {
+      "ruling": [
+        {
+          "id": "r_p_region",
+          "label": "지역 예산 반영",
+          "desc": "다음 예산안에 그 권역 사업을 넣어 준다.",
+          "want": "region",
+          "due": 2,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        },
+        {
+          "id": "r_p_stage",
+          "label": "상임위 자리 배려",
+          "desc": "원하는 상임위·간사 자리를 챙겨 준다.",
+          "want": "stage",
+          "due": 2,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        },
+        {
+          "id": "r_p_leader",
+          "label": "다음 지도부 선거 지지",
+          "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+          "want": "leader",
+          "due": 3,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "id": "o_p_region",
+          "label": "지역 현안 공조",
+          "desc": "그 권역 숙원 사업을 공동 현안으로 올려 준다.",
+          "want": "region",
+          "due": 2,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        },
+        {
+          "id": "o_p_stage",
+          "label": "공동 발의 이름 올리기",
+          "desc": "당의 간판 법안에 공동 발의자로 이름을 올려 준다.",
+          "want": "stage",
+          "due": 2,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        },
+        {
+          "id": "o_p_leader",
+          "label": "다음 지도부 선거 지지",
+          "desc": "다음 당 지도부 선거에서 그 사람 편에 선다.",
+          "want": "leader",
+          "due": 3,
+          "keepMinutes": 0,
+          "keepPlace": "office",
+          "keepEffects": [
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ],
+          "brokenEffects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            }
+          ]
+        }
+      ]
+    }
   }
 }

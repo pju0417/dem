@@ -16,7 +16,7 @@ export { affordAction, affordTalk, affordResponse } from './reducer';
 export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, canBook, talkSlot, type TimeCost } from './clock';
 export {
   membersOn, memberById, isOurs, wantedStance, leanOn, memberSwing, wavering, regionName, seniorityLabel, memberLabel, memberDay, memberPlace, reachMember,
-  approachById, promiseKindsFor, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep,
+  approachById, promiseKindsFor, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE,
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';

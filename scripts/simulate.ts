@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -49,13 +49,13 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     if (!playerCanTalk(sc, s, t.id)) continue;
     for (const p of talkPaths(s, t.choices)) moves.push({ talkId: t.id, ...p });
   }
-  if (membersOn(sc) && s.clock) {
+  if (membersOn(sc) && (s.clock || !sc.clock)) {
     for (const p of openPromises(s, s.playerSide)) if (canKeep(sc, s, p.id)) moves.push({ promiseId: p.id });
     for (const m of sc.members!) {
       if (s.members![m.id].metToday.includes(s.playerSide)) continue;
       if (canVisit(sc, s, m.id, 'chat') && policy === 'random') moves.push({ memberId: m.id, approach: 'chat' });
-      for (const b of sc.bills) {
-        if (!liveBill(s, b.id) || !canAsk(s, s.playerSide, m.id, b.id)) continue;
+      for (const b of askTargets(sc, s)) {
+        if (!canAskOn(sc, s, s.playerSide, m.id, b.id)) continue;
         if (canVisit(sc, s, m.id, 'persuade', b.id)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
         const k = promiseKindsFor(sc, s.playerSide).find((x) => x.want === m.wants);
         if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
@@ -82,11 +82,15 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     }
     if ('memberId' in m) {
       if (!m.billId) return rng.next() * 0.5;
-      const bill = sc.bills.find((b) => b.id === m.billId)!;
       const member = sc.members!.find((x) => x.id === m.memberId)!;
       const a = sc.memberRules!.approaches.find((x) => x.id === m.approach)!;
       const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind);
       const travel = visitCost(sc, s, member, a).travel;
+      if (m.billId === CASE) {
+        const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase!.passSeats);
+        return rng.next() + p * 4 * (gap <= 6 ? 1 : gap <= 15 ? 0.4 : 0.05) - (a.kind === 'promise' ? 1 : 0);
+      }
+      const bill = sc.bills.find((b) => b.id === m.billId)!;
       // 표가 아슬할 때만 사람을 찾아간다 — 넉넉하거나 가망 없으면 다른 일이 낫다
       const f = forecastBill(s, bill, sc.totalSeats);
       const margin = Math.min(Math.abs(f.vote.yes - f.vote.needed), Math.abs(f.cloture.yes - f.cloture.needed));

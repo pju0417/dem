@@ -1334,7 +1334,7 @@
     "effects": [
       {
         "path": "world.allyRelation",
-        "delta": 5
+        "delta": 4
       },
       {
         "path": "impeachCase.push.no",
@@ -1380,11 +1380,11 @@
     "effects": [
       {
         "path": "self.gauges.approval",
-        "delta": 1
+        "delta": 2
       },
       {
         "path": "self.gauges.centrist",
-        "delta": 2
+        "delta": 1
       },
       {
         "path": "self.gauges.unity",

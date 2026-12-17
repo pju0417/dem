@@ -3,6 +3,7 @@ import { getScenario } from '../src/data/scenarios';
 import { previewEnding, reduce, type GameState, type Scenario, type Side } from '../src/engine';
 import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, prosecutorOf } from '../src/engine/impeachCase';
 import { selectEnding } from '../src/engine/endings';
+import { CASE, canAskOn, canVisit, caseMemberSwing, playerVisits } from '../src/engine/members';
 import { electionNight, electionSeats, electionShares } from '../src/engine/election';
 import { Rng } from '../src/engine/rng';
 import { createGame } from './start';
@@ -383,5 +384,41 @@ describe('탄핵 정국 — 역할(국무총리·바른길당 대표)', () => {
     }
     const other = startAs('o_floor');
     expect(selectEnding(sc, other, 'opposition', 'HH').when?.some((c) => c.path === 'playerRole')).toBeFalsy();
+  });
+});
+
+describe('탄핵 정국 — 의원 명부 (AP 모드)', () => {
+  const startAs = (role: string, seed = 7) => {
+    const r = sc.roles!.find((x) => x.id === role)!;
+    return toStrategy(sc, createGame(sc, r.side, seed, { role }));
+  };
+  it('처음엔 명부가 예상 찬성을 움직이지 않고, 입장이 바뀐 만큼만 움직인다', () => {
+    const s = clone(startAs('r_floor'));
+    for (const m of sc.members!) s.members![m.id].stance[CASE] = structuredClone(createGame(sc, 'ruling', 1, { role: 'r_floor' }).members![m.id].stance[CASE]);
+    expect(caseMemberSwing(sc, s)).toBe(0);
+    const base = caseForecast(sc, s).yes;
+    const r = sc.members!.find((m) => m.party === D)!;
+    s.members![r.id].stance[CASE] = 'yes';
+    expect(caseForecast(sc, s).yes).toBe(base + 1);
+    const p = sc.members!.find((m) => m.party === P)!;
+    s.members![p.id].stance[CASE] = 'no';
+    expect(caseForecast(sc, s).yes).toBe(base);
+  });
+  it('원내대표는 행동력 1로 의원을 찾아가 소추안을 묻는다', () => {
+    const s = startAs('r_floor');
+    expect(playerVisits(sc, s)).toBe(true);
+    const target = sc.members!.find((m) => canAskOn(sc, s, 'ruling', m.id, CASE) && !s.members![m.id].metToday.includes('ruling'))!;
+    expect(target).toBeDefined();
+    expect(canVisit(sc, s, target.id, 'persuade', CASE)).toBe(true);
+    const after = reduce(sc, s, { type: 'visit', memberId: target.id, approach: 'persuade', billId: CASE });
+    expect(after.ap).toBe(s.ap - 1);
+    expect(after.members![target.id].metToday).toContain('ruling');
+  });
+  it('국회를 맡지 않은 역할은 직접 찾아가지 않고, 동료가 대신 찾아간다', () => {
+    const s = startAs('o_leader');
+    expect(playerVisits(sc, s)).toBe(false);
+    const m = sc.members![0];
+    expect(canVisit(sc, s, m.id, 'chat')).toBe(false);
+    expect(Object.values(s.members!).some((ms) => ms.metToday.includes('opposition'))).toBe(true);
   });
 });

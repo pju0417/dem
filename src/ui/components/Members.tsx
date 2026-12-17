@@ -1,8 +1,8 @@
 /** 의원 명부 — 표를 숫자가 아니라 사람으로. 찾아가서 설득하고, 약속은 장부에 남는다 */
 import { useState, type CSSProperties } from 'react';
 import {
-  canAsk, canKeep, canVisit, keepCost, liveBill, memberById, memberPlace, membersOn, openPromises, placeOf, promiseKindsFor, reachMember,
-  seniorityLabel, regionName, visitChance, visitCost, wantedStance, isOurs, leanOn,
+  askTargets, canAskOn, canKeep, canVisit, keepCost, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, reachMember,
+  seniorityLabel, regionName, visitChance, visitCost, wantOn, isOurs, leanOn, CASE,
   type BillCategoryKey, type GameState, type MemberApproach, type MemberConfig, type MemberStance, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -29,12 +29,16 @@ function Portrait({ sc, s, m, className = '' }: { sc: Scenario; s: GameState; m:
 
 /** 지금 어디 있나 — 「🏢 의원회관」 / 「🚗 이동 중」 */
 function whereNow(sc: Scenario, s: GameState, m: MemberConfig) {
-  const p = memberPlace(sc, s, m, s.clock?.now ?? sc.clock!.start);
+  if (!sc.clock) return undefined; // AP 모드: 자리는 따지지 않는다
+  const p = memberPlace(sc, s, m, s.clock?.now ?? sc.clock.start);
   return p === 'transit' ? { glyph: '🚗', name: '이동 중' } : placeOf(sc, s, p);
 }
 
 /** 이 진영이 바라는 쪽으로 움직일 거리가 있는 의원인가 */
-const movable = (sc: Scenario, s: GameState, m: MemberConfig) => sc.bills.some((b) => canAsk(s, s.playerSide, m.id, b.id));
+const movable = (sc: Scenario, s: GameState, m: MemberConfig) => askTargets(sc, s).some((x) => canAskOn(sc, s, s.playerSide, m.id, x.id));
+
+/** 명부의 「우리 편」 — 탄핵 정국은 같은 당만 */
+const oursIn = (sc: Scenario, side: GameState['playerSide'], m: MemberConfig) => (sc.impeachCase ? m.party === side : isOurs(side, m.party));
 
 function RelBar({ v, color }: { v: number; color: string }) {
   return (
@@ -55,9 +59,10 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
   if (!membersOn(sc) || !s.members || s.phase !== 'strategy') return null;
   const side = s.playerSide;
   const list = sc.members!.filter((m) =>
-    filter === 'all' ? true : filter === 'ours' ? isOurs(side, m.party) : movable(sc, s, m),
+    filter === 'all' ? true : filter === 'ours' ? oursIn(sc, side, m) : movable(sc, s, m),
   );
-  const live = sc.bills.filter((b) => liveBill(s, b.id));
+  const live = askTargets(sc, s);
+  const self = playerVisits(sc, s);
   return (
     <section className="panel p-3" data-testid="roster" aria-label="의원 명부">
       <button onClick={() => setFold(!fold)} aria-expanded={!fold} className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
@@ -66,7 +71,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
           <span className="block text-xs text-ink-300">
             {fold
               ? <>지금 설득할 수 있는 의원 <b className="text-paper">{sc.members!.filter((m) => movable(sc, s, m)).length}명</b> · 펼쳐서 찾아가기</>
-              : '찾아가 설득하면 그 법안 표가 움직인다. 같은 의원은 하루 한 번.'}
+              : self ? `찾아가 설득하면 ${sc.impeachCase ? '소추안·법안' : '그 법안'} 표가 움직인다. 같은 의원은 하루 한 번${sc.clock ? '' : ' · 1AP'}.` : `의원 찾아가기는 ${playerRole(sc, s)?.teammate ?? '동료'}가 매일 합니다. 누가 흔들리는지 보세요.`}
           </span>
         </span>
         <span className={`text-ink-300 transition ${fold ? '' : 'rotate-180'}`}>▾</span>
@@ -97,6 +102,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
               const met = ms.metToday.includes(side);
               const rival = ms.metToday.includes(side === 'ruling' ? 'opposition' : 'ruling');
               const shown = live.filter((b) => (ms.stance[b.id] ?? 'line') !== 'line');
+              const stanceKey = (b: { id: string }) => ms.stance[b.id];
               return (
                 <li key={m.id}>
                   <button
@@ -117,7 +123,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
                         <span className="text-ink-400">{m.committee}</span>
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-ink-300">
-                        <span>{here.glyph} {here.name}</span>
+                        {here && <span>{here.glyph} {here.name}</span>}
                         <RelBar v={ms.rel[side]} color={color} />
                         {met && <span className="text-lamp-dim">✔ 오늘 만남</span>}
                         {rival && <span className="text-bad">상대가 다녀감</span>}
@@ -125,7 +131,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
                       {shown.length > 0 && (
                         <span className="mt-1 flex flex-wrap gap-1">
                           {shown.map((b) => {
-                            const st = ms.stance[b.id];
+                            const st = stanceKey(b);
                             return (
                               <span key={b.id} className="rounded px-1 text-[11px] font-black" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 15%, transparent)` }}>
                                 {b.title} {STANCE_LABEL[st]}
@@ -211,8 +217,9 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const reach = reachMember(sc, s, m);
   const here = whereNow(sc, s, m);
   const met = ms.metToday.includes(side);
-  const askable = sc.bills.filter((b) => canAsk(s, side, m.id, b.id));
+  const askable = askTargets(sc, s).filter((b) => canAskOn(sc, s, side, m.id, b.id));
   const bill = askable.find((b) => b.id === billId) ?? askable[0];
+  const self = playerVisits(sc, s);
   const kinds = promiseKindsFor(sc, side);
   const kind = kinds.find((k) => k.id === kindId) ?? kinds.find((k) => k.want === m.wants) ?? kinds[0];
   const line = m.lines[(s.day + m.id.length) % m.lines.length];
@@ -221,7 +228,8 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
     setFrom(s.log.length);
     dispatch({ type: 'visit', memberId: m.id, approach: a.id, billId: a.kind === 'chat' ? undefined : bill?.id, promiseKind: a.kind === 'promise' ? kind?.id : undefined });
   };
-  const live = sc.bills.filter((b) => liveBill(s, b.id));
+  const live = askTargets(sc, s);
+  const leanOf = (id: string) => (id === CASE ? m.caseLean ?? 0 : leanOn(m, sc.bills.find((b) => b.id === id)!));
 
   return (
     <Modal open wide>
@@ -238,7 +246,15 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+        {sc.impeachCase && (
+          <div className="mt-3 rounded-lg bg-black/40 px-2 py-1.5 text-xs">
+            <span className="font-black text-ink-300">소추안 성향 </span>
+            <span className="font-bold" style={{ color: (m.caseLean ?? 0) > 0 ? s.parties[sc.impeachCase.prosecutor].color : (m.caseLean ?? 0) < 0 ? s.parties[sc.impeachCase.prosecutor === 'ruling' ? 'opposition' : 'ruling'].color : '#8A8A8A' }}>
+              {!m.caseLean ? '중간' : `${m.caseLean > 0 ? '찬성' : '반대'} 쪽 ${'●'.repeat(Math.abs(m.caseLean))}`}
+            </span>
+          </div>
+        )}
+        {!sc.impeachCase && <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           {(Object.keys(CAT_LABEL) as BillCategoryKey[]).map((c) => {
             const v = m.lean[c] ?? 0;
             return (
@@ -250,21 +266,21 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
               </div>
             );
           })}
-        </div>
+        </div>}
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-300">
-          <span>지금: {here.glyph} {here.name}{reach.ok && reach.travel > 0 && ` (가는 데 ${reach.travel}분)`}</span>
+          {here && <span>지금: {here.glyph} {here.name}{reach.ok && reach.travel > 0 && ` (가는 데 ${reach.travel}분)`}</span>}
           <span className="flex items-center gap-1">관계 <RelBar v={ms.rel[side]} color={s.parties[side].color} /></span>
           {ms.metToday.includes(side === 'ruling' ? 'opposition' : 'ruling') && <span className="text-bad">오늘 상대 진영이 먼저 다녀감</span>}
         </div>
 
         {live.length > 0 && (
           <div className="mt-3">
-            <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">법안별 입장</div>
+            <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">{sc.impeachCase ? '입장' : '법안별 입장'}</div>
             <div className="flex flex-wrap gap-1">
               {live.map((b) => {
                 const st = ms.stance[b.id] ?? 'line';
-                const want = wantedStance(side, m.party);
+                const want = wantOn(sc, side, m.party, b.id);
                 return (
                   <span key={b.id} className="rounded-md px-1.5 py-0.5 text-[12px] font-bold" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 14%, #12151b)` }}>
                     {b.title} · {STANCE_LABEL[st]}{st === want && st !== 'line' && ' ✔'}
@@ -282,6 +298,8 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
             ))}
             <Button className="mt-2 w-full" onClick={close}>명부로 돌아가기</Button>
           </div>
+        ) : !self ? (
+          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">의원 찾아가기는 {playerRole(sc, s)?.teammate ?? '동료'}가 합니다. 당신은 다른 무대에서 표를 움직이세요.</p>
         ) : met ? (
           <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">오늘은 이미 만났다. 내일 다시.</p>
         ) : !reach.ok ? (
@@ -290,7 +308,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className="mt-4 space-y-2">
             {askable.length > 0 && (
               <div>
-                <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">무슨 법안으로?</div>
+                <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">{sc.impeachCase ? '무엇으로?' : '무슨 법안으로?'}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {askable.map((b) => (
                     <button
@@ -299,7 +317,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
                       aria-pressed={bill?.id === b.id}
                       className={`min-h-11 rounded-lg border px-2.5 text-xs font-black transition ${bill?.id === b.id ? 'border-lamp text-lamp' : 'border-white/15 text-ink-300'}`}
                     >
-                      {b.title} <span className="font-bold text-ink-400">({CAT_LABEL[b.category as BillCategoryKey]} {leanOn(m, b) > 0 ? '+' : ''}{leanOn(m, b)})</span>
+                      {b.title}{b.id !== CASE && <span className="font-bold text-ink-400"> ({CAT_LABEL[sc.bills.find((x) => x.id === b.id)!.category as BillCategoryKey]} {leanOf(b.id) > 0 ? '+' : ''}{leanOf(b.id)})</span>}
                     </button>
                   ))}
                 </div>
@@ -309,7 +327,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
               const needsBill = a.kind !== 'chat';
               if (needsBill && !bill) return null;
               const ok = canVisit(sc, s, m.id, a.id, needsBill ? bill!.id : undefined, a.kind === 'promise' ? kind?.id : undefined);
-              const cost = visitCost(sc, s, m, a);
+              const cost = sc.clock ? visitCost(sc, s, m, a) : undefined;
               const chance = needsBill ? visitChance(sc, s, side, m, a, bill!.id, a.kind === 'promise' ? kind?.id : undefined) : 1;
               return (
                 <div key={a.id} className={`rounded-xl border p-2.5 ${a.outOfProcedure ? 'border-bad/50 bg-bad/5' : 'border-white/10 bg-black/40'}`}>
@@ -340,7 +358,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
                       <TimeWarnings sc={sc} s={s} cost={cost} />
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <CostTag sc={sc} s={s} apCost={0} cost={cost} color={p.color} />
+                      <CostTag sc={sc} s={s} apCost={sc.clock ? 0 : a.ap ?? 1} cost={cost} color={p.color} />
                       {needsBill && <span className="text-[11px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
                     </span>
                   </button>

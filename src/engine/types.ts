@@ -674,6 +674,8 @@ export interface MemberConfig {
   lines: string[];
   /** 처음 관계 (진영별, 없으면 당이 같으면 60, 아니면 40) */
   rel?: Partial<Record<Side, number>>;
+  /** 탄핵 정국: 소추 쪽(찬성)으로 기우는 정도 (−2~+2). 처음 입장과 설득 확률에 쓴다 */
+  caseLean?: number;
 }
 
 export interface MemberApproach {
@@ -689,6 +691,8 @@ export interface MemberApproach {
   outOfProcedure?: boolean;
   /** 고른 쪽에 바로 오는 효과 (⚠ 처벌 등) */
   effects?: Effect[];
+  /** AP 모드에서 드는 행동력 (기본 1) */
+  ap?: number;
 }
 
 export interface PromiseKind {
@@ -720,6 +724,8 @@ export interface MemberRules {
   schedules: Record<string, ScheduleBlock[][]>;
   /** 상대 AI가 하루에 찾아가는 의원 수 */
   aiVisits: number;
+  /** AP 모드: 이 무대를 맡은 역할만 직접 찾아간다(기본 assembly). 맡지 않으면 동료가 aiVisits만큼 대신 */
+  venue?: Venue;
 }
 
 export type MemberStance = 'line' | 'yes' | 'no' | 'undecided';

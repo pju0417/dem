@@ -7,6 +7,11 @@ import { sessionClosed } from './chapters';
 import type {
   Bill, BillCategoryKey, GameState, MemberApproach, MemberConfig, MemberStance, MemberState, PartyRole, PromiseEntry, PromiseKind, Scenario, Side,
 } from './types';
+import { playerRole } from './roles';
+import regionData from '../data/regions.json';
+
+/** 권역 이름 (시간 모드가 아니어서 clock.regions가 없을 때) */
+const REGION_NAMES: Record<string, string> = Object.fromEntries(regionData.regions.map((r) => [r.id, r.name]));
 import { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { billById, log as logOn } from './actions';
@@ -33,6 +38,67 @@ const rulingBloc = (party: PartyRole) => party === 'ruling' || party === 'ally';
 /** 이 진영이 이 의원에게 바라는 입장 — 우리 편이면 당론대로, 아니면 우리 쪽으로 */
 export const wantedStance = (side: Side, party: PartyRole): MemberStance => (isOurs(side, party) ? 'line' : side === 'ruling' ? 'yes' : 'no');
 
+// ── 설득 거리: 법안, 그리고 탄핵 정국의 소추안 표결(CASE) ──
+
+/** 탄핵소추안 표결 — 의원 입장의 키 */
+export const CASE = 'case';
+
+const caseLive = (s: GameState) => !!s.impeachCase && (s.impeachCase.stage === 'draft' || s.impeachCase.stage === 'filed');
+
+/** 지금 설득할 거리 (법안 id 또는 CASE) */
+export function askTargets(sc: Scenario, s: GameState): { id: string; title: string }[] {
+  const out = sc.bills.filter((b) => liveBill(s, b.id)).map((b) => ({ id: b.id, title: b.title }));
+  if (sc.impeachCase && caseLive(s)) out.unshift({ id: CASE, title: `${sc.impeachCase.office} 탄핵소추안` });
+  return out;
+}
+
+export const targetTitle = (sc: Scenario, id: string) => (id === CASE ? `${sc.impeachCase?.office ?? ''} 탄핵소추안` : billById(sc, id)?.title ?? id);
+
+/** 이 거리에서 이 의원이 「우리 편」인가 — 소추안은 당이 같을 때만 */
+export const oursOn = (side: Side, party: PartyRole, id: string) => (id === CASE ? party === side : isOurs(side, party));
+
+/** 이 진영이 이 의원에게 바라는 입장 — 소추안은 소추 쪽이 찬성, 방어 쪽이 반대 */
+export function wantOn(sc: Scenario, side: Side, party: PartyRole, id: string): MemberStance {
+  if (id !== CASE) return wantedStance(side, party);
+  if (party === side) return 'line';
+  return side === sc.impeachCase!.prosecutor ? 'yes' : 'no';
+}
+
+/** 이 진영 쪽으로 기우는 정도 (+면 설득이 쉽다) */
+function leanFor(sc: Scenario, m: MemberConfig, id: string, side: Side): number {
+  if (id === CASE) return (side === sc.impeachCase!.prosecutor ? 1 : -1) * (m.caseLean ?? 0);
+  const bill = billById(sc, id);
+  return bill ? (side === 'ruling' ? 1 : -1) * leanOn(m, bill) : 0;
+}
+
+/** 소추안 처음 입장 — 소추 쪽 의원은 성향이 −면 고민, 방어 쪽은 +면 고민, 협력정당·무소속은 성향대로 */
+function initialCaseStance(sc: Scenario, m: MemberConfig): MemberStance {
+  const P = sc.impeachCase!.prosecutor;
+  const l = m.caseLean ?? 0;
+  if (m.party === P) return l <= -1 ? 'undecided' : 'line';
+  if (m.party === 'ruling' || m.party === 'opposition') return l >= 1 ? 'undecided' : 'line';
+  return l >= 1 ? 'yes' : l <= -1 ? 'no' : 'undecided';
+}
+
+/** 표로 셈 — 소추 쪽 의원이 반대로 돌면 −1, 방어 쪽이 찬성으로 돌면 +1(고민 중은 아직 당론대로), 협력정당·무소속은 찬성 +1·반대 −1 */
+function caseVoteOf(sc: Scenario, party: PartyRole, st: MemberStance): number {
+  const P = sc.impeachCase!.prosecutor;
+  if (party === P) return st === 'no' ? -1 : 0;
+  if (party === 'ruling' || party === 'opposition') return st === 'yes' ? 1 : 0;
+  return st === 'yes' ? 1 : st === 'no' ? -1 : 0;
+}
+
+/** 의원 명부가 소추안 예상 찬성을 움직인 만큼 — 처음 입장에서 바뀐 것만 센다 */
+export function caseMemberSwing(sc: Scenario, s: GameState): number {
+  if (!sc.impeachCase || !s.members || !sc.members) return 0;
+  let n = 0;
+  for (const m of sc.members) {
+    const now = s.members[m.id]?.stance[CASE] ?? initialCaseStance(sc, m);
+    n += caseVoteOf(sc, m.party, now) - caseVoteOf(sc, m.party, initialCaseStance(sc, m));
+  }
+  return n;
+}
+
 /** 법안 분야 키 */
 const catOf = (bill: Bill): BillCategoryKey => bill.category as BillCategoryKey;
 
@@ -54,7 +120,10 @@ export function initMembers(sc: Scenario, s: GameState) {
     s.members[m.id] = {
       party: m.party,
       rel: { ruling: base('ruling'), opposition: base('opposition') },
-      stance: Object.fromEntries(sc.bills.map((b) => [b.id, initialStance(m, b)])),
+      stance: {
+        ...Object.fromEntries(sc.bills.map((b) => [b.id, initialStance(m, b)])),
+        ...(sc.impeachCase ? { [CASE]: initialCaseStance(sc, m) } : {}),
+      },
       metToday: [],
       visits: { ruling: 0, opposition: 0 },
     };
@@ -73,7 +142,7 @@ export function wavering(sc: Scenario, s: GameState, billId: string): { m: Membe
 // ── 이름 대신 부르는 말 ──
 
 export function regionName(sc: Scenario, id: string): string {
-  return sc.clock?.regions?.find((r) => r.id === id)?.name ?? id;
+  return sc.clock?.regions?.find((r) => r.id === id)?.name ?? REGION_NAMES[id] ?? id;
 }
 
 export const seniorityLabel = (n: number) => (n <= 1 ? '초선' : `${n}선`);
@@ -115,6 +184,7 @@ export function memberPlace(sc: Scenario, s: GameState, m: MemberConfig, at: num
 
 /** 지금 찾아가면 닿는가 — 도착했을 때도 같은 자리에 있어야 */
 export function reachMember(sc: Scenario, s: GameState, m: MemberConfig): { place: string; travel: number; ok: boolean; why?: string } {
+  if (!sc.clock) return { place: '', travel: 0, ok: true }; // AP 모드: 어디 있든 닿는다
   const now = s.clock?.now ?? 0;
   const here = memberPlace(sc, s, m, now);
   if (!s.clock) return { place: here, travel: 0, ok: false, why: '시간 모드 아님' };
@@ -138,6 +208,7 @@ export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: Member
 
 /** 이 법안이 지금 설득할 거리가 되나 (보고된, 아직 처리 안 된 법안) */
 export const liveBill = (s: GameState, billId: string) => {
+  if (billId === CASE) return caseLive(s);
   const st = s.bills[billId];
   return !!st && !sessionClosed(s) && st.known !== false && (st.status === 'pending' || st.status === 'scheduled' || st.status === 'filibuster');
 };
@@ -148,18 +219,29 @@ export const canAsk = (s: GameState, side: Side, memberId: string, billId: strin
   return !!ms && liveBill(s, billId) && (ms.stance[billId] ?? 'line') !== wantedStance(side, ms.party);
 };
 
+/** 이 의원에게 이 거리(법안·소추안)로 할 말이 있나 */
+export const canAskOn = (sc: Scenario, s: GameState, side: Side, memberId: string, id: string) => {
+  const ms = s.members?.[memberId];
+  return !!ms && liveBill(s, id) && (ms.stance[id] ?? 'line') !== wantOn(sc, side, ms.party, id);
+};
+
+/** AP 모드: 플레이어가 직접 찾아가는가 (역할이 그 무대를 맡았을 때) */
+export function playerVisits(sc: Scenario, s: GameState): boolean {
+  if (sc.clock) return true;
+  const role = playerRole(sc, s);
+  return !role || role.controls.includes(sc.memberRules?.venue ?? 'assembly');
+}
+
 /** 설득·부탁의 성공 확률 */
 export function visitChance(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: MemberApproach, billId?: string, promiseKind?: string): number {
   if (a.kind === 'chat') return 1;
   const ms = s.members![m.id];
-  const bill = billId ? billById(sc, billId) : undefined;
   let p = a.base ?? 0.5;
-  if (bill) {
-    // 여당은 성향이 +일수록, 야당은 −일수록 쉽다
-    const toward = (side === 'ruling' ? 1 : -1) * leanOn(m, bill);
-    p += 0.1 * toward;
-    if ((ms.stance[bill.id] ?? 'line') === 'undecided') p += 0.1;
-    if (isOurs(side, m.party)) p += 0.15; // 우리 편을 당론으로 돌려세우는 건 더 쉽다
+  if (billId) {
+    // 여당은 성향이 +일수록, 야당은 −일수록 쉽다 (소추안은 소추 쪽이 +일수록)
+    p += 0.1 * leanFor(sc, m, billId, side);
+    if ((ms.stance[billId] ?? 'line') === 'undecided') p += 0.1;
+    if (oursOn(side, m.party, billId)) p += 0.15; // 우리 편을 당론으로 돌려세우는 건 더 쉽다
   }
   p += (ms.rel[side] - 50) / 200;
   p -= 0.06 * ms.visits[side];
@@ -173,7 +255,7 @@ export function visitChance(sc: Scenario, s: GameState, side: Side, m: MemberCon
 
 /** 플레이어가 지금 이렇게 찾아갈 수 있나 */
 export function canVisit(sc: Scenario, s: GameState, memberId: string, approachId: string, billId?: string, promiseKind?: string): boolean {
-  if (s.phase !== 'strategy' || !membersOn(sc) || !s.clock) return false;
+  if (s.phase !== 'strategy' || !membersOn(sc) || (sc.clock && !s.clock) || !playerVisits(sc, s)) return false;
   const m = memberById(sc, memberId);
   const a = approachById(sc, approachId);
   if (!m || !a) return false;
@@ -181,10 +263,10 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
   if (ms.metToday.includes(s.playerSide)) return false;
   if (!reachMember(sc, s, m).ok) return false;
   if (a.kind !== 'chat') {
-    if (!billId || !canAsk(s, s.playerSide, m.id, billId)) return false;
+    if (!billId || !canAskOn(sc, s, s.playerSide, m.id, billId)) return false;
     if (a.kind === 'promise' && !promiseKindsFor(sc, s.playerSide).some((k) => k.id === promiseKind)) return false;
   }
-  return canSpend(sc, s, visitCost(sc, s, m, a));
+  return sc.clock ? canSpend(sc, s, visitCost(sc, s, m, a)) : (a.ap ?? 1) <= s.ap;
 }
 
 /** 만나서 일어나는 일 (플레이어·AI 공통). 성공 여부를 돌려준다 */
@@ -199,26 +281,27 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     log(s, `${who} 의원과 ${a.label} — 관계 +${a.rel ?? 8}`, side);
     return true;
   }
-  const bill = billById(sc, billId!);
+  const id = billId!;
+  const title = targetTitle(sc, id);
   const ok = rng.chance(visitChance(sc, s, side, m, a, billId, promiseKind));
   ms.visits[side] += 1;
   if (ok) {
-    const to = wantedStance(side, m.party);
-    ms.stance[bill.id] = to;
+    const to = wantOn(sc, side, m.party, id);
+    ms.stance[id] = to;
     ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 0));
     const turn = to === 'line' ? '당론으로 돌아섬' : to === 'yes' ? '찬성으로 돌아섬' : '반대로 돌아섬';
-    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} 의원 찾아가 ${a.label} — 「${bill.title}」 ${turn}`, side, side === s.playerSide ? 'good' : 'bad');
+    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} 의원 찾아가 ${a.label} — 「${title}」 ${turn}`, side, side === s.playerSide ? 'good' : 'bad');
     if (a.kind === 'promise') {
       const k = promiseKindsFor(sc, side).find((x) => x.id === promiseKind)!;
       const entry: PromiseEntry = {
-        id: `p${s.day}-${m.id}-${side}`, side, memberId: m.id, kind: k.id, madeDay: s.day, dueDay: s.day + k.due, billId: bill.id, state: 'open',
+        id: `p${s.day}-${m.id}-${side}`, side, memberId: m.id, kind: k.id, madeDay: s.day, dueDay: s.day + k.due, billId: id, state: 'open',
       };
       s.promises!.push(entry);
       if (side === s.playerSide) log(s, `약속 장부: 「${k.label}」 — ${entry.dueDay}일째까지 지켜야 함`, side);
     }
   } else {
     ms.rel[side] = clamp(ms.rel[side] - 3);
-    log(s, `${who} 의원 찾아가 ${a.label} — 「${bill.title}」 확답 없이 돌아옴`, side, side === s.playerSide ? 'bad' : 'neutral');
+    log(s, `${who} 의원 찾아가 ${a.label} — 「${title}」 확답 없이 돌아옴`, side, side === s.playerSide ? 'bad' : 'neutral');
   }
   return ok;
 }
@@ -228,6 +311,11 @@ export function visit(sc: Scenario, s: GameState, memberId: string, approachId: 
   if (!canVisit(sc, s, memberId, approachId, billId, promiseKind)) return false;
   const m = memberById(sc, memberId)!;
   const a = approachById(sc, approachId)!;
+  if (!sc.clock) {
+    s.ap -= a.ap ?? 1;
+    meet(sc, s, s.playerSide, m, a, rng, billId, promiseKind);
+    return true;
+  }
   const cost = visitCost(sc, s, m, a);
   const from = s.log.length;
   meet(sc, s, s.playerSide, m, a, rng, billId, promiseKind);
@@ -248,13 +336,19 @@ const kindOf = (sc: Scenario, p: PromiseEntry) => promiseKindsFor(sc, p.side).fi
 
 export function canKeep(sc: Scenario, s: GameState, promiseId: string): boolean {
   const p = s.promises?.find((x) => x.id === promiseId);
-  if (s.phase !== 'strategy' || !p || p.side !== s.playerSide || p.state !== 'open' || !s.clock) return false;
-  return canSpend(sc, s, keepCost(sc, s, kindOf(sc, p)));
+  if (s.phase !== 'strategy' || !p || p.side !== s.playerSide || p.state !== 'open') return false;
+  if (!sc.clock) return s.ap >= 1;
+  return !!s.clock && canSpend(sc, s, keepCost(sc, s, kindOf(sc, p)));
 }
 
 export function keepPromise(sc: Scenario, s: GameState, promiseId: string): boolean {
   if (!canKeep(sc, s, promiseId)) return false;
   const p = s.promises!.find((x) => x.id === promiseId)!;
+  if (!sc.clock) {
+    s.ap -= 1;
+    fulfil(sc, s, p);
+    return true;
+  }
   const cost = keepCost(sc, s, kindOf(sc, p));
   const from = s.log.length;
   fulfil(sc, s, p);
@@ -285,8 +379,9 @@ export function expirePromises(sc: Scenario, s: GameState, upToDay: number) {
     const m = memberById(sc, p.memberId)!;
     const ms = s.members![m.id];
     ms.rel[p.side] = clamp(ms.rel[p.side] - 25);
-    if (p.billId && ms.stance[p.billId] === wantedStance(p.side, m.party) && !isOurs(p.side, m.party)) {
-      ms.stance[p.billId] = p.side === 'ruling' ? 'no' : 'yes';
+    const want = p.billId ? wantOn(sc, p.side, m.party, p.billId) : undefined;
+    if (p.billId && ms.stance[p.billId] === want && !oursOn(p.side, m.party, p.billId)) {
+      ms.stance[p.billId] = want === 'yes' ? 'no' : 'yes';
     }
     applyEffects(s, k.brokenEffects, p.side);
     s.flags[`brokenPromises_${p.side}`] = ((s.flags[`brokenPromises_${p.side}`] as number) ?? 0) + 1;
@@ -299,6 +394,8 @@ export function startMembersDay(sc: Scenario, s: GameState, rng: Rng) {
   if (!s.members) return;
   for (const ms of Object.values(s.members)) ms.metToday = [];
   aiVisits(sc, s, otherSide(s.playerSide), rng);
+  // AP 모드에서 플레이어가 그 무대를 맡지 않으면 동료가 찾아간다
+  if (!playerVisits(sc, s)) aiVisits(sc, s, s.playerSide, rng);
 }
 
 /** 상대 AI의 찾아가기 — 자기에게 중요한 법안에서, 가장 넘어올 것 같은 의원부터 */
@@ -306,18 +403,22 @@ export function aiVisits(sc: Scenario, s: GameState, side: Side, rng: Rng) {
   const n = sc.memberRules!.aiVisits;
   const a = sc.memberRules!.approaches.find((x) => x.kind === 'persuade');
   if (!n || !a) return;
-  const bills = sc.bills.filter((b) => liveBill(s, b.id) && b.weight[side] >= 2);
+  // 무게 2 이상 법안, 그리고 소추안(무게 3)
+  const targets = [
+    ...sc.bills.filter((b) => liveBill(s, b.id) && b.weight[side] >= 2).map((b) => ({ id: b.id, w: b.weight[side] })),
+    ...(sc.impeachCase && caseLive(s) ? [{ id: CASE, w: 3 }] : []),
+  ];
   for (let i = 0; i < n; i++) {
-    let best: { m: MemberConfig; bill: Bill; p: number } | undefined;
+    let best: { m: MemberConfig; id: string; p: number } | undefined;
     for (const m of sc.members!) {
       if (s.members![m.id].metToday.includes(side)) continue;
-      for (const bill of bills) {
-        if (!canAsk(s, side, m.id, bill.id)) continue;
-        const p = visitChance(sc, s, side, m, a, bill.id) * bill.weight[side];
-        if (!best || p > best.p) best = { m, bill, p };
+      for (const t of targets) {
+        if (!canAskOn(sc, s, side, m.id, t.id)) continue;
+        const p = visitChance(sc, s, side, m, a, t.id) * t.w;
+        if (!best || p > best.p) best = { m, id: t.id, p };
       }
     }
     if (!best) return;
-    meet(sc, s, side, best.m, a, rng, best.bill.id);
+    meet(sc, s, side, best.m, a, rng, best.id);
   }
 }

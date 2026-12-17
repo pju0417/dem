@@ -13,6 +13,7 @@ import { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
 import { clamp } from './rules';
+import { caseMemberSwing } from './members';
 
 export const caseOn = (sc: Scenario, s: GameState) => !!sc.impeachCase && !!s.impeachCase;
 export const prosecutorOf = (cfg: ImpeachCaseConfig): Side => cfg.prosecutor;
@@ -56,7 +57,7 @@ export interface CaseForecast {
   yes: number;
   needed: number;
   propose: number;
-  parts: { prosecutor: number; defect: number; ally: number; independent: number; push: number };
+  parts: { prosecutor: number; defect: number; ally: number; independent: number; push: number; members: number };
 }
 
 /** 예상 찬성표 (rng가 있으면 실제 표결 — 무소속은 한 명씩 굴리고 ±noise) */
@@ -82,10 +83,11 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
     for (let i = 0; i < n; i++) if (rng.chance(v.independentShare)) independent++;
   }
   const push = st.push.yes - st.push.no;
+  const members = caseMemberSwing(sc, s);
   const noise = rng && v.noise ? Math.round((rng.next() * 2 - 1) * v.noise) : 0;
   const max = p.seats + s.parties.ally.seats + n;
-  const yes = Math.max(0, Math.min(max, p.seats - defect + ally + independent + push + noise));
-  return { yes, needed: cfg.passSeats, propose: cfg.proposeSeats, parts: { prosecutor: p.seats - defect, defect, ally, independent, push } };
+  const yes = Math.max(0, Math.min(max, p.seats - defect + ally + independent + push + members + noise));
+  return { yes, needed: cfg.passSeats, propose: cfg.proposeSeats, parts: { prosecutor: p.seats - defect, defect, ally, independent, push, members } };
 }
 
 // ── 플레이어 명령 ──
