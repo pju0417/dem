@@ -15,6 +15,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [ask, setAsk] = useState<Ask>();
   const [showGrounds, setShowGrounds] = useState<boolean>();
+  const [showDetail, setShowDetail] = useState(false);
   if (!caseOn(sc, s)) return null;
   const cfg = sc.impeachCase!;
   const st = s.impeachCase!;
@@ -31,6 +32,9 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const nightsLeft = lastNight !== undefined ? lastNight - s.day : undefined;
   const does = (op: Parameters<typeof casePlayerDoes>[2]) => casePlayerDoes(sc, s, op);
   const mate = playerRole(sc, s)?.teammate ?? '동료';
+  // 소추 절차를 직접 만지는 역할(원내대표)인가 — 아니면 표 내역 같은 세부는 접어 둔다
+  const stageOps = { draft: ['draft', 'probe', 'file'], filed: ['call', 'delay'], passed: ['argue'] } as const;
+  const handsOn = ((stageOps as Record<string, readonly Parameters<typeof does>[0][]>)[st.stage] ?? []).some((op) => does(op));
   const floorDelegated = !does('file') && (st.stage === 'draft' || st.stage === 'filed');
   // 지금 사유 칸에서 할 일이 있나 — 없으면(다른 역할 몫이면) 접어 둔다
   const actOnGrounds = cfg.grounds.some((g) => {
@@ -54,7 +58,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           ? `발의됐습니다. ${st.filedDay! + 1}일째부터 ${lastNight}일째 밤까지 표결해야 하고, 넘기면 폐기입니다. 「오늘 밤 표결 요구」를 누르면 그날 밤 표결합니다 — 상대가 의사진행발언으로 하룻밤 늦출 수 있으니 마지막 밤까지 미루지 마세요.`
           : `발의됐습니다. ${lastNight}일째 밤까지 표결이 없으면 폐기됩니다. 「합법 지연」은 상대가 표결을 부른 밤에 ${Math.round(cfg.delayChance * 100)}% 확률로 하룻밤을 법니다. 그사이 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
         : st.stage === 'passed' && !st.court
-          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
+          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${!does('argue') ? `변론은 ${mate}가 맡습니다. 당신은 총선까지 당과 민심을 챙기세요.` : prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
           : st.stage === 'passed'
             ? '헌재 결정이 나왔습니다.'
             : st.stage === 'failed' ? '소추안이 부결됐습니다.' : st.stage === 'lapsed' ? '표결 기한을 넘겨 소추안이 폐기됐습니다.' : '소추안은 발의되지 않았습니다.';
@@ -62,7 +66,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const leadsAlly = playerParty(sc, s) === 'ally';
   const delegatedNote = leadsAlly
     ? st.stage === 'draft' || st.stage === 'filed'
-      ? `당신은 ${s.parties.ally.name}(${s.parties.ally.seats}석)을 이끕니다. ${playerRole(sc, s)?.home?.label ?? '대표실'}에서 당론을 정하세요 — 찬성이면 우리 표 대부분이 찬성으로, 불참이면 대부분 빠집니다. 성과는 당론이 옳았는가(인용이면 찬성, 저지·기각이면 불참이 옳음)와 총선 의석으로, 정당성은 우리 당의 중도 신뢰로 매깁니다.${st.allyLine ? ` 지금 당론: ${ALLY_LINE[st.allyLine]}.` : ' 아직 당론이 없습니다.'}`
+      ? `당신은 ${s.parties.ally.name}(${s.parties.ally.seats}석)을 이끕니다. ${playerRole(sc, s)?.home?.label ?? '대표실'}에서 당론을 정하세요 — 찬성이면 우리 표 대부분이 찬성, 불참이면 대부분 빠집니다.${st.allyLine ? ` 지금 당론: ${ALLY_LINE[st.allyLine]}.` : ' 아직 당론이 없습니다.'}`
       : `당론: ${st.allyLine ? ALLY_LINE[st.allyLine] : '정하지 않음'}. 이제 결과를 감당하며 총선까지 당을 지키세요.`
     : floorDelegated
     ? prosecutor
@@ -97,18 +101,24 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className="mt-2 rounded-xl border border-white/10 bg-black/40 p-2" data-testid="case-forecast">
             <div className="flex items-baseline justify-between text-xs font-black text-paper">
               <span>예상 찬성 {f.yes}표</span>
-              <span className="text-ink-300">의결선 {f.needed}{st.stage === 'draft' ? ` · 발의 ${f.propose}` : ''}</span>
+              <span className="text-ink-300">의결선 {f.needed}{st.stage === 'draft' && handsOn ? ` · 발의 ${f.propose}` : ''}</span>
             </div>
             <div className="relative my-1.5 h-2.5 rounded bg-white/10" aria-label={`찬성 예상 약 ${f.yes}표, 필요 ${f.needed}표`}>
               <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.min(100, (f.yes / total) * 100)}%`, background: s.parties[P].color }} />
               <span className="absolute inset-y-[-3px] w-0.5 bg-paper" style={{ left: `${(f.needed / total) * 100}%` }} />
-              {st.stage === 'draft' && <span className="absolute inset-y-[-3px] w-0.5 bg-lamp" style={{ left: `${(f.propose / total) * 100}%` }} />}
+              {st.stage === 'draft' && handsOn && <span className="absolute inset-y-[-3px] w-0.5 bg-lamp" style={{ left: `${(f.propose / total) * 100}%` }} />}
             </div>
-            <div className="text-[11px] leading-relaxed text-ink-300">
+            {!handsOn && (
+              <button onClick={() => setShowDetail(!showDetail)} aria-expanded={showDetail} data-testid="case-parts" className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[11px] text-ink-400">
+                <span>{leadsAlly ? <>{s.parties.ally.name} 찬성 약 <b className="text-paper">{f.parts.ally}</b>표{st.allyLine ? ` (당론: ${ALLY_LINE[st.allyLine]})` : ''} · </> : ''}표 내역 {showDetail ? '접기' : '보기'}</span>
+                <span className={`transition ${showDetail ? 'rotate-180' : ''}`}>▾</span>
+              </button>
+            )}
+            {(handsOn || showDetail) && <div className="text-[11px] leading-relaxed text-ink-300">
               {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally}{st.allyLine && <b className="text-paper" data-testid="case-ally-line">{` (당론: ${ALLY_LINE[st.allyLine]})`}</b>} · 무소속·기타 약 {f.parts.independent}
               {f.parts.push !== 0 && ` · 설득 ${f.parts.push > 0 ? '+' : ''}${f.parts.push}`}
               {f.parts.members !== 0 && ` · 의원 명부 ${f.parts.members > 0 ? '+' : ''}${f.parts.members}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
-            </div>
+            </div>}
             {st.stage === 'filed' && nightsLeft !== undefined && (
               <div className="mt-1 text-[11px] font-black text-lamp">
                 {voteWindow(sc, s) ? (nightsLeft === 0 ? '오늘 밤이 마지막 표결 기회' : `표결 기한까지 ${nightsLeft + 1}일 밤`) : '내일부터 표결할 수 있다'}
@@ -252,8 +262,8 @@ export function ElectionBox({ sc, s }: { sc: Scenario; s: GameState }) {
   const e = s.election;
   if (!e) {
     return (
-      <div className="panel p-3 text-xs text-ink-300" data-testid="election">
-        <b className="text-paper">🗳 총선 — {sc.election.day}일째 밤 개표</b> (재적 {sc.election.totalSeats}). 득표는 그때의 지지율과 정당성(정당성 점수·중도 신뢰)으로 갈립니다. 헌재 판단에는 들어가지 않습니다.
+      <div className="panel px-3 py-2 text-xs text-ink-400" data-testid="election">
+        <b className="text-paper">🗳 총선 {sc.election.day}일째 밤</b>{s.day < sc.election.day ? ` · ${sc.election.day - s.day}일 남음` : ' · 오늘 밤 개표'} — 지지율·정당성으로 갈림(헌재와 무관)
       </div>
     );
   }
