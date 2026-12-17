@@ -366,6 +366,8 @@ export interface Scenario {
   forceEffects?: boolean;
   /** 「처음 하는 분께」 안내를 이 글로 바꾼다 (모드별) */
   tutorial?: TutorialPage[];
+  /** 무대 배너의 한 줄 설명을 시나리오에 맞게 바꾼다 (없으면 기본 설명) */
+  venueBlurbs?: Partial<Record<Venue, string>>;
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
@@ -397,6 +399,10 @@ export interface Scenario {
   /** 예산 정국 (시간 모드 필요) */
   budget?: BudgetConfig;
   hearing?: HearingConfig;
+  /** 탄핵 정국 (AP 모드) */
+  impeachCase?: ImpeachCaseConfig;
+  /** 장 중간 총선 */
+  election?: ElectionConfig;
 }
 
 /** ── 시간 모드: 하루를 분으로 쓴다 ── 시각은 자정부터의 분 (07:00 = 420) */
@@ -982,6 +988,115 @@ export interface HearingState {
   impeach?: ImpeachState;
 }
 
+/**
+ * ── 탄핵 정국 (대통령 등 고위 공직자) ── 시나리오 impeachCase로 켠다.
+ * 소추 측(prosecutor)이 소추 사유를 고르고 발의 → 보고 다음 날부터 기한 안에 표결 → 가결되면 헌재 심판.
+ * 헌재는 사유의 사실 여부·중대성과 변론(증거·해명)만 본다 — 지지율·집회·총선은 들어가지 않는다.
+ * AP 모드 전용(시간 모드 시나리오에서는 쓰지 않는다).
+ */
+export interface CaseGround {
+  id: string;
+  label: string;
+  /** 한 줄 설명 — 게임 속 유형으로만(실명·실제 발언 금지) */
+  blurb: string;
+  /** 위반이 사실일 확률 — 판마다 시드로 정해진다 */
+  truthChance: number;
+  /** 사실로 인정되면 중대성 점수 */
+  severity: number;
+  /** 헌재가 판단하는 사유인가 (정치적 책임만 묻는 사유는 false — 헌재에서 힘이 없다) */
+  judiciable: boolean;
+  /** 표결에서 흔들리는 의원을 끌어오는 힘 (명분) */
+  pull: number;
+  /** 넣으면 바로 — 소추 측에 (판단 대상이 아닌 사유를 넣으면 「무리한 소추」 등) */
+  onDraft?: Effect[];
+}
+export interface ImpeachCaseConfig {
+  /** 대상 직함 — 예: 대통령 */
+  office: string;
+  /** 소추 측·방어 측 */
+  prosecutor: Side;
+  /** 사유를 고를 수 있는 마지막 날 = 발의 마지막 날 */
+  fileFrom: number;
+  fileTo: number;
+  /** 발의 정족수(재적 과반)·의결 정족수(재적 2/3) */
+  proposeSeats: number;
+  passSeats: number;
+  /** 보고 다음 날부터 며칠 밤 안에 표결해야 한다 (넘기면 폐기) */
+  voteNights: number;
+  grounds: CaseGround[];
+  /** 행동력 — 사유 넣기·빼기, 사실 확인, 발의, 표결 요구, 지연, 변론 */
+  ap: { draft: number; probe: number; file: number; call: number; delay: number; argue: number };
+  /** 표 계산: 소추 측 이탈 = base + (unityPivot − 결속)/4 − 명분×pullK. 협력정당 찬성률 = allyBase + (50 − 관계)/100 + 명분×allyPull */
+  vote: { base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number };
+  /** 방어 측 합법 지연(의사진행발언 등)이 오늘 밤 표결을 미룰 확률 */
+  delayChance: number;
+  /** 결과 효과 (prosecutor/defender 기준 self) */
+  filed: { prosecutor: Effect[]; defender: Effect[] };
+  passed: { prosecutor: Effect[]; defender: Effect[] };
+  failed: { prosecutor: Effect[]; defender: Effect[] };
+  lapsed: { prosecutor: Effect[]; defender: Effect[] };
+  /** 사실이 아닌 사유에 증거를 밀어붙임 — 소추 측에. 사실이 아닌 사유를 해명으로 정리 — 방어 측에 */
+  falseEvidence: Effect[];
+  cleared: Effect[];
+  /** 헌재: 이 날 밤 결정. 재판관마다 기준(base + 0..spread), 인정된 사유 중대성 합이 기준 이상이면 파면 의견 */
+  court: { day: number; judges: number; needed: number; base: number; spread: number; recognize: number; evidence: number; defense: number };
+  upheld: { prosecutor: Effect[]; defender: Effect[] };
+  dismissed: { prosecutor: Effect[]; defender: Effect[] };
+  /** 엔딩 성과 점수 — 진영별 구성 */
+  score: {
+    prosecutor: { passed: number; upheld: number; perRecognized: number; seats: number; seatPar: number };
+    defender: { blocked: number; dismissed: number; seats: number; seatPar: number };
+  };
+}
+export type CaseStage = 'draft' | 'filed' | 'passed' | 'failed' | 'lapsed' | 'dropped';
+export interface CaseGroundState {
+  truth: boolean;
+  drafted?: boolean;
+  /** 사실 확인한 진영 (방어 측은 처음부터 안다) */
+  probed: Side[];
+  evidence: number;
+  defense: number;
+  recognized?: boolean;
+}
+export interface CaseState {
+  stage: CaseStage;
+  grounds: Record<string, CaseGroundState>;
+  filedDay?: number;
+  /** 오늘 밤 표결 요구 */
+  callTonight?: boolean;
+  /** 오늘 밤 합법 지연 */
+  delayTonight?: boolean;
+  /** 의장석 점거로 막힌 밤 수 (경호권 이후에는 못 막는다) */
+  blocked?: number;
+  /** 선 넘는 카드를 쓴 진영 (경로 impeachCase.crossed.self) */
+  crossed?: Partial<Record<Side, boolean>>;
+  /** 면담·설득으로 움직인 표 (경로 impeachCase.push.yes / .no) */
+  push: { yes: number; no: number };
+  yes?: number;
+  voteDay?: number;
+  judges?: number[];
+  /** 파면 의견 수 */
+  courtVotes?: number;
+  court?: 'upheld' | 'dismissed';
+}
+
+/** ── 장 중간 총선 ── 그날 밤 의석을 다시 짠다. 득표율 = 기본 + 정당성·지지율, 의석은 득표율^gamma 비례 */
+export interface ElectionConfig {
+  day: number;
+  totalSeats: number;
+  /** 기본 득표율 (당 역할별, 합 1) */
+  share: Record<PartyRole, number>;
+  /** 정당성 축(엔딩 정당성)이 50에서 1 벗어날 때 득표율 변화, 지지율이 시작보다 1 오를 때 */
+  k: { legit: number; approval: number };
+  gamma: number;
+}
+export interface ElectionState {
+  before: Record<PartyRole, number>;
+  after: Record<PartyRole, number>;
+  share: Record<PartyRole, number>;
+  totalBefore: number;
+}
+
 export interface BudgetConfig {
   /** 협상이 열리는 첫날 */
   fromDay: number;
@@ -1465,6 +1580,10 @@ export interface GameState {
   /** 예산 정국 */
   budget?: BudgetState;
   hearing?: HearingState;
+  impeachCase?: CaseState;
+  election?: ElectionState;
+  /** 재적 — 총선으로 바뀐 뒤 (없으면 시나리오 totalSeats) */
+  totalSeats?: number;
   /** 판이 진행되며 쌓인 권역 판세 (+ 여당) — 예산·쪽지 등 */
   regionLean?: Record<string, number>;
   /** 시나리오 softCap.from (판 시작 때 복사) */
@@ -1499,6 +1618,12 @@ export type Command =
   | { type: 'hearingDecide'; nomineeId: string; appoint: boolean }
   | { type: 'impeach'; nomineeId: string }
   | { type: 'impeachRally' }
+  | { type: 'caseDraft'; groundId: string; on: boolean }
+  | { type: 'caseProbe'; groundId: string }
+  | { type: 'caseFile' }
+  | { type: 'caseCall' }
+  | { type: 'caseDelay' }
+  | { type: 'caseArgue'; groundId: string }
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }

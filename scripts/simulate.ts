@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -188,6 +188,53 @@ function hearingMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Comm
   return canRally(sc, s) ? { type: 'impeachRally' } : undefined;
 }
 
+/**
+ * 탄핵 정국: greedy 소추 측은 판단 대상 사유 중 그럴듯한 것(G1~G3)을 넣고 나머지는 사실 확인 뒤에만, 2일째 발의,
+ * 예상 찬성이 넉넉하거나 마지막 밤이면 표결. 변론은 사실로 확인된 사유에. greedy 방어 측은 표결 밤마다 지연, 변론은 사실인 사유부터.
+ * random은 가끔 아무 칸이나.
+ */
+function caseMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Command | undefined {
+  const cfg = sc.impeachCase!;
+  if (!s.impeachCase) return undefined;
+  const me = s.playerSide;
+  const st = s.impeachCase;
+  const cands: Command[] = [];
+  for (const g of cfg.grounds) {
+    for (const on of [true, false]) if (canDraft(sc, s, g.id, on)) cands.push({ type: 'caseDraft', groundId: g.id, on });
+    if (canCaseProbe(sc, s, g.id)) cands.push({ type: 'caseProbe', groundId: g.id });
+    if (canArgue(sc, s, g.id)) cands.push({ type: 'caseArgue', groundId: g.id });
+  }
+  if (canFile(sc, s)) cands.push({ type: 'caseFile' });
+  if (canCall(sc, s)) cands.push({ type: 'caseCall' });
+  if (canDelay(sc, s)) cands.push({ type: 'caseDelay' });
+  if (!cands.length) return undefined;
+  if (policy === 'random') return rng.chance(0.25) ? cands[Math.floor(rng.next() * cands.length)] : undefined;
+  if (me === cfg.prosecutor) {
+    if (st.stage === 'draft') {
+      const unknown = cfg.grounds.find((g) => g.judiciable && g.truthChance < 0.5 && canCaseProbe(sc, s, g.id));
+      if (unknown) return { type: 'caseProbe', groundId: unknown.id };
+      const want = cfg.grounds.find((g) => g.judiciable && !st.grounds[g.id].drafted && (g.truthChance >= 0.5 || caseTruth(s, g.id, me)) && canDraft(sc, s, g.id, true));
+      if (want) return { type: 'caseDraft', groundId: want.id, on: true };
+      if (canFile(sc, s)) return { type: 'caseFile' };
+      return undefined;
+    }
+    if (canCall(sc, s) && (caseForecast(sc, s).yes >= cfg.passSeats + 4 || s.day >= lastVoteNight(sc, s)!)) return { type: 'caseCall' };
+    if (st.stage === 'passed') {
+      const g = draftedGrounds(sc, s).find((x) => x.judiciable && caseTruth(s, x.id, me) === undefined && canCaseProbe(sc, s, x.id));
+      if (g) return { type: 'caseProbe', groundId: g.id };
+      const a = draftedGrounds(sc, s).filter((x) => caseTruth(s, x.id, me) && canArgue(sc, s, x.id)).sort((x, y) => y.severity - x.severity)[0];
+      if (a) return { type: 'caseArgue', groundId: a.id };
+    }
+    return undefined;
+  }
+  if (canDelay(sc, s)) return { type: 'caseDelay' };
+  if (st.stage === 'passed') {
+    const a = draftedGrounds(sc, s).filter((x) => canArgue(sc, s, x.id)).sort((x, y) => (st.grounds[y.id].truth ? y.severity : 0.5) - (st.grounds[x.id].truth ? x.severity : 0.5))[0];
+    if (a && (st.grounds[a.id].truth || st.grounds[a.id].defense === 0)) return { type: 'caseArgue', groundId: a.id };
+  }
+  return undefined;
+}
+
 const DAYS: Record<number, string[]> = {};
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
 const CH: { dec: number[]; q: Record<string, number>[] } = { dec: [], q: [] };
@@ -287,6 +334,15 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       continue;
     } else if (s.phase === 'strategy' && sc.hearing && (() => {
       const c = hearingMove(sc, s, policy, rng);
+      if (!c) return false;
+      const next = reduce(sc, s, c);
+      if (next === s) return false;
+      s = next;
+      return true;
+    })()) {
+      continue;
+    } else if (s.phase === 'strategy' && sc.impeachCase && (() => {
+      const c = caseMove(sc, s, policy, rng);
       if (!c) return false;
       const next = reduce(sc, s, c);
       if (next === s) return false;
@@ -398,7 +454,7 @@ function simulateNight(sc: Scenario) {
 // 두 번째 인자로 모드를 고를 수 있다: npm run simulate -- 1000 student
 const MODE = process.argv[3] as GameMode | undefined;
 // NO_SURPRISES=1 이면 돌발을 끄고 돌린다 — 돌발이 승률에 주는 영향 비교용
-const variants0 = scenarios.flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
+const variants0 = scenarios.filter((s) => !process.env.SCEN || s.id.startsWith(process.env.SCEN)).flatMap((s) => scenarioModes(s.id).filter((m) => !MODE || m === MODE).map((m) => getScenario(s.id, m)))
   .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc))
   // SOFTCAP=40: 높을수록 오르기 어렵다 기준을 바꿔 비교
   .map((sc) => (process.env.SOFTCAP ? { ...sc, softCap: { from: Number(process.env.SOFTCAP), power: Number(process.env.SOFTPOW ?? 1) } } : sc))
@@ -444,6 +500,7 @@ for (const sc of variants) {
       const budget: Record<string, number> = {};
       let byMajor = 0;
       const hear: Record<string, number> = {};
+      const cs: Record<string, number> = {};
       for (let i = 1; i <= N; i++) {
         const s = playOnce(sc, side, policy, i, role);
         const e = s.ending!;
@@ -470,6 +527,14 @@ for (const sc of variants) {
             hear['흠'] = (hear['흠'] ?? 0) + (st.verdict ?? 0);
           }
           if (s.hearing.impeach) add(`탄핵 ${s.hearing.impeach.result}${s.hearing.impeach.court ? `·${s.hearing.impeach.court}` : ''}`);
+        }
+        if (s.impeachCase) {
+          const add = (k: string) => (cs[k] = (cs[k] ?? 0) + 1);
+          add(`${s.impeachCase.stage}${s.impeachCase.court ? `·${s.impeachCase.court}` : ''}`);
+          if (s.impeachCase.yes !== undefined) cs['찬성표'] = (cs['찬성표'] ?? 0) + s.impeachCase.yes;
+          cs['여당 의석'] = (cs['여당 의석'] ?? 0) + s.parties.ruling.seats;
+          cs['야당 의석'] = (cs['야당 의석'] ?? 0) + s.parties.opposition.seats;
+          if (s.impeachCase.crossed?.[side]) add('⚠');
         }
         ready1 += Number(s.flags.ch1Ready ?? 0);
         if (s.committee) {
@@ -508,6 +573,11 @@ for (const sc of variants) {
       if (sc.hearing) {
         const per = sc.hearing.nominees.length * N;
         console.log(`  청문 후보자당 평균 흠 ${((hear['흠'] ?? 0) / per).toFixed(2)}점 · ` + Object.entries(hear).filter(([k]) => k !== '흠').map(([k, v]) => `${k} ${Math.round((v / (k.startsWith('탄핵') ? N : per)) * 100)}%`).join(' / '));
+      }
+      if (sc.impeachCase) {
+        const votes = Object.entries(cs).filter(([k]) => !['찬성표', '여당 의석', '야당 의석'].includes(k)).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ');
+        const voted = Object.entries(cs).filter(([k]) => k.startsWith('passed') || k.startsWith('failed')).reduce((a, [, v]) => a + v, 0);
+        console.log(`  소추 ${votes} · 평균 찬성 ${voted ? ((cs['찬성표'] ?? 0) / voted).toFixed(1) : '-'} · 총선 여당 ${((cs['여당 의석'] ?? 0) / N).toFixed(0)} 야당 ${((cs['야당 의석'] ?? 0) / N).toFixed(0)}`);
       }
       if (sc.byElection) console.log(`  재보궐 평균 ${(byWins / N).toFixed(2)}석 · 과반(3석+) ${Math.round((byMajor / N) * 100)}%`);
       if (sc.prologue) console.log(`  우선 과제 놓침 평균 ${(missed / N).toFixed(2)}개 · 원 구성 ${Object.entries(chairs).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

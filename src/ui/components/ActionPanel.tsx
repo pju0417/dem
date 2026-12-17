@@ -100,7 +100,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
             <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/40 to-transparent" />
             <div className="absolute inset-y-0 left-4 flex flex-col justify-center">
               <div className="text-lg font-black text-paper">{v.glyph} {v.label}</div>
-              <div className="text-xs text-ink-300">{v.blurb}</div>
+              <div className="text-xs text-ink-300">{sc.venueBlurbs?.[venue] ?? v.blurb}</div>
             </div>
           </Art>
           {!controlled && role && (

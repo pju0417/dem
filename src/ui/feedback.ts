@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { hearingStep, impeachForecast, HEARING_ATTACKER } from '../engine';
+import { hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -224,6 +224,28 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
         tone: left <= 1 ? 'urgent' : 'tip',
       });
     }
+  } else if (caseOn(sc, s)) {
+    const cfg = sc.impeachCase!;
+    const st = s.impeachCase!;
+    const pros = me === prosecutorOf(cfg);
+    const f = caseForecast(sc, s);
+    if (st.stage === 'draft') {
+      if (pros) {
+        const n = draftedGrounds(sc, s).length;
+        out.push(s.day < cfg.fileFrom
+          ? { text: `⚖ 발의는 ${cfg.fileFrom}일째부터 — 그 전에 서류철에서 사유를 고르고, 헌재까지 갈 사유는 사실 확인을 해 두세요. 사실이 아닌 사유는 헌재에서 무너집니다.`, tone: 'tip' }
+          : { text: `⚖ 발의 기한 ${cfg.fileTo}일째까지 ${cfg.fileTo - s.day}일 — 사유 ${n}가지, 예상 찬성 ${f.yes} / 발의 ${cfg.proposeSeats} · 가결 ${cfg.passSeats}. ${f.yes >= cfg.passSeats ? '가결선을 넘겼습니다.' : '가결선까지 명분이나 바른길당 표가 더 필요합니다.'}`, tone: s.day >= cfg.fileTo ? 'urgent' : 'tip' });
+      } else out.push({ text: `⚖ 상대가 소추 사유를 고르고 있습니다 — 지금 예상 찬성 ${f.yes}, 가결선 ${cfg.passSeats}. 발의 전에 바른길당을 붙잡고 상대 쪽 이탈표를 늘리면 발의 자체를 단념시킬 수 있습니다.`, tone: 'tip' });
+    } else if (st.stage === 'filed') {
+      const last = lastVoteNight(sc, s)!;
+      if (!voteWindow(sc, s)) out.push({ text: `⚖ 소추안이 보고됐습니다 — 내일부터 ${last}일째 밤까지 표결할 수 있고, 넘기면 폐기됩니다.`, tone: 'tip' });
+      else out.push(pros
+        ? { text: `⚖ 표결 기한 ${last === s.day ? '오늘 밤이 마지막' : `${last}일째 밤까지`} — 예상 찬성 ${f.yes} / 가결 ${cfg.passSeats}. 서류철에서 「표결 요구」를 해야 오늘 밤 표결합니다.`, tone: last === s.day ? 'urgent' : 'tip' }
+        : { text: `⚖ 표결 기한 ${last === s.day ? '오늘 밤이 마지막' : `${last}일째 밤까지`} — 예상 찬성 ${f.yes} / 가결 ${cfg.passSeats}. 서류철의 「합법 지연」으로 표결을 미룰 수 있고, 기한을 넘기면 폐기됩니다.`, tone: 'urgent' });
+    } else if (st.stage === 'passed' && !st.court) {
+      out.push({ text: `⚖ 헌재 결정 ${cfg.court.day}일째 밤 — 서류철에서 사유마다 ${pros ? '증거를 제출' : '해명을 제출'}하세요(사유마다 2번까지). 헌재는 사실과 중대성만 봅니다.`, tone: 'tip' });
+    }
+    if (sc.election && !s.election && s.day < sc.election.day) out.push({ text: `🗳 ${sc.election.day}일째 밤 총선 — 득표율은 정당성과 지지율 흐름을 따라갑니다.`, tone: 'tip' });
   } else if (s.director?.floorSuspended) {
     out.push({ text: '오늘은 돌발 사태로 본회의 표결이 없습니다 — 상정·필리버스터는 내일로 미루고, 관계·여론을 다지는 날로 쓰세요.', tone: 'tip' });
   } else if (me === 'ruling') {

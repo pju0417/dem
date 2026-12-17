@@ -9,6 +9,9 @@ export const quorum = {
   constitutionalCourt: 6, // 재판관 9인 중 6인
 };
 
+/** 지금 재적 — 총선으로 바뀌었으면 그 값 */
+export const seatTotal = (sc: { totalSeats: number }, s?: { totalSeats?: number }) => s?.totalSeats ?? sc.totalSeats;
+
 export const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
 /** 쟁점 법안 여부: 사법·절차 법안이거나 중도 반응이 음수 */

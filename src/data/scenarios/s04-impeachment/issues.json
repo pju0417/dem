@@ -1,0 +1,416 @@
+[
+  {
+    "id": "I1",
+    "title": "「대통령 발언, 선거법 위반 소지」 해설 보도",
+    "summary": "방송이 대통령 발언과 선거법 조문을 나란히 놓고 해설했다.",
+    "outlet": "broadcast",
+    "against": "ruling",
+    "heat": 2,
+    "dayRange": [
+      1,
+      4
+    ],
+    "unanswered": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -3
+      }
+    ],
+    "responses": {
+      "ruling": [
+        {
+          "label": "법리 반박 자료 배포",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「표현의 자유」 역공",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "world.media.other",
+              "delta": -3
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "opposition": [
+        {
+          "label": "보도 인용해 사과 요구",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "I2",
+    "title": "「소추 사유에 경제 실정까지」 비판 사설",
+    "summary": "한 신문 사설이 「정치적 책임을 탄핵 사유로 삼는 것은 무리」라고 썼다.",
+    "outlet": "paper",
+    "against": "opposition",
+    "heat": 2,
+    "dayRange": [
+      2,
+      6
+    ],
+    "unanswered": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -3
+      }
+    ],
+    "responses": {
+      "opposition": [
+        {
+          "label": "「핵심은 선거법 위반」 해명",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「경제 파탄도 책임」 맞받기",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "world.media.other",
+              "delta": -3
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "ruling": [
+        {
+          "label": "사설 인용해 「무리한 소추」 공세",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "I3",
+    "title": "「당 지도부, 집회 동원」 의혹",
+    "summary": "온라인 커뮤니티에 「당이 집회 참가자를 모은다」는 글이 퍼졌다.",
+    "outlet": "online",
+    "against": "ruling",
+    "heat": 1,
+    "dayRange": [
+      5,
+      9
+    ],
+    "unanswered": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -2
+      }
+    ],
+    "responses": {
+      "ruling": [
+        {
+          "label": "사실관계 공개",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「자발적 시민」 강조",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "opposition": [
+        {
+          "label": "동원 의혹 확산",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -1
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "I4",
+    "title": "「가결 뒤 의원 만세」 영상 확산",
+    "summary": "표결 직후 일부 의원이 환호하는 영상이 SNS에서 퍼지고 있다.",
+    "outlet": "sns",
+    "against": "opposition",
+    "heat": 1,
+    "dayRange": [
+      5,
+      9
+    ],
+    "unanswered": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -2
+      }
+    ],
+    "responses": {
+      "opposition": [
+        {
+          "label": "지도부 유감 표명",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「앞뒤 자른 영상」 반박",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "ruling": [
+        {
+          "label": "영상 인용해 공세",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 1
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -1
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "I5",
+    "title": "「여당 후보, 대통령 사진 앞세워」 선거법 논란",
+    "summary": "일부 여당 후보 홍보물이 선거법 위반 소지가 있다는 지적이 나왔다.",
+    "outlet": "paper",
+    "against": "ruling",
+    "heat": 2,
+    "dayRange": [
+      7,
+      9
+    ],
+    "unanswered": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -3
+      }
+    ],
+    "responses": {
+      "ruling": [
+        {
+          "label": "홍보물 회수 지시",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「흠집 내기」 반박",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "world.media.other",
+              "delta": -3
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "opposition": [
+        {
+          "label": "선관위 조사 촉구",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "I6",
+    "title": "「야당 후보, 색깔론 현수막」 논란",
+    "summary": "일부 야당 후보 현수막이 지나치다는 비판이 나왔다.",
+    "outlet": "paper",
+    "against": "opposition",
+    "heat": 2,
+    "dayRange": [
+      7,
+      9
+    ],
+    "unanswered": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": -1
+      },
+      {
+        "path": "world.media.self",
+        "delta": -3
+      }
+    ],
+    "responses": {
+      "opposition": [
+        {
+          "label": "현수막 철거 지시",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ],
+          "resolve": true
+        },
+        {
+          "label": "「표현의 자유」 반박",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "world.media.other",
+              "delta": -3
+            }
+          ],
+          "heat": -1
+        }
+      ],
+      "ruling": [
+        {
+          "label": "현수막 사진 공개 공세",
+          "apCost": 1,
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            }
+          ],
+          "heat": 1
+        }
+      ]
+    }
+  }
+]

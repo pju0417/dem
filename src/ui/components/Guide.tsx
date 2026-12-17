@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { hhmm, otherSide, previewEnding, type Side, type GameState, type Scenario } from '../../engine';
+import { hhmm, otherSide, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
@@ -70,9 +70,9 @@ export function ObjectivePanel({ sc, s }: { sc: Scenario; s: GameState }) {
         <AxisBar label="정당성" value={pv.legitimacy} color={color} />
       </div>
       <InfoText open={info}>
-        <p><b className="text-paper">성과</b> — {side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
+        <p><b className="text-paper">성과</b> — {sc.impeachCase ? (side === prosecutorOf(sc.impeachCase) ? '소추안 가결·헌재 인용·인정된 사유·총선 의석으로 쌓입니다.' : '소추를 부결·폐기로 막거나 헌재에서 기각되면, 그리고 총선 의석으로 쌓입니다.') : side === 'ruling' ? '★법안을 통과시키면 오릅니다 (수정안 통과는 60%).' : '여당 ★법안이 통과될 때마다 깎입니다 (수정안은 덜 깎임).'}</p>
         <p><b className="text-paper">정당성</b> — 정당성 점수와 중도 신뢰의 평균. 무리수·스캔들에 깎입니다.</p>
-        <p>회기가 끝나면 두 점수로 결말이 갈립니다. 둘 다 50(가운데 선)을 넘기는 것이 최선. 헌재 판단·회기 후 수사는 아직 반영 전입니다.</p>
+        <p>회기가 끝나면 두 점수로 결말이 갈립니다. 둘 다 50(가운데 선)을 넘기는 것이 최선.{sc.impeachCase ? " 헌재 결정과 총선 결과가 반영됩니다." : " 헌재 판단·회기 후 수사는 아직 반영 전입니다."}</p>
       </InfoText>
     </Panel>
   );

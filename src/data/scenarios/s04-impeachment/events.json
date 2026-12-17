@@ -1,0 +1,1358 @@
+[
+  {
+    "id": "E1",
+    "title": "선관위, 「선거 중립 의무 위반」 결정",
+    "dayRange": [
+      1,
+      1
+    ],
+    "body": {
+      "ruling": "중앙선거관리위원회가 대통령의 기자회견 발언을 선거 중립 의무 위반으로 결정하고 준수를 요청했습니다. 야권은 「사과하지 않으면 탄핵」을 말하기 시작했습니다. 첫 대응을 정하셔야 합니다.",
+      "opposition": "선관위가 대통령 발언을 선거 중립 의무 위반으로 결정했습니다. 우리 주장에 법적 근거가 생긴 순간입니다. 첫 메시지를 어떻게 낼지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「존중하지만 유감」 — 결정은 받되 아쉬움을 표한다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「결정을 무겁게 받아들인다」 — 자제를 약속한다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -3
+            },
+            {
+              "path": "impeachCase.push.no",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "「선거법이 낡았다」 — 법 개정을 말한다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 5
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -3
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「사과하지 않으면 탄핵」 최후통첩",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 5
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「선관위 결정을 존중하라」 — 차분하게",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "label": "법 조문을 들어 위반을 설명하는 회견",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "world.media.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E2",
+    "title": "대통령 기자회견 예고",
+    "dayRange": [
+      2,
+      3
+    ],
+    "body": {
+      "ruling": "대통령이 내일 기자회견을 한다고 합니다. 사과할지, 정면으로 맞설지 당의 의견을 묻고 있습니다. 어떻게 건의할지 정하셔야 합니다.",
+      "opposition": "대통령이 기자회견을 예고했습니다. 사과가 나오면 소추 명분이 흔들립니다. 회견 전에 우리 입장을 어떻게 낼지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「유감 표명은 하시라」 — 낮은 수준의 사과",
+          "effects": [
+            {
+              "path": "impeachCase.push.no",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「사과는 굴복」 — 정면 돌파",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 6
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "「국회와 대화하겠다」 — 영수회담 제안",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "world.allyRelation",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「사과 없으면 내일 발의 서명」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "회견을 지켜보고 판단",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「진정한 사과의 조건」을 공개 제안",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E3",
+    "title": "경제계 「정국 불안」 우려",
+    "dayRange": [
+      2,
+      4
+    ],
+    "body": {
+      "ruling": "경제 단체들이 「탄핵 정국이 경제를 흔든다」며 우려 성명을 냈습니다. 화살이 어디로 향할지 모릅니다. 어떻게 응답할지 정하셔야 합니다.",
+      "opposition": "경제 단체들이 정국 불안을 우려하는 성명을 냈습니다. 「소추가 경제를 흔든다」는 말이 나올 수 있습니다. 어떻게 응답할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「소추를 거둬야 경제가 산다」",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "other.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "민생 점검 회의를 따로 연다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "경제는 정치와 떼어 대응하자고 제안",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「혼란의 책임은 대통령에게」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "민생 법안은 따로 처리하자고 제안",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "경제 부처 긴급 현안 질의",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "world.media.self",
+              "delta": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E4",
+    "title": "바른길당 의원총회 — 표결 방침",
+    "dayRange": [
+      3,
+      6
+    ],
+    "body": {
+      "ruling": "바른길당이 의원총회에서 표결 방침을 정한다고 합니다. 일부는 「대통령을 만든 당에서 탄핵은 못 한다」, 일부는 「배신에 대한 심판」을 말합니다. 우리 쪽 메시지를 어떻게 보낼지 정하셔야 합니다.",
+      "opposition": "바른길당이 의원총회에서 표결 방침을 정한다고 합니다. 반대파가 적지 않다는 소식입니다. 어떻게 움직일지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「옛 동지」에게 공개 호소",
+          "effects": [
+            {
+              "path": "world.allyRelation",
+              "delta": 6
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "조용히 개별 의원 연락",
+          "effects": [
+            {
+              "path": "impeachCase.push.no",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「그들의 선택」 — 거리를 둔다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "world.allyRelation",
+              "delta": -3
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "지도부와 공동 기자회견",
+          "effects": [
+            {
+              "path": "world.allyRelation",
+              "delta": -6
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "반대파 의원 개별 면담",
+          "effects": [
+            {
+              "path": "impeachCase.push.yes",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「그들의 선택」 — 압박하지 않는다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "world.allyRelation",
+              "delta": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E5",
+    "title": "시민사회 시국선언",
+    "dayRange": [
+      4,
+      6
+    ],
+    "body": {
+      "ruling": "학계와 시민단체가 「탄핵 반대」 시국선언을 냈습니다. 지지층은 고무됐지만, 당이 앞에 서면 「동원」 시비가 붙을 수 있습니다. 어떻게 받을지 정하셔야 합니다.",
+      "opposition": "시민사회의 탄핵 반대 시국선언이 이어지고 있습니다. 여론이 움직이는 기색입니다. 어떻게 대응할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「국민의 목소리」로 크게 인용",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "감사하되 당은 한발 뒤에",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "여야 원로 중재를 요청",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「선동에 흔들리지 않는다」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "「다른 목소리도 듣겠다」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "여야 원로 중재를 수용",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E6",
+    "title": "가결 다음 날 — 거리의 촛불",
+    "dayRange": [
+      5,
+      8
+    ],
+    "body": {
+      "ruling": "소추안이 가결되고 대통령 직무가 정지됐습니다. 밤마다 국회 앞에 촛불이 모이고 있습니다. 당의 자리를 어디에 둘지 정하셔야 합니다.",
+      "opposition": "가결 뒤 국회 앞 촛불 집회가 커지고 있습니다. 여론조사도 우리에게 불리하게 돌아섰습니다. 어떻게 대응할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「국민께 감사」 — 당은 집회와 거리를 둔다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "지도부가 촛불 속으로",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 6
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「헌재 결정을 차분히 기다리자」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「헌법 절차였다」 — 물러서지 않는다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 5
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「국민께 송구」 — 표결 방식에 대해 사과",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            }
+          ]
+        },
+        {
+          "label": "「헌재 결정을 차분히 기다리자」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "passed"
+        ]
+      }
+    ],
+    "weight": 3
+  },
+  {
+    "id": "E7",
+    "title": "표결이 무산된 다음 날",
+    "dayRange": [
+      5,
+      8
+    ],
+    "body": {
+      "ruling": "소추안이 가결되지 못했습니다. 지지층은 환호하지만, 「버티기로 넘겼다」는 시선도 있습니다. 첫 메시지를 어떻게 낼지 정하셔야 합니다.",
+      "opposition": "소추안이 가결되지 못했습니다. 당 안에서 책임론이 나옵니다. 어떻게 수습할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "「국회의 상식이 이겼다」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "대통령의 유감 표명을 건의",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "야권에 민생 협의 제안",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "world.allyRelation",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "「문제 제기는 옳았다」 — 물러서지 않는다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "지도부 책임 인정",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "민생 협의 제안을 받는다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "failed",
+          "lapsed",
+          "dropped"
+        ]
+      }
+    ],
+    "weight": 3
+  },
+  {
+    "id": "E8",
+    "title": "총선 여론조사 — 출렁이는 판세",
+    "dayRange": [
+      7,
+      8
+    ],
+    "body": {
+      "ruling": "총선을 앞둔 여론조사가 크게 출렁입니다. 우리 당 후보들이 「중앙당 메시지를 바꿔 달라」고 요청합니다. 어떻게 답할지 정하셔야 합니다.",
+      "opposition": "총선 여론조사가 크게 출렁입니다. 우리 당 후보들이 「탄핵 이야기를 줄여 달라」고 요청합니다. 어떻게 답할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "후보들 뜻대로 — 지역 공약 중심",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "지금 기세를 몰아 간다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.approval",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "지도부가 사과와 다짐을 함께",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "후보들 뜻대로 — 지역 공약 중심",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "「견제」로 지지층을 모은다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.approval",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "지도부가 사과와 다짐을 함께",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E9",
+    "title": "공천 잡음",
+    "dayRange": [
+      7,
+      9
+    ],
+    "body": {
+      "ruling": "공천에서 탈락한 현역 의원들이 반발하고 있습니다. 무소속 출마를 거론하는 사람도 있습니다. 어떻게 수습할지 정하셔야 합니다.",
+      "opposition": "공천에서 탈락한 현역 의원들이 반발하고 있습니다. 무소속 출마를 거론하는 사람도 있습니다. 어떻게 수습할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "재심 기회를 준다",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "원칙대로 간다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "선대위 자리로 달랜다",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "재심 기회를 준다",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "원칙대로 간다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "선대위 자리로 달랜다",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E10",
+    "title": "선거 방송 토론",
+    "dayRange": [
+      8,
+      9
+    ],
+    "body": {
+      "ruling": "총선 직전 방송 토론에 원내 지도부가 나갑니다. 상대는 탄핵 표결을 꺼낼 겁니다. 어떤 전략으로 갈지 정하셔야 합니다.",
+      "opposition": "총선 직전 방송 토론에 원내 지도부가 나갑니다. 상대는 탄핵 표결을 꺼낼 겁니다. 어떤 전략으로 갈지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "정책으로 맞선다",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "탄핵 표결을 정면으로 꺼낸다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "실수 없이 안전하게",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "정책으로 맞선다",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "대통령의 위반을 정면으로 꺼낸다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "실수 없이 안전하게",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E11",
+    "title": "헌재 공개 변론",
+    "dayRange": [
+      10,
+      11
+    ],
+    "body": {
+      "ruling": "헌법재판소 공개 변론이 열립니다. 대리인단은 사실관계 다툼에 집중하자고 하고, 일부 의원은 「정치 재판」이라고 외치자고 합니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "헌법재판소 공개 변론이 열립니다. 소추위원단은 법리에 집중하자고 하고, 일부 의원은 장외에서 여론전을 하자고 합니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "법리와 사실관계에만 집중",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「정치 재판」 성명",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "재판부를 존중한다는 공개 서한",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "법리와 사실관계에만 집중",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "장외 여론전 병행",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "재판부를 존중한다는 공개 서한",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "passed"
+        ]
+      }
+    ],
+    "weight": 3
+  },
+  {
+    "id": "E12",
+    "title": "새 국회 원 구성 협상",
+    "dayRange": [
+      10,
+      12
+    ],
+    "body": {
+      "ruling": "새 국회의 원 구성 협상이 시작됩니다. 의장과 상임위원장 자리를 어떻게 나눌지 첫 제안을 내야 합니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "새 국회의 원 구성 협상이 시작됩니다. 의장과 상임위원장 자리를 어떻게 나눌지 첫 제안을 내야 합니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "의석 비율대로 나누자",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "주요 위원장은 모두 우리가",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "법사위원장은 상대에게 — 견제 보장",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "의석 비율대로 나누자",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "주요 위원장은 모두 우리가",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 4
+            },
+            {
+              "path": "world.legitimacy.self",
+              "delta": -3
+            }
+          ]
+        },
+        {
+          "label": "법사위원장은 상대에게 — 견제 보장",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E13",
+    "title": "「탄핵 정국 회고」 기획 보도",
+    "dayRange": [
+      11,
+      12
+    ],
+    "body": {
+      "ruling": "한 신문이 「탄핵 정국 석 달」을 돌아보는 기획 기사를 준비하며 인터뷰를 요청했습니다. 어떻게 답할지 정하셔야 합니다.",
+      "opposition": "한 신문이 「탄핵 정국 석 달」을 돌아보는 기획 기사를 준비하며 인터뷰를 요청했습니다. 어떻게 답할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "잘못한 점부터 말한다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "우리가 옳았다고 말한다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "인터뷰를 정중히 사양",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "잘못한 점부터 말한다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "우리가 옳았다고 말한다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "인터뷰를 정중히 사양",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

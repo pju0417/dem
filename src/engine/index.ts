@@ -1,6 +1,7 @@
 export * from './types';
 export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playerCanTalk, approvalPreview } from './reducer';
 export { issueById, mediaOn } from './media';
+export { seatTotal } from './rules';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
 export { canUse, validTarget } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
@@ -26,3 +27,8 @@ export { byElectionOn, campaignOpen, seatScore, rulingWinChance, seatOutlook, ca
 export { budgetOn, budgetOpen, askById, used as budgetUsed, share as budgetShare, satisfied as budgetSatisfied, agreed as budgetAgreed, budgetCost, canPut, canMoveBudget, canNote } from './budget';
 export { budgetChoice } from './budget';
 export { hearingOn, hearingStep, nomineeById, knownTruth, canProbe, canFocus, canReport, canDecide, impeachOpen, impeachTargets, canImpeach, canRally, impeachForecast, verdictWord, assemblyCost as hearingCost, focusOrder, probeNext, TARGET as HEARING_TARGET, ATTACKER as HEARING_ATTACKER } from './hearing';
+export {
+  caseOn, prosecutorOf, defenderOf, groundById, caseTruth, draftedGrounds, caseStrength, caseForecast, canDraft, canProbe as canCaseProbe, canFile, canCall, canDelay, canArgue,
+  voteWindow, lastVoteNight, casePerformance, STAGE_WORD, type CaseForecast,
+} from './impeachCase';
+export { electionOn, electionShares, electionSeats } from './election';

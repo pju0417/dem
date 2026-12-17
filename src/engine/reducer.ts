@@ -2,6 +2,8 @@ import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note }
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
 import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, probe, rally, report } from './hearing';
 import { initCommittee, morningCommittee } from './committee';
+import { aiCaseDay, argue, call, caseNight, delay, draft, file, initCase, probe as caseProbe } from './impeachCase';
+import { electionNight } from './election';
 import { choosePrologue } from './prologue';
 import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
@@ -70,6 +72,7 @@ export function createGame(sc: Scenario, playerSide: Side, seed: number, opts: {
   initDirector(sc, s);
   initScandals(sc, s);
   initCommittee(sc, s);
+  initCase(sc, s);
   if (sc.prologue) {
     s.phase = 'prologue';
     return s;
@@ -489,6 +492,30 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!rally(sc, s)) return prev;
       break;
     }
+    case 'caseDraft': {
+      if (!draft(sc, s, cmd.groundId, cmd.on)) return prev;
+      break;
+    }
+    case 'caseProbe': {
+      if (!caseProbe(sc, s, cmd.groundId)) return prev;
+      break;
+    }
+    case 'caseFile': {
+      if (!file(sc, s)) return prev;
+      break;
+    }
+    case 'caseCall': {
+      if (!call(sc, s)) return prev;
+      break;
+    }
+    case 'caseDelay': {
+      if (!delay(sc, s)) return prev;
+      break;
+    }
+    case 'caseArgue': {
+      if (!argue(sc, s, cmd.groundId)) return prev;
+      break;
+    }
     case 'keepPromise': {
       if (!keepPromise(sc, s, cmd.promiseId)) return prev;
       break;
@@ -519,6 +546,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       aiCampaigns(sc, s);
       aiBudgetDay(sc, s);
       aiHearingDay(sc, s, rng);
+      aiCaseDay(sc, s, rng);
       eveningScandals(sc, s, rng);
       const floorFrom = s.log.length;
       // 시간 모드: 표결은 낮 일정(본회의 개의·의원총회·약속)을 다 마친 뒤 밤 본회의에서 — 그 시각을 찍는다
@@ -537,6 +565,8 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       budgetDeadline(sc, s);
       budgetVote(sc, s, rng);
       hearingNight(sc, s, rng);
+      caseNight(sc, s, rng);
+      electionNight(sc, s);
       if (s.day >= sc.days) {
         for (const id of Object.keys(s.bills)) {
           if (s.bills[id].status === 'filibuster' || s.bills[id].status === 'scheduled') {

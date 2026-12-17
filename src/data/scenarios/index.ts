@@ -11,6 +11,13 @@ import s01Talks from './s01-majority/talks.json';
 import s01Epilogue from './s01-majority/epilogue.json';
 import s01Student from './s01-majority/modes/student.json';
 import s01Adult from './s01-majority/modes/adult.json';
+import s04 from './s04-impeachment/scenario.json';
+import s04Actions from './s04-impeachment/actions.json';
+import s04Events from './s04-impeachment/events.json';
+import s04Endings from './s04-impeachment/endings.json';
+import s04Reality from './s04-impeachment/reality.json';
+import s04Issues from './s04-impeachment/issues.json';
+import s04Talks from './s04-impeachment/talks.json';
 import s06 from './s06-martial-law/scenario.json';
 import s06Night from './s06-martial-law/night.json';
 import s06Endings from './s06-martial-law/endings.json';
@@ -30,6 +37,17 @@ export const scenarios: Scenario[] = [
     epilogue: s01Epilogue as EpilogueShot[],
   },
   {
+    // 탄핵 정국 — 법안 대신 impeachCase가 판을 만든다 (AP 모드, 장 4개, 장 중간 총선)
+    ...(s04 as unknown as Omit<Scenario, 'bills' | 'actions' | 'events' | 'endings' | 'realityCards' | 'issues' | 'talks'>),
+    bills: [],
+    actions: s04Actions as Action[],
+    events: s04Events as EventCard[],
+    endings: s04Endings as Ending[],
+    realityCards: s04Reality as RealityCard[],
+    issues: s04Issues as IssueCard[],
+    talks: s04Talks as TalkCard[],
+  },
+  {
     // 시계 모드 — 법안·행동·사건 대신 night 블록이 판을 만든다
     ...(s06 as Omit<Scenario, 'bills' | 'actions' | 'events' | 'endings' | 'realityCards' | 'night'>),
     bills: [],
@@ -42,7 +60,7 @@ export const scenarios: Scenario[] = [
 ];
 
 /** 아직 공개하지 않은 시나리오 — 첫 화면에서 숨김 (개발 서버나 주소에 ?preview를 붙이면 보임) */
-export const unreleased = ['s06-martial-law'];
+export const unreleased = ['s04-impeachment', 's06-martial-law'];
 
 /** 연대기에 「준비 중」 시나리오를 보여줄지 — 지금은 열린 시나리오만 보인다 */
 export const showUpcoming = false;

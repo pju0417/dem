@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -27,6 +27,7 @@ import { ScandalBoard } from '../components/Scandals';
 import { ByElectionPanel } from '../components/ByElection';
 import { BudgetPanel } from '../components/Budget';
 import { HearingPanel } from '../components/Hearing';
+import { CasePanel } from '../components/ImpeachCase';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
 
 const GAUGES = [
@@ -106,17 +107,26 @@ function PartyGauges({ s, side, dim }: { s: GameState; side: Side; dim?: boolean
 function SituationCard({ sc, s }: { sc: Scenario; s: GameState }) {
   const [info, setInfo] = useState(false);
   const groups = seatGroups(sc, s);
-  const [majority, cloture] = thresholds(sc.totalSeats);
-  const pct = (n: number) => `${(n / sc.totalSeats) * 100}%`;
+  const total = seatTotal(sc, s);
+  const caseMode = !!sc.impeachCase && !!s.impeachCase;
+  const [majority, cloture, twoThirds] = thresholds(total);
+  const pct = (n: number) => `${(n / total) * 100}%`;
   const m = s.world.media;
   const r = s.parties.ruling;
   const o = s.parties.opposition;
   const mediaPos = m ? Math.max(4, Math.min(96, 50 + (m.ruling - m.opposition) / 2)) : 50; // 왼쪽 = 여당 몫
-  const stats = [
-    { label: '협력정당', icon: '🤝', value: s.world.allyRelation, warn: s.world.allyRelation < 50 },
-    { label: '필버 토큰', icon: '🎙', value: s.world.filibusterTokens },
-    { label: '오늘 상정', icon: '📜', value: `${s.agenda.length}/${sc.floorSlotsPerDay}` },
-  ];
+  const stats = caseMode
+    ? [
+      { label: `${s.parties.ally.name}↔${r.name}`, icon: '🤝', value: s.world.allyRelation, warn: false },
+      { label: '예상 찬성', icon: '⚖', value: caseForecast(sc, s).yes, warn: false },
+      { label: '의결선', icon: '📏', value: sc.impeachCase!.passSeats, warn: false },
+    ]
+    : [
+      { label: '협력정당', icon: '🤝', value: s.world.allyRelation, warn: s.world.allyRelation < 50 },
+      { label: '필버 토큰', icon: '🎙', value: s.world.filibusterTokens },
+      { label: '오늘 상정', icon: '📜', value: `${s.agenda.length}/${sc.floorSlotsPerDay}` },
+    ];
+  const lines = caseMode ? [majority, twoThirds] : [majority, cloture];
   return (
     <Panel className="p-3">
       <div className="flex items-center gap-2">
@@ -132,7 +142,7 @@ function SituationCard({ sc, s }: { sc: Scenario; s: GameState }) {
               <div className="flex h-full overflow-hidden rounded-full">
                 {groups.map((g) => <span key={g.key} style={{ width: pct(g.seats), background: g.color }} title={`${g.label} ${g.seats}`} />)}
               </div>
-              {[majority, cloture].map((x) => <span key={x.at} className="absolute -inset-y-1 w-0.5 rounded bg-lamp" style={{ left: pct(x.at) }} title={`${x.label} ${x.at}`} />)}
+              {lines.map((x) => <span key={x.at} className="absolute -inset-y-1 w-0.5 rounded bg-lamp" style={{ left: pct(x.at) }} title={`${x.label} ${x.at}`} />)}
             </div>
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-300">
               {groups.map((g) => (
@@ -168,11 +178,22 @@ function SituationCard({ sc, s }: { sc: Scenario; s: GameState }) {
         </div>
       </div>
       <InfoText open={info}>
-        <p><b className="text-paper">의석</b> — 재적 {sc.totalSeats}. 노란 선은 과반 {majority.at}, 필리버스터 종결 {cloture.at}.</p>
-        {m && <p><b className="text-paper">언론 주도권</b> — 우세한 쪽의 프레임이 저녁 뉴스를 장악하고, 차이만큼 중도 신뢰가 움직입니다.</p>}
-        <p><b className="text-paper">협력정당 관계</b> — {s.parties.ally.name}과의 관계. 50 이상이면 {s.parties.ally.seats}석 전부, 30–49면 절반만 여당 편에 섭니다.</p>
-        <p><b className="text-paper">필버 토큰</b> — 야당이 이번 회기에 필리버스터를 걸 수 있는 남은 횟수.</p>
-        <p><b className="text-paper">오늘 상정</b> — 오늘 본회의에 올린 법안 수 / 하루 최대.</p>
+        {caseMode ? (
+          <>
+            <p><b className="text-paper">의석</b> — 재적 {total}. 노란 선은 과반 {majority.at}, 재적 3분의 2 {twoThirds.at}(대통령 탄핵소추 의결선).</p>
+            {m && <p><b className="text-paper">언론 주도권</b> — 우세한 쪽의 프레임이 저녁 뉴스를 장악하고, 차이만큼 중도 신뢰가 움직입니다.</p>}
+            <p><b className="text-paper">{s.parties.ally.name}↔{r.name} 관계</b> — 높을수록 {s.parties.ally.name} 의원들이 소추에 찬성하지 않습니다. 대통령이 몸담았던 당에서 갈라져 나온 쪽입니다.</p>
+            <p><b className="text-paper">예상 찬성</b> — 지금 표결하면 나올 찬성표(무기명이라 실제로는 흔들림). 의결선을 넘으면 가결.</p>
+          </>
+        ) : (
+          <>
+            <p><b className="text-paper">의석</b> — 재적 {sc.totalSeats}. 노란 선은 과반 {majority.at}, 필리버스터 종결 {cloture.at}.</p>
+            {m && <p><b className="text-paper">언론 주도권</b> — 우세한 쪽의 프레임이 저녁 뉴스를 장악하고, 차이만큼 중도 신뢰가 움직입니다.</p>}
+            <p><b className="text-paper">협력정당 관계</b> — {s.parties.ally.name}과의 관계. 50 이상이면 {s.parties.ally.seats}석 전부, 30–49면 절반만 여당 편에 섭니다.</p>
+            <p><b className="text-paper">필버 토큰</b> — 야당이 이번 회기에 필리버스터를 걸 수 있는 남은 횟수.</p>
+            <p><b className="text-paper">오늘 상정</b> — 오늘 본회의에 올린 법안 수 / 하루 최대.</p>
+          </>
+        )}
       </InfoText>
     </Panel>
   );
@@ -512,8 +533,27 @@ function ScoreLine({ label, from, to, color }: { label: string; from: number; to
 function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }) {
   const ruling = s.playerSide === 'ruling';
   const items: string[] = [];
-  if (last) items.push(s.flags.courtDone ? '판이 끝났습니다. 다음 화면에서 결과가 발표됩니다.' : '회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
-  else if (sessionClosed(s) || s.day >= sessionEndDay(sc)) {
+  if (last) items.push(s.flags.courtDone || sc.impeachCase ? '판이 끝났습니다. 다음 화면에서 결과가 발표됩니다.' : '회기가 끝났습니다. 다음 화면에서 헌법재판소 판단과 회기 결과가 발표됩니다.');
+  else if (sc.impeachCase && s.impeachCase) {
+    const cfg = sc.impeachCase;
+    const st = s.impeachCase;
+    const pros = s.playerSide === cfg.prosecutor;
+    if (st.stage === 'draft' && s.day + 1 >= cfg.fileFrom) items.push(s.day + 1 === cfg.fileTo ? `내일이 소추안 발의 마지막 날입니다.` : `소추안 발의는 ${cfg.fileTo}일째까지 — 예상 찬성 ${caseForecast(sc, s).yes} / 의결선 ${cfg.passSeats}.`);
+    if (st.stage === 'filed') {
+      const lastN = lastVoteNight(sc, s)!;
+      items.push(voteWindow(sc, s) || s.day + 1 <= lastN
+        ? `표결 기한 ${lastN}일째 밤 — ${pros ? '예상 찬성이 넉넉할 때 표결을 부르세요.' : '그때까지 표결이 없으면 폐기됩니다.'} (예상 찬성 ${caseForecast(sc, s).yes} / ${cfg.passSeats})`
+        : '표결 기한이 지났습니다.');
+    }
+    if (sc.election && !s.election) {
+      const left = sc.election.day - s.day;
+      if (left === 1) items.push('내일 밤 총선 개표 — 지지율과 정당성이 득표를 가릅니다.');
+      else if (left > 1 && left <= 3) items.push(`총선 개표까지 ${left}일.`);
+    }
+    if (st.stage === 'passed' && !st.court) items.push(s.day + 1 === cfg.court.day ? '내일 밤 헌법재판소 선고.' : `헌재 선고는 ${cfg.court.day}일째 밤 — 변론(증거·해명)을 준비하세요.`);
+    const against = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
+    if (against) items.push(`나를 겨냥한 뉴스 이슈 ${against}건이 내일도 이어집니다.`);
+  } else if (sessionClosed(s) || s.day >= sessionEndDay(sc)) {
     if (!sessionClosed(s)) items.push('오늘로 정기회 회기가 끝납니다 — 상정·필리버스터 중인 법안은 무산되고, 다음 장 첫날 아침 헌법재판소 결정이 나옵니다.');
     if (sc.hearing) {
       const h = sc.hearing;
@@ -693,7 +733,7 @@ export function Main() {
       <div className="flex min-h-0 flex-1 flex-col lg:hidden">
         <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pt-3">
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1" role="tablist">
-            {([['situation', '🏛 상황'], ['bills', '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
+            {([['situation', '🏛 상황'], ['bills', sc.impeachCase ? '⚖ 소추' : '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
               <button
                 key={k}
                 role="tab"
@@ -715,7 +755,7 @@ export function Main() {
             <div className="mx-auto max-w-7xl space-y-3 px-4 py-3">
               <AdvisorBar sc={sc} s={s} />
               {k === 'situation' && situation}
-              {k === 'bills' && <BillList sc={sc} s={s} />}
+              {k === 'bills' && (sc.impeachCase ? <CasePanel sc={sc} s={s} /> : <BillList sc={sc} s={s} />)}
               {k === 'actions' && agenda}
             </div>
           </div>
@@ -726,8 +766,8 @@ export function Main() {
       {/* PC: 3단 — 단마다 따로 스크롤 */}
       <div className="mx-auto hidden min-h-0 w-full max-w-7xl flex-1 grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 lg:grid">
         <section className="min-h-0 overflow-y-auto overscroll-contain py-4 pr-1" data-testid="col-bills">
-          <SectionTitle className="mb-2">법안 서류철</SectionTitle>
-          <BillList sc={sc} s={s} />
+          <SectionTitle className="mb-2">{sc.impeachCase ? '탄핵소추 서류철' : '법안 서류철'}</SectionTitle>
+          {sc.impeachCase ? <CasePanel sc={sc} s={s} /> : <BillList sc={sc} s={s} />}
         </section>
         <section className="min-h-0 overflow-y-auto overscroll-contain py-4 pr-1" data-testid="col-situation">{situation}</section>
         <section className="flex min-h-0 flex-col py-4">

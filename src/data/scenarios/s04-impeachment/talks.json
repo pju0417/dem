@@ -1,0 +1,300 @@
+[
+  {
+    "id": "TR_ally",
+    "side": "ruling",
+    "venue": "backroom",
+    "who": {
+      "title": "바른길당 중진 의원",
+      "party": "ally"
+    },
+    "topic": "「표결만은 다시 생각해 달라」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      6
+    ],
+    "opening": [
+      "{호칭}께서 직접 오실 줄은 몰랐습니다.",
+      "솔직히 서운한 게 많습니다. 당을 떠난 건 그쪽입니다. 그래도 탄핵까지는… 우리 의원들도 갈립니다."
+    ],
+    "choices": [
+      {
+        "label": "갈라선 일은 제가 먼저 사과드리겠습니다.",
+        "reply": "그 말을 기다린 사람이 많았습니다. 몇 분께는 제가 전하겠습니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 8
+          },
+          {
+            "path": "impeachCase.push.no",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ],
+        "odds": 0.6,
+        "failReply": "사과는 고맙지만, 지금 와서는 늦었다는 사람이 더 많습니다.",
+        "failEffects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "총선 뒤 연대도 열어 두겠습니다.",
+        "reply": "약속은 쉽지요. 다만 귀는 열어 두겠습니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": 5
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "표결은 각자 양심에 맡겨 주십시오.",
+        "reply": "양심이라… 그 말은 우리 당 안에서도 통할 겁니다.",
+        "effects": [
+          {
+            "path": "impeachCase.push.no",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_ally",
+    "side": "opposition",
+    "venue": "backroom",
+    "who": {
+      "title": "바른길당 원내 지도부",
+      "party": "ally"
+    },
+    "topic": "「공동 발의, 끝까지 함께 갑니까」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      6
+    ],
+    "opening": [
+      "{호칭}, 우리 당에서도 반대 목소리가 큽니다.",
+      "「대통령을 만든 당에서 탄핵은 못 한다」는 분들이 있어요. 확실한 명분이 더 필요합니다."
+    ],
+    "choices": [
+      {
+        "label": "사유는 선거법 위반 하나로 좁히겠습니다.",
+        "reply": "그거라면 설득할 수 있습니다. 몇 분은 돌아올 겁니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -6
+          },
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ],
+        "odds": 0.6,
+        "failReply": "좁혀도 「탄핵은 탄핵」이라는 분들이 있습니다.",
+        "failEffects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "총선 공조도 함께 논의합시다.",
+        "reply": "선거 이야기는 조심스럽습니다만… 귀는 열어 두겠습니다.",
+        "effects": [
+          {
+            "path": "world.allyRelation",
+            "delta": -5
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "표결은 각자 양심에 맡기겠습니다.",
+        "reply": "그 말이면 우리 당도 숨 쉴 틈이 생깁니다.",
+        "effects": [
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 3
+          },
+          {
+            "path": "world.legitimacy.self",
+            "delta": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TR_counsel",
+    "side": "ruling",
+    "venue": "assembly",
+    "who": {
+      "title": "대통령 대리인단 변호사",
+      "org": "대리인단"
+    },
+    "topic": "헌재 변론 전략",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "==",
+        "value": "passed"
+      }
+    ],
+    "dayRange": [
+      8,
+      12
+    ],
+    "opening": [
+      "{호칭}, 재판부는 사실관계와 중대성을 봅니다.",
+      "당에서 「정치 재판」이라고 외치면 변론이 어려워집니다. 당의 협조가 필요합니다."
+    ],
+    "choices": [
+      {
+        "label": "당은 법정 밖에서 말을 아끼겠습니다.",
+        "reply": "그게 가장 큰 도움입니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "인정할 것은 인정하고 중대성을 다툽시다.",
+        "reply": "현명한 전략입니다. 재판부도 그 태도를 볼 겁니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_counsel",
+    "side": "opposition",
+    "venue": "assembly",
+    "who": {
+      "title": "소추위원단 대리인 변호사",
+      "org": "소추위원단"
+    },
+    "topic": "헌재 변론 전략",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "==",
+        "value": "passed"
+      }
+    ],
+    "dayRange": [
+      8,
+      12
+    ],
+    "opening": [
+      "{호칭}, 재판부는 사실관계와 중대성을 봅니다.",
+      "당에서 장외 공세를 하면 「정치 소추」라는 인상을 줍니다. 당의 협조가 필요합니다."
+    ],
+    "choices": [
+      {
+        "label": "당은 법정 밖에서 말을 아끼겠습니다.",
+        "reply": "그게 가장 큰 도움입니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -2
+          }
+        ]
+      },
+      {
+        "label": "약한 사유는 내려놓고 핵심만 다툽시다.",
+        "reply": "현명한 전략입니다. 재판부도 그 태도를 볼 겁니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  }
+]

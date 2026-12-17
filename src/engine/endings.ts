@@ -6,6 +6,8 @@ import { rollExposure } from './media';
 import { strikeChance } from './rules';
 import { finalPriorities, priorityWeight } from './prologue';
 import { resolveImpeachCourt } from './hearing';
+import { casePerformance, finalCase } from './impeachCase';
+import { seatTotal } from './rules';
 
 /** 회기 종료 후 헌법재판소 판단 */
 export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
@@ -24,6 +26,7 @@ export function resolveChallenges(sc: Scenario, s: GameState, rng: Rng) {
 }
 
 export function performanceOf(sc: Scenario, s: GameState, side: Side): number {
+  if (sc.impeachCase && s.impeachCase) return casePerformance(sc, s, side);
   let got = 0;
   let total = 0;
   for (const bill of sc.bills) {
@@ -79,7 +82,8 @@ export function projectSeats(sc: Scenario, s: GameState): Record<Side | 'others'
   let r = Math.max(20, start.ruling + change('ruling'));
   let o = Math.max(20, start.opposition + change('opposition'));
   // 군소정당·무소속 몫은 최소 5석 — 두 당이 함께 늘면 늘어난 만큼 비율로 줄인다
-  const cap = sc.totalSeats - 5;
+  const total = seatTotal(sc, s);
+  const cap = total - 5;
   if (r + o > cap) {
     const over = r + o - cap;
     const gr = Math.max(0, r - start.ruling);
@@ -89,7 +93,7 @@ export function projectSeats(sc: Scenario, s: GameState): Record<Side | 'others'
   }
   const ruling = Math.round(r);
   const opposition = Math.round(o);
-  return { ruling, opposition, others: sc.totalSeats - ruling - opposition };
+  return { ruling, opposition, others: total - ruling - opposition };
 }
 
 /**
@@ -150,6 +154,7 @@ export function selectEnding(sc: Scenario, s: GameState, side: Side, quadrant: Q
 export function finalize(sc: Scenario, s: GameState, rng: Rng): EndingResult {
   if (!s.flags.courtDone) resolveChallenges(sc, s, rng);
   resolveImpeachCourt(sc, s, rng);
+  finalCase(sc, s, rng);
   rollExposure(sc, s, rng, true);
   finalPriorities(sc, s);
   const side = s.playerSide;
@@ -222,7 +227,7 @@ export function buildEpilogue(sc: Scenario, s: GameState): EpilogueCut[] {
   if (!s.ending || !sc.epilogue) return [];
   const seats = s.ending.projectedSeats;
   const me = s.playerSide;
-  const out = epilogueOutcome(seats, sc.totalSeats);
+  const out = epilogueOutcome(seats, seatTotal(sc, s));
   const role = sc.roles?.find((r) => r.id === s.playerRole);
   const now = currentSeats(s)[me];
   const delta = seats[me] - now;

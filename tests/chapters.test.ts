@@ -6,7 +6,7 @@ import { CHAPTER_SLOTS, chapterStart, clearCheckpoints, readSlot, writeChapterSt
 
 const variants = scenarios.flatMap((s) => scenarioModes(s.id).map((m) => getScenario(s.id, m))).filter((s) => s.chapters?.length);
 const SIDES: Side[] = ['ruling', 'opposition'];
-const PATH_ROOTS = ['self', 'other', 'world', 'bills', 'flags', 'ruling', 'opposition', 'ally'];
+const PATH_ROOTS = ['impeachCase', 'self', 'other', 'world', 'bills', 'flags', 'ruling', 'opposition', 'ally'];
 
 describe.each(variants.map((s) => ({ ...s, label: `${s.id}[${s.mode}]` })))('장 구조 $label 데이터', (sc) => {
   const chapters = sc.chapters!;

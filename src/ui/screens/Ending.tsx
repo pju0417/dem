@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { otherSide, projectRegions, type GameState, type Scenario } from '../../engine';
+import { otherSide, projectRegions, STAGE_WORD, type GameState, type Scenario } from '../../engine';
+import { ElectionBox } from '../components/ImpeachCase';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -64,7 +65,7 @@ export function Ending() {
   const who = identity(sc, s);
   const other = otherSide(s.playerSide);
   const seats = e.projectedSeats;
-  const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|헌법재판소|발각|수사/.test(l.text));
+  const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|폐기|헌법재판소|헌재|총선|발각|수사/.test(l.text));
   const special = !!ending.when;
   const grade = special ? { label: '특수 엔딩', color: '#E0576B' } : GRADE[e.quadrant] ?? GRADE.LH;
 
@@ -109,7 +110,7 @@ export function Ending() {
               <div><div className="text-xs font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
-          <Panel ornate className="p-4">
+          {sc.impeachCase && s.impeachCase ? <CaseResult sc={sc} s={s} /> : <Panel ornate className="p-4">
             <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
             {hasFilm ? (
               <div className="mt-3 flex flex-col items-center gap-3">
@@ -132,7 +133,7 @@ export function Ending() {
                 </p>
               </>
             )}
-          </Panel>
+          </Panel>}
         </div>
         {(sc.byElection || sc.budget) && <RegionForecast sc={sc} s={s} />}
 
@@ -219,5 +220,30 @@ function RegionForecast({ sc, s }: { sc: Scenario; s: GameState }) {
         </ul>
       </div>
     </Panel></section>
+  );
+}
+
+/** 탄핵 정국의 결과 — 표결·헌재·총선 */
+function CaseResult({ sc, s }: { sc: Scenario; s: GameState }) {
+  const cfg = sc.impeachCase!;
+  const st = s.impeachCase!;
+  const rows = [
+    { k: '소추', v: st.stage === 'dropped' ? '발의하지 않음' : st.filedDay ? `${st.filedDay}일째 발의` : STAGE_WORD[st.stage] },
+    { k: '표결', v: st.yes !== undefined ? `찬성 ${st.yes} / ${cfg.passSeats} → ${st.stage === 'failed' ? '부결' : '가결'}` : st.stage === 'lapsed' ? '기한을 넘겨 폐기' : '표결 없음' },
+    { k: '헌재', v: st.court ? `${st.court === 'upheld' ? '인용 — 파면 (게임 속 가정)' : '기각'} · 파면 의견 ${st.courtVotes}/${cfg.court.judges}` : '심판 없음' },
+  ];
+  return (
+    <Panel ornate className="p-4" data-testid="case-result">
+      <SectionTitle>소추와 총선</SectionTitle>
+      <dl className="mt-3 space-y-1.5 text-sm">
+        {rows.map((r) => (
+          <div key={r.k} className="flex gap-3 rounded-lg bg-black/40 px-3 py-2">
+            <dt className="w-10 shrink-0 font-black text-lamp-dim">{r.k}</dt>
+            <dd className="font-bold text-paper">{r.v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3"><ElectionBox sc={sc} s={s} /></div>
+    </Panel>
   );
 }

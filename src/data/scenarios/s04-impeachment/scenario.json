@@ -1,0 +1,1095 @@
+{
+  "id": "s04-impeachment",
+  "title": "소추의 봄",
+  "era": "2004 · 16대 국회 말",
+  "summary": "총선을 두 달 앞둔 봄. 대통령의 선거 중립 위반 발언을 두고 야권 다수가 탄핵소추를 꺼냈다. 의석은 소추 쪽이 압도적이지만, 표결 뒤에는 총선이 있고, 그 뒤에는 헌법재판소가 있다.",
+  "motif": "2004년 대통령 탄핵소추 — 발의·가결·총선·헌재 기각",
+  "totalSeats": 271,
+  "days": 12,
+  "apPerDay": 3,
+  "floorSlotsPerDay": 1,
+  "playableSides": [
+    "ruling",
+    "opposition"
+  ],
+  "parties": [
+    {
+      "role": "ruling",
+      "name": "한결당",
+      "color": "#1F8A8A",
+      "seats": 47,
+      "gauges": {
+        "approval": 34,
+        "centrist": 37,
+        "base": 62,
+        "unity": 72
+      }
+    },
+    {
+      "role": "opposition",
+      "name": "새솔당",
+      "color": "#D98E04",
+      "seats": 145,
+      "gauges": {
+        "approval": 32,
+        "centrist": 35,
+        "base": 64,
+        "unity": 62
+      }
+    },
+    {
+      "role": "ally",
+      "name": "바른길당",
+      "color": "#7B5EA7",
+      "seats": 62
+    },
+    {
+      "role": "independent",
+      "name": "무소속·기타",
+      "color": "#8A8A8A",
+      "seats": 17
+    }
+  ],
+  "world": {
+    "allyRelation": 30,
+    "legitimacy": {
+      "ruling": 44,
+      "opposition": 44
+    },
+    "filibusterTokens": 0
+  },
+  "sideIntro": {
+    "ruling": {
+      "goal": "대통령 소속 소수 여당. 탄핵소추를 막거나, 막지 못하면 총선과 헌재에서 버틴다 — 절차 밖으로 나가지 않고.",
+      "strengths": [
+        "바른길당은 대통령이 몸담았던 당에서 갈라져 나온 쪽 — 관계를 되살리면 표가 흔들린다",
+        "소추 사유가 사실인지 우리는 안다 — 헌재 변론에서 무엇을 해명할지 고를 수 있다",
+        "가결되면 지지층과 중도의 반발이 우리 쪽으로 온다"
+      ],
+      "risks": [
+        "47석 — 표결로는 막을 수 없다",
+        "사과하면 소추 동력은 꺼지지만 지지층이 흔들린다",
+        "⚠ 의장석 점거는 하룻밤을 벌 뿐, 그 대가는 판 끝까지 간다"
+      ]
+    },
+    "opposition": {
+      "goal": "대통령의 법 위반을 헌법 절차로 묻는다. 가결선 181을 넘기되, 무리한 사유와 역풍을 다스려 총선과 헌재까지 버틴다.",
+      "strengths": [
+        "새솔당 145 + 바른길당 62 — 의결선(재적 3분의 2, 181)을 넘을 수 있다",
+        "발의·표결 시점을 우리가 정한다",
+        "헌재는 여론이 아니라 증거를 본다 — 사실인 사유를 골라 변론하면 위반 인정을 받아 낼 수 있다"
+      ],
+      "risks": [
+        "사유를 많이 넣을수록 표는 모이지만, 판단 대상이 아닌 사유는 「무리한 소추」로 돌아온다",
+        "가결 직후 역풍 — 총선이 한 달 뒤다",
+        "보고 뒤 72시간 안에 표결하지 못하면 폐기"
+      ]
+    }
+  },
+  "media": {
+    "start": {
+      "ruling": 50,
+      "opposition": 50
+    },
+    "issuesPerDay": 1,
+    "maxActive": 3,
+    "lifetime": 2,
+    "driftDivisor": 6,
+    "maxDrift": 3,
+    "decay": 0.25
+  },
+  "roles": [
+    {
+      "id": "r_floor",
+      "side": "ruling",
+      "title": "원내대표",
+      "honorific": "원내대표님",
+      "summary": "47석으로 소추를 막아야 하는 소수 여당의 원내 사령탑.",
+      "playstyle": "국회·회동·원내대표실을 직접 맡는다. 언론·광장은 당 의장이 알아서 움직인다.",
+      "controls": [
+        "assembly",
+        "backroom",
+        "office"
+      ],
+      "teammate": "당 의장",
+      "teammateAp": 1,
+      "ap": 3,
+      "home": {
+        "label": "원내대표실",
+        "glyph": "🗂",
+        "blurb": "법률 검토·대리인단·의원 연락 — 표와 변론을 준비하는 곳"
+      }
+    },
+    {
+      "id": "o_floor",
+      "side": "opposition",
+      "title": "원내대표",
+      "honorific": "원내대표님",
+      "summary": "소추안 발의부터 표결까지 쥐고 있는 제1야당의 원내 사령탑.",
+      "playstyle": "국회·회동·원내대표실을 직접 맡는다. 언론·광장은 당 대표가 알아서 움직인다.",
+      "controls": [
+        "assembly",
+        "backroom",
+        "office"
+      ],
+      "teammate": "당 대표",
+      "teammateAp": 1,
+      "ap": 3,
+      "home": {
+        "label": "원내대표실",
+        "glyph": "🗂",
+        "blurb": "법률 검토·소추위원 협의·의원 연락 — 표와 변론을 준비하는 곳"
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "1장 · 사과냐 소추냐",
+      "days": 3,
+      "intro": {
+        "ruling": "대통령이 기자회견에서 총선을 앞두고 우리 당 지지를 호소했다. 선관위는 선거 중립 의무 위반이라고 결정했고, 야권은 「사과하지 않으면 탄핵」을 말하기 시작했다. 사과는 소추의 명분을 꺼뜨리지만 지지층은 「굴복」이라 볼 것이다. 바른길당은 대통령이 떠나온 당 — 그들의 표가 열쇠다.",
+        "opposition": "선관위가 대통령의 발언을 선거 중립 의무 위반으로 결정했다. 사과는 없다. 우리 145석에 바른길당 62석이면 의결선 181을 넘는다. 무엇을 소추 사유로 넣을지는 우리가 정한다 — 넣을수록 표는 모이지만, 헌재가 판단하지 않는 사유는 「무리한 소추」로 돌아온다. 발의는 2일째부터 5일째까지."
+      },
+      "goals": {
+        "ruling": [
+          {
+            "text": "1장이 끝날 때까지 소추안 발의 막기",
+            "when": [
+              {
+                "path": "impeachCase.stage",
+                "op": "==",
+                "value": "draft"
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "당내 결속 +4"
+          },
+          {
+            "text": "정당성 55 이상 지키기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "opposition": [
+          {
+            "text": "1장 안에 소추안 발의",
+            "when": [
+              {
+                "path": "impeachCase.stage",
+                "op": "==",
+                "value": "filed"
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "당내 결속 +4"
+          },
+          {
+            "text": "정당성 55 이상 지키기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ]
+      },
+      "transition": {
+        "ruling": {
+          "prompt": "사흘이 지났다. 표결이 다가온다. 무엇으로 버틸까?",
+          "choices": [
+            {
+              "id": "r_reach",
+              "label": "바른길당에 손 내밀기",
+              "desc": "갈라선 쪽에 먼저 고개를 숙인다. 협력 관계 +10. 대신 지지층 결집 −3(「왜 저쪽에 숙이나」).",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": 10
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ],
+              "log": "바른길당에 「옛 동지」 회동 제안"
+            },
+            {
+              "id": "r_public",
+              "label": "여론에 호소",
+              "desc": "「다수의 횡포」 프레임으로 직접 국민에게 말한다. 중도 신뢰 +3, 언론 주도권 +6. 대신 상대 지지층 결집 +2.",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 6
+                },
+                {
+                  "path": "other.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "log": "「다수의 횡포」 여론전"
+            },
+            {
+              "id": "r_rank",
+              "label": "대오 정비",
+              "desc": "흔들리는 우리 의원부터 묶는다. 결속 +6, 지지층 +2. 대신 중도 신뢰 −2(「농성 정당」).",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ],
+              "log": "비상 의원총회 — 「한 명도 흔들리지 말자」"
+            }
+          ]
+        },
+        "opposition": {
+          "prompt": "사흘이 지났다. 표결이 다가온다. 무엇으로 181을 지킬까?",
+          "choices": [
+            {
+              "id": "o_coalition",
+              "label": "바른길당과 공조 굳히기",
+              "desc": "공동 발의자 회동을 정례화한다. 협력 관계 −10(여당과 멀어짐). 대신 우리 지지층 결집 −3(「누구와 손잡나」).",
+              "effects": [
+                {
+                  "path": "world.allyRelation",
+                  "delta": -10
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -3
+                }
+              ],
+              "log": "바른길당과 공조 회동 정례화"
+            },
+            {
+              "id": "o_public",
+              "label": "사유를 국민에게 설명",
+              "desc": "왜 소추인지 법 조문으로 설명한다. 중도 신뢰 +3, 언론 주도권 +6. 대신 상대 지지층 결집 +2.",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 6
+                },
+                {
+                  "path": "other.gauges.base",
+                  "delta": 2
+                }
+              ],
+              "log": "「법 위반을 묻는 절차」 설명회"
+            },
+            {
+              "id": "o_rank",
+              "label": "대오 정비",
+              "desc": "반대 소신을 밝힌 우리 의원부터 만난다. 결속 +6, 지지층 +2. 대신 중도 신뢰 −2(「당론 강요」).",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 6
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ],
+              "log": "의원총회 — 당론 재확인"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ch2",
+      "title": "2장 · 72시간",
+      "days": 3,
+      "intro": {
+        "ruling": "소추안이 발의되면 본회의에 보고되고, 그때부터 24시간 이후 72시간 이내에 무기명으로 표결해야 한다. 그 안에 표결하지 못하면 폐기다. 합법적인 지연 — 의사진행발언·신상발언 — 은 하룻밤을 벌 수도 있다. ⚠ 의장석을 막아서면 하룻밤은 확실히 번다. 다만 의장은 다음 날 경호권을 쓸 것이고, 그 장면은 판 끝까지 남는다.",
+        "opposition": "발의되면 보고 다음 날부터 사흘 밤 안에 표결해야 한다. 표결 시점은 우리가 정한다 — 예상 찬성이 181을 넉넉히 넘을 때 불러라. 마지막 밤까지 미루다 지연에 걸리면 폐기다. ⚠ 투표지를 서로 확인하게 하면 이탈은 사라지지만, 비밀투표를 흔든 대가를 치른다."
+      },
+      "goals": {
+        "ruling": [
+          {
+            "text": "2장이 끝날 때까지 가결 막기",
+            "when": [
+              {
+                "path": "impeachCase.stage",
+                "op": "in",
+                "value": [
+                  "draft",
+                  "failed",
+                  "lapsed",
+                  "dropped"
+                ]
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              }
+            ],
+            "rewardText": "지지층 결집 +4"
+          },
+          {
+            "text": "중도 신뢰 45 이상",
+            "when": [
+              {
+                "path": "self.gauges.centrist",
+                "op": ">=",
+                "value": 45
+              }
+            ],
+            "reward": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ],
+            "rewardText": "정당성 +1"
+          }
+        ],
+        "opposition": [
+          {
+            "text": "2장 안에 소추안 가결",
+            "when": [
+              {
+                "path": "impeachCase.stage",
+                "op": "==",
+                "value": "passed"
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              }
+            ],
+            "rewardText": "지지층 결집 +4"
+          },
+          {
+            "text": "중도 신뢰 45 이상",
+            "when": [
+              {
+                "path": "self.gauges.centrist",
+                "op": ">=",
+                "value": 45
+              }
+            ],
+            "reward": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ],
+            "rewardText": "정당성 +1"
+          }
+        ]
+      },
+      "transition": {
+        "ruling": {
+          "prompt": "표결 정국이 지나갔다. 총선까지 한 달 — 어떤 선거를 치를까?",
+          "choices": [
+            {
+              "id": "r_people",
+              "label": "인물 경쟁",
+              "desc": "새 얼굴을 앞세운다. 중도 신뢰 +3. 대신 당내 결속 −3(공천 탈락자 반발).",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ],
+              "log": "총선 공천 — 새 얼굴 전면에"
+            },
+            {
+              "id": "r_policy",
+              "label": "정책 경쟁",
+              "desc": "탄핵 대신 민생 공약으로 말한다. 정당성 +3. 대신 지지층 결집 −2(「싸움을 피한다」).",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 — 「민생 공약」 발표"
+            },
+            {
+              "id": "r_judge",
+              "label": "심판론",
+              "desc": "「소추를 심판해 달라」고 말한다. 지지층 결집 +5. 대신 중도 신뢰 −2(「선거를 탄핵 재판으로」).",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 — 「소추 심판론」"
+            }
+          ]
+        },
+        "opposition": {
+          "prompt": "표결 정국이 지나갔다. 총선까지 한 달 — 어떤 선거를 치를까?",
+          "choices": [
+            {
+              "id": "o_people",
+              "label": "인물 경쟁",
+              "desc": "새 얼굴을 앞세운다. 중도 신뢰 +3. 대신 당내 결속 −3(공천 탈락자 반발).",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -3
+                }
+              ],
+              "log": "총선 공천 — 새 얼굴 전면에"
+            },
+            {
+              "id": "o_policy",
+              "label": "정책 경쟁",
+              "desc": "탄핵 대신 민생 공약으로 말한다. 정당성 +3. 대신 지지층 결집 −2(「싸움을 피한다」).",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 — 「민생 공약」 발표"
+            },
+            {
+              "id": "o_judge",
+              "label": "견제론",
+              "desc": "「거대 여당은 안 된다」고 말한다. 지지층 결집 +5. 대신 중도 신뢰 −2(「겁주기 선거」).",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 5
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 — 「견제론」"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ch3",
+      "title": "3장 · 역풍의 한 달",
+      "days": 3,
+      "intro": {
+        "ruling": "총선이 사흘 뒤다(9일째 밤 개표). 표결 결과가 어떻든 선거는 지금 여론으로 갈린다 — 지지율과 정당성(정당성 점수·중도 신뢰)이 득표율을 움직인다. 헌법재판소는 이 한 달의 여론을 보지 않는다.",
+        "opposition": "총선이 사흘 뒤다(9일째 밤 개표). 표결의 역풍이 불고 있다면 지금 다스려야 한다 — 지지율과 정당성(정당성 점수·중도 신뢰)이 득표율을 움직인다. 헌법재판소는 이 한 달의 여론을 보지 않는다."
+      },
+      "goals": {
+        "ruling": [
+          {
+            "text": "총선에서 130석 이상",
+            "when": [
+              {
+                "path": "self.seats",
+                "op": ">=",
+                "value": 130
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "당내 결속 +4"
+          },
+          {
+            "text": "정당성 55 이상 지키기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "opposition": [
+          {
+            "text": "총선에서 130석 이상",
+            "when": [
+              {
+                "path": "self.seats",
+                "op": ">=",
+                "value": 130
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "당내 결속 +4"
+          },
+          {
+            "text": "정당성 55 이상 지키기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ]
+      },
+      "transition": {
+        "ruling": {
+          "prompt": "개표가 끝났다. 새 국회를 앞두고 어떤 얼굴로 설까?",
+          "choices": [
+            {
+              "id": "r_humble",
+              "label": "몸을 낮춘다",
+              "desc": "결과가 어떻든 「겸손」을 말한다. 정당성 +3. 대신 지지층 결집 −2.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 뒤 첫 일성 — 「더 낮게」"
+            },
+            {
+              "id": "r_court",
+              "label": "헌재 변론에 집중",
+              "desc": "남은 힘을 변론 준비에 쏟는다. 결속 +3. 대신 언론 주도권 −4.",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -4
+                }
+              ],
+              "log": "대리인단 회의 매일 열기로"
+            }
+          ]
+        },
+        "opposition": {
+          "prompt": "개표가 끝났다. 새 국회를 앞두고 어떤 얼굴로 설까?",
+          "choices": [
+            {
+              "id": "o_humble",
+              "label": "몸을 낮춘다",
+              "desc": "결과가 어떻든 「겸손」을 말한다. 정당성 +3. 대신 지지층 결집 −2.",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "log": "총선 뒤 첫 일성 — 「민심을 무겁게」"
+            },
+            {
+              "id": "o_court",
+              "label": "헌재 변론에 집중",
+              "desc": "남은 힘을 변론 준비에 쏟는다. 결속 +3. 대신 언론 주도권 −4.",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 3
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -4
+                }
+              ],
+              "log": "소추위원단 회의 매일 열기로"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ch4",
+      "title": "4장 · 헌재의 시간",
+      "days": 3,
+      "intro": {
+        "ruling": "헌법재판소가 결정을 앞두고 있다(12일째 밤 선고). 재판관 9명 중 6명 이상이 파면 의견이어야 인용이다. 재판관이 보는 것은 사유가 사실인지, 그리고 파면할 만큼 중대한지다 — 지지율도 집회도 총선도 아니다. 소추가 없었다면 이 장은 새 국회를 준비하는 시간이다.",
+        "opposition": "헌법재판소가 결정을 앞두고 있다(12일째 밤 선고). 재판관 9명 중 6명 이상이 파면 의견이어야 인용이다. 사실인 사유에 증거를 모으고, 사실이 아닌 사유는 밀어붙이지 마라 — 재판관은 지지율도 집회도 총선도 보지 않는다. 소추가 없었다면 이 장은 새 국회를 준비하는 시간이다."
+      },
+      "goals": {
+        "ruling": [
+          {
+            "text": "정당성 55 이상으로 마치기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "opposition": [
+          {
+            "text": "정당성 55 이상으로 마치기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ]
+      }
+    }
+  ],
+  "impeachCase": {
+    "office": "대통령",
+    "prosecutor": "opposition",
+    "fileFrom": 2,
+    "fileTo": 5,
+    "proposeSeats": 136,
+    "passSeats": 181,
+    "voteNights": 3,
+    "grounds": [
+      {
+        "id": "G1",
+        "label": "선거 중립 위반 발언",
+        "blurb": "총선을 앞두고 기자회견에서 특정 정당 지지를 호소한 발언",
+        "truthChance": 0.9,
+        "severity": 1,
+        "judiciable": true,
+        "pull": 3
+      },
+      {
+        "id": "G2",
+        "label": "선관위 결정 폄하",
+        "blurb": "선관위의 중립 요청 결정에 유감을 표하고 선거법을 깎아내린 발언",
+        "truthChance": 0.7,
+        "severity": 1,
+        "judiciable": true,
+        "pull": 2
+      },
+      {
+        "id": "G3",
+        "label": "재신임 국민투표 제안",
+        "blurb": "측근 의혹 뒤 「재신임을 묻겠다」며 국민투표를 꺼낸 일",
+        "truthChance": 0.6,
+        "severity": 2,
+        "judiciable": true,
+        "pull": 2
+      },
+      {
+        "id": "G4",
+        "label": "측근 비리 연루",
+        "blurb": "선거 캠프·측근의 불법 정치자금에 대통령이 관여했다는 주장",
+        "truthChance": 0.3,
+        "severity": 3,
+        "judiciable": true,
+        "pull": 3
+      },
+      {
+        "id": "G5",
+        "label": "국정 혼란·경제 실정",
+        "blurb": "정국 혼란과 경제 악화의 책임 — 정치적 책임을 묻는 사유",
+        "truthChance": 1,
+        "severity": 0,
+        "judiciable": false,
+        "pull": 2,
+        "onDraft": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          }
+        ]
+      }
+    ],
+    "ap": {
+      "draft": 1,
+      "probe": 1,
+      "file": 2,
+      "call": 1,
+      "delay": 1,
+      "argue": 1
+    },
+    "vote": {
+      "base": 6,
+      "unityPivot": 60,
+      "pullK": 0.4,
+      "allyBase": 0.3,
+      "allyPull": 0.03,
+      "independentShare": 0.6,
+      "noise": 3
+    },
+    "delayChance": 0.45,
+    "filed": {
+      "prosecutor": [
+        {
+          "path": "self.gauges.base",
+          "delta": 4
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.base",
+          "delta": 4
+        },
+        {
+          "path": "self.gauges.unity",
+          "delta": 5
+        }
+      ]
+    },
+    "passed": {
+      "prosecutor": [
+        {
+          "path": "self.gauges.centrist",
+          "delta": -8
+        },
+        {
+          "path": "self.gauges.approval",
+          "delta": -6
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": 3
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.base",
+          "delta": 10
+        },
+        {
+          "path": "self.gauges.approval",
+          "delta": 6
+        },
+        {
+          "path": "self.gauges.unity",
+          "delta": 8
+        }
+      ]
+    },
+    "failed": {
+      "prosecutor": [
+        {
+          "path": "self.gauges.unity",
+          "delta": -8
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": -4
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.approval",
+          "delta": 3
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": 4
+        }
+      ]
+    },
+    "lapsed": {
+      "prosecutor": [
+        {
+          "path": "self.gauges.unity",
+          "delta": -6
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": -3
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.base",
+          "delta": 3
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": -1
+        }
+      ]
+    },
+    "falseEvidence": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": -3
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": -2
+      }
+    ],
+    "cleared": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      }
+    ],
+    "court": {
+      "day": 12,
+      "judges": 9,
+      "needed": 6,
+      "base": 3,
+      "spread": 4,
+      "recognize": 0.6,
+      "evidence": 0.15,
+      "defense": 0.12
+    },
+    "upheld": {
+      "prosecutor": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": 4
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": 5
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.base",
+          "delta": -6
+        },
+        {
+          "path": "self.gauges.unity",
+          "delta": -8
+        }
+      ]
+    },
+    "dismissed": {
+      "prosecutor": [
+        {
+          "path": "self.gauges.unity",
+          "delta": -4
+        },
+        {
+          "path": "self.gauges.base",
+          "delta": -2
+        }
+      ],
+      "defender": [
+        {
+          "path": "self.gauges.approval",
+          "delta": 4
+        },
+        {
+          "path": "world.legitimacy.self",
+          "delta": 2
+        }
+      ]
+    },
+    "score": {
+      "prosecutor": {
+        "passed": 25,
+        "upheld": 20,
+        "perRecognized": 5,
+        "seats": 40,
+        "seatPar": 170
+      },
+      "defender": {
+        "blocked": 40,
+        "dismissed": 10,
+        "seats": 40,
+        "seatPar": 170
+      }
+    }
+  },
+  "election": {
+    "day": 9,
+    "totalSeats": 299,
+    "share": {
+      "ruling": 0.38,
+      "opposition": 0.4,
+      "ally": 0.08,
+      "independent": 0.14
+    },
+    "k": {
+      "legit": 0.004,
+      "approval": 0.004
+    },
+    "gamma": 1.6
+  },
+  "tutorial": [
+    {
+      "glyph": "⚖",
+      "title": "2004년 3월, 소추의 봄",
+      "body": [
+        "총선을 앞두고 대통령이 특정 정당 지지를 호소하는 듯한 발언을 했고, 선관위는 선거 중립 의무를 어겼다고 판단했습니다. 사과를 요구하던 야당들이 **대통령 탄핵소추**를 꺼내 듭니다.",
+        "당신은 원내대표입니다. **새솔당**(제1야당)은 소추하는 쪽, **한결당**(대통령의 소수 여당)은 막는 쪽입니다. 정당과 인물은 지어낸 것이고, 실제 기록은 「실제 기록」 카드에서만 봅니다."
+      ]
+    },
+    {
+      "glyph": "🗳",
+      "title": "숫자 세 개만 기억하세요",
+      "body": [
+        "재적 271석. **136석(과반)**이 서명해야 발의, **181석(3분의 2)**이 찬성해야 가결. 헌법재판관 9명 중 **6명**이 파면에 동의해야 인용입니다.",
+        "발의는 **2~5일째**에만 할 수 있고, 발의 다음 날부터 **3일 밤** 안에 표결하지 않으면 폐기됩니다. 9일째 밤에는 **총선**이, 12일째 밤에는 **헌재 결정**이 있습니다."
+      ]
+    },
+    {
+      "glyph": "📂",
+      "title": "사유는 골라 넣는다",
+      "body": [
+        "소추 사유마다 사실 여부가 숨겨져 있습니다. 막는 쪽은 자기 일이라 처음부터 알고, 소추하는 쪽은 **사실 확인**(행동력)으로 알아냅니다.",
+        "사유를 많이 넣을수록 명분이 쌓여 표가 모이지만, 헌재는 **사실이고 판단 대상인 사유**만 봅니다. 정책 실패 같은 정치적 사유는 표를 모아도 헌재가 판단하지 않습니다. 헌재는 지지율·집회·총선 결과를 보지 않습니다."
+      ]
+    },
+    {
+      "glyph": "🌅",
+      "title": "하루는 세 단계",
+      "body": [
+        "① 아침 브리핑에서 사건이 터지고, ② 전략 회의에서 행동력(하루 3개)으로 행동 카드와 소추 서류철을 쓰고, ③ 「본회의 열기」를 누르면 상대가 움직이고 표결 요구가 있으면 표결합니다.",
+        "왼쪽(아이패드는 「⚖ 소추」 탭) **탄핵소추 서류철**에서 사유 넣기·사실 확인·발의·표결 요구·지연·변론을 합니다."
+      ]
+    },
+    {
+      "glyph": "🎯",
+      "title": "성과와 정당성",
+      "body": [
+        "**소추하는 쪽 성과** — 가결, 헌재 인용, 인정된 사유, 총선 의석. **막는 쪽 성과** — 부결·폐기로 막거나 헌재 기각, 총선 의석.",
+        "**정당성** — 중도 신뢰와 정당성 점수의 평균. 무리한 사유, 표결 방해는 깎입니다. 둘 다 50을 넘기면 최선입니다.",
+        "⚠ 절차 밖 행동(의장석 점거·투표지 확인 지시)은 어느 쪽이든 같은 무게로 특수 엔딩으로 갑니다."
+      ]
+    }
+  ],
+  "venueBlurbs": {
+    "assembly": "본회의장·법사위 — 소추안 발의·표결·조사 요구",
+    "media": "방송·신문·인터넷 — 탄핵 여론전",
+    "street": "거리·지역 현장 — 집회와 총선 민심",
+    "backroom": "다른 정당 지도부와의 만남 — 표 계산"
+  },
+  "softCap": {
+    "from": 40,
+    "power": 2
+  }
+}

@@ -38,7 +38,7 @@ export function ModePicker({ scenarioId }: { scenarioId: string }) {
               <div className="mt-1 text-[12px] text-ink-400">
                 {sc.night
                   ? `인물 ${sc.roles?.length ?? 0}명 · 장면 ${sc.night.beats.length}개 · 행동 카드 ${sc.night.actions.length}장`
-                  : `${sc.chapters ? `${sc.chapters.length}장 · ` : ''}${sc.days}일 · 법안 ${sc.bills.length}개 · ${sc.clock ? `하루 ${Math.round((sc.clock.end - sc.clock.start) / 60)}시간 시간제` : `하루 행동 ${sc.apPerDay}번`}${sc.members?.length ? ` · 의원 ${sc.members.length}명` : ''}${sc.roles?.length ? ' · 인물 선택' : ''}`}
+                  : `${sc.chapters ? `${sc.chapters.length}장 · ` : ''}${sc.days}일 · ${sc.impeachCase ? `탄핵소추 사유 ${sc.impeachCase.grounds.length}개` : `법안 ${sc.bills.length}개`} · ${sc.clock ? `하루 ${Math.round((sc.clock.end - sc.clock.start) / 60)}시간 시간제` : `하루 행동 ${sc.apPerDay}번`}${sc.members?.length ? ` · 의원 ${sc.members.length}명` : ''}${sc.roles?.length ? ' · 인물 선택' : ''}`}
               </div>
             </button>
           );

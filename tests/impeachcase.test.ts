@@ -1,0 +1,277 @@
+import { describe, expect, it } from 'vitest';
+import { getScenario } from '../src/data/scenarios';
+import { reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, prosecutorOf } from '../src/engine/impeachCase';
+import { electionNight, electionSeats, electionShares } from '../src/engine/election';
+import { Rng } from '../src/engine/rng';
+import { createGame } from './start';
+
+const sc = getScenario('s04-impeachment');
+const cfg = sc.impeachCase!;
+const P = prosecutorOf(cfg);
+const D = defenderOf(cfg);
+const roleOf = (side: Side) => sc.roles!.find((r) => r.side === side)!.id;
+const clone = (s: GameState): GameState => structuredClone(s);
+
+function toStrategy(on: Scenario, s: GameState): GameState {
+  for (let g = 0; g < 30 && (s.phase === 'morning' || s.phase === 'interlude'); g++) {
+    if (s.phase === 'interlude') s = reduce(on, s, { type: 'chooseTransition', index: 0 });
+    else if (s.currentEventId) s = reduce(on, s, { type: 'chooseEvent', index: 0 });
+    else break;
+  }
+  return s;
+}
+function next(on: Scenario, s: GameState): GameState {
+  if (s.phase === 'strategy') s = reduce(on, s, { type: 'endStrategy' });
+  if (s.phase === 'evening') s = reduce(on, s, { type: 'nextDay' });
+  return toStrategy(on, s);
+}
+const start = (side: Side, seed = 7, on: Scenario = sc) => toStrategy(on, createGame(on, side, seed, { role: roleOf(side) }));
+
+describe('탄핵 정국 — 데이터', () => {
+  it('소추 측은 야당, 발의·의결 정족수는 재적 과반·2/3', () => {
+    expect(P).toBe('opposition');
+    expect(cfg.proposeSeats).toBe(Math.floor(sc.totalSeats / 2) + 1);
+    expect(cfg.passSeats).toBe(Math.ceil((sc.totalSeats * 2) / 3));
+    expect(cfg.court.needed).toBe(6);
+    expect(cfg.court.judges).toBe(9);
+  });
+  it('판단 대상이 아닌 사유가 하나 이상, 발의 기한은 헌재보다 앞', () => {
+    expect(cfg.grounds.some((g) => !g.judiciable)).toBe(true);
+    expect(cfg.fileTo + cfg.voteNights).toBeLessThan(cfg.court.day);
+  });
+});
+
+describe('탄핵 정국 — 사유와 사실 확인', () => {
+  it('사유의 진실은 시드로 정해지고, 방어 측은 처음부터 안다', () => {
+    const a = start(P, 3);
+    const b = start(P, 3);
+    expect(a.impeachCase!.grounds).toEqual(b.impeachCase!.grounds);
+    for (const g of cfg.grounds) {
+      expect(caseTruth(a, g.id, D)).toBe(a.impeachCase!.grounds[g.id].truth);
+      expect(caseTruth(a, g.id, P)).toBeUndefined();
+    }
+  });
+  it('사실 확인은 AP를 쓰고 소추 측에만 진실을 알려 준다 (비공개 기록)', () => {
+    const s0 = start(P);
+    const s1 = reduce(sc, s0, { type: 'caseProbe', groundId: 'G4' });
+    expect(s1.ap).toBe(s0.ap - cfg.ap.probe);
+    expect(caseTruth(s1, 'G4', P)).toBe(s1.impeachCase!.grounds.G4.truth);
+    expect(s1.log[s1.log.length - 1].offRecord).toBe(true);
+    // 같은 사유를 두 번 확인할 수 없다
+    expect(reduce(sc, s1, { type: 'caseProbe', groundId: 'G4' })).toBe(s1);
+  });
+  it('방어 측은 사유를 고르거나 발의할 수 없다', () => {
+    const s = start(D);
+    expect(reduce(sc, s, { type: 'caseDraft', groundId: 'G1', on: true })).toBe(s);
+    expect(reduce(sc, s, { type: 'caseFile' })).toBe(s);
+  });
+  it('판단 대상이 아닌 사유를 넣으면 정당성이 깎이고 지지층은 오른다', () => {
+    const g5 = cfg.grounds.find((g) => !g.judiciable)!;
+    const s0 = start(P);
+    const s1 = reduce(sc, s0, { type: 'caseDraft', groundId: g5.id, on: true });
+    expect(s1.impeachCase!.grounds[g5.id].drafted).toBe(true);
+    expect(s1.world.legitimacy[P]).toBeLessThan(s0.world.legitimacy[P]);
+    expect(s1.parties[P].gauges.base).toBeGreaterThan(s0.parties[P].gauges.base);
+  });
+});
+
+describe('탄핵 정국 — 발의·표결', () => {
+  it('발의 가능 날짜 전에는 발의할 수 없고, 사유가 없어도 안 된다', () => {
+    const s = start(P);
+    expect(s.day).toBeLessThan(cfg.fileFrom);
+    const d = reduce(sc, s, { type: 'caseDraft', groundId: 'G1', on: true });
+    expect(reduce(sc, d, { type: 'caseFile' })).toBe(d);
+    let s2 = next(sc, s);
+    expect(s2.day).toBe(cfg.fileFrom);
+    expect(reduce(sc, s2, { type: 'caseFile' })).toBe(s2);
+    s2 = reduce(sc, s2, { type: 'caseDraft', groundId: 'G1', on: true });
+    const f = reduce(sc, s2, { type: 'caseFile' });
+    expect(f.impeachCase!.stage).toBe('filed');
+    expect(f.impeachCase!.filedDay).toBe(cfg.fileFrom);
+  });
+
+  function filed(seed = 7): GameState {
+    let s = next(sc, start(P, seed));
+    s = reduce(sc, s, { type: 'caseDraft', groundId: 'G1', on: true });
+    s = reduce(sc, s, { type: 'caseFile' });
+    expect(s.impeachCase!.stage).toBe('filed');
+    return s;
+  }
+
+  it('표결 요구가 없으면 기한(voteNights 밤)을 넘겨 폐기된다', () => {
+    const s = clone(filed());
+    const rng = new Rng(1);
+    for (let d = s.day; d <= s.impeachCase!.filedDay! + cfg.voteNights; d++) {
+      s.day = d;
+      caseNight(sc, s, rng);
+    }
+    expect(s.impeachCase!.stage).toBe('lapsed');
+  });
+  it('발의한 날 밤에는 표결하지 않는다 (보고 다음 날부터)', () => {
+    const s = clone(filed());
+    s.impeachCase!.callTonight = true;
+    caseNight(sc, s, new Rng(1));
+    expect(s.impeachCase!.stage).toBe('filed');
+  });
+  it('지연 확률이 1이면 표결 요구가 미뤄진다', () => {
+    const on: Scenario = { ...sc, impeachCase: { ...cfg, delayChance: 1 } };
+    const s = clone(filed());
+    s.day += 1;
+    s.impeachCase!.callTonight = true;
+    s.impeachCase!.delayTonight = true;
+    caseNight(on, s, new Rng(1));
+    expect(s.impeachCase!.stage).toBe('filed');
+    expect(s.impeachCase!.voteDay).toBeUndefined();
+  });
+  it('방어 측의 ⚠ 의장석 점거는 표결을 한 번만 막는다', () => {
+    const s = clone(filed());
+    s.impeachCase!.crossed = { [D]: true };
+    s.day += 1;
+    s.impeachCase!.callTonight = true;
+    caseNight(sc, s, new Rng(1));
+    expect(s.impeachCase!.stage).toBe('filed');
+    expect(s.impeachCase!.blocked).toBe(1);
+    s.day += 1;
+    s.impeachCase!.callTonight = true;
+    caseNight(sc, s, new Rng(1));
+    expect(['passed', 'failed']).toContain(s.impeachCase!.stage);
+    expect(s.impeachCase!.voteDay).toBe(s.day);
+  });
+  it('소추 측의 ⚠ 선 넘기는 당 이탈을 없애 찬성 예상을 늘린다', () => {
+    const s = clone(filed());
+    const before = caseForecast(sc, s);
+    s.impeachCase!.crossed = { [P]: true };
+    const after = caseForecast(sc, s);
+    expect(after.parts.defect).toBe(0);
+    expect(after.yes).toBeGreaterThan(before.yes);
+  });
+  it('가결 기준을 넘으면 가결, 아니면 부결', () => {
+    const s = clone(filed());
+    s.day += 1;
+    s.impeachCase!.callTonight = true;
+    s.impeachCase!.push.yes = 200;
+    caseNight(sc, s, new Rng(1));
+    expect(s.impeachCase!.stage).toBe('passed');
+    const t = clone(filed());
+    t.day += 1;
+    t.impeachCase!.callTonight = true;
+    t.impeachCase!.push.no = 200;
+    caseNight(sc, t, new Rng(1));
+    expect(t.impeachCase!.stage).toBe('failed');
+  });
+});
+
+describe('탄핵 정국 — 헌재', () => {
+  function passed(drafts: string[], truth: Record<string, boolean>): GameState {
+    const s = clone(start(P));
+    const st = s.impeachCase!;
+    st.stage = 'passed';
+    for (const id of drafts) st.grounds[id].drafted = true;
+    for (const [id, t] of Object.entries(truth)) st.grounds[id].truth = t;
+    return s;
+  }
+  it('사실이 아니거나 판단 대상이 아닌 사유는 인정되지 않는다', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = passed(['G4', 'G5'], { G4: false, G5: true });
+      decideCourt(sc, s, new Rng(seed));
+      expect(s.impeachCase!.grounds.G4.recognized).toBe(false);
+      expect(s.impeachCase!.grounds.G5.recognized).toBeUndefined();
+      expect(s.impeachCase!.court).toBe('dismissed');
+      expect(s.impeachCase!.courtVotes).toBe(0);
+    }
+  });
+  it('헌재 결정은 지지율·중도층·정당성과 무관하다', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const a = passed(['G1', 'G2', 'G3', 'G4'], { G1: true, G2: true, G3: true, G4: true });
+      const b = clone(a);
+      for (const side of ['ruling', 'opposition'] as const) {
+        b.parties[side].gauges.approval = side === P ? 95 : 5;
+        b.parties[side].gauges.centrist = side === P ? 95 : 5;
+      }
+      b.world.legitimacy[P] = 95;
+      b.world.legitimacy[D] = 5;
+      decideCourt(sc, a, new Rng(seed));
+      decideCourt(sc, b, new Rng(seed));
+      expect(b.impeachCase!.court).toBe(a.impeachCase!.court);
+      expect(b.impeachCase!.courtVotes).toBe(a.impeachCase!.courtVotes);
+    }
+  });
+  it('변론(증거)이 쌓일수록 인정될 가능성이 커진다', () => {
+    let lo = 0;
+    let hi = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const a = passed(['G4'], { G4: true });
+      a.impeachCase!.grounds.G4.defense = 2;
+      const b = passed(['G4'], { G4: true });
+      b.impeachCase!.grounds.G4.evidence = 2;
+      decideCourt(sc, a, new Rng(seed));
+      decideCourt(sc, b, new Rng(seed));
+      lo += a.impeachCase!.grounds.G4.recognized ? 1 : 0;
+      hi += b.impeachCase!.grounds.G4.recognized ? 1 : 0;
+    }
+    expect(hi).toBeGreaterThan(lo);
+  });
+  it('변론은 가결 뒤, 넣은 판단 대상 사유에만, 진영마다 2번까지', () => {
+    let s = passed(['G1', 'G5'], {});
+    s.ap = 9;
+    expect(reduce(sc, s, { type: 'caseArgue', groundId: 'G5' })).toBe(s);
+    expect(reduce(sc, s, { type: 'caseArgue', groundId: 'G2' })).toBe(s);
+    s = reduce(sc, s, { type: 'caseArgue', groundId: 'G1' });
+    s = reduce(sc, s, { type: 'caseArgue', groundId: 'G1' });
+    expect(s.impeachCase!.grounds.G1.evidence).toBe(2);
+    expect(reduce(sc, s, { type: 'caseArgue', groundId: 'G1' })).toBe(s);
+  });
+});
+
+describe('탄핵 정국 — 총선', () => {
+  it('총선 의석 합은 새 재적과 같고, 재적이 바뀐다', () => {
+    const s = clone(start(D));
+    const e = sc.election!;
+    const seats = electionSeats(sc, electionShares(sc, s));
+    expect(Object.values(seats).reduce((a, b) => a + b, 0)).toBe(e.totalSeats);
+    s.day = e.day;
+    electionNight(sc, s);
+    expect(s.totalSeats).toBe(e.totalSeats);
+    expect(s.election).toBeDefined();
+    const total = (['ruling', 'opposition', 'ally', 'independent'] as const).reduce((n, r) => n + s.parties[r].seats, 0);
+    expect(total).toBe(e.totalSeats);
+  });
+  it('정당성이 높은 쪽이 더 많은 득표율을 얻는다', () => {
+    const s = clone(start(D));
+    const base = electionShares(sc, s);
+    s.world.legitimacy[D] = 80;
+    s.parties[D].gauges.centrist = 80;
+    expect(electionShares(sc, s)[D]).toBeGreaterThan(base[D]);
+  });
+});
+
+describe('탄핵 정국 — 성과와 판 전체', () => {
+  it('방어 측은 저지하면, 소추 측은 가결·인용되면 성과가 오른다', () => {
+    const s = clone(start(P));
+    s.impeachCase!.stage = 'lapsed';
+    const blocked = casePerformance(sc, s, D);
+    s.impeachCase!.stage = 'passed';
+    s.impeachCase!.court = 'upheld';
+    expect(casePerformance(sc, s, D)).toBeLessThan(blocked);
+    const won = casePerformance(sc, s, P);
+    s.impeachCase!.court = 'dismissed';
+    expect(casePerformance(sc, s, P)).toBeLessThan(won);
+    for (const side of [P, D]) {
+      expect(casePerformance(sc, s, side)).toBeGreaterThanOrEqual(0);
+      expect(casePerformance(sc, s, side)).toBeLessThanOrEqual(100);
+    }
+  });
+  it.each(['ruling', 'opposition'] as const)('%s 원내대표로 끝까지 — 엔딩·총선·헌재 결정(가결 시)', (side) => {
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = start(side, seed);
+      for (let g = 0; g < 60 && s.phase !== 'ended'; g++) s = next(sc, s);
+      expect(s.phase).toBe('ended');
+      expect(s.election).toBeDefined();
+      expect(s.totalSeats).toBe(sc.election!.totalSeats);
+      if (s.impeachCase!.stage === 'passed') expect(s.impeachCase!.court).toBeDefined();
+      expect(s.impeachCase!.stage).not.toBe('draft');
+      expect(s.impeachCase!.stage).not.toBe('filed');
+    }
+  });
+});
