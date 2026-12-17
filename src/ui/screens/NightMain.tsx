@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightOdds, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightLevers, nightOdds, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -308,6 +308,14 @@ function StatusPanel() {
     ];
   }, [n.tracks.rulingIn, n.tracks.members, ruling, opp, sc.totalSeats]);
   const bars = cfg.tracks.filter((t) => !t.hidden && !cfg.vote.present.includes(t.id) && (!t.roles || (!!s!.playerRole && t.roles.includes(s!.playerRole))));
+  // 내 행동·선택으로 움직일 수 있는 흐름은 설명까지, 나머지는 막대만 작게 — 역할마다 손에 쥔 것이 다르다
+  const levers = nightLevers(sc, s!);
+  const mine = bars.filter((t) => levers.has(t.id));
+  const watch = bars.filter((t) => !levers.has(t.id));
+  const tone = (t: (typeof bars)[number]) => {
+    const pct = Math.round(((n.tracks[t.id] ?? 0) / t.max) * 100);
+    return { pct, color: t.bad ? (pct >= 70 ? '#e0576b' : '#f0a35e') : '#4fbf8f' };
+  };
 
   return (
     <>
@@ -329,10 +337,9 @@ function StatusPanel() {
       </Panel>
       <Panel className="space-y-3 p-4">
         <SectionTitle>밤의 흐름</SectionTitle>
-        {bars.map((t) => {
+        {mine.map((t) => {
           const v = n.tracks[t.id] ?? 0;
-          const pct = Math.round((v / t.max) * 100);
-          const color = t.bad ? (pct >= 70 ? '#e0576b' : '#f0a35e') : '#4fbf8f';
+          const { pct, color } = tone(t);
           return (
             <div key={t.id} data-track={t.id}>
               <div className="flex items-baseline justify-between text-sm">
@@ -346,6 +353,23 @@ function StatusPanel() {
             </div>
           );
         })}
+        {watch.length > 0 && (
+          <div className="space-y-1.5 border-t border-white/10 pt-2.5" data-testid="night-watch">
+            <div className="text-[11px] font-black tracking-[0.14em] text-ink-400">지켜볼 흐름 — 내 손 밖</div>
+            {watch.map((t) => {
+              const { pct, color } = tone(t);
+              return (
+                <div key={t.id} className="flex items-center gap-2 text-xs" data-track={t.id} title={t.desc}>
+                  <span className="w-24 shrink-0 truncate font-bold text-ink-300">{t.label}</span>
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
+                  </div>
+                  <span className="w-8 shrink-0 text-right font-mono font-black tabular-nums" style={{ color }}>{Math.floor(n.tracks[t.id] ?? 0)}{t.unit ?? ''}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Panel>
     </>
   );

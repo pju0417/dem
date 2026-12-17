@@ -3,7 +3,7 @@
  * 행동마다 분이 들고, 그동안 흐름(flows)이 트랙을 움직이고, 정해진 시각·조건에 장면(beats)이 터진다.
  * 표결 조건이 채워지면 그 분에 바로 표결, 실패 트랙이 가득 차거나 마감이 되면 끝.
  */
-import type { Condition, EndingResult, GameState, NightAction, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
+import type { Condition, Effect, EndingResult, GameState, NightAction, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { quadrantOf, selectEnding } from './endings';
@@ -183,6 +183,22 @@ export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean
   if (!whoOk(a, s) || !a.places.includes(n.place)) return false;
   if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
   return checkAll(s, a.requires, s.playerSide);
+}
+
+/** 이 역할(진영)이 자기 행동·선택으로 움직일 수 있는 트랙 — 화면에서 「내 손에 달린 흐름」과 「지켜볼 흐름」을 나눌 때 쓴다 */
+export function nightLevers(sc: Scenario, s: GameState): Set<string> {
+  const out = new Set<string>();
+  const cfg = sc.night;
+  if (!cfg) return out;
+  const take = (effects?: Effect[]) => {
+    for (const e of effects ?? []) {
+      const m = /^night\.tracks\.(.+)$/.exec(e.path);
+      if (m) out.add(m[1]);
+    }
+  };
+  for (const a of cfg.actions) if (whoOk(a, s)) { take(a.effects); take(a.failEffects); }
+  for (const b of cfg.beats) if (whoOk(b, s)) for (const c of beatChoices(b, s)) take(c.effects);
+  return out;
 }
 
 /** 지금 이 장소에서 할 수 있는 행동 */

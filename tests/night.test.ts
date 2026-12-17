@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, minuteOf, nightActions, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, minuteOf, nightActions, nightLevers, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -239,5 +239,19 @@ describe('시계 모드 — 현장 지휘관 (명령의 딜레마)', () => {
     const crossed = play((cs) => { const i = cs.findIndex((c) => c.outOfProcedure); return i >= 0 ? i : 1; }, ['k_go']);
     expect(crossed.flags.crossedLine).toBe(true);
     expect(crossed.ending!.endingId).toBe('n_line');
+  });
+});
+
+describe('역할별 손에 쥔 흐름 (nightLevers)', () => {
+  it('의원은 개의 준비를 움직이고, 시민·국무위원·지휘관은 지켜보기만 한다', () => {
+    expect(nightLevers(sc, start('opposition')).has('procedure')).toBe(true);
+    expect(nightLevers(sc, start('ruling')).has('procedure')).toBe(true);
+    for (const [side, role] of [['opposition', 'c_citizen'], ['ruling', 'm_min'], ['ruling', 'k_cmd']] as const) {
+      expect(nightLevers(sc, createGame(sc, side, 1, { role })).has('procedure')).toBe(false);
+    }
+  });
+  it('역할 전용 흐름은 그 역할의 손에 있다', () => {
+    expect(nightLevers(sc, createGame(sc, 'ruling', 1, { role: 'm_min' })).has('lift')).toBe(true);
+    expect(nightLevers(sc, createGame(sc, 'ruling', 1, { role: 'k_cmd' })).has('pace')).toBe(true);
   });
 });

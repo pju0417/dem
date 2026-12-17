@@ -65,6 +65,9 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
   const self = playerVisits(sc, s);
   // 의원을 찾아가지 않는 역할(동료가 대신 찾아감)에게는 명부를 열어 두지 않는다
   if (!self) return null;
+  // 지금 설득할 의원도, 지킬 약속도 없으면 칸을 열어 둘 까닭이 없다
+  const movableN = sc.members!.filter((m) => movable(sc, s, m)).length;
+  if (movableN === 0 && !(s.promises ?? []).some((p) => p.side === side)) return null;
   return (
     <section className="panel p-3" data-testid="roster" aria-label="의원 명부">
       <button onClick={() => setFold(!fold)} aria-expanded={!fold} className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
@@ -72,7 +75,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
           <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">👥 의원 명부 — 표를 사람으로</span>
           <span className="block text-xs text-ink-300">
             {fold
-              ? <>지금 설득할 수 있는 의원 <b className="text-paper">{sc.members!.filter((m) => movable(sc, s, m)).length}명</b> · 펼쳐서 찾아가기</>
+              ? <>지금 설득할 수 있는 의원 <b className="text-paper">{movableN}명</b> · 펼쳐서 찾아가기</>
               : `찾아가 설득하면 ${sc.impeachCase ? '소추안·법안' : '그 법안'} 표가 움직인다. 같은 의원은 하루 한 번${sc.clock ? '' : ' · 1AP'}.`}
           </span>
         </span>

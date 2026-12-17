@@ -8,6 +8,7 @@ import { CostTag, TimeWarnings } from './Clock';
 export function ByElectionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [pick, setPick] = useState<string>();
+  const [open, setOpen] = useState<boolean>();
   if (!byElectionOn(sc, s)) return null;
   const cfg = sc.byElection!;
   const b = s.byElection!;
@@ -29,11 +30,36 @@ export function ByElectionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
     m[lead] = (m[lead] ?? 0) + 1;
   }
   const left = cfg.day - s.day;
+  // 유세할 수 없는 역할(선거 중립)이거나 개표가 끝났으면 한 줄로 접어 둔다
+  const hands = !results && roleCanCampaign(sc, s);
+  const unfolded = hands || (open ?? false);
+  const tally = (Object.keys(s.parties) as (keyof GameState['parties'])[])
+    .map((r) => ({ p: party(r), n: cfg.seats.filter((seat) => (results?.find((x) => x.seat === seat.id)?.winner ?? seatOutlook(sc, s, seat).lead) === r).length }))
+    .filter((x) => x.n > 0);
+  const tight = results ? 0 : cfg.seats.length - tally.reduce((a, x) => a + x.n, 0);
+  if (!unfolded) {
+    return (
+      <section className="panel p-3" data-testid="byelection" aria-label="재보궐선거">
+        <button onClick={() => setOpen(true)} aria-expanded={false} data-testid="byelection-fold" className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
+          <span>
+            <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">🗳 재보궐선거 {cfg.seats.length}석 — {results ? '개표 결과' : left === 0 ? '오늘 밤 개표' : `개표까지 ${left}일`}</span>
+            <span className="block text-xs text-ink-300">
+              {tally.map((x, i) => <span key={i}>{i > 0 && ' · '}<b style={{ color: x.p.color }}>{x.p.name}</b> {results ? '당선' : '우세'} {x.n}</span>)}
+              {tight > 0 && `${tally.length ? ' · ' : ''}초접전 ${tight}`}
+              {!results && ' — 유세는 당 지도부가 합니다'} · 펼쳐 보기
+            </span>
+          </span>
+          <span className="text-ink-300">▾</span>
+        </button>
+      </section>
+    );
+  }
   const shown = pick ? cfg.seats.filter((x) => x.region === pick) : cfg.seats;
   return (
     <section className="panel p-3" data-testid="byelection" aria-label="재보궐선거">
-      <h3 className="mb-1 text-[12px] font-black tracking-[0.14em] text-lamp-dim">
-        🗳 재보궐선거 {cfg.seats.length}석 — {results ? '개표 결과' : left === 0 ? '오늘 밤 개표' : `개표까지 ${left}일`}
+      <h3 className="mb-1 flex items-center justify-between gap-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">
+        <span>🗳 재보궐선거 {cfg.seats.length}석 — {results ? '개표 결과' : left === 0 ? '오늘 밤 개표' : `개표까지 ${left}일`}</span>
+        {!hands && <button onClick={() => setOpen(false)} className="flex min-h-11 min-w-11 items-center justify-center text-ink-300" aria-label="접기">▴</button>}
       </h3>
       {!results && (
         <p className="mb-2 text-xs leading-relaxed text-ink-300">

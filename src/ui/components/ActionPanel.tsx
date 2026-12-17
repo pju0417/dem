@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -128,12 +128,14 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 {teamToday.length === 0 && <li className="text-ink-400">아직 없음</li>}
                 {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
               </ul>
-              {teamVenues.some((x) => x.key === 'media') && s.issues.length > 0 && (
+              {teamVenues.some((x) => x.key === 'media') && s.issues.length > 0 && (playerHandlesMedia(sc, s) ? (
                 <div className="mt-3">
                   <div className="mb-1.5 text-xs font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
                   <IssueBoard sc={sc} s={s} />
                 </div>
-              )}
+              ) : (
+                <p className="mt-2 text-xs text-ink-400">📰 언론 이슈 {s.issues.length}건 — 대응은 {mateName}가 합니다.</p>
+              ))}
             </div>
           )}
           {!onTeam && <Art id={venue === 'office' && role ? `${sc.id}/home-${role.id}` : `venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
