@@ -11,7 +11,9 @@
 | # | 제목 | 상태 |
 |---|---|---|
 | S01 | 다수의 힘인가, 다수의 횡포인가 (2026 · 22대 국회) | ✅ 플레이 가능 |
-| S02~ | 1987 개헌 협상, 3당 합당, 2004 탄핵, 촛불, 12·3 계엄의 밤, 조기 대선 | 설계 완료 (docs/DESIGN.md 6장) |
+| S04 | 탄핵 (2004 대통령 탄핵소추) | 🔒 미리보기 (`?preview`) |
+| S06 | 12·3 계엄의 밤 (2024) | 🔒 미리보기 (`?preview`) |
+| S02·S03·S05·S07~ | 1987 개헌 협상, 3당 합당, 촛불, 조기 대선 … | 로드맵 (docs/DESIGN.md 6장) |
 
 ## 개발
 ```bash
@@ -23,4 +25,4 @@ npm run build      # GitHub Pages용 빌드
 npm run build:single  # 오프라인 단일 HTML (dist-single/index.html)
 ```
 
-설계: [`docs/DESIGN.md`](docs/DESIGN.md) · Claude Code 작업 규칙: [`CLAUDE.md`](CLAUDE.md)
+설계: 공통 [`docs/DESIGN.md`](docs/DESIGN.md) · 시나리오별 [`docs/scenarios/`](docs/scenarios/) · 채팅 나누는 법 [`docs/SESSIONS.md`](docs/SESSIONS.md) · Claude Code 작업 규칙: [`CLAUDE.md`](CLAUDE.md)
