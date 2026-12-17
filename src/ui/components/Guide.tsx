@@ -305,16 +305,16 @@ export function ApprovalBoard({ sc, s }: { sc: Scenario; s: GameState }) {
         <motion.b key={v} initial={{ scale: 1.6, color: '#f2dfa7' }} animate={{ scale: 1, color: '#f4efe4' }} transition={{ duration: 0.6 }} className="text-lg tabular-nums leading-none">
           {v}
         </motion.b>
-        <span className="hidden text-[12px] text-ink-400 sm:inline">%</span>
-        {d !== 0 && <Delta d={d} good={key === 'approval' ? d > 0 : d < 0} className="hidden text-xs sm:inline" />}
+        <span className="hidden text-[12px] text-ink-400 lg:inline">%</span>
+        {d !== 0 && <Delta d={d} good={key === 'approval' ? d > 0 : d < 0} className="hidden text-xs lg:inline" />}
       </span>
     );
   };
   return (
-    <span className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/10 bg-black/40 px-2.5 py-1 sm:gap-2 sm:px-3" aria-label="지지율" data-testid="approval-board" title="지지율 — 오늘 밤 예상치, ▲▼는 오늘 아침 대비">
-      <span className="hidden text-[12px] font-black tracking-widest text-ink-300 sm:inline">지지율</span>
+    <span className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/40 px-2 py-1 min-[400px]:gap-2.5 min-[400px]:px-2.5 sm:gap-2 sm:px-3" aria-label="지지율" data-testid="approval-board" title="지지율 — 오늘 밤 예상치, ▲▼는 오늘 아침 대비">
+      <span className="hidden text-[12px] font-black tracking-widest text-ink-300 lg:inline">지지율</span>
       {cell('approval', me)}
-      <span className="hidden text-[12px] text-ink-400 sm:inline">vs</span>
+      <span className="hidden text-[12px] text-ink-400 lg:inline">vs</span>
       {cell('opApproval', op)}
     </span>
   );

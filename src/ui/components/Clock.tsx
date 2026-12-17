@@ -21,7 +21,7 @@ export function ClockChip({ sc, s, color }: { sc: Scenario; s: GameState; color:
       aria-label={`지금 ${hhmm(s.clock.now)}, ${here.name}`}
       data-testid="clock-chip"
     >
-      <span className="tabular-nums" style={{ color: late ? '#e0576b' : color }}>⏱ {hhmm(s.clock.now)}</span>
+      <span className="tabular-nums" style={{ color: late ? '#e0576b' : color }}><span className="hidden min-[400px]:inline">⏱ </span>{hhmm(s.clock.now)}</span>
       <span className="hidden text-xs text-ink-300 md:inline">{here.glyph} {here.name}</span>
     </span>
   );

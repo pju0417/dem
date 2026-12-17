@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerParty, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -48,8 +48,8 @@ function DayChip({ s, days, color }: { s: GameState; days: number; color: string
   const phase = PHASES.find((p) => p.key === s.phase)?.label ?? '';
   return (
     <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days} ${phase}`}>
-      <span className="tabular-nums">DAY {s.day}/{days}</span>
-      <span className="hidden font-bold opacity-85 sm:inline">· {phase}</span>
+      <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+      <span className="hidden font-bold opacity-85 lg:inline">· {phase}</span>
     </span>
   );
 }
@@ -607,9 +607,9 @@ function WhoChip({ sc, s }: { sc: Scenario; s: GameState }) {
   const who = identity(sc, s);
   const color = s.parties[s.playerSide].color;
   return (
-    <span className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/40 p-1 sm:min-w-0 sm:shrink sm:pr-3" data-testid="who" title={who.role?.summary}>
+    <span className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/40 p-1 max-[359px]:hidden lg:min-w-0 lg:shrink lg:pr-3" data-testid="who" title={who.role?.summary}>
       <Art id={who.portrait} tint={color} glyph="🕴" size="512²" className="h-8 w-8 shrink-0 rounded-full ring-2" style={{ '--tw-ring-color': color } as CSSProperties} />
-      <span className="hidden min-w-0 leading-tight sm:block">
+      <span className="hidden min-w-0 leading-tight lg:block">
         <span className="block truncate text-[12px] font-bold" style={{ color }}>{who.title}</span>
         <span className="block truncate text-sm font-black text-paper">{who.name ?? who.role?.title ?? '지도부'}</span>
       </span>
@@ -630,7 +630,8 @@ export function Main() {
   const today = s.log.filter((l) => l.day === s.day);
   // 접어 둘 때는 내가 한 일을 빼고(이미 안다) 상대·동료·사건 중 최근 3건만
   const shownLog = today.filter((l) => whoDid(s, l, false).who !== 'me').slice(-3);
-  const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
+  // 언론 대응을 맡은 역할에게만 「불리한 이슈」 알림 — 동료 몫이면 배지를 달지 않는다
+  const issuesAgainstMe = playerHandlesMedia(sc, s) ? s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length : 0;
 
   const situation = (
     <div className="space-y-3">
@@ -720,7 +721,7 @@ export function Main() {
 
       <header className="z-40 shrink-0 border-b border-white/10 bg-ink-950/95">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
-          <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp sm:block" onClick={() => setLeaving(true)}>정족수</button>
+          <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp lg:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
           <DayChip s={s} days={sc.days} color={me.color} />
           <ChapterTag sc={sc} s={s} />
@@ -768,7 +769,8 @@ export function Main() {
         {(['situation', 'bills', 'actions'] as const).map((k) => (
           <div key={k} role="tabpanel" data-testid={`tabpanel-${k}`} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${tab === k ? '' : 'hidden'}`}>
             <div className="mx-auto max-w-7xl space-y-3 px-4 py-3">
-              <AdvisorBar sc={sc} s={s} />
+              {/* 보좌관 한마디는 할 일을 고르는 탭에만 — 탭마다 되풀이하면 좁은 화면이 그만큼 밀린다 */}
+              {k === 'actions' && <AdvisorBar sc={sc} s={s} />}
               {k === 'situation' && situation}
               {k === 'bills' && (sc.impeachCase ? <CasePanel sc={sc} s={s} /> : <BillList sc={sc} s={s} />)}
               {k === 'actions' && agenda}
