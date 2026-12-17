@@ -181,6 +181,8 @@ export interface EventCard {
   /** 이 역할에게는 나오지 않는 사건 (그 인물의 일이 아닌 경우) */
   excludeRoles?: string[];
   choices: Partial<Record<Side, EventChoice[]>>;
+  /** 역할별 글 — 같은 사건을 그 인물의 자리에서 읽히게. 효과는 그대로, 본문·선택지 글만 바뀐다 (labels는 선택지 순서대로) */
+  roleText?: Record<string, { body?: string; labels?: string[] }>;
 }
 
 /**
@@ -530,6 +532,8 @@ export interface ScandalOption {
   /** ⚠ 은폐 — 열기를 끄고 결말을 덮지만, 밤마다 risk 확률로 드러난다 */
   cover?: { risk: number; exposed: Effect[] };
   outOfProcedure?: boolean;
+  /** 역할별 글 — 당직 없는 인물에게 「윤리위 회부」 대신 그 자리에서 할 수 있는 말로. 효과는 그대로 */
+  roleText?: Record<string, { label?: string; desc?: string }>;
 }
 
 export interface ScandalArc {
@@ -618,6 +622,8 @@ export interface SurpriseCard {
   /** 그날 본회의 표결이 멈춘다 */
   suspendFloor?: boolean;
   choices: Record<Side, SurpriseChoice[]>;
+  /** 역할별 글 — 사건(EventCard.roleText)과 같다. 효과는 그대로, 본문·선택지 글만 */
+  roleText?: Record<string, { body?: string; labels?: string[] }>;
   /** 마감까지 고르지 않으면 이 선택지 (진영별 index) */
   silence: Record<Side, number>;
 }
@@ -705,6 +711,10 @@ export interface PromiseKind {
   want: MemberWant;
   /** 이 약속을 건넬 수 있는 의원 (없으면 누구에게나). 당 보직·지도부 선거처럼 같은 당 안에서만 말이 되는 약속은 ['own'] */
   to?: MemberTie[];
+  /** 이 역할을 맡은 플레이어만 건넬 수 있는 약속 (대통령의 정부 자리, 대권주자의 캠프 자리처럼). 상대 AI는 쓰지 않는다 */
+  roles?: string[];
+  /** 이 역할은 건넬 수 없는 약속 — 당직이 없는 인물이 당 자리를 약속할 수는 없다 */
+  excludeRoles?: string[];
   /** 며칠 안에 지켜야 하나 */
   due: number;
   keepMinutes: number;
@@ -805,6 +815,8 @@ export interface ChapterConfig {
   goals?: Partial<Record<Side, ChapterGoal[]>>;
   /** 이 장이 끝난 뒤 다음 장의 방향 — 마지막 장에는 두지 않는다. 양 진영 같은 수 */
   transition?: Record<Side, { prompt: string; choices: ChapterChoice[] }>;
+  /** 역할별 글 — 장 시작 글·막간 질문·선택지(label·desc, 순서대로)를 그 인물의 자리에 맞게. 효과는 그대로 */
+  roleText?: Record<string, { intro?: string; prompt?: string; choices?: { label: string; desc: string }[] }>;
   /** 이 장이 끝나면 회기가 끝난다 — 남은 상정·필리버스터 법안은 무산, 상임위도 멈춘다 */
   closeSession?: boolean;
   /** 이 장 첫날 아침에 헌법재판소 결정이 나온다 (회기 끝이 아니라) */
@@ -904,6 +916,8 @@ export interface SidedEffects {
  * 정부 쪽은 언제나 ruling, 견제 쪽은 opposition (시나리오 구도상).
  */
 export interface HearingConfig {
+  /** 임명·지명 철회·경질을 직접 하는 역할 (대통령). 같은 진영의 다른 역할에게는 「건의」로 보인다 */
+  decider?: string;
   nominateDay: number;
   hearingDay: number;
   /** 보고서·임명 결정 날 (그날 밤 처리) */

@@ -16,7 +16,7 @@ import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
 import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { chooseMeeting, openMeeting } from './meetings';
-import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter } from './chapters';
+import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter, eventChoices } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
@@ -371,7 +371,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     case 'chooseEvent': {
       if (s.phase !== 'morning' || !s.currentEventId) return prev;
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
-      const mine = ev.choices[player] ?? [];
+      const mine = eventChoices(ev, player, s.playerRole);
       const choice = mine[cmd.index];
       if (!choice) return prev;
       s.dayStart = snapshot(s);

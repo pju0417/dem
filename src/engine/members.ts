@@ -207,10 +207,16 @@ export function tieOf(sc: Scenario, s: GameState, side: Side, m: MemberConfig): 
   return m.party === party ? 'own' : m.party === 'independent' ? 'independent' : 'other';
 }
 
+/** 이 진영(플레이어면 그 역할)이 건넬 수 있는 약속 */
+export function promiseKindsBy(sc: Scenario, s: GameState, side: Side): PromiseKind[] {
+  const role = side === s.playerSide ? s.playerRole : undefined;
+  return promiseKindsFor(sc, side).filter((k) => (!k.roles || (!!role && k.roles.includes(role))) && !(role && k.excludeRoles?.includes(role)));
+}
+
 /** 이 의원에게 건넬 수 있는 약속 — 다른 당 의원에게 우리 당 지도부 선거 지지를 약속할 수는 없다 */
 export const promiseKindsOn = (sc: Scenario, s: GameState, side: Side, m: MemberConfig): PromiseKind[] => {
   const tie = tieOf(sc, s, side, m);
-  return promiseKindsFor(sc, side).filter((k) => !k.to || k.to.includes(tie));
+  return promiseKindsBy(sc, s, side).filter((k) => !k.to || k.to.includes(tie));
 };
 
 export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: MemberApproach): TimeCost {

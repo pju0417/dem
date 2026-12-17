@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
+import { allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
@@ -266,8 +266,9 @@ describe('역할(인물) 플레이', () => {
     expect(reduce(sc, s, { type: 'act', actionId: 'r_tv' })).toBe(s); // 언론도 지도부 몫
     const after = reduce(sc, s, { type: 'act', actionId: 'r_address' });
     expect(after.ap).toBe(s.ap - 2);
-    const ordered = reduce(sc, s, { type: 'act', actionId: 'r_order', billId: bill });
-    expect(ordered.bills[bill].status).toBe('scheduled');
+    expect(reduce(sc, s, { type: 'act', actionId: 'r_order', billId: bill })).toBe(s); // 원내 지시는 당 대표 몫
+    const asked = reduce(sc, s, { type: 'act', actionId: 'r_ask', billId: bill }); // 대통령은 요청
+    expect(asked.bills[bill].status).toBe('scheduled');
   });
 
   it('동료(AI)가 플레이어가 맡지 않은 무대를 움직이고, 기록에 동료 표시가 남는다', () => {
@@ -661,5 +662,30 @@ describe('대통령·대권주자 밸런스', () => {
   it('협력정당 카드는 양 진영 짝이 있다 — 입각 제안 ↔ 연대 제안, 쇄신 인사 ↔ 캠프 쇄신', () => {
     const ids = sc.actions.map((a) => a.id);
     for (const id of ['r_cabinetseat', 'o_coalition', 'r_reshuffle', 'o_recruit']) expect(ids).toContain(id);
+  });
+});
+
+describe('역할별 글 — 같은 사건·장을 그 인물의 자리에서', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('대통령은 「유감 표명을 건의」가 아니라 직접 말하고, 효과는 원래 선택지 그대로', () => {
+    const s = createGame(s4, 'ruling', 1, { role: 'r_president' });
+    s.phase = 'morning';
+    s.currentEventId = 'E2';
+    const after = reduce(s4, s, { type: 'chooseEvent', index: 0 });
+    expect(after.log.some((l) => l.text.includes('「선관위 결정에 유감」'))).toBe(true);
+    const base = createGame(s4, 'ruling', 1, { role: 'r_floor' });
+    base.phase = 'morning';
+    base.currentEventId = 'E2';
+    const b = reduce(s4, base, { type: 'chooseEvent', index: 0 });
+    expect(b.log.some((l) => l.text.includes('「유감 표명은 하시라」'))).toBe(true);
+    const ev = s4.events.find((e) => e.id === 'E2')!;
+    expect(eventChoices(ev, 'ruling', 'r_president').map((c) => c.effects)).toEqual(ev.choices.ruling!.map((c) => c.effects));
+  });
+  it('바른길당 대표의 막간 선택지는 「새솔당과 공조」로 보이고, 고르면 그 이름으로 남는다', async () => {
+    const { chapterTransition } = await import('../src/engine');
+    const ch = s4.chapters![0];
+    expect(chapterTransition(ch, 'opposition', 'a_leader')!.choices[0].label).toBe('새솔당과 공조 굳히기');
+    expect(chapterTransition(ch, 'opposition', 'o_floor')!.choices[0].label).toBe('바른길당과 공조 굳히기');
+    expect(chapterTransition(ch, 'opposition', 'a_leader')!.choices[0].effects).toEqual(ch.transition!.opposition.choices[0].effects);
   });
 });

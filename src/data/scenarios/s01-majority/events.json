@@ -75,6 +75,12 @@
         { "label": "원내 투쟁 집중", "effects": [{ "path": "self.gauges.centrist", "delta": 4 }, { "path": "self.gauges.base", "delta": -3 }] },
         { "label": "원내·장외 병행 — 평일은 국회, 주말은 광장", "effects": [{ "path": "self.gauges.base", "delta": 4 }, { "path": "self.gauges.centrist", "delta": -1 }, { "path": "self.gauges.unity", "delta": -2 }] }
       ]
+    },
+    "roleText": {
+      "o_hopeful": {
+        "body": "강경파는 광장으로 나가자 하고, 온건파는 원내에서 싸우자 합니다. 양쪽 모두 대권주자의 한마디를 기다립니다.",
+        "labels": ["장외 투쟁에 힘을 싣는다", "원내 투쟁에 힘을 싣는다", "병행론 — 평일은 국회, 주말은 광장"]
+      }
     }
   },
   {

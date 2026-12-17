@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -287,11 +287,11 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
               <div className="relative flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
                 <div className="mb-0.5 text-[12px] font-black tracking-widest" style={{ color }}>{who.aide}</div>
                 <span className="font-bold" style={{ color }}>{who.honorific}, </span>
-                {ev.body[side]}
+                {eventBody(ev, side, s.playerRole)}
               </div>
             </div>
             <div className="mt-5 space-y-2.5">
-              {(ev.choices[side] ?? []).map((c, i) => (
+              {eventChoices(ev, side, s.playerRole).map((c, i) => (
                 <motion.button
                   key={i}
                   data-choice={i}

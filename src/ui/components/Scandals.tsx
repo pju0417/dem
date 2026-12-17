@@ -1,7 +1,7 @@
 /** 의혹·스캔들 — 며칠에 걸쳐 넘어가는 이야기. 진실은 사실 확인을 해야 안다 */
 import { useState } from 'react';
 import {
-  activeScandals, arcById, arcWho, canScandal, CHECK, optionsFor, roleIn, scandalCost, scandalsOn, STAGE_LABEL,
+  activeScandals, arcById, arcWho, canScandal, CHECK, optionsFor, optionText, roleIn, scandalCost, scandalsOn, STAGE_LABEL,
   type GameState, type ScandalOption, type ScandalState, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -21,7 +21,8 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
   const who = arcWho(sc, s, arc);
   const text = (role === 'defend' ? arc.text.target : arc.text.attacker).replaceAll('{who}', who);
   const known = x.checked.includes(me);
-  const picked = x.picks[me] ? optionsFor(sc, x, me).find((o) => o.id === x.picks[me]) : undefined;
+  const opts = optionsFor(sc, x, me).map((o) => optionText(o, s.playerRole));
+  const picked = x.picks[me] ? opts.find((o) => o.id === x.picks[me]) : undefined;
   const r = sc.scandalRules!;
   const color = role === 'defend' ? '#e0576b' : s.parties[me].color;
   const go = (option: string) => dispatch({ type: 'scandal', arcId: x.id, option });
@@ -87,7 +88,7 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
               </button>
               {open && (
                 <ul className="mt-1.5 space-y-1.5">
-                  {optionsFor(sc, x, me).map((o) => {
+                  {opts.map((o) => {
                     const ok = canScandal(sc, s, me, x.id, o.id);
                     const cost = scandalCost(sc, o.minutes);
                     return (

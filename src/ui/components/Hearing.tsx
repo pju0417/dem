@@ -24,6 +24,9 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   if (step === 'closed' && !showImpeach) return null;
   const me = s.playerSide;
   const attacker = me === HEARING_ATTACKER;
+  // 임명권은 대통령에게 — 다른 여당 인물은 건의한다
+  const isDecider = !attacker && !!h.decider && s.playerRole === h.decider;
+  const ask_ = (x: string) => (!attacker && h.decider && s.playerRole && !isDecider ? `${x} 건의` : x);
   const color = s.parties[me].color;
   const office = (n: Nominee) => n.office.replace(' 후보자', '');
   const tag = (minutes: number) => <CostTag sc={sc} s={s} apCost={1} cost={hearingCost(sc, s, minutes)} color={color} />;
@@ -35,16 +38,16 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const guide =
     step === 'probe' ? (attacker
       ? '의혹을 하나씩 사실 확인하세요(자료 요구·현장 확인). 확인한 결과는 우리만 압니다. 청문회 날 몰아붙일 의혹을 고르는 데 씁니다.'
-      : '대통령실과 사전 검증을 하세요. 사실인 의혹을 알면 청문회 날 해명 준비를 할 수 있고, 흠이 크면 미리 지명을 철회할 수도 있습니다.')
+      : `${isDecider ? '참모들과' : '대통령실과'} 사전 검증을 하세요. 사실인 의혹을 알면 청문회 날 해명 준비를 할 수 있고, 흠이 크면 미리 지명 철회${isDecider ? '를 결정할' : '를 건의할'} 수도 있습니다.`)
       : step === 'focus' ? (attacker
         ? `후보자마다 의혹 ${h.maxFocus}건에 질의를 집중합니다. 사실이면 흠이 드러나지만, 사실무근을 몰아붙이면 「신상털기」 역풍을 맞습니다.`
         : `후보자마다 의혹 ${h.maxFocus}건에 해명 자료를 준비합니다. 야당이 그 의혹을 물으면 흠이 1점 줄고, 사실무근이면 깔끔히 정리됩니다.`)
         : step === 'decide' ? (attacker
           ? '청문 경과보고서를 채택할지 정합니다. 흠이 큰데 채택하면 지지층이 실망하고, 흠이 없는데 거부하면 「발목 잡기」가 됩니다.'
-          : '보고서가 없어도 임명할 수 있습니다(인사청문회법). 대신 흠 점수만큼 중도 신뢰를 잃습니다. 흠이 크면 지명 철회도 방법입니다.')
+          : `보고서가 없어도 대통령은 임명할 수 있습니다(인사청문회법). 대신 흠 점수만큼 중도 신뢰를 잃습니다. 흠이 크면 지명 철회${isDecider || !h.decider ? '' : ' 건의'}도 방법입니다.`)
           : attacker
             ? `임명된 장관에게 탄핵소추안을 낼 수 있습니다(재적 1/3 발의, 과반 ${h.impeachment!.passSeats}표로 의결, 다음 날 밤 무기명 표결). 의석이 모자라 여당 이탈표가 있어야 합니다 — 흠이 작으면 「탄핵 남용」 역풍.`
-            : '야당이 장관 탄핵소추안을 낼 수 있습니다. 표를 단속하거나, 흠이 큰 장관은 경질해 소추안을 폐기시킬 수 있습니다.';
+            : `야당이 장관 탄핵소추안을 낼 수 있습니다. 표를 단속하거나, 흠이 큰 장관은 경질${isDecider || !h.decider ? '해' : '을 건의해'} 소추안을 폐기시킬 수 있습니다.`;
   // 청문이 끝나고 더 할 일(탄핵 발의·표결)이 없으면 한 줄로 접어 둔다
   const settled = step === 'closed' && (imp ? !!imp.result : impeachTargets(sc, s).length === 0);
   if (settled && !open) {
@@ -134,24 +137,24 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 )}
                 {!attacker && step === 'decide' && st.stage === 'heard' && !st.decision && (
                   <button disabled={!canDecide(sc, s, n.id, true)} onClick={() => dispatch({ type: 'hearingDecide', nomineeId: n.id, appoint: true })} data-testid={`decide-${n.id}-appoint`} className="btn-game min-h-11 px-3 text-xs font-black disabled:opacity-40">
-                    {st.report === 'refused' ? '보고서 없이 임명' : '임명'} {tag(h.decideMinutes)}
+                    {ask_(st.report === 'refused' ? '보고서 없이 임명' : '임명')} {tag(h.decideMinutes)}
                   </button>
                 )}
                 {!attacker && st.decision === 'appoint' && st.stage === 'heard' && <span className="self-center text-[11px] font-black text-lamp">✓ 오늘 밤 임명</span>}
                 {!attacker && canDecide(sc, s, n.id, false) && (
                   <button
                     onClick={() => setAsk({
-                      title: st.stage === 'appointed' ? `${office(n)}을(를) 경질할까요?` : `${n.office} 지명을 철회할까요?`,
+                      title: st.stage === 'appointed' ? `${office(n)}을(를) ${ask_('경질') === '경질' ? '경질할까요?' : '경질하자고 건의할까요?'}` : `${n.office} 지명을 ${ask_('지명 철회') === '지명 철회' ? '철회할까요?' : '철회하자고 건의할까요?'}`,
                       body: st.stage === 'appointed'
                         ? '「인사 검증 실패」 책임론으로 당내 결속과 지지층이 흔들립니다. 진행 중인 탄핵소추안은 폐기됩니다.'
                         : '「인사 검증 실패」 책임론으로 당내 결속과 지지층이 흔들립니다. 대신 흠이 큰 후보를 끝까지 끌고 가는 비용은 피합니다.',
-                      label: st.stage === 'appointed' ? '경질한다' : '지명 철회',
+                      label: ask_(st.stage === 'appointed' ? '경질' : '지명 철회'),
                       run: () => dispatch({ type: 'hearingDecide', nomineeId: n.id, appoint: false }),
                     })}
                     data-testid={`decide-${n.id}-withdraw`}
                     className="btn-game min-h-11 px-3 text-xs font-black"
                   >
-                    {st.stage === 'appointed' ? '경질' : '지명 철회'} {tag(h.decideMinutes)}
+                    {ask_(st.stage === 'appointed' ? '경질' : '지명 철회')} {tag(h.decideMinutes)}
                   </button>
                 )}
                 {attacker && st.stage === 'appointed' && canImpeach(sc, s, n.id) && (

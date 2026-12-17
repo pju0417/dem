@@ -1,4 +1,4 @@
-import type { ActionKind, ChapterConfig, ChapterReport, ChapterRules, GameState, Scenario, Side } from './types';
+import type { ActionKind, ChapterChoice, ChapterConfig, ChapterReport, ChapterRules, GameState, Scenario, Side } from './types';
 import type { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { log } from './actions';
@@ -59,6 +59,37 @@ export function atChapterBreak(sc: Scenario, s: GameState): boolean {
   return i < sc.chapters.length - 1 && s.day >= chapterEndDay(sc, i);
 }
 
+/** 플레이어 역할에 맞춘 장 글 — roleText가 있으면 그 인물의 자리에서. 효과는 원래 선택지 그대로 */
+export function chapterIntro(ch: ChapterConfig, side: Side, role?: string): string {
+  return (role && ch.roleText?.[role]?.intro) || ch.intro[side];
+}
+export function chapterTransition(ch: ChapterConfig, side: Side, role?: string): { prompt: string; choices: ChapterChoice[] } | undefined {
+  const tr = ch.transition?.[side];
+  const rt = role ? ch.roleText?.[role] : undefined;
+  if (!tr || !rt) return tr;
+  return {
+    prompt: rt.prompt ?? tr.prompt,
+    choices: tr.choices.map((c, i) => (rt.choices?.[i] ? { ...c, ...rt.choices[i], log: undefined } : c)),
+  };
+}
+
+/** 역할별 글을 받을 수 있는 카드 — 아침 사건·돌발 사건 */
+interface RoleWorded<C extends { label: string }> {
+  body: Partial<Record<Side, string>>;
+  choices: Partial<Record<Side, C[]>>;
+  roleText?: Record<string, { body?: string; labels?: string[] }>;
+}
+
+/** 플레이어 역할에 맞춘 사건 글 */
+export function eventBody(e: RoleWorded<{ label: string }>, side: Side, role?: string): string {
+  return (role && e.roleText?.[role]?.body) || e.body[side] || '';
+}
+export function eventChoices<C extends { label: string }>(e: RoleWorded<C>, side: Side, role?: string): C[] {
+  const list = e.choices[side] ?? [];
+  const labels = role ? e.roleText?.[role]?.labels : undefined;
+  return labels ? list.map((c, i) => ({ ...c, label: labels[i] ?? c.label })) : list;
+}
+
 /** 장 목표 판정·보상 — 결산을 상태에 남긴다 */
 export function scoreChapter(sc: Scenario, s: GameState) {
   const ch = currentChapter(sc, s);
@@ -106,7 +137,7 @@ export function chooseTransition(sc: Scenario, s: GameState, index: number, rng:
   const tr = ch?.transition;
   if (!tr) return false;
   const player = s.playerSide;
-  const mine = tr[player].choices[index];
+  const mine = chapterTransition(ch!, player, s.playerRole)!.choices[index];
   if (!mine) return false;
   const picks = {} as Record<Side, string>;
   let rules: ChapterRules | undefined;

@@ -1,5 +1,5 @@
 /** 돌발 이벤트 — 하루 중간에 끼어드는 속보. 마감까지 입장을 내지 않으면 기본값(침묵) */
-import { answerCost, canAnswer, duration, hhmm, liveSurprise, type GameState, type Scenario } from '../../engine';
+import { answerCost, canAnswer, duration, eventBody, eventChoices, hhmm, liveSurprise, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips } from '../feedback';
@@ -58,11 +58,11 @@ export function SurpriseModal({ sc, s }: { sc: Scenario; s: GameState }) {
             </div>
           </Art>
           <div className="p-5 sm:p-6">
-            <p className="text-sm leading-relaxed text-ink-300">{c.body[me]}</p>
+            <p className="text-sm leading-relaxed text-ink-300">{eventBody(c, me, s.playerRole)}</p>
             {c.suspendFloor && <p className="mt-2 rounded-lg bg-bad/15 px-3 py-2 text-xs font-bold text-[#f2a7b2]">🏛 오늘 본회의 표결은 열리지 않는다 — 상정한 법안은 다시 대기로.</p>}
             <p className="mt-3 text-xs font-black text-lamp">⏱ {deadlineText(s) || '오늘 안에 입장'} — 넘기면 기본 대응으로 처리된다</p>
             <div className="mt-3 space-y-2">
-              {c.choices[me].map((ch, i) => {
+              {eventChoices(c, me, s.playerRole).map((ch, i) => {
                 const ok = canAnswer(sc, s, i);
                 const cost = sc.clock ? answerCost(ch) : undefined;
                 return (

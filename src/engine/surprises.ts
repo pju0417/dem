@@ -9,7 +9,7 @@ import { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
 import { clamp } from './rules';
-import { chapterEndDay, currentChapter } from './chapters';
+import { chapterEndDay, currentChapter, eventChoices } from './chapters';
 import { canSpend, hhmm, spend } from './clock';
 import { legitimacyOf } from './endings';
 
@@ -159,7 +159,7 @@ export function tickSurprise(sc: Scenario, s: GameState, rng: Rng) {
 function silence(sc: Scenario, s: GameState, why: string) {
   const d = s.director!;
   const c = surpriseById(sc, d.live!.id)!;
-  const ch = c.choices[s.playerSide][c.silence[s.playerSide]];
+  const ch = eventChoices(c, s.playerSide, s.playerRole)[c.silence[s.playerSide]];
   applyEffects(s, ch.effects, s.playerSide);
   log(s, `[⚡ ${c.title}] ${why} — ${ch.label}`, s.playerSide, 'bad');
   stampAt(s, d.live!.deadline);
@@ -189,7 +189,7 @@ export function canAnswer(sc: Scenario, s: GameState, index: number): boolean {
 export function answerSurprise(sc: Scenario, s: GameState, index: number, rng: Rng): boolean {
   if (!canAnswer(sc, s, index)) return false;
   const c = liveSurprise(sc, s)!;
-  const ch = c.choices[s.playerSide][index];
+  const ch = eventChoices(c, s.playerSide, s.playerRole)[index];
   const from = s.log.length;
   applyEffects(s, ch.effects, s.playerSide);
   log(s, ch.log ?? `[⚡ ${c.title}] ${ch.label}`, s.playerSide);

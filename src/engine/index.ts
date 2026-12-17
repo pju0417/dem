@@ -11,15 +11,15 @@ export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from '.
 export { scoreGeneric, stanceAllows, committeeScore } from './ai';
 export { briefEffects } from './reducer';
 export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById, nightLevers } from './night';
-export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak, inWindow, sessionClosed, chapterAllows, sessionEndDay } from './chapters';
+export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak, inWindow, sessionClosed, chapterAllows, sessionEndDay, chapterIntro, chapterTransition, eventBody, eventChoices } from './chapters';
 export { affordAction, affordTalk, affordResponse } from './reducer';
 export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, canBook, talkSlot, type TimeCost } from './clock';
 export {
   membersOn, memberById, isOurs, wantedStance, leanOn, memberSwing, wavering, regionName, seniorityLabel, memberLabel, memberDay, memberPlace, reachMember,
-  approachById, promiseKindsFor, promiseKindsOn, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE,
+  approachById, promiseKindsFor, promiseKindsOn, promiseKindsBy, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE,
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
-export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
+export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, optionText, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';
 export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } from './meetings';

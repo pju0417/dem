@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, chapterEndDay, dayEnd, duration, hhmm, otherSide, previewEnding, type GameState, type Scenario } from '../../engine';
+import { apPerDay, chapterEndDay, dayEnd, duration, hhmm, otherSide, previewEnding, chapterIntro, chapterTransition, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
@@ -42,7 +42,7 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
           <motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-3xl font-black text-paper sm:text-4xl">
             {title}{sub && <span className="block text-xl text-lamp sm:inline sm:text-3xl"> {sub}</span>}
           </motion.h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-200">{ch.intro[side]}</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink-200">{chapterIntro(ch, side, s.playerRole)}</p>
           {goals.length > 0 && (
             <section className="mt-5">
               <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">🎯 이번 장 목표</h3>
@@ -88,7 +88,7 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
   }, [open, s, sc, idx]);
   const pv = open ? previewEnding(sc, s) : undefined;
   const report = s.chapter?.report;
-  const tr = ch?.transition?.[side];
+  const tr = ch ? chapterTransition(ch, side, s.playerRole) : undefined;
   return (
     <Modal open={open} wide>
       {open && ch && report && (

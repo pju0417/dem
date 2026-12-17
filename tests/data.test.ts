@@ -75,6 +75,36 @@ describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.i
     for (const e of sc.events) for (const id of e.excludeRoles ?? []) expect(e.excludeRoles, `${e.id} ${id}`).toContain(pairOf(id));
   });
 
+  it('역할별 글(roleText)은 있는 역할에, 선택지 수만큼, 같은 말투로', () => {
+    if (!sc.roles?.length) return; // 역할이 없는 판(학생용)에서는 쓰이지 않는다
+    const polite = sc.mode === 'student' ? /요[.!?]?["”]?$/ : /(니다|세요|까요)\.?["”]?$/;
+    const roleOf = (id: string) => sc.roles?.find((r) => r.id === id);
+    for (const e of sc.events) {
+      for (const [id, rt] of Object.entries(e.roleText ?? {})) {
+        const r = roleOf(id);
+        expect(r, `${e.id} ${id}`).toBeDefined();
+        expect(e.excludeRoles ?? [], `${e.id} ${id} 빠진 역할에 글`).not.toContain(id);
+        if (rt.body) expect(rt.body, `${e.id} ${id}`).toMatch(polite);
+        if (rt.labels) expect(rt.labels.length, `${e.id} ${id}`).toBe(e.choices[r!.side]?.length);
+      }
+    }
+    for (const c of sc.surprises ?? []) {
+      for (const [id, rt] of Object.entries(c.roleText ?? {})) {
+        const r = roleOf(id);
+        expect(r, `${c.id} ${id}`).toBeDefined();
+        if (rt.labels) expect(rt.labels.length, `${c.id} ${id}`).toBe(c.choices[r!.side].length);
+      }
+    }
+    for (const o of [...(sc.scandalRules?.defend ?? []), ...(sc.scandalRules?.attack ?? [])]) for (const id of Object.keys(o.roleText ?? {})) expect(roleOf(id), `${o.id} ${id}`).toBeDefined();
+    for (const ch of sc.chapters ?? []) {
+      for (const [id, rt] of Object.entries(ch.roleText ?? {})) {
+        const r = roleOf(id);
+        expect(r, `${ch.id} ${id}`).toBeDefined();
+        if (rt.choices) expect(rt.choices.length, `${ch.id} ${id}`).toBe(ch.transition?.[r!.side].choices.length);
+      }
+    }
+  });
+
   it('보좌관 브리핑(사건 본문)은 존댓말 — 학생용은 해요체', () => {
     const polite = sc.mode === 'student' ? /요[.!?]?["”]?$/ : /(니다|세요|까요)\.?["”]?$/;
     for (const e of sc.events) for (const t of Object.values(e.body)) expect(t, e.id).toMatch(polite);

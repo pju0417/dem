@@ -38,6 +38,12 @@ export const roleIn = (x: ScandalState, side: Side): 'defend' | 'attack' => (x.t
 export const optionsFor = (sc: Scenario, x: ScandalState, side: Side): ScandalOption[] =>
   roleIn(x, side) === 'defend' ? sc.scandalRules!.defend : sc.scandalRules!.attack;
 
+/** 플레이어 역할에 맞춘 선택지 글 */
+export const optionText = (o: ScandalOption, role?: string): ScandalOption => {
+  const rt = role ? o.roleText?.[role] : undefined;
+  return rt ? { ...o, ...rt } : o;
+};
+
 export const optionById = (sc: Scenario, x: ScandalState, side: Side, id: string) => optionsFor(sc, x, side).find((o) => o.id === id);
 
 /** 새 의혹 제보 — 받은 의혹이 적은 진영부터 (양 진영 같은 식) */
@@ -174,7 +180,7 @@ function doScandal(sc: Scenario, s: GameState, side: Side, x: ScandalState, opti
     x.covered = true;
     x.heat = 0;
   }
-  log(s, `[🕵 ${arc.title}] ${s.parties[side].name}: ${o.label}`, side, o.outOfProcedure ? 'bad' : 'neutral');
+  log(s, `[🕵 ${arc.title}] ${s.parties[side].name}: ${optionText(o, side === s.playerSide ? s.playerRole : undefined).label}`, side, o.outOfProcedure ? 'bad' : 'neutral');
 }
 
 /** 플레이어의 대응 — 시간을 쓴다 */

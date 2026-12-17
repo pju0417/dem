@@ -227,17 +227,32 @@ describe('약속은 받을 수 있는 사람에게만', () => {
     expect(rids).not.toContain('r_p_stage');
   });
   it('같은 당 의원에게는 지도부 선거 지지를, 무소속에게는 당 밖 약속만', () => {
-    const s = game('o_hopeful');
+    const s = game('o_leader');
     expect(promiseKindsOn(sc, s, 'opposition', memberOf('opposition', 'leader')).map((k) => k.id)).toContain('o_p_leader');
     const ind = promiseKindsOn(sc, s, 'opposition', memberOf('independent')).map((k) => k.id);
     expect(ind).not.toContain('o_p_leader');
     expect(ind).not.toContain('o_p_post');
   });
   it('어느 의원이 무엇을 원하든, 양 진영 모두 맞춰 줄 약속이 하나는 있다', () => {
-    for (const role of ['r_floor', 'o_floor'] as const) {
+    for (const role of ['r_floor', 'o_floor', 'r_leader', 'o_leader', 'r_president', 'o_hopeful'] as const) {
       const s = game(role);
       for (const m of sc.members!) expect(promiseKindsOn(sc, s, s.playerSide, m).some((k) => k.want === m.wants)).toBe(true);
     }
+  });
+  it('당직 없는 인물은 당 자리를 약속하지 못하고, 대신 자기 자리의 약속을 건넨다 (짝 역할끼리 같은 무게)', () => {
+    const own = (role: string, side: Side) => { const s = game(role); return promiseKindsOn(sc, s, side, memberOf(side, 'leader')).map((k) => k.id); };
+    const pres = own('r_president', 'ruling');
+    expect(pres).not.toContain('r_p_leader');
+    expect(pres).toContain('r_p_partner');
+    const hope = own('o_hopeful', 'opposition');
+    expect(hope).not.toContain('o_p_leader');
+    expect(hope).toContain('o_p_core');
+    const stage = (role: string, side: Side) => { const s = game(role); return promiseKindsOn(sc, s, side, memberOf(side, 'stage')).filter((k) => k.want === 'stage').map((k) => k.id); };
+    expect(stage('r_president', 'ruling')).toEqual(['r_p_gov']);
+    expect(stage('o_hopeful', 'opposition')).toEqual(['o_p_camp']);
+    expect(stage('r_floor', 'ruling')).not.toContain('r_p_gov'); // 역할 전용 약속은 그 역할만
+    const gated = (side: Side) => rules.promiseKinds[side].filter((k) => k.roles || k.excludeRoles).map((k) => [k.want, k.roles?.length ?? 0, k.excludeRoles?.length ?? 0]).sort();
+    expect(gated('ruling')).toEqual(gated('opposition'));
   });
   it('엔진도 막는다 — 다른 당 의원에게 지도부 선거 약속으로는 찾아갈 수 없다', () => {
     const s = game('o_hopeful');
