@@ -1,7 +1,7 @@
 /** 탄핵 정국 — 소추 사유·발의·표결·헌재 변론, 그리고 장 중간 총선 결과 */
 import { useState } from 'react';
 import {
-  canArgue, canCall, canCaseProbe, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
+  canArgue, canCall, canCaseProbe, casePlayerDoes, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
   type GameState, type PartyRole, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -27,6 +27,9 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const showVote = st.stage === 'draft' || st.stage === 'filed';
   const lastNight = lastVoteNight(sc, s);
   const nightsLeft = lastNight !== undefined ? lastNight - s.day : undefined;
+  const does = (op: Parameters<typeof casePlayerDoes>[2]) => casePlayerDoes(sc, s, op);
+  const mate = playerRole(sc, s)?.teammate ?? '동료';
+  const floorDelegated = !does('file') && (st.stage === 'draft' || st.stage === 'filed');
 
   const guide =
     st.stage === 'draft'
@@ -42,6 +45,12 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           : st.stage === 'passed'
             ? '헌재 결정이 나왔습니다.'
             : st.stage === 'failed' ? '소추안이 부결됐습니다.' : st.stage === 'lapsed' ? '표결 기한을 넘겨 소추안이 폐기됐습니다.' : '소추안은 발의되지 않았습니다.';
+
+  const delegatedNote = floorDelegated
+    ? prosecutor
+      ? `사유 고르기·발의·표결 요구는 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
+      : `표결 지연 같은 국회 일은 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
+    : undefined;
 
   return (
     <section className="space-y-3" data-testid="case" aria-label="탄핵소추">
@@ -64,6 +73,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           ))}
         </ol>
         <p className="mt-2 text-xs leading-relaxed text-ink-300">{guide}</p>
+        {delegatedNote && <p className="mt-1.5 rounded-lg border border-lamp/25 bg-lamp/[0.06] px-2 py-1.5 text-xs font-bold leading-relaxed text-paper" data-testid="case-delegated">🤝 {delegatedNote}</p>}
 
         {showVote && (
           <div className="mt-2 rounded-xl border border-white/10 bg-black/40 p-2" data-testid="case-forecast">
@@ -101,7 +111,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
         )}
 
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {prosecutor && st.stage === 'draft' && (
+          {prosecutor && st.stage === 'draft' && does('file') && (
             <button
               disabled={!canFile(sc, s)}
               onClick={() => setAsk({
@@ -116,12 +126,12 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
               소추안 발의 {ap(cfg.ap.file)}
             </button>
           )}
-          {prosecutor && st.stage === 'filed' && !st.callTonight && (
+          {prosecutor && st.stage === 'filed' && !st.callTonight && does('call') && (
             <button disabled={!canCall(sc, s)} onClick={() => dispatch({ type: 'caseCall' })} data-testid="case-call" className="btn-game flex min-h-11 items-center gap-2 px-3 text-xs font-black disabled:opacity-40">
               오늘 밤 표결 요구 {ap(cfg.ap.call)}
             </button>
           )}
-          {!prosecutor && st.stage === 'filed' && !st.delayTonight && (
+          {!prosecutor && st.stage === 'filed' && !st.delayTonight && does('delay') && (
             <button disabled={!canDelay(sc, s)} onClick={() => dispatch({ type: 'caseDelay' })} data-testid="case-delay" className="btn-game flex min-h-11 items-center gap-2 px-3 text-xs font-black disabled:opacity-40">
               합법 지연 — 의사진행발언 {ap(cfg.ap.delay)}
             </button>
@@ -156,7 +166,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col gap-1">
-                    {prosecutor && st.stage === 'draft' && (
+                    {prosecutor && st.stage === 'draft' && does('draft') && (
                       <button disabled={!canDraft(sc, s, g.id, !drafted)} onClick={() => dispatch({ type: 'caseDraft', groundId: g.id, on: !drafted })} data-testid={`case-draft-${g.id}`} className="btn-game flex min-h-11 items-center gap-1.5 px-2.5 text-xs font-black disabled:opacity-40">
                         {drafted ? '빼기' : '넣기'} {ap(cfg.ap.draft)}
                       </button>
@@ -166,7 +176,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
                         사실 확인 {ap(cfg.ap.probe)}
                       </button>
                     )}
-                    {st.stage === 'passed' && !st.court && drafted && g.judiciable && mine < 2 && (
+                    {st.stage === 'passed' && !st.court && drafted && g.judiciable && mine < 2 && does('argue') && (
                       <button disabled={!canArgue(sc, s, g.id)} onClick={() => dispatch({ type: 'caseArgue', groundId: g.id })} data-testid={`case-argue-${g.id}`} className="btn-game flex min-h-11 items-center gap-1.5 px-2.5 text-xs font-black disabled:opacity-40">
                         {prosecutor ? '증거 제출' : '해명·반론'} {ap(cfg.ap.argue)}
                       </button>

@@ -296,5 +296,205 @@
         ]
       }
     ]
+  },
+  {
+    "id": "TR_floor",
+    "side": "ruling",
+    "venue": "office",
+    "roles": [
+      "r_president"
+    ],
+    "who": {
+      "title": "한결당 원내대표",
+      "party": "ruling"
+    },
+    "topic": "「사과 한마디면 몇 표는 돌아옵니다」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      5
+    ],
+    "opening": [
+      "{호칭}, 의원들 분위기를 그대로 전하겠습니다.",
+      "사과 한마디면 바른길당 몇 분은 돌아옵니다. 그런데 지지층은 사과를 굴복으로 봅니다."
+    ],
+    "choices": [
+      {
+        "label": "유감 표명까지는 하겠습니다.",
+        "reply": "그 정도면 몇 분께 전할 말이 생깁니다.",
+        "effects": [
+          {
+            "path": "impeachCase.push.no",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "「유감」으로는 부족하다는 반응이 먼저 돌아왔습니다.",
+        "failEffects": [
+          {
+            "path": "impeachCase.push.no",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "사과는 없습니다. 표는 당에서 막아 주십시오.",
+        "reply": "알겠습니다. 의원들은 오히려 결의를 다질 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 3
+          },
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 2
+          }
+        ]
+      },
+      {
+        "label": "헌재에서 다투겠습니다. 표결에는 개입하지 않겠습니다.",
+        "reply": "절차에 맡기시겠다는 말씀, 그대로 전하겠습니다.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": -2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "TO_floor",
+    "side": "opposition",
+    "venue": "office",
+    "roles": [
+      "o_leader"
+    ],
+    "who": {
+      "title": "새솔당 원내대표",
+      "party": "opposition"
+    },
+    "topic": "「당론으로 묶을지 정해 주십시오」",
+    "apCost": 1,
+    "trigger": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ],
+    "dayRange": [
+      1,
+      5
+    ],
+    "opening": [
+      "{호칭}, 의원들 표를 세어 봤습니다.",
+      "당론으로 묶으면 가결선은 넘깁니다. 다만 소신파 몇 분은 「총선용 소추」라며 버팁니다."
+    ],
+    "choices": [
+      {
+        "label": "당론으로 묶어 주십시오. 이탈은 공천에서 따지겠습니다.",
+        "reply": "그 말이면 흔들리던 분들도 돌아섭니다.",
+        "effects": [
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 4
+          },
+          {
+            "path": "self.gauges.unity",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          }
+        ],
+        "odds": 0.7,
+        "failReply": "공천 얘기가 새어 나가 소신파 반발이 더 커졌습니다.",
+        "failEffects": [
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 1
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -3
+          }
+        ]
+      },
+      {
+        "label": "소신파는 제가 직접 만나겠습니다.",
+        "reply": "대표님이 나서시면 분위기가 달라질 겁니다.",
+        "effects": [
+          {
+            "path": "self.gauges.unity",
+            "delta": 3
+          },
+          {
+            "path": "self.gauges.base",
+            "delta": 2
+          },
+          {
+            "path": "impeachCase.push.yes",
+            "delta": 2
+          }
+        ]
+      },
+      {
+        "label": "표결은 양심에 맡기고, 헌재 판단을 존중하겠다고 밝히겠습니다.",
+        "reply": "중도에선 반길 겁니다. 표는 몇 개 줄겠지요.",
+        "effects": [
+          {
+            "path": "world.legitimacy.self",
+            "delta": 2
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": 1
+          },
+          {
+            "path": "impeachCase.push.yes",
+            "delta": -2
+          }
+        ]
+      }
+    ]
   }
 ]

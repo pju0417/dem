@@ -29,6 +29,6 @@ export { budgetChoice } from './budget';
 export { hearingOn, hearingStep, nomineeById, knownTruth, canProbe, canFocus, canReport, canDecide, impeachOpen, impeachTargets, canImpeach, canRally, impeachForecast, verdictWord, assemblyCost as hearingCost, focusOrder, probeNext, TARGET as HEARING_TARGET, ATTACKER as HEARING_ATTACKER } from './hearing';
 export {
   caseOn, prosecutorOf, defenderOf, groundById, caseTruth, draftedGrounds, caseStrength, caseForecast, canDraft, canProbe as canCaseProbe, canFile, canCall, canDelay, canArgue,
-  voteWindow, lastVoteNight, casePerformance, STAGE_WORD, type CaseForecast,
+  voteWindow, lastVoteNight, casePerformance, playerDoes as casePlayerDoes, caseOpVenue, STAGE_WORD, type CaseForecast,
 } from './impeachCase';
 export { electionOn, electionShares, electionSeats } from './election';

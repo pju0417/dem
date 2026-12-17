@@ -1010,9 +1010,13 @@ export interface CaseGround {
   /** 넣으면 바로 — 소추 측에 (판단 대상이 아닌 사유를 넣으면 「무리한 소추」 등) */
   onDraft?: Effect[];
 }
+export type CaseOp = 'draft' | 'probe' | 'file' | 'call' | 'delay' | 'argue';
+
 export interface ImpeachCaseConfig {
   /** 대상 직함 — 예: 대통령 */
   office: string;
+  /** 소추 조작을 맡는 무대 (역할이 이 무대를 맡지 않으면 같은 편 동료 AI가 한다). 기본: 변론은 office, 나머지는 assembly */
+  venues?: Partial<Record<CaseOp, Venue>>;
   /** 소추 측·방어 측 */
   prosecutor: Side;
   /** 사유를 고를 수 있는 마지막 날 = 발의 마지막 날 */
@@ -1078,6 +1082,8 @@ export interface CaseState {
   /** 파면 의견 수 */
   courtVotes?: number;
   court?: 'upheld' | 'dismissed';
+  /** 직무 정지 중 (가결~기각, 인용되면 그대로) — 행동 조건 impeachCase.suspended */
+  suspended?: boolean;
 }
 
 /** ── 장 중간 총선 ── 그날 밤 의석을 다시 짠다. 득표율 = 기본 + 정당성·지지율, 의석은 득표율^gamma 비례 */

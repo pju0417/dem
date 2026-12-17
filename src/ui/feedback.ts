@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -229,7 +229,9 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     const st = s.impeachCase!;
     const pros = me === prosecutorOf(cfg);
     const f = caseForecast(sc, s);
-    if (st.stage === 'draft') {
+    if ((st.stage === 'draft' || st.stage === 'filed') && !casePlayerDoes(sc, s, 'file')) {
+      out.push({ text: `⚖ ${st.stage === 'draft' ? '발의 전' : `표결 기한 ${lastVoteNight(sc, s)}일째 밤`} — 예상 찬성 ${f.yes} / 가결 ${cfg.passSeats}. 국회 일은 ${mate || '동료'}가 합니다. ${role?.home?.label ?? '집무실'}에서 ${pros ? '당론을 정해 표를 모으거나 출구를 여세요' : '사과할지 맞설지 정해 표를 움직이세요'}.`, tone: 'tip' });
+    } else if (st.stage === 'draft') {
       if (pros) {
         const n = draftedGrounds(sc, s).length;
         out.push(s.day < cfg.fileFrom

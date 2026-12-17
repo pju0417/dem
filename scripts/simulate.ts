@@ -139,6 +139,21 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
       if (a.id === 'o_briefing' && s.parties.opposition.gauges.centrist < 50) v += 4;
       if (a.kind === 'challenge') v += 3;
     }
+    // 탄핵 정국: 표가 아슬할 때 표를 움직이는 카드, 정당성이 아슬할 때 정당성·중도 카드
+    if (sc.impeachCase && s.impeachCase) {
+      const pros = side === sc.impeachCase.prosecutor;
+      const live = s.impeachCase.stage === 'draft' || s.impeachCase.stage === 'filed';
+      const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase.passSeats);
+      const legit = legitimacyOf(s, side);
+      for (const e of a.effects) {
+        const d = e.delta ?? 0;
+        if (e.path === 'impeachCase.push.yes' || e.path === 'impeachCase.push.no') {
+          const mine = (e.path === 'impeachCase.push.yes') === pros;
+          if (live) v += d * (mine ? 1 : -1) * (gap <= 15 ? 0.6 : 0.2);
+        } else if (e.path === 'self.gauges.centrist' || e.path === 'world.legitimacy.self') v += d * (legit < 55 ? 0.45 : 0.15);
+        else if (e.path === 'self.gauges.approval') v += d * 0.2;
+      }
+    }
     return v;
   };
   return moves.sort((x, y) => score(y) - score(x))[0];

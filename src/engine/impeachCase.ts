@@ -7,7 +7,8 @@
  * 대칭: 소추 측 「표결 요구·증거 제출」 ↔ 방어 측 「합법 지연·해명」. 선 넘는 카드는 데이터의 행동(같은 처벌)으로,
  *  효과 경로 impeachCase.crossed.self — 방어 측이면 다음 표결 한 번을 막고(의장석 점거), 소추 측이면 이탈을 없앤다(비밀투표 침해).
  */
-import type { CaseGround, CaseState, Effect, GameState, ImpeachCaseConfig, Scenario, Side } from './types';
+import type { CaseGround, CaseOp, CaseState, Effect, GameState, ImpeachCaseConfig, Scenario, Side, Venue } from './types';
+import { playerRole } from './roles';
 import { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
@@ -89,11 +90,19 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
 // ── 플레이어 명령 ──
 
 const strategyOf = (s: GameState, side: Side) => s.phase === 'strategy' && s.playerSide === side;
+
+const OP_VENUE: Record<CaseOp, Venue> = { draft: 'assembly', probe: 'assembly', file: 'assembly', call: 'assembly', delay: 'assembly', argue: 'office' };
+export const caseOpVenue = (cfg: ImpeachCaseConfig, op: CaseOp): Venue => cfg.venues?.[op] ?? OP_VENUE[op];
+/** 플레이어(역할)가 이 소추 조작을 직접 하는가 — 역할이 그 무대를 맡지 않으면 동료가 한다 */
+export function playerDoes(sc: Scenario, s: GameState, op: CaseOp): boolean {
+  const role = playerRole(sc, s);
+  return !role || role.controls.includes(caseOpVenue(sc.impeachCase!, op));
+}
 const afford = (s: GameState, n: number) => s.ap >= n;
 
 export function canDraft(sc: Scenario, s: GameState, groundId: string, on: boolean): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg))) return false;
+  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg)) || !playerDoes(sc, s, 'draft')) return false;
   const g = s.impeachCase!.grounds[groundId];
   return !!g && s.impeachCase!.stage === 'draft' && s.day <= cfg.fileTo && !!g.drafted !== on && afford(s, cfg.ap.draft);
 }
@@ -115,7 +124,7 @@ export function draft(sc: Scenario, s: GameState, groundId: string, on: boolean)
 
 export function canProbe(sc: Scenario, s: GameState, groundId: string): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg))) return false;
+  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg)) || !playerDoes(sc, s, 'probe')) return false;
   const g = s.impeachCase!.grounds[groundId];
   return !!g && !g.probed.includes(s.playerSide) && ['draft', 'filed', 'passed'].includes(s.impeachCase!.stage) && afford(s, cfg.ap.probe);
 }
@@ -132,7 +141,7 @@ export function probe(sc: Scenario, s: GameState, groundId: string): boolean {
 
 export function canFile(sc: Scenario, s: GameState): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg))) return false;
+  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg)) || !playerDoes(sc, s, 'file')) return false;
   return s.impeachCase!.stage === 'draft' && s.day >= cfg.fileFrom && s.day <= cfg.fileTo && draftedGrounds(sc, s).length > 0
     && caseForecast(sc, s).yes >= cfg.proposeSeats && afford(s, cfg.ap.file);
 }
@@ -164,7 +173,7 @@ export const lastVoteNight = (sc: Scenario, s: GameState) => s.impeachCase?.file
 
 export function canCall(sc: Scenario, s: GameState): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg))) return false;
+  if (!cfg || !caseOn(sc, s) || !strategyOf(s, prosecutorOf(cfg)) || !playerDoes(sc, s, 'call')) return false;
   return voteWindow(sc, s) && !s.impeachCase!.callTonight && afford(s, cfg.ap.call);
 }
 
@@ -178,7 +187,7 @@ export function call(sc: Scenario, s: GameState): boolean {
 
 export function canDelay(sc: Scenario, s: GameState): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || !strategyOf(s, defenderOf(cfg))) return false;
+  if (!cfg || !caseOn(sc, s) || !strategyOf(s, defenderOf(cfg)) || !playerDoes(sc, s, 'delay')) return false;
   return voteWindow(sc, s) && !s.impeachCase!.delayTonight && afford(s, cfg.ap.delay);
 }
 
@@ -193,7 +202,7 @@ export function delay(sc: Scenario, s: GameState): boolean {
 /** 변론할 수 있는 사유 — 넣은 사유 중 헌재가 판단하는 것, 한 사유에 진영마다 2번까지 */
 export function canArgue(sc: Scenario, s: GameState, groundId: string): boolean {
   const cfg = sc.impeachCase;
-  if (!cfg || !caseOn(sc, s) || s.phase !== 'strategy') return false;
+  if (!cfg || !caseOn(sc, s) || s.phase !== 'strategy' || !playerDoes(sc, s, 'argue')) return false;
   const st = s.impeachCase!;
   const g = st.grounds[groundId];
   const def = groundById(sc, groundId);
@@ -242,6 +251,7 @@ function vote(sc: Scenario, s: GameState, rng: Rng) {
   st.voteDay = s.day;
   if (f.yes >= cfg.passSeats) {
     st.stage = 'passed';
+    st.suspended = true;
     applySided(s, cfg, cfg.passed);
     log(s, `⚖ 「${cfg.office} 탄핵소추안」 가결 — 찬성 ${f.yes} (기준 ${cfg.passSeats}). ${cfg.office} 직무 정지, 헌법재판소 심판으로`, P, 'good');
   } else {
@@ -275,6 +285,7 @@ export function decideCourt(sc: Scenario, s: GameState, rng: Rng) {
     applySided(s, cfg, cfg.upheld);
     log(s, `⚖ 헌법재판소, 탄핵 인용 — ${cfg.office} 파면 (게임 속 결과)`, prosecutorOf(cfg), 'good');
   } else {
+    st.suspended = false;
     applySided(s, cfg, cfg.dismissed);
     log(s, `⚖ 헌법재판소, 탄핵심판 청구 기각 — ${cfg.office} 직무 복귀`, defenderOf(cfg), 'good');
   }
@@ -322,38 +333,54 @@ export function finalCase(sc: Scenario, s: GameState, rng: Rng) {
 export function aiCaseDay(sc: Scenario, s: GameState, rng: Rng) {
   const cfg = sc.impeachCase;
   if (!cfg || !caseOn(sc, s)) return;
+  const me = s.playerSide;
+  // 상대 진영은 전부, 플레이어 진영은 역할이 맡지 않은 조작만 동료가 한다
+  const handles = (side: Side, op: CaseOp) => side !== me || !playerDoes(sc, s, op);
+  // 소추 측 먼저 — 방어 측은 그날 표결 요구를 보고 지연한다
+  aiProsecute(sc, s, rng, (op) => handles(prosecutorOf(cfg), op));
+  aiDefend(sc, s, rng, (op) => handles(defenderOf(cfg), op));
+}
+
+function aiProsecute(sc: Scenario, s: GameState, rng: Rng, can: (op: CaseOp) => boolean) {
+  const cfg = sc.impeachCase!;
   const st = s.impeachCase!;
   const P = prosecutorOf(cfg);
-  const D = defenderOf(cfg);
-  const ai = otherSide(s.playerSide);
-  const name = s.parties[ai].name;
-  if (ai === P) {
-    if (st.stage === 'draft') {
-      if (draftedGrounds(sc, s).length === 0) {
-        for (const g of cfg.grounds) if (g.judiciable ? g.truthChance >= 0.3 : rng.chance(0.5)) setDraft(sc, s, g.id, true, name);
-      }
-      const ready = caseForecast(sc, s).yes >= cfg.proposeSeats && draftedGrounds(sc, s).length > 0;
-      if (ready && s.day >= cfg.fileFrom && (s.day >= cfg.fileTo || rng.chance(0.5))) doFile(sc, s);
-    } else if (voteWindow(sc, s) && !st.callTonight) {
-      const f = caseForecast(sc, s);
-      if (f.yes >= cfg.passSeats + 4 || s.day >= lastVoteNight(sc, s)!) {
-        st.callTonight = true;
-        log(s, `${name}, 오늘 밤 본회의 표결 요구`, P);
-      }
-    } else if (st.stage === 'passed' && !st.court) {
-      const cands = draftedGrounds(sc, s).filter((g) => g.judiciable && st.grounds[g.id].evidence < 2 && caseTruth(s, g.id, P) !== false);
-      cands.sort((a, b) => b.severity * b.truthChance - a.severity * a.truthChance);
-      for (const g of cands.slice(0, 2)) doArgue(sc, s, g.id, P);
+  const name = s.parties[P].name;
+  if (st.stage === 'draft') {
+    if (can('draft') && draftedGrounds(sc, s).length === 0) {
+      for (const g of cfg.grounds) if (g.judiciable ? g.truthChance >= 0.3 : rng.chance(0.5)) setDraft(sc, s, g.id, true, name);
     }
-  } else {
-    if (voteWindow(sc, s) && st.callTonight && !st.delayTonight && rng.chance(0.6)) {
+    if (!can('file')) return;
+    const ready = caseForecast(sc, s).yes >= cfg.proposeSeats && draftedGrounds(sc, s).length > 0;
+    if (ready && s.day >= cfg.fileFrom && (s.day >= cfg.fileTo || rng.chance(0.5))) doFile(sc, s);
+  } else if (voteWindow(sc, s) && !st.callTonight) {
+    if (!can('call')) return;
+    const f = caseForecast(sc, s);
+    if (f.yes >= cfg.passSeats + 4 || s.day >= lastVoteNight(sc, s)!) {
+      st.callTonight = true;
+      log(s, `${name}, 오늘 밤 본회의 표결 요구`, P);
+    }
+  } else if (st.stage === 'passed' && !st.court && can('argue')) {
+    const cands = draftedGrounds(sc, s).filter((g) => g.judiciable && st.grounds[g.id].evidence < 2 && caseTruth(s, g.id, P) !== false);
+    cands.sort((a, b) => b.severity * b.truthChance - a.severity * a.truthChance);
+    for (const g of cands.slice(0, 2)) doArgue(sc, s, g.id, P);
+  }
+}
+
+function aiDefend(sc: Scenario, s: GameState, rng: Rng, can: (op: CaseOp) => boolean) {
+  const cfg = sc.impeachCase!;
+  const st = s.impeachCase!;
+  const D = defenderOf(cfg);
+  const name = s.parties[D].name;
+  if (voteWindow(sc, s) && st.callTonight && !st.delayTonight && can('delay')) {
+    if (rng.chance(0.6)) {
       st.delayTonight = true;
       log(s, `${name}, 의사진행발언·신상발언 신청 — 표결을 늦춘다`, D);
-    } else if (st.stage === 'passed' && !st.court) {
-      const cands = draftedGrounds(sc, s).filter((g) => g.judiciable && st.grounds[g.id].defense < 2);
-      cands.sort((a, b) => (st.grounds[b.id].truth ? b.severity : 0.5) - (st.grounds[a.id].truth ? a.severity : 0.5));
-      for (const g of cands.slice(0, 2)) doArgue(sc, s, g.id, D);
     }
+  } else if (st.stage === 'passed' && !st.court && can('argue')) {
+    const cands = draftedGrounds(sc, s).filter((g) => g.judiciable && st.grounds[g.id].defense < 2);
+    cands.sort((a, b) => (st.grounds[b.id].truth ? b.severity : 0.5) - (st.grounds[a.id].truth ? a.severity : 0.5));
+    for (const g of cands.slice(0, 2)) doArgue(sc, s, g.id, D);
   }
 }
 

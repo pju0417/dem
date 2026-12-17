@@ -275,3 +275,48 @@ describe('탄핵 정국 — 성과와 판 전체', () => {
     }
   });
 });
+
+describe('탄핵 정국 — 역할(대통령·당 대표)', () => {
+  const startAs = (role: string, seed = 7) => {
+    const r = sc.roles!.find((x) => x.id === role)!;
+    return toStrategy(sc, createGame(sc, r.side, seed, { role }));
+  };
+  it('대통령·당 대표는 국회 소추 조작(사유·발의·표결 요구·지연)을 직접 하지 않는다', () => {
+    const lead = next(sc, startAs('o_leader'));
+    expect(reduce(sc, lead, { type: 'caseDraft', groundId: 'G1', on: true })).toBe(lead);
+    expect(reduce(sc, lead, { type: 'caseProbe', groundId: 'G1' })).toBe(lead);
+    expect(reduce(sc, lead, { type: 'caseFile' })).toBe(lead);
+  });
+  it('플레이어가 당 대표면 원내대표(동료 AI)가 사유를 고르고 발의한다', () => {
+    let filedBy = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = startAs('o_leader', seed);
+      for (let g = 0; g < 30 && s.day <= cfg.fileTo && s.phase !== 'ended'; g++) s = next(sc, s);
+      if (s.impeachCase!.stage !== 'draft' && s.impeachCase!.stage !== 'dropped') filedBy++;
+    }
+    expect(filedBy).toBeGreaterThan(0);
+  });
+  it('대통령이면 여당 지도부(동료 AI)가 표결 요구에 지연으로 맞선다', () => {
+    let delayed = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = startAs('r_president', seed);
+      for (let g = 0; g < 40 && s.phase !== 'ended'; g++) {
+        s = next(sc, s);
+        if (s.log.some((l) => l.text.includes('표결을 늦춘다'))) { delayed++; break; }
+      }
+    }
+    expect(delayed).toBeGreaterThan(0);
+  });
+  it('가결되면 대통령은 직무 정지 — 국정 카드가 막히고 대리인단 회의가 열린다', () => {
+    const s = clone(startAs('r_president'));
+    const can = (id: string, x: GameState) => reduce(sc, x, { type: 'act', actionId: id }) !== x;
+    expect(can('p_cabinet', s)).toBe(true);
+    expect(can('p_counsel', s)).toBe(false);
+    s.impeachCase!.stage = 'passed';
+    s.impeachCase!.suspended = true;
+    expect(can('p_cabinet', s)).toBe(false);
+    expect(can('p_counsel', s)).toBe(true);
+    decideCourt(sc, s, new Rng(1));
+    expect(s.impeachCase!.suspended).toBe(s.impeachCase!.court === 'upheld');
+  });
+});
