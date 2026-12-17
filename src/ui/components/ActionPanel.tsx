@@ -42,14 +42,23 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const [picking, setPicking] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ a: Action; billId?: string } | null>(null);
   const role = playerRole(sc, s);
-  const [venue, setVenue] = useState<Venue>(role?.controls[0] ?? 'assembly');
+  const [picked, setVenue] = useState<Venue | 'team'>(role?.controls[0] ?? 'assembly');
   const media = !!sc.media;
   // 역할이 있으면 플레이어가 직접 쓸 수 있는 카드만 (맡지 않은 무대는 동료 몫)
   const all = sc.actions.filter((a) => a.side === s.playerSide && roleAllows(sc, s, a));
-  const venues = [...(role?.home ? [venueInfo('office', role)] : []), ...VENUES];
-  const mine = media || role ? all.filter((a) => (a.venue ?? 'assembly') === venue) : all;
+  const talksAt = (k: Venue) => availableTalks(sc, s).some((t) => t.venue === k);
+  // 맡은 무대, 그리고 맡지 않았어도 내가 쓸 카드·면담이 있는 무대만 탭으로. 나머지는 「동료」 탭 하나로 접는다
+  const stages = [...(role?.home ? [venueInfo('office', role)] : []), ...VENUES];
+  const venues = stages.filter(
+    (x) => !role || role.controls.includes(x.key) || all.some((a) => (a.venue ?? 'assembly') === x.key) || talksAt(x.key),
+  );
+  const teamVenues = role ? stages.filter((x) => !venues.includes(x)) : [];
+  const venue: Venue = picked === 'team' ? 'assembly' : picked;
+  const onTeam = picked === 'team' && teamVenues.length > 0;
+  const mine = onTeam ? [] : media || role ? all.filter((a) => (a.venue ?? 'assembly') === venue) : all;
   const v = venueInfo(venue, role);
   const controlled = !role || role.controls.includes(venue);
+  const mateName = role ? (role.nonpartisan ? role.teammate : `${role.teammate}(동료)`) : '';
   const teamToday = s.log.filter((l) => l.day === s.day && l.byTeammate);
   const issuesAgainstMe = s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length;
   const myOps = s.covertOps.filter((o) => o.side === s.playerSide);
@@ -72,7 +81,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
       {(media || role) && (
         <>
           {/* 무대 선택 */}
-          <div className={`grid gap-1 rounded-xl border border-white/10 bg-black/40 p-1 ${venues.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`} role="tablist">
+          <div className="grid gap-1 rounded-xl border border-white/10 bg-black/40 p-1" style={{ gridTemplateColumns: `repeat(${venues.length + (teamVenues.length ? 1 : 0)}, minmax(0, 1fr))` }} role="tablist">
             {venues.map((x) => {
               const mineHere = !role || role.controls.includes(x.key);
               const n = all.filter((a) => (a.venue ?? 'assembly') === x.key && s.phase === 'strategy' && usable(a)).length
@@ -82,28 +91,59 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 <button
                   key={x.key}
                   role="tab"
-                  aria-selected={venue === x.key}
+                  aria-selected={picked === x.key}
                   data-venue={x.key}
                   onClick={() => { setVenue(x.key); setPicking(null); }}
-                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs font-black leading-tight transition ${venue === x.key ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
+                  className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs font-black leading-tight transition ${picked === x.key ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
                 >
                   <span className="text-base">{x.glyph}</span>
                   {x.label}
                   {!mineHere && <span className="text-[12px] font-bold text-ink-400">{role?.nonpartisan ? SIDE_LABEL[s.playerSide] : '동료'}</span>}
-                  {n > 0 && venue !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
+                  {n > 0 && picked !== x.key && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
                   {alert && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[12px] text-white">{issuesAgainstMe}</span>}
                 </button>
               );
             })}
+            {teamVenues.length > 0 && (
+              <button
+                role="tab"
+                aria-selected={onTeam}
+                data-venue="team"
+                onClick={() => { setVenue('team'); setPicking(null); }}
+                className={`relative flex min-h-11 flex-col items-center justify-center rounded-lg px-1 text-xs font-black leading-tight transition ${onTeam ? 'bg-white/10 text-paper ring-1 ring-lamp/50' : 'text-ink-400 hover:text-ink-300'}`}
+              >
+                <span className="text-base">🤝</span>
+                {role?.nonpartisan ? SIDE_LABEL[s.playerSide] : '동료'}
+                <span className="text-[12px] font-bold text-ink-400">{teamVenues.map((x) => x.label).join('·')}</span>
+                {teamToday.length > 0 && !onTeam && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-lamp" />}
+              </button>
+            )}
           </div>
-          <Art id={venue === 'office' && role ? `${sc.id}/home-${role.id}` : `venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
+          {onTeam && role && (
+            <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
+              <div className="font-black text-paper">🤝 {teamVenues.map((x) => `${x.glyph} ${x.label}`).join(' · ')} — {mateName}가 맡습니다</div>
+              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. 당신은 맡은 무대에 집중하세요.</p>
+              <ul className="mt-2 space-y-0.5 text-ink-300">
+                <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                {teamToday.length === 0 && <li className="text-ink-400">아직 없음</li>}
+                {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
+              </ul>
+              {teamVenues.some((x) => x.key === 'media') && s.issues.length > 0 && (
+                <div className="mt-3">
+                  <div className="mb-1.5 text-xs font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
+                  <IssueBoard sc={sc} s={s} />
+                </div>
+              )}
+            </div>
+          )}
+          {!onTeam && <Art id={venue === 'office' && role ? `${sc.id}/home-${role.id}` : `venue-${venue}`} tint={v.tint} glyph={v.glyph} size="1200×300" className="mt-2.5 h-20 rounded-xl ring-1 ring-white/10">
             <div className="absolute inset-0 bg-gradient-to-r from-ink-950/85 via-ink-950/40 to-transparent" />
             <div className="absolute inset-y-0 left-4 flex flex-col justify-center">
               <div className="text-lg font-black text-paper">{v.glyph} {v.label}</div>
               <div className="text-xs text-ink-300">{sc.venueBlurbs?.[venue] ?? v.blurb}</div>
             </div>
-          </Art>
-          {!controlled && role && (
+          </Art>}
+          {!onTeam && !controlled && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
               <div className="font-black text-paper">🤝 이 무대는 {role.nonpartisan ? role.teammate : `${role.teammate}(동료)`}가 맡고 있습니다</div>
               <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
@@ -115,15 +155,15 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               )}
             </div>
           )}
-          <TalkList sc={sc} s={s} venue={venue} />
-          {venue === 'media' && (
+          {!onTeam && <TalkList sc={sc} s={s} venue={venue} />}
+          {!onTeam && venue === 'media' && (
             <div className="mt-2.5">
               <div className="mb-1.5 text-xs font-black tracking-widest text-lamp-dim">📰 이슈 보드</div>
               <IssueBoard sc={sc} s={s} />
               <div className="mb-1.5 mt-3 text-xs font-black tracking-widest text-lamp-dim">🎬 언론 행동</div>
             </div>
           )}
-          {venue === 'backroom' && myOps.length > 0 && (
+          {!onTeam && venue === 'backroom' && myOps.length > 0 && (
             <div className="mt-2.5 rounded-xl border border-dashed p-2.5 text-xs text-ink-300" style={{ borderColor: COVERT }}>
               <b style={{ color: COVERT }}>🕶 아직 드러나지 않은 일 {myOps.length}건</b> — 저녁마다, 그리고 회기가 끝난 뒤에도 발각될 수 있습니다.
             </div>

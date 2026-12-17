@@ -1,7 +1,7 @@
 /** 탄핵 정국 — 소추 사유·발의·표결·헌재 변론, 그리고 장 중간 총선 결과 */
 import { useState } from 'react';
 import {
-  canArgue, canCall, canCaseProbe, casePlayerDoes, playerParty, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
+  canArgue, canCall, canCaseProbe, casePlayerDoes, draftedGrounds, playerParty, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
   type GameState, type PartyRole, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -14,6 +14,7 @@ type Ask = { title: string; body: string; label: string; run: () => void };
 export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [ask, setAsk] = useState<Ask>();
+  const [showGrounds, setShowGrounds] = useState<boolean>();
   if (!caseOn(sc, s)) return null;
   const cfg = sc.impeachCase!;
   const st = s.impeachCase!;
@@ -31,6 +32,15 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const does = (op: Parameters<typeof casePlayerDoes>[2]) => casePlayerDoes(sc, s, op);
   const mate = playerRole(sc, s)?.teammate ?? '동료';
   const floorDelegated = !does('file') && (st.stage === 'draft' || st.stage === 'filed');
+  // 지금 사유 칸에서 할 일이 있나 — 없으면(다른 역할 몫이면) 접어 둔다
+  const actOnGrounds = cfg.grounds.some((g) => {
+    const gs = st.grounds[g.id];
+    const mine = prosecutor ? gs.evidence : gs.defense;
+    return (prosecutor && st.stage === 'draft' && does('draft'))
+      || (prosecutor && caseTruth(s, g.id, me) === undefined && canCaseProbe(sc, s, g.id))
+      || (st.stage === 'passed' && !st.court && !!gs.drafted && g.judiciable && mine < 2 && does('argue'));
+  });
+  const groundsOpen = actOnGrounds || (showGrounds ?? false);
 
   const guide =
     playerParty(sc, s) === 'ally' && (st.stage === 'draft' || st.stage === 'filed')
@@ -80,7 +90,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-xs leading-relaxed text-ink-300">{guide}</p>
+        {!delegatedNote && <p className="mt-2 text-xs leading-relaxed text-ink-300">{guide}</p>}
         {delegatedNote && <p className="mt-1.5 rounded-lg border border-lamp/25 bg-lamp/[0.06] px-2 py-1.5 text-xs font-bold leading-relaxed text-paper" data-testid="case-delegated">🤝 {delegatedNote}</p>}
 
         {showVote && (
@@ -149,8 +159,24 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
       </div>
 
       <div className="panel p-3">
-        <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">소추 사유</h3>
-        <ul className="space-y-1.5">
+        {groundsOpen ? (
+          <button onClick={() => setShowGrounds(false)} aria-expanded className="mb-2 flex min-h-11 w-full items-center justify-between text-left" disabled={actOnGrounds}>
+            <h3 className="text-[12px] font-black tracking-[0.14em] text-lamp-dim">소추 사유</h3>
+            {!actOnGrounds && <span className="text-ink-300">▴</span>}
+          </button>
+        ) : (
+          <button onClick={() => setShowGrounds(true)} aria-expanded={false} className="flex min-h-11 w-full items-center justify-between gap-2 text-left" data-testid="grounds-fold">
+            <span>
+              <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">소추 사유</span>
+              <span className="block text-xs text-ink-300">
+                {cfg.grounds.length}개 중 넣은 사유 <b className="text-paper">{draftedGrounds(sc, s).length}개</b>
+                {draftedGrounds(sc, s).length > 0 && ` — ${draftedGrounds(sc, s).map((g) => g.label).join(' · ')}`} · 펼쳐 보기
+              </span>
+            </span>
+            <span className="text-ink-300">▾</span>
+          </button>
+        )}
+        {groundsOpen && <ul className="space-y-1.5">
           {cfg.grounds.map((g) => {
             const gs = st.grounds[g.id];
             const known = caseTruth(s, g.id, me);
@@ -195,9 +221,9 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
               </li>
             );
           })}
-        </ul>
-        {!prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {s.parties[P].name}이 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
-        {st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{s.parties[D].name}은 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
+        </ul>}
+        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {s.parties[P].name}이 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
+        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{s.parties[D].name}은 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
       </div>
 
       <ElectionBox sc={sc} s={s} />
