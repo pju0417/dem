@@ -701,6 +701,11 @@ export interface MemberApproach {
   effects?: Effect[];
   /** AP 모드에서 드는 행동력 (기본 1) */
   ap?: number;
+  /**
+   * 전화 — 이동 없이, 어디 있는지 몰라도 건다. 대신 memberRules.phone 규칙으로 안 받을 수 있다.
+   * 약속·⚠ 거래는 전화로 하지 않는다(kind는 chat·persuade만, 테스트로 검사).
+   */
+  remote?: boolean;
 }
 
 /** 약속하는 쪽에서 본 의원과의 관계 — 같은 당 / 다른 당 / 무소속 */
@@ -763,6 +768,17 @@ export interface MemberRules {
    * 보좌진에게 물으면(askMinutes, 그 일정이 끝날 때까지) 안다. 모르는 의원은 찾아갈 수 없다.
    */
   annex?: AnnexRules;
+  /** 전화 (remote 접근) — 누가 직접 받나 */
+  phone?: PhoneRules;
+}
+
+export interface PhoneRules {
+  /** 관계가 이 값 이상이어야 의원이 직접 받는다. 아니면 보좌진이 메모만 */
+  minRel: number;
+  /** 메모만 남았을 때 관계 변화 (하루 한 번) */
+  memoRel: number;
+  /** 이 장소에 있으면 전화를 못 받는다 (회의·방송·비공개 회동) */
+  busyPlaces: string[];
 }
 
 export interface AnnexRules {
@@ -785,6 +801,8 @@ export interface MemberState {
   metToday: Side[];
   /** 지금까지 찾아온 횟수 (되풀이 피로) */
   visits: Record<Side, number>;
+  /** 오늘 전화를 건 진영 (받았든 메모만 남았든 하루 한 번) */
+  calledToday?: Side[];
   /** 보좌진에게 물어 안 위치 — 그날, 그 시각까지 (의원회관 장치) */
   seen?: { day: number; until: number };
 }

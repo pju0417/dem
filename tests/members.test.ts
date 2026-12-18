@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
-  aiVisits, annexFloors, canAskAide, canWalk, roomFloor, walkCost, whereKnown, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
+  aiVisits, phoneAnswer, visitChance, canAskOn, annexFloors, canAskAide, canWalk, roomFloor, walkCost, whereKnown, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
   canKeep, canVisit, forecastBill, memberById, promiseKindsOn, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
-  type GameState, type Scenario, type Side,
+  type GameState, type MemberConfig as MemberConfigT, type Scenario, type Side,
 } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { createGame } from './start';
@@ -490,5 +490,89 @@ describe('의원회관과 보좌진에게 묻기', () => {
   it('의원회관 장치가 없는 판(탄핵 정국)은 위치를 따지지 않는다', () => {
     const s4 = getScenario('s04-impeachment');
     expect(s4.memberRules?.annex).toBeUndefined();
+  });
+});
+
+describe('전화 — 이동 없이, 어디 있든', () => {
+  const ph = rules.phone!;
+  const calls = rules.approaches.filter((a) => a.remote);
+  const callChat = calls.find((a) => a.kind === 'chat')!;
+  const callAsk = calls.find((a) => a.kind === 'persuade')!;
+
+  /** 전화를 받을 만한 상대 — 관계를 올려 두고, 회의 중이 아닌 의원 */
+  function callable(s: GameState, pred: (m: MemberConfigT) => boolean = () => true) {
+    const m = sc.members!.find((x) => pred(x) && !ph.busyPlaces.includes(memberPlace(sc, s, x, s.clock!.now)))!;
+    s.members![m.id].rel[s.playerSide] = 70;
+    return m;
+  }
+
+  it('전화는 안부·설득 두 가지뿐 — 약속·⚠ 거래는 얼굴 보고, 찾아가기보다 짧고 약하다', () => {
+    expect(calls.map((a) => a.kind).sort()).toEqual(['chat', 'persuade']);
+    const chat = rules.approaches.find((a) => a.kind === 'chat' && !a.remote)!;
+    const ask = rules.approaches.find((a) => a.kind === 'persuade' && !a.remote)!;
+    expect(callChat.minutes).toBeLessThan(chat.minutes);
+    expect(callChat.rel!).toBeLessThan(chat.rel!);
+    expect(callAsk.base!).toBeCloseTo(ask.base! - 0.15);
+  });
+
+  it('어디 있는지 몰라도 걸 수 있고, 이동 없이 제자리에서 분만 쓴다', () => {
+    const s = game('r_floor', 4, false);
+    const m = callable(s, (x) => !whereKnown(sc, s, x));
+    expect(canVisit(sc, s, m.id, 'chat')).toBe(false);
+    expect(canVisit(sc, s, m.id, callChat.id)).toBe(true);
+    const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: callChat.id });
+    expect(t.clock!.now).toBe(s.clock!.now + callChat.minutes);
+    expect(t.clock!.place).toBe(s.clock!.place);
+    expect(t.members![m.id].rel.ruling).toBe(70 + callChat.rel!);
+    expect(t.members![m.id].metToday).toContain('ruling');
+  });
+
+  it('관계가 기준 아래면 보좌진이 메모만 — 관계 조금, 오늘은 다시 못 걸지만 찾아가는 건 된다', () => {
+    const s = game('r_floor', 4);
+    const m = sc.members!.find((x) => s.members![x.id].rel.ruling < ph.minRel && reachMember(sc, s, x).ok && !ph.busyPlaces.includes(memberPlace(sc, s, x, s.clock!.now)))!;
+    const rel = s.members![m.id].rel.ruling;
+    expect(phoneAnswer(sc, s, 'ruling', m)).toEqual({ ok: false, why: 'rel' });
+    const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: callChat.id });
+    expect(t.members![m.id].rel.ruling).toBe(rel + ph.memoRel);
+    expect(t.members![m.id].metToday).not.toContain('ruling');
+    expect(t.log[t.log.length - 1].text).toContain('메모');
+    expect(canVisit(sc, t, m.id, callChat.id)).toBe(false);
+    expect(canVisit(sc, t, m.id, 'chat')).toBe(true);
+  });
+
+  it('회의·방송·비공개 회동 중이면 가까운 사이여도 못 받는다', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const s = game('o_floor', seed);
+      for (let at = s.clock!.now; at < 1200; at += 30) {
+        const m = sc.members!.find((x) => ph.busyPlaces.includes(memberPlace(sc, s, x, at)));
+        if (!m) continue;
+        s.clock!.now = at;
+        s.members![m.id].rel.opposition = 90;
+        expect(phoneAnswer(sc, s, 'opposition', m)).toEqual({ ok: false, why: 'busy' });
+        return;
+      }
+    }
+    throw new Error('회의 중인 의원이 없음');
+  });
+
+  it('전화 설득도 엇갈린 방문 규칙을 따르고, 찾아가기보다 확률이 낮다', () => {
+    const s = game('r_floor', 6);
+    const bill = sc.bills.find((b) => s.bills[b.id].known)!;
+    const m = callable(s, (x) => x.party === 'opposition' && canAskOn(sc, s, 'ruling', x.id, bill.id));
+    const ask = rules.approaches.find((a) => a.id === 'persuade')!;
+    expect(visitChance(sc, s, 'ruling', m, callAsk, bill.id)).toBeLessThan(visitChance(sc, s, 'ruling', m, ask, bill.id));
+    s.members![m.id].metToday = ['opposition'];
+    for (let r = 0; r < 60; r++) {
+      const t = reduce(sc, { ...s, rngState: (s.rngState ?? 0) + r * 104729 }, { type: 'visit', memberId: m.id, approach: callAsk.id, billId: bill.id });
+      if (t.members![m.id].stance[bill.id] === 'yes') throw new Error('고민 중이어야 함');
+      if (t.members![m.id].stance[bill.id] === 'undecided') return;
+    }
+  });
+
+  it('상대 AI는 전화를 쓰지 않는다 (찾아가는 설득만)', () => {
+    const s = game('r_floor');
+    const before = s.log.length;
+    aiVisits(sc, s, 'opposition', new Rng(9));
+    expect(s.log.slice(before).every((l) => !l.text.includes('📞'))).toBe(true);
   });
 });

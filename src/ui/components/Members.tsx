@@ -327,6 +327,63 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
     setFrom(s.log.length);
     dispatch({ type: 'visit', memberId: m.id, approach: a.id, billId: a.kind === 'chat' ? undefined : bill?.id, promiseKind: a.kind === 'promise' ? kind?.id : undefined });
   };
+  const ph = sc.memberRules?.phone;
+  const phoneApproaches = ph ? sc.memberRules!.approaches.filter((a) => a.remote) : [];
+  const called = !!ms.calledToday?.includes(side);
+  const knownPlace = sc.clock && !here?.unknown ? memberPlace(sc, s, m, s.clock?.now ?? 0) : undefined;
+  const phoneHint = !ph
+    ? undefined
+    : ms.rel[side] < ph.minRel
+      ? `관계 ${ms.rel[side]} — ${ph.minRel} 아래라 보좌진이 메모만 받을 것 같다.`
+      : knownPlace && ph.busyPlaces.includes(knownPlace)
+        ? '지금 회의·일정 중이라 전화를 못 받을 것 같다.'
+        : here?.unknown
+          ? '어디 계신지는 모른다 — 회의 중이면 못 받는다.'
+          : undefined;
+  const card = (a: MemberApproach) => {
+    const needsBill = a.kind !== 'chat';
+    if (needsBill && !bill) return null;
+    if (a.kind === 'promise' && kinds.length === 0) return null;
+    const ok = canVisit(sc, s, m.id, a.id, needsBill ? bill!.id : undefined, a.kind === 'promise' ? kind?.id : undefined);
+    const cost = sc.clock ? visitCost(sc, s, m, a) : undefined;
+    const chance = needsBill ? visitChance(sc, s, side, m, a, bill!.id, a.kind === 'promise' ? kind?.id : undefined) : 1;
+    return (
+      <div key={a.id} className={`rounded-xl border p-2.5 ${a.outOfProcedure ? 'border-bad/50 bg-bad/5' : 'border-white/10 bg-black/40'}`}>
+        {a.kind === 'promise' && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {kinds.map((k) => (
+              <button
+                key={k.id}
+                onClick={() => setKindId(k.id)}
+                aria-pressed={kind?.id === k.id}
+                title={k.desc}
+                className={`min-h-11 rounded-lg border px-2.5 text-xs font-black transition ${kind?.id === k.id ? 'border-lamp text-lamp' : 'border-white/15 text-ink-300'}`}
+              >
+                {k.label}{k.want === m.wants && ' ★'}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          disabled={!ok}
+          data-testid={`approach-${a.id}`}
+          onClick={() => (a.outOfProcedure ? setConfirm(a) : go(a))}
+          className="flex min-h-11 w-full items-center gap-2 text-left disabled:opacity-40"
+        >
+          <span className="min-w-0 flex-1">
+            <span className={`block text-sm font-black ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
+            <span className="block text-xs leading-snug text-ink-300">{a.kind === 'promise' && kind ? `${kind.desc} ${dueLabel(sc, kind, promiseDueDay(sc, s, kind) ?? s.day + kind.due)} 지켜야 한다.` : a.desc}</span>
+            {needsBill && torn && <span className="block text-xs font-bold leading-snug text-bad">오늘 상대 진영이 먼저 다녀갔다 — 말이 먹혀도 오늘은 「고민 중」까지.</span>}
+            <TimeWarnings sc={sc} s={s} cost={cost} />
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <CostTag sc={sc} s={s} apCost={sc.clock ? 0 : a.ap ?? 1} cost={cost} color={p.color} />
+            {needsBill && <span className="text-[11px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
+          </span>
+        </button>
+      </div>
+    );
+  };
   const live = askTargets(sc, s);
   const leanOf = (id: string) => (id === CASE ? m.caseLean ?? 0 : leanOn(m, sc.bills.find((b) => b.id === id)!));
 
@@ -401,8 +458,10 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">의원 찾아가기는 {playerRole(sc, s)?.teammate ?? '동료'}가 합니다. 당신은 다른 무대에서 표를 움직이세요.</p>
         ) : met ? (
           <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">오늘은 이미 만났다. 내일 다시.</p>
-        ) : here?.unknown ? (
-          <div className="mt-4 space-y-2" data-testid="member-unknown">
+        ) : (
+          <div className="mt-4 space-y-2">
+            {here?.unknown ? (
+            <div className="space-y-2" data-testid="member-unknown">
             <p className="rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">
               {s.clock?.place === sc.memberRules!.annex!.place
                 ? `${m.room}호는 불이 꺼져 있다. 보좌진에게 어디 가셨는지 물어보자.`
@@ -415,7 +474,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
                 data-testid="ask-aide"
                 className="btn-game flex min-h-11 items-center justify-between gap-2 px-3 text-sm font-black disabled:opacity-40"
               >
-                📞 보좌진에게 묻기
+                🔎 보좌진에게 어디 계신지 묻기
                 <CostTag sc={sc} s={s} apCost={0} cost={{ work: sc.memberRules!.annex!.askMinutes, travel: 0, total: sc.memberRules!.annex!.askMinutes }} color={p.color} />
               </button>
               {s.clock?.place !== sc.memberRules!.annex!.place && <button
@@ -428,11 +487,10 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
               </button>}
             </div>
           </div>
-        ) : !reach.ok ? (
-          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">지금은 만날 수 없다 — {reach.why}</p>
-        ) : (
-          <div className="mt-4 space-y-2">
-            {askable.length > 0 && (
+            ) : !reach.ok ? (
+              <p className="rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">지금은 찾아가 만날 수 없다 — {reach.why}</p>
+            ) : null}
+            {askable.length > 0 && (reach.ok || (phoneApproaches.length > 0 && !called)) && (
               <div>
                 <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">{sc.impeachCase ? '무엇으로?' : '무슨 법안으로?'}</div>
                 <div className="flex flex-wrap gap-1.5">
@@ -449,50 +507,21 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
                 </div>
               </div>
             )}
-            {sc.memberRules!.approaches.map((a) => {
-              const needsBill = a.kind !== 'chat';
-              if (needsBill && !bill) return null;
-              if (a.kind === 'promise' && kinds.length === 0) return null;
-              const ok = canVisit(sc, s, m.id, a.id, needsBill ? bill!.id : undefined, a.kind === 'promise' ? kind?.id : undefined);
-              const cost = sc.clock ? visitCost(sc, s, m, a) : undefined;
-              const chance = needsBill ? visitChance(sc, s, side, m, a, bill!.id, a.kind === 'promise' ? kind?.id : undefined) : 1;
-              return (
-                <div key={a.id} className={`rounded-xl border p-2.5 ${a.outOfProcedure ? 'border-bad/50 bg-bad/5' : 'border-white/10 bg-black/40'}`}>
-                  {a.kind === 'promise' && (
-                    <div className="mb-2 flex flex-wrap gap-1.5">
-                      {kinds.map((k) => (
-                        <button
-                          key={k.id}
-                          onClick={() => setKindId(k.id)}
-                          aria-pressed={kind?.id === k.id}
-                          title={k.desc}
-                          className={`min-h-11 rounded-lg border px-2.5 text-xs font-black transition ${kind?.id === k.id ? 'border-lamp text-lamp' : 'border-white/15 text-ink-300'}`}
-                        >
-                          {k.label}{k.want === m.wants && ' ★'}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    disabled={!ok}
-                    data-testid={`approach-${a.id}`}
-                    onClick={() => (a.outOfProcedure ? setConfirm(a) : go(a))}
-                    className="flex min-h-11 w-full items-center gap-2 text-left disabled:opacity-40"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className={`block text-sm font-black ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
-                      <span className="block text-xs leading-snug text-ink-300">{a.kind === 'promise' && kind ? `${kind.desc} ${dueLabel(sc, kind, promiseDueDay(sc, s, kind) ?? s.day + kind.due)} 지켜야 한다.` : a.desc}</span>
-                      {needsBill && torn && <span className="block text-xs font-bold leading-snug text-bad">오늘 상대 진영이 먼저 다녀갔다 — 말이 먹혀도 오늘은 「고민 중」까지.</span>}
-                      <TimeWarnings sc={sc} s={s} cost={cost} />
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <CostTag sc={sc} s={s} apCost={sc.clock ? 0 : a.ap ?? 1} cost={cost} color={p.color} />
-                      {needsBill && <span className="text-[11px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
+            {reach.ok && phoneApproaches.length > 0 && <div className="pt-1 text-[12px] font-black tracking-widest text-lamp-dim">🚶 찾아가기</div>}
+            {reach.ok && sc.memberRules!.approaches.filter((a) => !a.remote).map(card)}
+            {phoneApproaches.length > 0 && (
+              <>
+                <div className="pt-1 text-[12px] font-black tracking-widest text-lamp-dim" data-testid="phone-section">📞 전화 — 이동 없이, 어디 있든</div>
+                {called ? (
+                  <p className="rounded-lg bg-black/40 px-3 py-2 text-xs text-ink-300">오늘은 이미 전화했다. 직접 찾아가는 건 된다.</p>
+                ) : (
+                  <>
+                    {phoneHint && <p className="rounded-lg bg-black/40 px-3 py-1.5 text-xs font-bold text-lamp-dim">{phoneHint}</p>}
+                    {phoneApproaches.map(card)}
+                  </>
+                )}
+              </>
+            )}
           </div>
         )}
         {result.length === 0 && <button onClick={close} className="mt-3 min-h-11 w-full rounded-xl text-sm font-black text-ink-300 hover:text-paper">닫기</button>}

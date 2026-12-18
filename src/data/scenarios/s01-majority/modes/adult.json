@@ -2220,6 +2220,11 @@
     "memberRules": {
       "aiVisits": 2,
       "contested": true,
+      "phone": {
+        "minRel": 50,
+        "memoRel": 2,
+        "busyPlaces": ["hall", "media", "backroom"]
+      },
       "annex": {
         "place": "annex",
         "floors": [10, 9, 8, 7, 6, 5],
@@ -2270,6 +2275,25 @@
               "delta": -10
             }
           ]
+        },
+        {
+          "id": "call",
+          "kind": "chat",
+          "label": "전화 — 안부",
+          "desc": "이동 없이 전화 한 통. 어디 있든 닿지만, 가까운 사이(관계 50 이상)가 아니면 보좌진이 메모만 받는다. 회의·방송 중이면 못 받는다.",
+          "minutes": 10,
+          "rel": 4,
+          "remote": true
+        },
+        {
+          "id": "call_persuade",
+          "kind": "persuade",
+          "label": "전화로 설득",
+          "desc": "얼굴 보고 하는 설득보다 힘이 약하다. 약속은 전화로 하지 않는다.",
+          "minutes": 10,
+          "base": 0.2,
+          "rel": 1,
+          "remote": true
         }
       ],
       "promiseKinds": {

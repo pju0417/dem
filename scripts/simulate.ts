@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -54,9 +54,11 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     for (const m of sc.members!) {
       if (s.members![m.id].metToday.includes(s.playerSide)) continue;
       if (canVisit(sc, s, m.id, 'chat', undefined, undefined, true) && policy === 'random') moves.push({ memberId: m.id, approach: 'chat' });
+      if (canVisit(sc, s, m.id, 'call') && policy === 'random') moves.push({ memberId: m.id, approach: 'call' });
       for (const b of askTargets(sc, s)) {
         if (!canAskOn(sc, s, s.playerSide, m.id, b.id)) continue;
         if (canVisit(sc, s, m.id, 'persuade', b.id, undefined, true)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
+        if (canVisit(sc, s, m.id, 'call_persuade', b.id)) moves.push({ memberId: m.id, approach: 'call_persuade', billId: b.id });
         const k = promiseKindsOn(sc, s, s.playerSide, m).find((x) => x.want === m.wants);
         if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id, true)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
       }
@@ -86,9 +88,13 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
       const a = sc.memberRules!.approaches.find((x) => x.id === m.approach)!;
       // 엇갈린 방문이면 넘어와도 고민 중에 그친다
       const torn = sc.memberRules!.contested && s.members![member.id].metToday.some((x) => x !== side);
-      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind) * (torn ? 0.25 : 1);
+      // 전화: 받을지 모른다 — 관계가 멀면 안 받고, 어디 있는지 알면 회의 중인지도 안다
+      const ph = sc.memberRules!.phone;
+      const known = whereKnown(sc, s, member);
+      const answer = !a.remote || !ph ? 1 : s.members![member.id].rel[side] < ph.minRel ? 0 : known && ph.busyPlaces.includes(memberPlace(sc, s, member, s.clock?.now ?? 0)) ? 0 : known ? 1 : 0.7;
+      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind) * (torn ? 0.25 : 1) * answer;
       // 어디 있는지 모르면 보좌진에게 먼저 묻는다(그 시간까지)
-      const travel = visitCost(sc, s, member, a, true).travel + (whereKnown(sc, s, member) ? 0 : sc.memberRules!.annex!.askMinutes);
+      const travel = visitCost(sc, s, member, a, true).travel + (known || a.remote ? 0 : sc.memberRules!.annex!.askMinutes);
       if (m.billId === CASE) {
         const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase!.passSeats);
         return rng.next() + p * 4 * (gap <= 6 ? 1 : gap <= 15 ? 0.4 : 0.05) - (a.kind === 'promise' ? 1 : 0);
@@ -396,7 +402,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         // 시간 모드: 마감이 있는 일(상정·필버)을 이 일 뒤로 미루면 못 하게 될 때, greedy는 마감 일부터
         const costOf = (x: Move): TimeCost => 'talkId' in x ? talkCost(sc, s, sc.talks!.find((t) => t.id === x.talkId)!)
           : 'issueId' in x ? issueCost(sc, s, sc.issues!.find((i) => i.id === x.issueId)!.responses[side][x.index])
-          : 'memberId' in x ? (() => { const mm = sc.members!.find((y) => y.id === x.memberId)!; const c = visitCost(sc, s, mm, sc.memberRules!.approaches.find((a) => a.id === x.approach)!, true); const ask = whereKnown(sc, s, mm) ? 0 : sc.memberRules!.annex!.askMinutes; return { ...c, total: c.total + ask }; })()
+          : 'memberId' in x ? (() => { const mm = sc.members!.find((y) => y.id === x.memberId)!; const c = visitCost(sc, s, mm, sc.memberRules!.approaches.find((a) => a.id === x.approach)!, true); const ask = whereKnown(sc, s, mm) || sc.memberRules!.approaches.find((a) => a.id === x.approach)!.remote ? 0 : sc.memberRules!.annex!.askMinutes; return { ...c, total: c.total + ask }; })()
           : 'promiseId' in x ? (() => { const p = s.promises!.find((y) => y.id === x.promiseId)!; return keepCost(sc, s, promiseKindsFor(sc, side).find((k) => k.id === p.kind)!); })()
           : actionCost(sc, s, sc.actions.find((a) => a.id === x.actionId)!);
         const dl = (x: Move) => ('actionId' in x ? deadlineOf(sc, sc.actions.find((a) => a.id === x.actionId)!.kind) : undefined);
@@ -418,7 +424,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m }
         : 'memberId' in m ? { type: 'visit', ...m } : 'promiseId' in m ? { type: 'keepPromise', promiseId: m.promiseId } : { type: 'act', ...m };
       // 어디 있는지 모르는 의원: 보좌진에게 먼저 묻고 찾아간다. 둘 다 안 되면 오늘은 접는다
-      if ('memberId' in m && !whereKnown(sc, s, sc.members!.find((x) => x.id === m.memberId)!)) {
+      if ('memberId' in m && !sc.memberRules!.approaches.find((x) => x.id === m.approach)!.remote && !whereKnown(sc, s, sc.members!.find((x) => x.id === m.memberId)!)) {
         const asked = reduce(sc, s, { type: 'askAide', memberId: m.memberId });
         if (asked === s) {
           s = reduce(sc, s, { type: 'endStrategy' });

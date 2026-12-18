@@ -319,6 +319,7 @@ export const promiseKindsOn = (sc: Scenario, s: GameState, side: Side, m: Member
 };
 
 export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: MemberApproach, assumeKnown = false): TimeCost {
+  if (a.remote) return { work: a.minutes, travel: 0, total: a.minutes }; // 전화: 제자리에서
   const r = reachMember(sc, s, m, assumeKnown);
   return { work: a.minutes, travel: r.travel, total: a.minutes + r.travel, to: r.place };
 }
@@ -378,7 +379,9 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
   if (!m || !a) return false;
   const ms = s.members![m.id];
   if (ms.metToday.includes(s.playerSide)) return false;
-  if (!reachMember(sc, s, m, assumeKnown).ok) return false;
+  if (a.remote) {
+    if (!sc.memberRules!.phone || a.kind === 'promise' || a.kind === 'bribe' || ms.calledToday?.includes(s.playerSide)) return false;
+  } else if (!reachMember(sc, s, m, assumeKnown).ok) return false;
   if (a.kind !== 'chat') {
     if (!billId || !canAskOn(sc, s, s.playerSide, m.id, billId)) return false;
     if (a.kind === 'promise' && !promiseKindsOn(sc, s, s.playerSide, m).some((k) => k.id === promiseKind)) return false;
@@ -386,7 +389,7 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
   if (!sc.clock) return (a.ap ?? 1) <= s.ap;
   const c = visitCost(sc, s, m, a, assumeKnown);
   // 모른 채로 본다면(시뮬) 묻는 시간까지
-  const ask = assumeKnown && !whereKnown(sc, s, m) ? sc.memberRules!.annex!.askMinutes : 0;
+  const ask = assumeKnown && !a.remote && !whereKnown(sc, s, m) ? sc.memberRules!.annex!.askMinutes : 0;
   return canSpend(sc, s, { ...c, total: c.total + ask });
 }
 
@@ -412,7 +415,7 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     // 먼저 만난 쪽 말도 들었다 — 마음은 흔들렸지만 확답은 없다. 약속도 아직 성립하지 않는다
     ms.stance[id] = 'undecided';
     ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 0));
-    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} 의원 찾아가 ${a.label} — 「${title}」 "오늘 양쪽 말을 다 들었으니 좀 더 생각해 보겠습니다" (고민 중)`, side, 'neutral');
+    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 "오늘 양쪽 말을 다 들었으니 좀 더 생각해 보겠습니다" (고민 중)`, side, 'neutral');
     return false;
   }
   if (ok) {
@@ -420,7 +423,7 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     ms.stance[id] = to;
     ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 0));
     const turn = to === 'line' ? '당론으로 돌아섬' : to === 'yes' ? '찬성으로 돌아섬' : '반대로 돌아섬';
-    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} 의원 찾아가 ${a.label} — 「${title}」 ${turn}`, side, side === s.playerSide ? 'good' : 'bad');
+    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${turn}`, side, side === s.playerSide ? 'good' : 'bad');
     if (a.kind === 'promise') {
       const k = promiseKindsFor(sc, side).find((x) => x.id === promiseKind)!;
       const entry: PromiseEntry = {
@@ -431,16 +434,50 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     }
   } else {
     ms.rel[side] = clamp(ms.rel[side] - 3);
-    log(s, `${who} 의원 찾아가 ${a.label} — 「${title}」 확답 없이 돌아옴`, side, side === s.playerSide ? 'bad' : 'neutral');
+    log(s, `${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${a.remote ? '확답 없이 통화를 끊음' : '확답 없이 돌아옴'}`, side, side === s.playerSide ? 'bad' : 'neutral');
   }
   return ok;
 }
 
-/** 플레이어의 찾아가기 — 이동·대화 시간을 쓴다 */
+/**
+ * 전화를 직접 받나 — 관계가 기준 아래면 보좌진이 받고, 회의·방송·비공개 회동 중이면 못 받는다.
+ * 플레이어는 받을지 미리 알 수 없다(위치를 모르면 회의 중인지도 모른다). rng를 쓰지 않는다.
+ */
+export function phoneAnswer(sc: Scenario, s: GameState, side: Side, m: MemberConfig): { ok: boolean; why?: 'rel' | 'busy' } {
+  const ph = sc.memberRules?.phone;
+  if (!ph) return { ok: false };
+  if (s.members![m.id].rel[side] < ph.minRel) return { ok: false, why: 'rel' };
+  const now = s.clock?.now ?? 0;
+  if (sc.clock && ph.busyPlaces.includes(memberPlace(sc, s, m, now))) return { ok: false, why: 'busy' };
+  return { ok: true };
+}
+
+/** 전화를 받지 않았다 — 보좌진이 메모를 받는다. 오늘 다시 걸 수 없고, 직접 찾아가는 건 된다 */
+function memo(sc: Scenario, s: GameState, side: Side, m: MemberConfig, why: 'rel' | 'busy') {
+  const ph = sc.memberRules!.phone!;
+  const ms = s.members![m.id];
+  ms.rel[side] = clamp(ms.rel[side] + ph.memoRel);
+  const reason = why === 'busy' ? '자리에 안 계십니다(회의·일정 중)' : '지금 통화가 어렵다고 하십니다';
+  log(s, `📞 ${memberLabel(sc, m)} 의원실 — 보좌진: "${reason}. 메모 남겨 드리겠습니다." (관계 +${ph.memoRel})`, side, 'neutral');
+}
+
+/** 플레이어의 찾아가기 — 이동·대화 시간을 쓴다 (전화면 제자리에서) */
 export function visit(sc: Scenario, s: GameState, memberId: string, approachId: string, rng: Rng, billId?: string, promiseKind?: string): boolean {
   if (!canVisit(sc, s, memberId, approachId, billId, promiseKind)) return false;
   const m = memberById(sc, memberId)!;
   const a = approachById(sc, approachId)!;
+  if (a.remote) {
+    const ms = s.members![m.id];
+    (ms.calledToday ??= []).push(s.playerSide);
+    const cost = visitCost(sc, s, m, a);
+    const from = s.log.length;
+    const ans = phoneAnswer(sc, s, s.playerSide, m);
+    if (ans.ok) meet(sc, s, s.playerSide, m, a, rng, billId, promiseKind);
+    else memo(sc, s, s.playerSide, m, ans.why!);
+    if (sc.clock) spend(sc, s, cost, from);
+    else s.ap -= a.ap ?? 1;
+    return true;
+  }
   if (!sc.clock) {
     s.ap -= a.ap ?? 1;
     meet(sc, s, s.playerSide, m, a, rng, billId, promiseKind);
@@ -550,7 +587,10 @@ export function expirePromises(sc: Scenario, s: GameState, upToDay: number) {
 /** 전략 회의 시작 — 어제 만남을 지우고, 상대 진영이 아침 일찍 의원 몇을 찾아간다 */
 export function startMembersDay(sc: Scenario, s: GameState, rng: Rng) {
   if (!s.members) return;
-  for (const ms of Object.values(s.members)) ms.metToday = [];
+  for (const ms of Object.values(s.members)) {
+    ms.metToday = [];
+    ms.calledToday = [];
+  }
   aiVisits(sc, s, otherSide(s.playerSide), rng);
   // AP 모드에서 플레이어가 그 무대를 맡지 않으면 동료가 찾아간다
   if (!playerVisits(sc, s)) aiVisits(sc, s, s.playerSide, rng);
@@ -559,7 +599,7 @@ export function startMembersDay(sc: Scenario, s: GameState, rng: Rng) {
 /** 상대 AI의 찾아가기 — 자기에게 중요한 법안에서, 가장 넘어올 것 같은 의원부터 */
 export function aiVisits(sc: Scenario, s: GameState, side: Side, rng: Rng) {
   const n = sc.memberRules!.aiVisits;
-  const a = sc.memberRules!.approaches.find((x) => x.kind === 'persuade');
+  const a = sc.memberRules!.approaches.find((x) => x.kind === 'persuade' && !x.remote);
   if (!n || !a) return;
   // 무게 2 이상 법안, 그리고 소추안(무게 3)
   const targets = [
