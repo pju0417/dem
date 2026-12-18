@@ -1,7 +1,7 @@
 /** 의원 명부 — 표를 숫자가 아니라 사람으로. 찾아가서 설득하고, 약속은 장부에 남는다 */
 import { useState, type CSSProperties } from 'react';
 import {
-  askTargets, canAskOn, canKeep, canVisit, keepCost, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, promiseKindsOn, reachMember,
+  askTargets, budgetCovers, canAskOn, canKeep, canVisit, crossesChapter, dueLabel, keepCost, promiseDueDay, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, promiseKindsOn, reachMember,
   seniorityLabel, regionName, visitChance, visitCost, wantOn, isOurs, leanOn, CASE,
   type BillCategoryKey, type GameState, type MemberApproach, type MemberConfig, type MemberStance, type Scenario,
 } from '../../engine';
@@ -171,12 +171,25 @@ export function PromiseLedger({ sc, s }: { sc: Scenario; s: GameState }) {
           const k = kinds.find((x) => x.id === p.kind)!;
           const m = memberById(sc, p.memberId)!;
           const left = p.dueDay - s.day;
+          const long = crossesChapter(sc, s, p);
+          // 예산으로 지키는 약속: 우리 요구에 그 권역 사업이 있나
+          const ask = k.keptBy === 'budget' && p.state === 'open' ? sc.budget?.asks.find((a) => a.owner === p.side && a.region === m.region) : undefined;
           return (
             <li key={p.id} className="flex flex-wrap items-center gap-2 text-xs">
               <span className="min-w-0 flex-1">
                 <b className="text-paper">「{k.label}」</b>
                 <span className="text-ink-300"> → {partyOf(s, m).name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
-                {p.state === 'open' && <span className={`ml-1 font-black ${left <= 0 ? 'text-bad' : 'text-lamp-dim'}`}>{left <= 0 ? '오늘까지!' : `${p.dueDay}일째까지`}</span>}
+                {p.state === 'open' && <span className={`ml-1 font-black ${left <= 0 ? 'text-bad' : 'text-lamp-dim'}`}>{left <= 0 ? '오늘까지!' : dueLabel(sc, k, p.dueDay)}</span>}
+                {p.state === 'open' && long && <span className="ml-1 rounded bg-lamp/15 px-1 text-[11px] font-black text-lamp">장을 넘는 약속</span>}
+                {k.keptBy === 'budget' && p.state === 'open' && (
+                  <span className="block text-[11px] text-ink-400">
+                    {budgetCovers(sc, s, p.side, m.region)
+                      ? '✔ 지금 예산안에 이 권역 사업이 들어 있음 — 표결 밤에 처리되면 지킨 셈'
+                      : ask
+                        ? `예산 협상에서 「${ask.label}」을 넣어 처리하면 저절로 지킴`
+                        : '우리 예산 요구에 이 권역 사업이 없음 — 쪽지 예산이나 직접 지키기로'}
+                  </span>
+                )}
                 {p.state === 'kept' && <span className="ml-1 font-black text-good">✔ 지킴</span>}
                 {p.state === 'broken' && <span className="ml-1 font-black text-bad">✖ 깨짐</span>}
               </span>
@@ -194,7 +207,7 @@ export function PromiseLedger({ sc, s }: { sc: Scenario; s: GameState }) {
           );
         })}
       </ul>
-      {openPromises(s, s.playerSide).length > 0 && <p className="mt-1.5 text-[11px] text-ink-400">기한을 넘기면 관계가 크게 무너지고 그 의원의 표가 돌아선다.</p>}
+      {openPromises(s, s.playerSide).length > 0 && <p className="mt-1.5 text-[11px] text-ink-400">기한을 넘기면 관계가 크게 무너지고 그 의원의 표가 돌아선다. 장을 넘는 약속도 장부에 그대로 남는다.</p>}
     </div>
   );
 }
@@ -222,6 +235,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const reach = reachMember(sc, s, m);
   const here = whereNow(sc, s, m);
   const met = ms.metToday.includes(side);
+  const torn = !!sc.memberRules?.contested && ms.metToday.includes(side === 'ruling' ? 'opposition' : 'ruling');
   const askable = askTargets(sc, s).filter((b) => canAskOn(sc, s, side, m.id, b.id));
   const bill = askable.find((b) => b.id === billId) ?? askable[0];
   const self = playerVisits(sc, s);
@@ -361,7 +375,8 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
                   >
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm font-black ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
-                      <span className="block text-xs leading-snug text-ink-300">{a.kind === 'promise' && kind ? `${kind.desc} ${kind.due}일 안에 지켜야 한다.` : a.desc}</span>
+                      <span className="block text-xs leading-snug text-ink-300">{a.kind === 'promise' && kind ? `${kind.desc} ${dueLabel(sc, kind, promiseDueDay(sc, s, kind) ?? s.day + kind.due)} 지켜야 한다.` : a.desc}</span>
+                      {needsBill && torn && <span className="block text-xs font-bold leading-snug text-bad">오늘 상대 진영이 먼저 다녀갔다 — 말이 먹혀도 오늘은 「고민 중」까지.</span>}
                       <TimeWarnings sc={sc} s={s} cost={cost} />
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">

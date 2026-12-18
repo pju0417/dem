@@ -715,8 +715,18 @@ export interface PromiseKind {
   roles?: string[];
   /** 이 역할은 건넬 수 없는 약속 — 당직이 없는 인물이 당 자리를 약속할 수는 없다 */
   excludeRoles?: string[];
-  /** 며칠 안에 지켜야 하나 */
+  /** 며칠 안에 지켜야 하나 (dueChapters·keptBy로 기한이 정해지지 않을 때) */
   due: number;
+  /**
+   * 장을 넘는 약속 — 기한이 날 수가 아니라 「n장 뒤의 장 끝」(0이면 이번 장 끝). 장 구조가 없거나 마지막 장을 넘으면 판 끝.
+   * 지도부 선거 지지처럼 당장 갚을 수 없는 약속.
+   */
+  dueChapters?: number;
+  /**
+   * 이 일로 지켜진다 — budget: 예산안 표결 밤에 그 의원 권역에 이 진영 요구 항목(또는 쪽지)이 반영돼 처리되면 저절로 지킴.
+   * 기한은 예산안 표결일. 표결이 지났거나 예산 정국이 없는 판에서는 건넬 수 없다. 직접 지키기(keepMinutes)도 그대로 된다.
+   */
+  keptBy?: 'budget';
   keepMinutes: number;
   keepPlace: string;
   /** 지킬 때 치르는 값 */
@@ -741,6 +751,11 @@ export interface MemberRules {
   aiVisits: number;
   /** AP 모드: 이 무대를 맡은 역할만 직접 찾아간다(기본 assembly). 맡지 않으면 동료가 aiVisits만큼 대신 */
   venue?: Venue;
+  /**
+   * 엇갈린 방문 — 같은 날 상대 진영이 먼저 다녀간 의원은 설득·부탁이 먹혀도 「고민 중」에 그친다(먼저 만난 쪽이 유리).
+   * 고민 중은 표결에서 아직 당론대로 세고, 다음 설득이 조금 쉬워진다.
+   */
+  contested?: boolean;
 }
 
 export type MemberStance = 'line' | 'yes' | 'no' | 'undecided';

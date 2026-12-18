@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
+  aiVisits, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
   canKeep, canVisit, forecastBill, memberById, promiseKindsOn, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
   type GameState, type Scenario, type Side,
 } from '../src/engine';
+import { Rng } from '../src/engine/rng';
 import { createGame } from './start';
 
 const sc = getScenario('s01-majority', 'adult');
@@ -56,7 +58,7 @@ describe('의원 명부 데이터 (S01 심화판)', () => {
 
   it('약속 종류는 진영마다 같은 수·같은 무게, 원하는 것 셋을 하나씩 맞춘다', () => {
     const weight = (side: Side) =>
-      rules.promiseKinds[side].map((k) => [k.want, k.due, k.keepMinutes, k.keepEffects.reduce((n, e) => n + (e.delta ?? 0), 0), k.brokenEffects.reduce((n, e) => n + (e.delta ?? 0), 0)]).sort();
+      rules.promiseKinds[side].map((k) => [k.want, k.due, k.dueChapters ?? -1, k.keptBy ?? '', k.keepMinutes, k.keepEffects.reduce((n, e) => n + (e.delta ?? 0), 0), k.brokenEffects.reduce((n, e) => n + (e.delta ?? 0), 0)]).sort();
     expect(weight('ruling')).toEqual(weight('opposition'));
     expect(new Set(rules.promiseKinds.ruling.map((k) => k.want))).toEqual(new Set(['region', 'stage', 'leader']));
   });
@@ -269,5 +271,146 @@ describe('약속 — 탄핵 시나리오의 바른길당 대표', () => {
     const opp = s4.members!.find((m) => m.party === 'opposition' && m.wants === 'leader')!;
     expect(promiseKindsOn(s4, s, 'opposition', ally).map((k) => k.id)).toContain('o_p_leader');
     expect(promiseKindsOn(s4, s, 'opposition', opp).map((k) => k.id)).not.toContain('o_p_leader');
+  });
+});
+
+describe('엇갈린 방문 — 같은 날 양쪽을 다 만난 의원 (S01 심화판)', () => {
+  it('심화판에서 켜져 있다', () => {
+    expect(rules.contested).toBe(true);
+  });
+
+  it('상대 진영이 먼저 다녀간 의원은 설득이 먹혀도 「고민 중」에 그치고, 약속도 장부에 남지 않는다', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 120 && seen < 3; seed++) {
+      const s = game('r_floor', seed);
+      for (const m of sc.members!) {
+        const ms = s.members![m.id];
+        if (!ms.metToday.includes('opposition')) continue;
+        const k = promiseKindsOn(sc, s, 'ruling', m).find((x) => x.want === m.wants);
+        const bill = sc.bills.find((b) => k && canVisit(sc, s, m.id, 'promise', b.id, k.id));
+        if (!bill || !k) continue;
+        // 성공할 때까지 같은 판을 다른 rng로 굴려 본다
+        for (let r = 0; r < 40; r++) {
+          const t = reduce(sc, { ...s, rngState: (s.rngState ?? 0) + r * 7919 }, { type: 'visit', memberId: m.id, approach: 'promise', billId: bill.id, promiseKind: k.id });
+          const last = t.log[t.log.length - 1].text;
+          if (!last.includes('고민 중')) continue;
+          expect(t.members![m.id].stance[bill.id]).toBe('undecided');
+          expect(openPromises(t, 'ruling').length).toBe(openPromises(s, 'ruling').length);
+          seen++;
+          break;
+        }
+        break;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('먼저 찾아간 쪽은 그대로 넘어온다 — 아무도 안 다녀간 의원은 원하는 입장으로', () => {
+    for (let seed = 1; seed < 80; seed++) {
+      const s = game('o_floor', seed);
+      const bill = sc.bills.find((b) => s.bills[b.id].known);
+      if (!bill) continue;
+      const m = sc.members!.find((x) => x.party === 'ruling' && !s.members![x.id].metToday.length && canVisit(sc, s, x.id, 'persuade', bill.id));
+      if (!m) continue;
+      const t = reduce(sc, s, { type: 'visit', memberId: m.id, approach: 'persuade', billId: bill.id });
+      const st = t.members![m.id].stance[bill.id];
+      if (st === (s.members![m.id].stance[bill.id] ?? 'line')) continue; // 실패
+      expect(st).toBe('no');
+      return;
+    }
+    throw new Error('먼저 찾아가 성공한 사례가 없음');
+  });
+
+  it('상대 AI는 플레이어가 먼저 다녀간 의원을 피한다', () => {
+    const s = game('r_floor');
+    for (const m of sc.members!) s.members![m.id].metToday = ['ruling'];
+    const before = JSON.stringify(Object.values(s.members!).map((x) => x.stance));
+    aiVisits(sc, s, 'opposition', new Rng(1));
+    expect(JSON.stringify(Object.values(s.members!).map((x) => x.stance))).toBe(before);
+  });
+});
+
+describe('장을 넘는 약속', () => {
+  const kinds = (side: Side) => rules.promiseKinds[side];
+
+  it('지도부 선거 지지(입지) 약속은 다음 장 끝까지, 지역 약속은 예산안 표결까지 — 양 진영 같다', () => {
+    for (const side of ['ruling', 'opposition'] as Side[]) {
+      for (const k of kinds(side)) {
+        if (k.want === 'leader') expect(k.dueChapters).toBe(1);
+        if (k.want === 'region') expect(k.keptBy).toBe('budget');
+        if (k.want === 'stage') expect(k.dueChapters ?? k.keptBy).toBeUndefined();
+      }
+    }
+  });
+
+  it('기한 — 1장에서 한 입지 약속은 2장 끝, 지역 약속은 예산안 표결일', () => {
+    const s = game('r_floor');
+    expect(s.chapter!.index).toBe(0);
+    const leader = kinds('ruling').find((k) => k.id === 'r_p_leader')!;
+    const region = kinds('ruling').find((k) => k.id === 'r_p_region')!;
+    expect(promiseDueDay(sc, s, leader)).toBe(chapterEndDay(sc, 1));
+    expect(promiseDueDay(sc, s, region)).toBe(sc.budget!.voteDay);
+    expect(dueLabel(sc, leader, chapterEndDay(sc, 1))).toBe(`2장 끝(${chapterEndDay(sc, 1)}일째)까지`);
+    // 마지막 장에서는 판 끝까지
+    const late = { ...s, chapter: { ...s.chapter!, index: sc.chapters!.length - 1 }, day: sc.days - 1 };
+    expect(promiseDueDay(sc, late, leader)).toBe(sc.days);
+  });
+
+  it('예산안 표결이 끝났거나 예산 정국이 없으면 지역 약속은 건넬 수 없다', () => {
+    const s = game('r_floor');
+    s.budget!.result = 'agreed';
+    expect(promiseKindsBy(sc, s, 'ruling').some((k) => k.keptBy === 'budget')).toBe(false);
+  });
+
+  it('장 결산을 지나도 장부에 남고, 장 사이에 깨지지 않는다', () => {
+    const s = game('r_floor');
+    const m = sc.members!.find((x) => x.party === 'ruling' && x.wants === 'leader')!;
+    s.promises!.push({ id: 'pX', side: 'ruling', memberId: m.id, kind: 'r_p_leader', madeDay: 1, dueDay: chapterEndDay(sc, 1), state: 'open' });
+    let t = s;
+    for (let g = 0; g < 40 && t.day <= chapterEndDay(sc, 0) && t.phase !== 'ended'; g++) t = nextDay(t);
+    expect(t.chapter!.index).toBe(1);
+    expect(t.promises!.find((p) => p.id === 'pX')!.state).toBe('open');
+    expect(crossesChapter(sc, s, s.promises!.find((p) => p.id === 'pX')!)).toBe(true);
+  });
+
+  it('예산안에 그 권역 사업이 들어가 처리되면 저절로 지킨 것, 빠지거나 부결이면 그대로 남아 깨진다', () => {
+    const s = game('r_floor');
+    const ask = sc.budget!.asks.find((a) => a.owner === 'ruling')!;
+    const m = sc.members!.find((x) => x.region === ask.region)!;
+    const other = sc.members!.find((x) => !sc.budget!.asks.some((a) => a.owner === 'ruling' && a.region === x.region))!;
+    s.day = sc.budget!.voteDay;
+    s.promises!.push(
+      { id: 'pA', side: 'ruling', memberId: m.id, kind: 'r_p_region', madeDay: 1, dueDay: s.day, state: 'open' },
+      { id: 'pB', side: 'ruling', memberId: other.id, kind: 'r_p_region', madeDay: 1, dueDay: s.day, state: 'open' },
+    );
+    s.budget!.table = [...s.budget!.table.filter((x) => x !== ask.id), ask.id];
+    s.budget!.result = 'agreed';
+    expect(budgetCovers(sc, s, 'ruling', m.region)).toBe(true);
+    const rel = s.members![m.id].rel.ruling;
+    budgetPromises(sc, s);
+    expect(s.promises!.find((p) => p.id === 'pA')!.state).toBe('kept');
+    expect(s.members![m.id].rel.ruling).toBe(Math.min(100, rel + 5));
+    expect(s.promises!.find((p) => p.id === 'pB')!.state).toBe('open');
+    // 부결이면 지켜지지 않는다
+    const f = game('r_floor');
+    f.day = sc.budget!.voteDay;
+    f.promises!.push({ id: 'pC', side: 'ruling', memberId: m.id, kind: 'r_p_region', madeDay: 1, dueDay: f.day, state: 'open' });
+    f.budget!.table = [ask.id];
+    f.budget!.result = 'failed';
+    budgetPromises(sc, f);
+    expect(f.promises!.find((p) => p.id === 'pC')!.state).toBe('open');
+  });
+
+  it('예산으로 지킬 수 있는 권역 수가 양 진영 같다 (협력정당 항목은 세지 않음)', () => {
+    const regionsOf = (side: Side) => new Set(sc.budget!.asks.filter((a) => a.owner === side).map((a) => a.region)).size;
+    expect(regionsOf('ruling')).toBe(regionsOf('opposition'));
+  });
+
+  it('쪽지 예산으로 그 권역을 챙겨도 지킨 셈', () => {
+    const s = game('o_floor');
+    const m = sc.members!.find((x) => !sc.budget!.asks.some((a) => a.owner === 'opposition' && a.region === x.region))!;
+    expect(budgetCovers(sc, s, 'opposition', m.region)).toBe(false);
+    s.budget!.notes.opposition = [m.region];
+    expect(budgetCovers(sc, s, 'opposition', m.region)).toBe(true);
   });
 });

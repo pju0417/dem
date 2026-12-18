@@ -20,7 +20,7 @@ import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapte
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
-import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
+import { budgetPromises, expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -564,6 +564,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       countByElection(sc, s, rng);
       budgetDeadline(sc, s);
       budgetVote(sc, s, rng);
+      budgetPromises(sc, s);
       hearingNight(sc, s, rng);
       caseNight(sc, s, rng);
       electionNight(sc, s);

@@ -2195,6 +2195,7 @@
     ],
     "memberRules": {
       "aiVisits": 2,
+      "contested": true,
       "approaches": [
         {
           "id": "chat",
@@ -2247,8 +2248,9 @@
           {
             "id": "r_p_region",
             "label": "지역 예산 반영",
-            "desc": "다음 예산안에 그 권역 사업을 넣어 준다.",
+            "desc": "4장 예산안에 그 권역 사업을 넣어 준다. 우리 요구 항목이나 쪽지로 그 권역 사업이 반영돼 처리되면 저절로 지킨 셈.",
             "want": "region",
+            "keptBy": "budget",
             "due": 2,
             "keepMinutes": 60,
             "keepPlace": "party",
@@ -2349,6 +2351,7 @@
             "label": "다음 지도부 선거 지지",
             "desc": "우리 당 다음 지도부 선거에서 그 사람 편에 선다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "own"
             ],
@@ -2376,6 +2379,7 @@
             "label": "국정 동행으로 띄워 주기",
             "desc": "대통령 일정·순방에 함께 세워 당 안 존재감을 키워 준다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "own"
             ],
@@ -2403,6 +2407,7 @@
             "label": "협상 창구로 세워 주기",
             "desc": "여야 협상에서 그 의원을 창구로 지목해 당 안팎의 존재감을 키워 준다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "other",
               "independent"
@@ -2428,8 +2433,9 @@
           {
             "id": "o_p_region",
             "label": "지역 현안 공조",
-            "desc": "그 권역 숙원 사업을 공동 현안으로 올려 준다.",
+            "desc": "그 권역 숙원 사업을 4장 예산 협상 요구에 올려 준다. 우리 요구 항목이나 쪽지로 반영돼 처리되면 저절로 지킨 셈.",
             "want": "region",
+            "keptBy": "budget",
             "due": 2,
             "keepMinutes": 60,
             "keepPlace": "party",
@@ -2530,6 +2536,7 @@
             "label": "다음 지도부 선거 지지",
             "desc": "우리 당 다음 지도부 선거에서 그 사람 편에 선다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "own"
             ],
@@ -2557,6 +2564,7 @@
             "label": "차기 구상의 핵심으로 세우기",
             "desc": "대선 구상 발표에 함께 세워 당 안 존재감을 키워 준다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "own"
             ],
@@ -2584,6 +2592,7 @@
             "label": "협상 창구로 세워 주기",
             "desc": "여야 협상에서 그 의원을 창구로 지목해 당 안팎의 존재감을 키워 준다.",
             "want": "leader",
+            "dueChapters": 1,
             "to": [
               "other",
               "independent"

@@ -84,7 +84,9 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
       if (!m.billId) return rng.next() * 0.5;
       const member = sc.members!.find((x) => x.id === m.memberId)!;
       const a = sc.memberRules!.approaches.find((x) => x.id === m.approach)!;
-      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind);
+      // 엇갈린 방문이면 넘어와도 고민 중에 그친다
+      const torn = sc.memberRules!.contested && s.members![member.id].metToday.some((x) => x !== side);
+      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind) * (torn ? 0.25 : 1);
       const travel = visitCost(sc, s, member, a).travel;
       if (m.billId === CASE) {
         const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase!.passSeats);
@@ -486,7 +488,8 @@ const variants0 = scenarios.filter((s) => !process.env.SCEN || s.id.startsWith(p
   .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc))
   // SOFTCAP=40: 높을수록 오르기 어렵다 기준을 바꿔 비교
   .map((sc) => (process.env.SOFTCAP ? { ...sc, softCap: { from: Number(process.env.SOFTCAP), power: Number(process.env.SOFTPOW ?? 1) } } : sc))
-  .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc));
+  .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc))
+  .map((sc) => (process.env.NOCONTEST && sc.memberRules ? { ...sc, memberRules: { ...sc.memberRules, contested: false } } : sc));
 // NOCM=1: 상임위·서장을 끈 판과 비교
 const variants = process.env.NOCM ? variants0.map((v) => ({ ...v, committee: undefined, prologue: undefined })) : process.env.NOPRO ? variants0.map((v) => ({ ...v, prologue: undefined })) : process.env.NOCOMM ? variants0.map((v) => ({ ...v, committee: undefined })) : variants0;
 

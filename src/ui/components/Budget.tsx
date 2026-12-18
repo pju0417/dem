@@ -1,7 +1,7 @@
 /** 예산 정국 — 증액 칸이 모자라는 협상 테이블, 법정 기한, 쪽지 예산 */
 import { useState } from 'react';
 import {
-  askById, budgetAgreed, budgetCost, budgetOn, budgetOpen, budgetSatisfied, budgetShare, budgetUsed, canMoveBudget, canNote,
+  askById, budgetAgreed, memberById, budgetCost, budgetOn, budgetOpen, budgetSatisfied, budgetShare, budgetUsed, canMoveBudget, canNote,
   type GameState, type Scenario, type Side,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -24,6 +24,12 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const color = (owner: keyof typeof OWNER_LABEL) => (owner === 'ally' ? s.parties.ally.color : s.parties[owner].color);
   const name = (owner: keyof typeof OWNER_LABEL) => (owner === 'ally' ? s.parties.ally.name : s.parties[owner].name);
   const cost = budgetCost(sc, s, cfg.moveMinutes);
+  // 예산으로 지키기로 한 약속이 걸린 권역
+  const promised = new Set(
+    (s.promises ?? [])
+      .filter((p) => p.side === me && p.state === 'open' && sc.memberRules?.promiseKinds[me].find((k) => k.id === p.kind)?.keptBy === 'budget')
+      .map((p) => memberById(sc, p.memberId)?.region),
+  );
   const toDeadline = cfg.deadlineDay - s.day;
   const status = (side: Side) => {
     const { got, total } = budgetShare(sc, s, side);
@@ -69,7 +75,10 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
             <li key={a.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-2" data-ask={a.id}>
               <span className="h-8 w-1.5 shrink-0 rounded" style={{ background: color(a.owner) }} />
               <div className="min-w-0 flex-1">
-                <div className={`text-sm font-black ${on ? 'text-paper' : 'text-ink-400 line-through decoration-ink-400/50'}`}>{a.label}</div>
+                <div className={`text-sm font-black ${on ? 'text-paper' : 'text-ink-400 line-through decoration-ink-400/50'}`}>
+                  {a.label}
+                  {a.owner === me && promised.has(a.region) && <span className="ml-1.5 inline-block rounded bg-lamp/15 px-1 text-[11px] font-black text-lamp">📒 약속한 권역</span>}
+                </div>
                 <div className="text-[11px] text-ink-400">
                   {a.owner === 'ally' ? name('ally') : OWNER_LABEL[a.owner]} · {region(a.region)} · {a.cost}칸{a.original ? ' · 정부 원안' : ''}
                 </div>
@@ -100,7 +109,7 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {(sc.clock?.regions ?? []).map((r) => (
               <button key={r.id} disabled={!canNote(sc, s, r.id)} onClick={() => setNoteRegion(r.id)} data-testid={`note-${r.id}`} className="btn-game min-h-11 px-2 text-xs font-black disabled:opacity-40">
-                {r.name}
+                {r.name}{promised.has(r.id) && ' 📒'}
               </button>
             ))}
           </div>

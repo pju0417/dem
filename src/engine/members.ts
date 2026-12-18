@@ -3,7 +3,7 @@
  * 의원마다 성향·원하는 것·하루 일정이 있다. 찾아가서(시간·이동) 설득하면 그 법안에 대한 입장이 바뀌고,
  * 바뀐 입장은 표결에 그대로 들어간다(swingOf). 약속으로 얻은 표는 장부에 남고, 못 지키면 돌아선다.
  */
-import { sessionClosed } from './chapters';
+import { chapterEndDay, sessionClosed } from './chapters';
 import type {
   Bill, BillCategoryKey, GameState, MemberApproach, MemberConfig, MemberStance, MemberState, MemberTie, PartyRole, PromiseEntry, PromiseKind, Scenario, Side,
 } from './types';
@@ -210,8 +210,41 @@ export function tieOf(sc: Scenario, s: GameState, side: Side, m: MemberConfig): 
 /** 이 진영(플레이어면 그 역할)이 건넬 수 있는 약속 */
 export function promiseKindsBy(sc: Scenario, s: GameState, side: Side): PromiseKind[] {
   const role = side === s.playerSide ? s.playerRole : undefined;
-  return promiseKindsFor(sc, side).filter((k) => (!k.roles || (!!role && k.roles.includes(role))) && !(role && k.excludeRoles?.includes(role)));
+  return promiseKindsFor(sc, side).filter(
+    (k) => (!k.roles || (!!role && k.roles.includes(role))) && !(role && k.excludeRoles?.includes(role)) && promiseDueDay(sc, s, k) !== undefined,
+  );
 }
+
+/**
+ * 지금 이 약속을 하면 며칠째까지 지켜야 하나. 건넬 수 없는 약속이면 undefined
+ * (예산으로 지키는 약속인데 예산 정국이 없거나 표결이 끝났을 때).
+ */
+export function promiseDueDay(sc: Scenario, s: GameState, k: PromiseKind): number | undefined {
+  if (k.keptBy === 'budget') {
+    if (!sc.budget || !s.budget || s.budget.result || s.day > sc.budget.voteDay) return undefined;
+    return sc.budget.voteDay;
+  }
+  if (k.dueChapters !== undefined) {
+    if (!sc.chapters?.length || !s.chapter) return sc.days;
+    const i = Math.min(s.chapter.index + k.dueChapters, sc.chapters.length - 1);
+    return Math.max(s.day, chapterEndDay(sc, i));
+  }
+  return s.day + k.due;
+}
+
+/** 기한을 부르는 말 — 「3일째까지」, 「2장 끝(7일째)까지」, 「예산안 표결(15일째)까지」 */
+export function dueLabel(sc: Scenario, k: PromiseKind | undefined, dueDay: number): string {
+  if (k?.keptBy === 'budget') return `예산안 표결(${dueDay}일째)까지`;
+  if (k?.dueChapters !== undefined && sc.chapters?.length) {
+    const i = sc.chapters.findIndex((_, j) => chapterEndDay(sc, j) === dueDay);
+    if (i >= 0) return `${i + 1}장 끝(${dueDay}일째)까지`;
+  }
+  return `${dueDay}일째까지`;
+}
+
+/** 기한이 이번 장을 넘어가는 약속인가 */
+export const crossesChapter = (sc: Scenario, s: GameState, p: PromiseEntry) =>
+  !!s.chapter && !!sc.chapters?.length && p.dueDay > chapterEndDay(sc, s.chapter.index);
 
 /** 이 의원에게 건넬 수 있는 약속 — 다른 당 의원에게 우리 당 지도부 선거 지지를 약속할 수는 없다 */
 export const promiseKindsOn = (sc: Scenario, s: GameState, side: Side, m: MemberConfig): PromiseKind[] => {
@@ -291,6 +324,8 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
 function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: MemberApproach, rng: Rng, billId?: string, promiseKind?: string): boolean {
   const ms = s.members![m.id];
   const who = memberLabel(sc, m);
+  // 엇갈린 방문: 오늘 상대 진영이 먼저 다녀갔다
+  const torn = !!sc.memberRules?.contested && ms.metToday.includes(otherSide(side));
   ms.metToday.push(side);
   if (a.effects?.length) applyEffects(s, a.effects, side);
   if (a.outOfProcedure) s.flags[`crossedLine_${side}`] = true;
@@ -303,6 +338,13 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
   const title = targetTitle(sc, id);
   const ok = rng.chance(visitChance(sc, s, side, m, a, billId, promiseKind));
   ms.visits[side] += 1;
+  if (ok && torn) {
+    // 먼저 만난 쪽 말도 들었다 — 마음은 흔들렸지만 확답은 없다. 약속도 아직 성립하지 않는다
+    ms.stance[id] = 'undecided';
+    ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 0));
+    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} 의원 찾아가 ${a.label} — 「${title}」 "오늘 양쪽 말을 다 들었으니 좀 더 생각해 보겠습니다" (고민 중)`, side, 'neutral');
+    return false;
+  }
   if (ok) {
     const to = wantOn(sc, side, m.party, id);
     ms.stance[id] = to;
@@ -312,10 +354,10 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     if (a.kind === 'promise') {
       const k = promiseKindsFor(sc, side).find((x) => x.id === promiseKind)!;
       const entry: PromiseEntry = {
-        id: `p${s.day}-${m.id}-${side}`, side, memberId: m.id, kind: k.id, madeDay: s.day, dueDay: s.day + k.due, billId: id, state: 'open',
+        id: `p${s.day}-${m.id}-${side}`, side, memberId: m.id, kind: k.id, madeDay: s.day, dueDay: promiseDueDay(sc, s, k) ?? s.day + k.due, billId: id, state: 'open',
       };
       s.promises!.push(entry);
-      if (side === s.playerSide) log(s, `약속 장부: 「${k.label}」 — ${entry.dueDay}일째까지 지켜야 함`, side);
+      if (side === s.playerSide) log(s, `약속 장부: 「${k.label}」 — ${dueLabel(sc, k, entry.dueDay)} 지켜야 함${k.keptBy === 'budget' ? ' (그 권역 사업이 예산에 반영되면 저절로 지킴)' : ''}`, side);
     }
   } else {
     ms.rel[side] = clamp(ms.rel[side] - 3);
@@ -384,6 +426,34 @@ export function fulfil(sc: Scenario, s: GameState, p: NonNullable<GameState['pro
   log(s, `약속 지킴: ${memberLabel(sc, memberById(sc, p.memberId)!)} 의원에게 「${k.label}」`, p.side, 'good');
 }
 
+/** 이 진영이 이 권역에 예산을 챙겼나 — 처리된 예산안에 이 진영 요구 항목이 있거나, 쪽지를 넣었거나 */
+export function budgetCovers(sc: Scenario, s: GameState, side: Side, region: string): boolean {
+  const b = s.budget;
+  if (!b || !sc.budget) return false;
+  const onTable = b.table.some((id) => {
+    const a = sc.budget!.asks.find((x) => x.id === id);
+    return a?.owner === side && a.region === region;
+  });
+  return onTable || b.notes[side].includes(region);
+}
+
+/** 예산안 표결 밤 — 예산으로 지키는 약속을 정리한다. 부결(준예산)이면 아무것도 지켜지지 않는다 */
+export function budgetPromises(sc: Scenario, s: GameState) {
+  const b = s.budget;
+  if (!b?.result || !sc.budget || s.day !== sc.budget.voteDay) return;
+  for (const p of s.promises ?? []) {
+    if (p.state !== 'open' || p.side !== s.playerSide) continue;
+    const k = kindOf(sc, p);
+    if (k.keptBy !== 'budget') continue;
+    const m = memberById(sc, p.memberId)!;
+    if (b.result === 'failed' || !budgetCovers(sc, s, p.side, m.region)) continue;
+    p.state = 'kept';
+    const ms = s.members![m.id];
+    ms.rel[p.side] = clamp(ms.rel[p.side] + 5);
+    log(s, `약속 지킴: ${memberLabel(sc, m)} 의원 — 예산안에 ${regionName(sc, m.region)} 사업이 반영됨 「${k.label}」`, p.side, 'good');
+  }
+}
+
 /** 기한이 지난 약속은 깨진 것 — 관계가 무너지고 표가 돌아선다. AI 쪽 약속은 늘 지킨 것으로 친다 */
 export function expirePromises(sc: Scenario, s: GameState, upToDay: number) {
   for (const p of s.promises ?? []) {
@@ -429,7 +499,10 @@ export function aiVisits(sc: Scenario, s: GameState, side: Side, rng: Rng) {
   for (let i = 0; i < n; i++) {
     let best: { m: MemberConfig; id: string; p: number } | undefined;
     for (const m of sc.members!) {
-      if (s.members![m.id].metToday.includes(side)) continue;
+      const met = s.members![m.id].metToday;
+      if (met.includes(side)) continue;
+      // 엇갈린 방문이면 넘어와도 고민 중에 그친다 — 다른 의원부터
+      if (sc.memberRules!.contested && met.includes(otherSide(side))) continue;
       for (const t of targets) {
         if (!canAskOn(sc, s, side, m.id, t.id)) continue;
         const p = visitChance(sc, s, side, m, a, t.id) * t.w;
