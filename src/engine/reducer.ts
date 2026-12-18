@@ -17,10 +17,10 @@ import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } 
 import { availableTalks, followPath, runTalk } from './talks';
 import { chooseMeeting, openMeeting } from './meetings';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter, eventChoices } from './chapters';
-import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
+import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm, walk } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
-import { budgetPromises, expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
+import { askAide, budgetPromises, expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
 
 const DEFAULT_GAUGES: Gauges = { approval: 50, centrist: 50, base: 50, unity: 50 };
@@ -514,6 +514,14 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     }
     case 'caseArgue': {
       if (!argue(sc, s, cmd.groundId)) return prev;
+      break;
+    }
+    case 'askAide': {
+      if (!askAide(sc, s, cmd.memberId)) return prev;
+      break;
+    }
+    case 'walk': {
+      if (!walk(sc, s, cmd.place)) return prev;
       break;
     }
     case 'keepPromise': {

@@ -1738,6 +1738,7 @@
     "members": [
       {
         "id": "m_r1",
+        "room": "501",
         "party": "ruling",
         "seniority": 1,
         "region": "capital",
@@ -1757,6 +1758,7 @@
       },
       {
         "id": "m_r2",
+        "room": "606",
         "party": "ruling",
         "seniority": 1,
         "region": "chungcheong",
@@ -1776,6 +1778,7 @@
       },
       {
         "id": "m_r3",
+        "room": "701",
         "party": "ruling",
         "seniority": 2,
         "region": "bugyeong",
@@ -1795,6 +1798,7 @@
       },
       {
         "id": "m_r4",
+        "room": "812",
         "party": "ruling",
         "seniority": 2,
         "region": "capital",
@@ -1814,6 +1818,7 @@
       },
       {
         "id": "m_r5",
+        "room": "901",
         "party": "ruling",
         "seniority": 1,
         "region": "gangwon",
@@ -1833,6 +1838,7 @@
       },
       {
         "id": "m_r6",
+        "room": "918",
         "party": "ruling",
         "seniority": 4,
         "region": "daegyeong",
@@ -1852,6 +1858,7 @@
       },
       {
         "id": "m_r7",
+        "room": "1012",
         "party": "ruling",
         "seniority": 3,
         "region": "honam",
@@ -1871,6 +1878,7 @@
       },
       {
         "id": "m_a1",
+        "room": "512",
         "party": "ally",
         "seniority": 2,
         "region": "capital",
@@ -1890,6 +1898,7 @@
       },
       {
         "id": "m_a2",
+        "room": "618",
         "party": "ally",
         "seniority": 1,
         "region": "honam",
@@ -1909,6 +1918,7 @@
       },
       {
         "id": "m_a3",
+        "room": "718",
         "party": "ally",
         "seniority": 1,
         "region": "chungcheong",
@@ -1928,6 +1938,7 @@
       },
       {
         "id": "m_a4",
+        "room": "806",
         "party": "ally",
         "seniority": 3,
         "region": "bugyeong",
@@ -1947,6 +1958,7 @@
       },
       {
         "id": "m_o1",
+        "room": "506",
         "party": "opposition",
         "seniority": 1,
         "region": "capital",
@@ -1966,6 +1978,7 @@
       },
       {
         "id": "m_o2",
+        "room": "601",
         "party": "opposition",
         "seniority": 1,
         "region": "chungcheong",
@@ -1985,6 +1998,7 @@
       },
       {
         "id": "m_o3",
+        "room": "712",
         "party": "opposition",
         "seniority": 2,
         "region": "daegyeong",
@@ -2004,6 +2018,7 @@
       },
       {
         "id": "m_o4",
+        "room": "801",
         "party": "opposition",
         "seniority": 1,
         "region": "gangwon",
@@ -2023,6 +2038,7 @@
       },
       {
         "id": "m_o5",
+        "room": "906",
         "party": "opposition",
         "seniority": 2,
         "region": "bugyeong",
@@ -2042,6 +2058,7 @@
       },
       {
         "id": "m_o6",
+        "room": "1001",
         "party": "opposition",
         "seniority": 4,
         "region": "jeju",
@@ -2061,6 +2078,7 @@
       },
       {
         "id": "m_o7",
+        "room": "1018",
         "party": "opposition",
         "seniority": 3,
         "region": "honam",
@@ -2080,6 +2098,7 @@
       },
       {
         "id": "m_i1",
+        "room": "518",
         "party": "independent",
         "seniority": 3,
         "region": "daegyeong",
@@ -2099,6 +2118,7 @@
       },
       {
         "id": "m_i2",
+        "room": "612",
         "party": "independent",
         "seniority": 1,
         "region": "jeju",
@@ -2118,6 +2138,7 @@
       },
       {
         "id": "m_i3",
+        "room": "706",
         "party": "independent",
         "seniority": 2,
         "region": "capital",
@@ -2137,6 +2158,7 @@
       },
       {
         "id": "m_i4",
+        "room": "818",
         "party": "independent",
         "seniority": 2,
         "region": "honam",
@@ -2156,6 +2178,7 @@
       },
       {
         "id": "m_i5",
+        "room": "912",
         "party": "independent",
         "seniority": 1,
         "region": "bugyeong",
@@ -2175,6 +2198,7 @@
       },
       {
         "id": "m_i6",
+        "room": "1006",
         "party": "independent",
         "seniority": 5,
         "region": "chungcheong",
@@ -2196,6 +2220,11 @@
     "memberRules": {
       "aiVisits": 2,
       "contested": true,
+      "annex": {
+        "place": "annex",
+        "floors": [10, 9, 8, 7, 6, 5],
+        "askMinutes": 5
+      },
       "approaches": [
         {
           "id": "chat",

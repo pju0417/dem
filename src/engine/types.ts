@@ -682,6 +682,8 @@ export interface MemberConfig {
   rel?: Partial<Record<Side, number>>;
   /** 탄핵 정국: 소추 쪽(찬성)으로 기우는 정도 (−2~+2). 처음 입장과 설득 확률에 쓴다 */
   caseLean?: number;
+  /** 의원회관 방 번호 (「512」 — 앞자리가 층). memberRules.annex가 있으면 필수 */
+  room?: string;
 }
 
 export interface MemberApproach {
@@ -756,6 +758,20 @@ export interface MemberRules {
    * 고민 중은 표결에서 아직 당론대로 세고, 다음 설득이 조금 쉬워진다.
    */
   contested?: boolean;
+  /**
+   * 의원회관 — 있으면 의원이 어디 있는지 기본으로 모른다. 같은 곳에 있거나(의원회관에선 불 켜진 방이 보인다),
+   * 보좌진에게 물으면(askMinutes, 그 일정이 끝날 때까지) 안다. 모르는 의원은 찾아갈 수 없다.
+   */
+  annex?: AnnexRules;
+}
+
+export interface AnnexRules {
+  /** 의원회관 장소 id (clock.places) */
+  place: string;
+  /** 층 (위에서부터 보여 줄 순서는 화면이 정한다) */
+  floors: number[];
+  /** 보좌진에게 묻는 데 드는 분 */
+  askMinutes: number;
 }
 
 export type MemberStance = 'line' | 'yes' | 'no' | 'undecided';
@@ -769,6 +785,8 @@ export interface MemberState {
   metToday: Side[];
   /** 지금까지 찾아온 횟수 (되풀이 피로) */
   visits: Record<Side, number>;
+  /** 보좌진에게 물어 안 위치 — 그날, 그 시각까지 (의원회관 장치) */
+  seen?: { day: number; until: number };
 }
 
 export interface PromiseEntry {
@@ -1671,6 +1689,10 @@ export type Command =
   | { type: 'attend'; slotId: string }
   | { type: 'meeting'; index: number }
   | { type: 'visit'; memberId: string; approach: string; billId?: string; promiseKind?: string }
+  /** 보좌진에게 의원 위치 묻기 (의원회관 장치) */
+  | { type: 'askAide'; memberId: string }
+  /** 시간 모드: 일 없이 다른 장소로 옮겨 가기 */
+  | { type: 'walk'; place: string }
   | { type: 'keepPromise'; promiseId: string }
   | { type: 'campaign'; region: string }
   | { type: 'budget'; askId: string; put: boolean }

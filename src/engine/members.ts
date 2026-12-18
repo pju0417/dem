@@ -23,7 +23,7 @@ function log(s: GameState, text: string, side?: Side, tone?: 'good' | 'bad' | 'n
 }
 import { clamp } from './rules';
 export { memberSwing } from './rules';
-import { canSpend, hhmm, REGION, spend, travelTime, type TimeCost } from './clock';
+import { canSpend, hhmm, placeOf, REGION, spend, travelTime, type TimeCost } from './clock';
 
 export const membersOn = (sc: Scenario) => !!sc.members?.length && !!sc.memberRules;
 
@@ -182,12 +182,78 @@ export function memberPlace(sc: Scenario, s: GameState, m: MemberConfig, at: num
   return p === 'region' ? REGION + m.region : p;
 }
 
+/** 이 시각 이 의원의 일정 한 칸 — 장소와 그 칸이 끝나는 시각 (일정 사이 빈 시간은 의원회관) */
+export function memberBlock(sc: Scenario, s: GameState, m: MemberConfig, at: number): { place: string; until: number } {
+  const day = memberDay(sc, s, m);
+  const b = day.find((x) => at >= x.from && at < x.to);
+  const raw = b ? b.place : 'annex';
+  const until = b ? b.to : Math.min(...day.filter((x) => x.from > at).map((x) => x.from), 24 * 60 + 120);
+  return { place: raw === 'region' ? REGION + m.region : raw, until };
+}
+
+// ── 의원회관과 보좌진 ──
+
+export const annexOn = (sc: Scenario) => !!sc.clock && !!sc.memberRules?.annex;
+
+/** 플레이어가 지금 이 의원이 어디 있는지 아는가 — 같은 곳에 있거나, 보좌진에게 물어 그 일정이 아직 안 끝났거나 */
+export function whereKnown(sc: Scenario, s: GameState, m: MemberConfig): boolean {
+  if (!annexOn(sc)) return true;
+  if (!s.clock || !s.members) return false;
+  const now = s.clock.now;
+  if (memberPlace(sc, s, m, now) === s.clock.place) return true;
+  const seen = s.members[m.id]?.seen;
+  return !!seen && seen.day === s.day && now < seen.until;
+}
+
+/** 층별 방 — 지금 불이 켜져 있나(의원이 방에 있나)는 의원회관에 있을 때만 보인다 */
+export function annexFloors(sc: Scenario, s: GameState): { floor: number; rooms: { m: MemberConfig; lit?: boolean }[] }[] {
+  const a = sc.memberRules?.annex;
+  if (!a || !sc.members) return [];
+  const inside = s.clock?.place === a.place;
+  const now = s.clock?.now ?? 0;
+  return a.floors.map((floor) => ({
+    floor,
+    rooms: sc.members!
+      .filter((m) => roomFloor(m) === floor)
+      .sort((x, y) => (x.room ?? '').localeCompare(y.room ?? ''))
+      .map((m) => ({ m, lit: inside ? memberPlace(sc, s, m, now) === a.place : undefined })),
+  }));
+}
+
+/** 방 번호의 층 — 「512」 → 5, 「1003」 → 10 */
+export const roomFloor = (m: MemberConfig) => (m.room ? Math.floor(Number(m.room) / 100) : 0);
+
+export function canAskAide(sc: Scenario, s: GameState, memberId: string): boolean {
+  const a = sc.memberRules?.annex;
+  const m = memberById(sc, memberId);
+  if (!a || !m || s.phase !== 'strategy' || !s.clock || !playerVisits(sc, s)) return false;
+  if (whereKnown(sc, s, m)) return false;
+  return canSpend(sc, s, { work: a.askMinutes, travel: 0, total: a.askMinutes });
+}
+
+/** 보좌진에게 묻기 — 전화 몇 통. 지금 있는 곳과 그 일정이 끝나는 시각을 안다(이동 중이면 다음 행선지까지) */
+export function askAide(sc: Scenario, s: GameState, memberId: string): boolean {
+  if (!canAskAide(sc, s, memberId)) return false;
+  const a = sc.memberRules!.annex!;
+  const m = memberById(sc, memberId)!;
+  const from = s.log.length;
+  const now = s.clock!.now + a.askMinutes;
+  const b = memberBlock(sc, s, m, now);
+  const next = b.place === 'transit' ? memberBlock(sc, s, m, b.until) : undefined;
+  s.members![m.id].seen = { day: s.day, until: next ? next.until : b.until };
+  const where = b.place === 'transit' ? `이동 중 — ${hhmm(b.until)}쯤 ${placeOf(sc, s, next!.place).name} 도착` : `${placeOf(sc, s, b.place).name} (${hhmm(b.until)}까지)`;
+  log(s, `보좌진: ${memberLabel(sc, m)} 의원은 지금 ${where}`, s.playerSide);
+  spend(sc, s, { work: a.askMinutes, travel: 0, total: a.askMinutes }, from);
+  return true;
+}
+
 /** 지금 찾아가면 닿는가 — 도착했을 때도 같은 자리에 있어야 */
-export function reachMember(sc: Scenario, s: GameState, m: MemberConfig): { place: string; travel: number; ok: boolean; why?: string } {
+export function reachMember(sc: Scenario, s: GameState, m: MemberConfig, assumeKnown = false): { place: string; travel: number; ok: boolean; why?: string } {
   if (!sc.clock) return { place: '', travel: 0, ok: true }; // AP 모드: 어디 있든 닿는다
   const now = s.clock?.now ?? 0;
   const here = memberPlace(sc, s, m, now);
   if (!s.clock) return { place: here, travel: 0, ok: false, why: '시간 모드 아님' };
+  if (!assumeKnown && !whereKnown(sc, s, m)) return { place: here, travel: 0, ok: false, why: '어디 계신지 모름 — 보좌진에게 물어보거나 의원회관에 가 보기' };
   if (here === 'transit') return { place: here, travel: 0, ok: false, why: '이동 중 — 연락이 닿지 않음' };
   const travel = travelTime(sc.clock!, s.clock.place, here);
   const later = memberPlace(sc, s, m, now + travel);
@@ -252,8 +318,8 @@ export const promiseKindsOn = (sc: Scenario, s: GameState, side: Side, m: Member
   return promiseKindsBy(sc, s, side).filter((k) => !k.to || k.to.includes(tie));
 };
 
-export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: MemberApproach): TimeCost {
-  const r = reachMember(sc, s, m);
+export function visitCost(sc: Scenario, s: GameState, m: MemberConfig, a: MemberApproach, assumeKnown = false): TimeCost {
+  const r = reachMember(sc, s, m, assumeKnown);
   return { work: a.minutes, travel: r.travel, total: a.minutes + r.travel, to: r.place };
 }
 
@@ -305,19 +371,23 @@ export function visitChance(sc: Scenario, s: GameState, side: Side, m: MemberCon
 }
 
 /** 플레이어가 지금 이렇게 찾아갈 수 있나 */
-export function canVisit(sc: Scenario, s: GameState, memberId: string, approachId: string, billId?: string, promiseKind?: string): boolean {
+export function canVisit(sc: Scenario, s: GameState, memberId: string, approachId: string, billId?: string, promiseKind?: string, assumeKnown = false): boolean {
   if (s.phase !== 'strategy' || !membersOn(sc) || (sc.clock && !s.clock) || !playerVisits(sc, s)) return false;
   const m = memberById(sc, memberId);
   const a = approachById(sc, approachId);
   if (!m || !a) return false;
   const ms = s.members![m.id];
   if (ms.metToday.includes(s.playerSide)) return false;
-  if (!reachMember(sc, s, m).ok) return false;
+  if (!reachMember(sc, s, m, assumeKnown).ok) return false;
   if (a.kind !== 'chat') {
     if (!billId || !canAskOn(sc, s, s.playerSide, m.id, billId)) return false;
     if (a.kind === 'promise' && !promiseKindsOn(sc, s, s.playerSide, m).some((k) => k.id === promiseKind)) return false;
   }
-  return sc.clock ? canSpend(sc, s, visitCost(sc, s, m, a)) : (a.ap ?? 1) <= s.ap;
+  if (!sc.clock) return (a.ap ?? 1) <= s.ap;
+  const c = visitCost(sc, s, m, a, assumeKnown);
+  // 모른 채로 본다면(시뮬) 묻는 시간까지
+  const ask = assumeKnown && !whereKnown(sc, s, m) ? sc.memberRules!.annex!.askMinutes : 0;
+  return canSpend(sc, s, { ...c, total: c.total + ask });
 }
 
 /** 만나서 일어나는 일 (플레이어·AI 공통). 성공 여부를 돌려준다 */

@@ -208,3 +208,25 @@ export function closeClock(sc: Scenario, s: GameState, onAttend?: (f: FixedSlot)
     } else miss(s, f);
   }
 }
+
+/** 일 없이 옮겨 가기 — 장소 목록에 있는 곳(또는 내 집무실)으로, 이동 시간만 쓴다 */
+export function walkCost(sc: Scenario, s: GameState, place: string): TimeCost {
+  const travel = s.clock ? travelTime(sc.clock!, s.clock.place, place) : 0;
+  return { work: 0, travel, total: travel, to: place };
+}
+
+export function canWalk(sc: Scenario, s: GameState, place: string): boolean {
+  if (s.phase !== 'strategy' || !sc.clock || !s.clock || s.clock.place === place) return false;
+  const known = sc.clock.places.some((p) => p.id === place) || (place === 'office' && !!roleById(sc, s.playerRole)?.home);
+  return known && canSpend(sc, s, walkCost(sc, s, place));
+}
+
+export function walk(sc: Scenario, s: GameState, place: string): boolean {
+  if (!canWalk(sc, s, place)) return false;
+  const from = s.log.length;
+  const p = placeOf(sc, s, place);
+  log(s, `${p.glyph} ${p.name}(으)로 이동`, s.playerSide);
+  s.log[s.log.length - 1].offRecord = true;
+  spend(sc, s, walkCost(sc, s, place), from);
+  return true;
+}

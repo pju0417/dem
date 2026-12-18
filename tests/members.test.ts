@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
-  aiVisits, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
+  aiVisits, annexFloors, canAskAide, canWalk, roomFloor, walkCost, whereKnown, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
   canKeep, canVisit, forecastBill, memberById, promiseKindsOn, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
   type GameState, type Scenario, type Side,
 } from '../src/engine';
@@ -21,9 +21,16 @@ function toStrategy(s: GameState, on: Scenario = sc): GameState {
   return s;
 }
 
-const game = (role: string, seed = 3) => {
+/** 보좌진에게 다 물어본 셈 — 위치 찾기와 상관없는 테스트용 */
+const knowAll = (s: GameState) => {
+  for (const ms of Object.values(s.members ?? {})) ms.seen = { day: s.day, until: 9999 };
+  return s;
+};
+
+const game = (role: string, seed = 3, reveal = true) => {
   const r = sc.roles!.find((x) => x.id === role)!;
-  return toStrategy(createGame(sc, r.side, seed, { role }));
+  const s = toStrategy(createGame(sc, r.side, seed, { role }));
+  return reveal ? knowAll(s) : s;
 };
 
 const nextDay = (s: GameState) => toStrategy(reduce(sc, reduce(sc, s, { type: 'endStrategy' }), { type: 'nextDay' }));
@@ -412,5 +419,76 @@ describe('장을 넘는 약속', () => {
     expect(budgetCovers(sc, s, 'opposition', m.region)).toBe(false);
     s.budget!.notes.opposition = [m.region];
     expect(budgetCovers(sc, s, 'opposition', m.region)).toBe(true);
+  });
+});
+
+describe('의원회관과 보좌진에게 묻기', () => {
+  const a = rules.annex!;
+
+  it('24명 모두 방이 있고, 방 번호가 겹치지 않으며, 층은 설정에 있다', () => {
+    const rooms = sc.members!.map((m) => m.room!);
+    expect(rooms.every(Boolean)).toBe(true);
+    expect(new Set(rooms).size).toBe(rooms.length);
+    for (const m of sc.members!) expect(a.floors).toContain(roomFloor(m));
+    expect(sc.clock!.places.map((p) => p.id)).toContain(a.place);
+  });
+
+  it('처음엔 어디 있는지 모른다 — 다른 곳에 있는 의원은 찾아갈 수 없다', () => {
+    const s = game('r_floor', 5, false);
+    const far = sc.members!.find((m) => memberPlace(sc, s, m, s.clock!.now) !== s.clock!.place)!;
+    expect(whereKnown(sc, s, far)).toBe(false);
+    expect(canVisit(sc, s, far.id, 'chat')).toBe(false);
+    expect(reachMember(sc, s, far).why).toContain('모름');
+  });
+
+  it('보좌진에게 물으면 5분이 들고, 그 일정이 끝날 때까지 안다', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = game('r_floor', seed, false);
+      const m = sc.members!.find((x) => !whereKnown(sc, s, x) && memberPlace(sc, s, x, s.clock!.now + a.askMinutes) !== 'transit');
+      if (!m || !canAskAide(sc, s, m.id)) continue;
+      const t = reduce(sc, s, { type: 'askAide', memberId: m.id });
+      expect(t.clock!.now).toBe(s.clock!.now + a.askMinutes);
+      expect(t.clock!.place).toBe(s.clock!.place);
+      expect(whereKnown(sc, t, m)).toBe(true);
+      expect(t.log[t.log.length - 1].text).toContain('보좌진');
+      expect(t.log[t.log.length - 1].offRecord).toBe(true);
+      // 이미 알면 다시 묻지 않는다
+      expect(canAskAide(sc, t, m.id)).toBe(false);
+      // 그 일정이 끝나면 다시 모른다
+      const later = { ...t, clock: { ...t.clock!, now: t.members![m.id].seen!.until } };
+      if (memberPlace(sc, later, m, later.clock.now) !== later.clock.place) expect(whereKnown(sc, later, m)).toBe(false);
+      return;
+    }
+    throw new Error('물어볼 의원이 없음');
+  });
+
+  it('의원회관에 가면 불 켜진 방(지금 방에 있는 의원)이 보이고, 그 의원은 바로 찾아갈 수 있다', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = game('o_floor', seed, false);
+      expect(annexFloors(sc, s).every((f) => f.rooms.every((r) => r.lit === undefined || s.clock!.place === a.place))).toBe(true);
+      if (!canWalk(sc, s, a.place)) continue;
+      const t = reduce(sc, s, { type: 'walk', place: a.place });
+      expect(t.clock!.place).toBe(a.place);
+      expect(t.clock!.now).toBe(s.clock!.now + walkCost(sc, s, a.place).travel);
+      const floors = annexFloors(sc, t);
+      expect(floors.map((f) => f.floor)).toEqual(a.floors);
+      const lit = floors.flatMap((f) => f.rooms).filter((r) => r.lit);
+      if (!lit.length) continue;
+      for (const r of lit) expect(whereKnown(sc, t, r.m)).toBe(true);
+      expect(reachMember(sc, t, lit[0].m).travel).toBe(0);
+      return;
+    }
+    throw new Error('불 켜진 방이 없음');
+  });
+
+  it('묻기·이동은 rng를 쓰지 않는다', () => {
+    const s = game('r_floor', 2, false);
+    const m = sc.members!.find((x) => canAskAide(sc, s, x.id))!;
+    expect(reduce(sc, s, { type: 'askAide', memberId: m.id }).rngState).toBe(s.rngState);
+  });
+
+  it('의원회관 장치가 없는 판(탄핵 정국)은 위치를 따지지 않는다', () => {
+    const s4 = getScenario('s04-impeachment');
+    expect(s4.memberRules?.annex).toBeUndefined();
   });
 });
