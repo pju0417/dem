@@ -155,6 +155,8 @@ export interface Action {
   roles?: string[];
   /** 비공개(불법·편법) 행동 — 효과는 즉시, 저녁마다 risk 확률로 발각 */
   covert?: CovertSpec;
+  /** 상대 AI는 쓰지 않는다 — 현실에서 사실상 없는 일(예: 의원 금품 회유). 플레이어 선택지로만 남는다 */
+  aiSkip?: boolean;
   /** 이슈 보드에 이 이슈를 띄운다 (가짜뉴스 등, spawnOnly 이슈) */
   spawnIssue?: string;
   /** 내 진영을 겨냥한 이슈들의 열기를 n만큼 식힌다 (물타기) */
@@ -690,6 +692,8 @@ export interface SurpriseCard {
   request?: boolean;
   /** 같은 요청이 다시 오기까지 걸리는 날 (기본 3) */
   again?: number;
+  /** 감독이 뽑지 않는다 — 엔진이 부를 때만 온다(국정조사 요구 → 조사계획서 승인 등) */
+  triggered?: boolean;
 }
 
 /**
@@ -750,6 +754,8 @@ export interface DirectorState {
   /** 요청이 마지막으로 온 날, 요청별로 온 날 */
   requestDay?: number;
   requestSeen?: Record<string, number>;
+  /** 엔진이 부른 돌발(`triggered` 카드) — 다음 전략 회의에 먼저 온다 */
+  queued?: string[];
 }
 
 /** ── 의원 명부 ── 실명 없이 직함·선수·권역으로만 부른다 */
@@ -1103,6 +1109,20 @@ export interface HearingConfig {
   forceAppoint: Effect[];
   forcePerPoint: Effect[];
   impeachment?: ImpeachConfig;
+  inquiry?: InquiryConfig;
+}
+/**
+ * 국정조사 요구 — 재적 4분의 1이면 성립. 조사계획서 승인은 다음 날 본회의(다수당 손)에서 — 돌발 카드(`card`, `triggered`)로 양쪽에 온다.
+ * 과반이 안 되는 견제 쪽이 질 게 뻔한 탄핵소추 대신 쓰는 길.
+ */
+export interface InquiryConfig {
+  fromDay: number;
+  lastDay: number;
+  minutes: number;
+  /** 요구 정족수 (재적 1/4) */
+  proposeSeats: number;
+  /** 다음 날 오는 조사계획서 카드 id */
+  card: string;
 }
 /** 공직자 탄핵소추 — 임명된 국무위원을 대상으로. 재적 1/3 발의, 과반 의결, 무기명. 헌재 심판은 회기 뒤 */
 export interface ImpeachConfig {
@@ -1118,6 +1138,8 @@ export interface ImpeachConfig {
   defect: { base: number; perPoint: number; unityPivot: number; whip: number; appeal: number };
   /** 협력정당이 찬성으로 도는 흠 점수 */
   allyAt: number;
+  /** 견제 쪽 AI는 예상 찬성이 의결 정족수 − aiMargin 이상일 때만 발의(없으면 제한 없음). 모자라면 국정조사 요구(`inquiry`)로 */
+  aiMargin?: number;
   /** 무소속·기타 찬성 비율 */
   independentShare: number;
   /** 이탈표 호소(견제 쪽)·표 단속(정부 쪽) (분) */
@@ -1169,6 +1191,7 @@ export interface ImpeachState {
 export interface HearingState {
   nominees: Record<string, NomineeState>;
   impeach?: ImpeachState;
+  inquiry?: { nomineeId: string; day: number };
 }
 
 /**
@@ -1826,6 +1849,7 @@ export type Command =
   | { type: 'hearingReport'; nomineeId: string; adopt: boolean }
   | { type: 'hearingDecide'; nomineeId: string; appoint: boolean }
   | { type: 'impeach'; nomineeId: string }
+  | { type: 'inquiry'; nomineeId: string }
   | { type: 'impeachRally' }
   | { type: 'caseDraft'; groundId: string; on: boolean }
   | { type: 'caseProbe'; groundId: string }

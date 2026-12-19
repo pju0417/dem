@@ -63,19 +63,26 @@ describe('예산 정국 진행', () => {
   });
 
   it('기한까지 합의하면 법정 기한 안 합의 처리 — 양쪽 정당성이 오른다', () => {
-    let s = toDay(sc, 'r_floor', bc.deadlineDay, 6); // 시드 — AI의 금품 회유가 발각되는 판은 정당성이 따로 깎이므로 피한다
-    s.budget!.table = ['R1', 'R3', 'O1', 'O3'];
-    const legit = { ...s.world.legitimacy };
-    s = reduce(sc, s, { type: 'endStrategy' });
-    s = reduce(sc, s, { type: 'nextDay' });
-    expect(s.flags.budgetOnTime).toBe(true);
-    s = toStrategy(s);
-    s.budget!.table = ['R1', 'R3', 'O1', 'O3'];
-    s = reduce(sc, s, { type: 'endStrategy' });
-    s = reduce(sc, s, { type: 'nextDay' });
-    expect(s.phase).toBe('ended');
-    expect(s.budget!.result).toBe('agreed');
-    expect(s.world.legitimacy.opposition).toBeGreaterThan(legit.opposition);
+    // 같은 판(시드)에서 합의한 경우와 기한을 넘겨 원안을 단독 처리한 경우를 견준다 — 그 밖의 사건(스캔들 발각 등)은 두 길에 같이 든다
+    const finish = (table: string[]) => {
+      let s = toDay(sc, 'r_floor', bc.deadlineDay);
+      s.budget!.table = [...table];
+      s = reduce(sc, s, { type: 'endStrategy' });
+      s.budget!.table = [...table];
+      s = reduce(sc, s, { type: 'nextDay' });
+      s = toStrategy(s);
+      if (!s.budget!.late) s.budget!.table = [...table];
+      s = reduce(sc, s, { type: 'endStrategy' });
+      return reduce(sc, s, { type: 'nextDay' });
+    };
+    const agreed = finish(['R1', 'R3', 'O1', 'O3']);
+    expect(agreed.flags.budgetOnTime).toBe(true);
+    expect(agreed.phase).toBe('ended');
+    expect(agreed.budget!.result).toBe('agreed');
+    const solo = finish(['R1', 'R2', 'R3']);
+    expect(solo.budget!.result).toBe('solo');
+    expect(agreed.world.legitimacy.opposition).toBeGreaterThan(solo.world.legitimacy.opposition);
+    expect(agreed.world.legitimacy.ruling).toBeGreaterThan(solo.world.legitimacy.ruling);
   });
 
   it('기한을 넘기면 원안 자동 부의 — 야당 항목이 빠지고 테이블이 닫힌다, 표결은 여당 주도', () => {

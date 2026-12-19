@@ -72,7 +72,7 @@ export function committeeMoves(sc: Scenario, s: GameState, side: Side, allow: Al
   for (let n = 0; n < max; n++) {
     let best: { a: Action; id: string; score: number } | undefined;
     for (const a of sc.actions) {
-      if (a.side !== side || (a.kind !== 'advance' && a.kind !== 'hold') || a.outOfProcedure || !allow(a)) continue;
+      if (a.side !== side || (a.kind !== 'advance' && a.kind !== 'hold') || a.outOfProcedure || a.aiSkip || !allow(a)) continue;
       for (const b of sc.bills) {
         if (!canUse(sc, s, a, side, b.id)) continue;
         const score = committeeScore(sc, s, a, side, b.id) + rng.next() * 0.5;
@@ -85,7 +85,7 @@ export function committeeMoves(sc: Scenario, s: GameState, side: Side, allow: Al
 }
 
 function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Action | undefined {
-  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && allow(a) && canUse(sc, s, a, side));
+  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && !a.aiSkip && allow(a) && canUse(sc, s, a, side));
   let best: Action | undefined;
   let bestScore = 4;
   for (const a of cands) {
@@ -124,7 +124,7 @@ export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng, op
   }
   // 비공개 행동: 상대 AP(플레이어 AP)를 건드리는 행동은 제외
   const covert = opts.covert === false ? [] : sc.actions.filter(
-    (a) => a.side === side && a.covert && allow(a) && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
+    (a) => a.side === side && a.covert && !a.aiSkip && allow(a) && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
   );
   if (covert.length && rng.chance(0.1)) {
     const a = covert[Math.floor(rng.next() * covert.length)];

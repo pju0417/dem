@@ -1,6 +1,6 @@
 import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note } from './budget';
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
-import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, probe, rally, report } from './hearing';
+import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, inquire, probe, rally, report } from './hearing';
 import { initCommittee, morningCommittee } from './committee';
 import { aiCaseDay, argue, call, caseNight, delay, draft, file, initCase, probe as caseProbe } from './impeachCase';
 import { electionNight } from './election';
@@ -497,6 +497,10 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!impeach(sc, s, cmd.nomineeId)) return prev;
       break;
     }
+    case 'inquiry': {
+      if (!inquire(sc, s, cmd.nomineeId)) return prev;
+      break;
+    }
     case 'impeachRally': {
       if (!rally(sc, s)) return prev;
       break;
@@ -558,7 +562,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
         openMeeting(sc, s, f, rng);
         if (s.meeting) chooseMeeting(sc, s, undefined, rng);
       });
-      closeSurprise(sc, s);
+      closeSurprise(sc, s, rng);
       if (player === 'ruling') oppositionAiTurn(sc, s, rng);
       aiCampaigns(sc, s);
       aiBudgetDay(sc, s);

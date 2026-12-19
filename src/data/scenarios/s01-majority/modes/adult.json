@@ -7253,6 +7253,161 @@
           "ruling": 3,
           "opposition": 3
         }
+      },
+      {
+        "id": "X_inquiry",
+        "title": "국정조사 요구 — 조사계획서 본회의로",
+        "kind": "국회",
+        "glyph": "🔎",
+        "triggered": true,
+        "window": [
+          600,
+          840
+        ],
+        "respondWithin": 240,
+        "body": {
+          "ruling": "야당이 어제 낸 국정조사 요구서가 성립했습니다(재적 4분의 1). 오늘 본회의에 조사계획서가 올라옵니다 — 승인 여부는 과반을 가진 우리 손에 있습니다.",
+          "opposition": "어제 낸 국정조사 요구서가 성립했습니다. 오늘 본회의에서 여당이 조사계획서를 어떻게 처리할지가 관건입니다. 우리는 무엇을 앞세울까요?"
+        },
+        "choices": {
+          "ruling": [
+            {
+              "label": "조사계획서를 승인한다 — 사흘 조사를 받는다",
+              "tone": "unity",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ],
+              "minutes": 30,
+              "log": "조사계획서 승인 — 「피할 이유가 없다」"
+            },
+            {
+              "label": "범위·증인을 좁혀 승인한다",
+              "tone": "principle",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 30,
+              "log": "조사계획서를 범위를 좁혀 승인"
+            },
+            {
+              "label": "본회의에서 부결시킨다",
+              "tone": "attack",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -2
+                }
+              ],
+              "minutes": 0,
+              "log": "조사계획서 부결 — 「정치 공세용 국조」"
+            }
+          ],
+          "opposition": [
+            {
+              "label": "증인 명단을 내고 조사 착수를 촉구한다",
+              "tone": "principle",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "민생 현안 조사와 묶어 내건다",
+              "tone": "livelihood",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 3
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -2
+                }
+              ],
+              "minutes": 30
+            },
+            {
+              "label": "「방탄 국회」라고 규탄한다",
+              "tone": "attack",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 3
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 1
+                }
+              ],
+              "minutes": 0
+            }
+          ]
+        },
+        "silence": {
+          "ruling": 2,
+          "opposition": 0
+        }
       }
     ],
     "director": {
@@ -8562,7 +8717,15 @@
               "delta": 2
             }
           ]
-        }
+        },
+        "aiMargin": 5
+      },
+      "inquiry": {
+        "fromDay": 12,
+        "lastDay": 14,
+        "minutes": 60,
+        "proposeSeats": 75,
+        "card": "X_inquiry"
       }
     },
     "publicMood": {

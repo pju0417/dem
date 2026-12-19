@@ -617,6 +617,7 @@ for (const sc of variants) {
             add(st.stage === 'withdrawn' ? '철회·경질' : st.forced ? '보고서 없이 임명' : '임명');
             hear['흠'] = (hear['흠'] ?? 0) + (st.verdict ?? 0);
           }
+          if (s.hearing.inquiry) add('국정조사 요구');
           if (s.hearing.impeach) add(`탄핵 ${s.hearing.impeach.result}${s.hearing.impeach.court ? `·${s.hearing.impeach.court}` : ''}`);
         }
         if (s.impeachCase) {
