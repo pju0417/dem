@@ -245,6 +245,28 @@ describe('탄핵 정국 — 헌재', () => {
   });
 });
 
+describe('탄핵 정국 — 현실성 (5-4.18)', () => {
+  it('날마다 실제 시기 표시가 있고, 총선·선고 날과 맞는다', () => {
+    expect(sc.dayLabels).toHaveLength(sc.days);
+    expect(sc.dayLabels![sc.election!.day - 1]).toContain('총선');
+    expect(sc.dayLabels![cfg.court.day - 1]).toContain('선고');
+  });
+  it('당론이 찬성이어도 끝까지 찬성하지 않는 의원이 남는다 (표 단속이 없으면)', () => {
+    const s = clone(start(P));
+    s.impeachCase!.allyLine = 'yes';
+    s.parties[P].gauges.unity = 100;
+    s.impeachCase!.push = { yes: 0, no: 0 };
+    const f = caseForecast(sc, s);
+    const h = cfg.vote.holdouts!;
+    expect(f.parts.defect).toBeGreaterThanOrEqual(Math.round(s.parties[P].seats * h.own!));
+    expect(f.parts.ally).toBeLessThanOrEqual(Math.round(s.parties.ally.seats * (1 - h.ally!)));
+  });
+  it('2004년 SNS는 없었다 — 글 올리기는 홈페이지·게시판', () => {
+    for (const id of ['r_sns', 'o_sns']) expect(sc.actions.find((a) => a.id === id)!.label).toContain('홈페이지');
+    expect(JSON.stringify(sc.actions) + JSON.stringify(sc.issues ?? [])).not.toMatch(/SNS|"sns"/);
+  });
+});
+
 describe('탄핵 정국 — 총선', () => {
   it('총선 의석 합은 새 재적과 같고, 재적이 바뀐다', () => {
     const s = clone(start(D));
@@ -397,7 +419,7 @@ describe('탄핵 정국 — 역할(국무총리·바른길당 대표)', () => {
     const base = caseForecast(sc, s).parts.ally;
     const yes = act(s, 'a_yes');
     expect(yes.impeachCase!.allyLine).toBe('yes');
-    expect(caseForecast(sc, yes).parts.ally).toBe(Math.round(s.parties.ally.seats * 0.9));
+    expect(caseForecast(sc, yes).parts.ally).toBe(Math.round(s.parties.ally.seats * cfg.allyLineShare!.yes));
     const no = act(s, 'a_no');
     expect(no.impeachCase!.allyLine).toBe('no');
     expect(caseForecast(sc, no).parts.ally).toBeLessThan(base);

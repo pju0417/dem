@@ -402,6 +402,8 @@ export interface Scenario {
   tutorial?: TutorialPage[];
   /** 무대 배너의 한 줄 설명을 시나리오에 맞게 바꾼다 (없으면 기본 설명) */
   venueBlurbs?: Partial<Record<Venue, string>>;
+  /** 날마다 실제로 치면 언제쯤인지 (index = 날 − 1, 예: 「3월 둘째 주」) — 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 보고에 함께 보인다 */
+  dayLabels?: string[];
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
@@ -1138,7 +1140,11 @@ export interface ImpeachCaseConfig {
   /** 행동력 — 사유 넣기·빼기, 사실 확인, 발의, 표결 요구, 지연, 변론 */
   ap: { draft: number; probe: number; file: number; call: number; delay: number; argue: number };
   /** 표 계산: 소추 측 이탈 = base + (unityPivot − 결속)/4 − 명분×pullK. 협력정당 찬성률 = allyBase + (50 − 관계)/100 + 명분×allyPull */
-  vote: { base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number };
+  vote: {
+    base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number;
+    /** 당론이 찬성이어도 끝까지 찬성하지 않는(반대·불참) 최소 비율 — 소추 측 own, 협력정당 ally. 표 단속(⚠ crossed)이면 적용하지 않는다 */
+    holdouts?: { own?: number; ally?: number };
+  };
   /** 방어 측 합법 지연(의사진행발언 등)이 오늘 밤 표결을 미룰 확률 */
   delayChance: number;
   /** 지연이 이미 n번 성공했을 때 다음 지연의 성공 확률 [첫 번째, 두 번째, …] — 마지막 값을 이어 쓴다. 없으면 늘 delayChance */

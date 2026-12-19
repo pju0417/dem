@@ -70,12 +70,13 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
   const strength = caseStrength(sc, s);
   const pressure = !!st.crossed?.[P];
   const p = s.parties[P];
-  const defect = pressure ? 0 : Math.max(0, Math.round(v.base + (v.unityPivot - p.gauges.unity) / 4 - strength * v.pullK));
+  const hold = pressure ? undefined : v.holdouts;
+  const defect = pressure ? 0 : Math.max(Math.round(p.seats * (hold?.own ?? 0)), Math.round(v.base + (v.unityPivot - p.gauges.unity) / 4 - strength * v.pullK));
   // 협력정당 관계는 여당과의 관계 — 소추 측이 야당이면 관계가 낮을수록 찬성
   const rel = s.world.allyRelation;
   const lean = P === 'opposition' ? (50 - rel) / 100 : (rel - 50) / 100;
   const line = st.allyLine && st.allyLine !== 'free' ? (cfg.allyLineShare ?? { yes: 0.9, no: 0.1 })[st.allyLine] : undefined;
-  const allyShare = clamp(((line ?? v.allyBase + lean + strength * v.allyPull) + (pressure ? 0.15 : 0)) * 100) / 100;
+  const allyShare = Math.min(1 - (hold?.ally ?? 0), clamp(((line ?? v.allyBase + lean + strength * v.allyPull) + (pressure ? 0.15 : 0)) * 100) / 100);
   const ally = Math.round(s.parties.ally.seats * allyShare);
   const n = s.parties.independent.seats;
   let independent = Math.round(n * v.independentShare);

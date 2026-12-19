@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, dayLabel, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -44,11 +44,12 @@ const PHASES: { key: Phase; label: string }[] = [
 ];
 
 /** 오늘 — DAY n/N · 단계를 한 칩으로 */
-function DayChip({ s, days, color }: { s: GameState; days: number; color: string }) {
+function DayChip({ s, days, color, when }: { s: GameState; days: number; color: string; when?: string }) {
   const phase = PHASES.find((p) => p.key === s.phase)?.label ?? '';
   return (
-    <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days} ${phase}`}>
+    <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days}${when ? ` ${when}` : ''} ${phase}`} title={when}>
       <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+      {when && <span className="hidden font-bold opacity-85 sm:inline">· {when}</span>}
       <span className="hidden font-bold opacity-85 lg:inline">· {phase}</span>
     </span>
   );
@@ -256,7 +257,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <div className="relative px-5 py-3" data-testid="newspaper">
               <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
                 <span className="font-serif text-xl font-black tracking-[0.25em] text-[#efe4cc]">조간 일보</span>
-                <span className="text-xs font-bold text-[#d8cbb0]">임시회 DAY {s.day} · 아침</span>
+                <span className="text-xs font-bold text-[#d8cbb0]">임시회 DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침</span>
               </div>
               {s.day > 1 && s.headlines.length > 0 ? (
                 <ul className="mt-1.5 space-y-0.5 font-serif text-[13px] leading-snug text-[#efe4cc]">
@@ -270,7 +271,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
             <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
             <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-black tracking-[0.2em] text-lamp backdrop-blur">
-              DAY {s.day} · 아침 브리핑
+              DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침 브리핑
             </div>
             <h2 className="absolute inset-x-5 bottom-3 text-2xl font-black leading-tight text-white drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)] sm:text-3xl">{ev.title}</h2>
           </Art>
@@ -343,7 +344,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <span className="flex items-center gap-1.5 rounded bg-bad px-2 py-0.5 text-xs font-black text-white">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE
           </span>
-          <span className="rounded bg-black/60 px-2 py-0.5 text-xs font-black tracking-widest text-lamp">DAY {s.day} · 저녁 뉴스</span>
+          <span className="rounded bg-black/60 px-2 py-0.5 text-xs font-black tracking-widest text-lamp">DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 저녁 뉴스</span>
         </div>
         <div className="absolute inset-x-0 bottom-0 border-l-4 border-lamp bg-black/75 px-5 py-3">
           <h2 className="text-xl font-black leading-snug text-white sm:text-2xl">{s.headlines[0] ?? '조용한 하루'}</h2>
@@ -723,7 +724,7 @@ export function Main() {
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
           <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp lg:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
-          <DayChip s={s} days={sc.days} color={me.color} />
+          <DayChip s={s} days={sc.days} color={me.color} when={dayLabel(sc, s.day)} />
           <ChapterTag sc={sc} s={s} />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <ApprovalBoard sc={sc} s={s} />

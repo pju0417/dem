@@ -209,8 +209,8 @@
   {
     "id": "I4",
     "title": "「가결 뒤 의원 만세」 영상 확산",
-    "summary": "표결 직후 일부 의원이 환호하는 영상이 SNS에서 퍼지고 있다.",
-    "outlet": "sns",
+    "summary": "표결 직후 일부 의원이 환호하는 영상이 인터넷 게시판과 방송 다시보기로 퍼지고 있다.",
+    "outlet": "online",
     "against": "opposition",
     "heat": 1,
     "dayRange": [

@@ -6,6 +6,20 @@
   "motif": "2004년 대통령 탄핵소추 — 발의·가결·총선·헌재 기각",
   "totalSeats": 271,
   "days": 12,
+  "dayLabels": [
+    "2월 넷째 주",
+    "3월 첫째 주",
+    "3월 첫째 주 말",
+    "3월 둘째 주 초",
+    "3월 둘째 주",
+    "3월 둘째 주 말",
+    "3월 하순",
+    "4월 초",
+    "4월 중순 · 총선",
+    "4월 하순",
+    "5월 초",
+    "5월 중순 · 선고"
+  ],
   "apPerDay": 3,
   "floorSlotsPerDay": 1,
   "playableSides": [
@@ -1317,7 +1331,11 @@
       "allyBase": 0.3,
       "allyPull": 0.03,
       "independentShare": 0.6,
-      "noise": 3
+      "noise": 3,
+      "holdouts": {
+        "own": 0.03,
+        "ally": 0.2
+      }
     },
     "delayChance": 0.55,
     "delayChances": [
@@ -1513,7 +1531,7 @@
       }
     },
     "allyLineShare": {
-      "yes": 0.9,
+      "yes": 0.8,
       "no": 0.1
     },
     "allyLineEffects": {

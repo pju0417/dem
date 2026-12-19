@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import {
   availableTalks, briefEffects, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, scoreGeneric, stanceAllows, committeeScore,
-  actionCost, type Action, type GameState, type Scenario, type Venue } from '../../engine';
+  actionCost, dayLabel, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { actionChips, effectChips } from '../feedback';
@@ -42,7 +42,7 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
     <Modal open={open}>
       {bill && cfg && cat && (
         <div data-testid="brief">
-          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 법안 보고 {today > 1 ? `${n}/${today}` : ''}</p>
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 법안 보고 {today > 1 ? `${n}/${today}` : ''}</p>
           <div className="mt-3 flex gap-3">
             <Art
               id={me.nonpartisan ? me.aidePortrait : `${sc.id}/brief-${side}`}
@@ -121,7 +121,7 @@ export function TeammateReport({ sc, s }: { sc: Scenario; s: GameState }) {
     <Modal open={open}>
       {role && (
         <div data-testid="teammate-report">
-          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 아침 보고</p>
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침 보고</p>
           <div className="mt-3 flex gap-3">
             <Art
               id={mate ? `${sc.id}/role-${mate.id}` : `${sc.id}/side-${s.playerSide}`}
