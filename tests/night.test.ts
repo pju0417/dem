@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, minuteOf, nightActions, nightCooling, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, nightWaitMinutes, minuteOf, nightActions, nightCooling, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -121,6 +121,31 @@ describe('시계 모드 — 흐름', () => {
     }
     // 여론은 말하는 역할에게만 보인다 — 현장 지휘관에게는 없다
     expect(cfg.tracks.find((t) => t.id === 'voice')!.roles).not.toContain('k_cmd');
+  });
+
+  it('현실 점검 반영 — 국무위원 이동은 2번, 가결 뒤 지켜보기는 15분, 지휘관 보고는 3번, 상부 전화·의장 개의는 장면으로 온다', () => {
+    const act = (id: string) => cfg.actions.find((a) => a.id === id)!;
+    expect(act('m_to_ministry').limit).toBe(2);
+    expect(act('m_to_office').limit).toBe(2);
+    expect(act('k_radio').limit).toBe(3);
+    for (const id of ['b_m_jcs', 'b_m_silent', 'b_m_peer', 'b_m_draft']) expect(cfg.beats.find((b) => b.id === id)?.roles).toEqual(['m_min']);
+    for (const id of ['b_k_report', 'b_k_power']) expect(cfg.beats.find((b) => b.id === id)?.roles).toEqual(['k_cmd']);
+    // 지휘관의 ⚠ 선택은 다른 ⚠과 같은 강도
+    const power = (cfg.beats.find((b) => b.id === 'b_k_power')!.choices as Record<string, { label: string; outOfProcedure?: boolean; effects: { path: string; delta?: number }[] }[]>).k_cmd;
+    const line = power.find((c) => c.outOfProcedure)!;
+    expect(line.label.startsWith('⚠')).toBe(true);
+    expect(line.effects.find((e) => e.path === 'night.tracks.conduct')?.delta).toBe(-35);
+    // 국무위원: 가결 전 지켜보기 10분, 가결 뒤 15분
+    let m = createGame(sc, 'ruling', 1, { role: 'm_min' });
+    m = answer(m);
+    expect(nightWaitMinutes(sc, m)).toBe(10);
+    while (!m.flags.votePassed && m.phase !== 'ended') m = answer(reduce(sc, m, { type: 'nightWait' }));
+    m = answer(m);
+    expect(nightWaitMinutes(sc, m)).toBe(15);
+    // 의원 판: 00:47 의장 개의 장면
+    let o = answer(start('opposition'));
+    while (!o.night!.beatsSeen.includes('b_speaker_open') && o.phase !== 'ended') o = answer(reduce(sc, o, { type: 'nightWait' }));
+    expect(o.night!.beatsSeen.includes('b_speaker_open') || o.flags.votePassed).toBe(true);
   });
 
   it('진영 전용 행동은 그 진영만', () => {

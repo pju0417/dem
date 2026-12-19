@@ -329,9 +329,15 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   return true;
 }
 
+/** 「지켜본다」 한 번에 흐르는 시간 — 가결 뒤 이어지는 밤(extend)에 따로 정했으면 그것 */
+export function nightWaitMinutes(sc: Scenario, s: GameState): number {
+  const ext = extendOf(sc.night!, s);
+  return ext?.waitMinutes && s.flags.votePassed ? ext.waitMinutes : sc.night!.waitMinutes;
+}
+
 export function nightWait(sc: Scenario, s: GameState) {
   nlog(s, waitLabel(sc.night!, s.night!), s.playerSide);
-  advance(sc, s, sc.night!.waitMinutes);
+  advance(sc, s, nightWaitMinutes(sc, s));
   finishIfOver(sc, s);
 }
 

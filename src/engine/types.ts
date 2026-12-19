@@ -1413,7 +1413,14 @@ export interface NightConfig {
    * 가결 뒤에도 밤이 이어지는 역할 — 표결은 기록만 하고(flags.votePassed) 계속,
    * goal 조건이 채워지면 그 결과로 끝, end 시각이 되면 timeout.
    */
-  extend?: { roles: string[]; end: string; timeoutText: string; goal: { when: Condition[]; result: string; text: string } }[];
+  extend?: {
+    roles: string[];
+    end: string;
+    timeoutText: string;
+    goal: { when: Condition[]; result: string; text: string };
+    /** 가결 뒤 「지켜본다」 한 번에 흐르는 분 — 없으면 waitMinutes */
+    waitMinutes?: number;
+  }[];
   /** 시간이 다 됐을 때 기록 */
   timeoutText: string;
   /**

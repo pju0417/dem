@@ -193,13 +193,16 @@
         "b_ch_last",
         "b_mic",
         "b_interview",
-        "b_c_interview"
+        "b_c_interview",
+        "b_speaker_open"
       ],
       "flows": [
         "f_troops",
         "f_troops_c",
         "f_voice_crowd",
-        "f_voice_lift"
+        "f_voice_lift",
+        "f_speaker",
+        "f_troops_late"
       ],
       "actions": [
         "go_assembly",
@@ -831,6 +834,12 @@
                 "reply": "카메라는 다른 사람에게로 갔어요"
               }
             ]
+          }
+        },
+        "b_speaker_open": {
+          "title": "의장 — '본회의를 시작합니다'",
+          "body": {
+            "both": "국회의장이 의장석에 올랐어요. '지금부터 본회의를 시작합니다. 결의안이 접수되고, 출석한 의원이 절반을 넘으면 바로 표결하겠습니다.' 국회 직원들이 서류를 들고 뛰어요."
           }
         }
       },

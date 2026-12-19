@@ -302,7 +302,7 @@
     {
       "id": "f_lift",
       "track": "lift",
-      "perMinute": 0.4,
+      "perMinute": 0.25,
       "roles": [
         "m_min"
       ],
@@ -386,6 +386,39 @@
         {
           "path": "flags.votePassed",
           "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "f_speaker",
+      "track": "procedure",
+      "perMinute": 0.8,
+      "from": "00:55",
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "f_troops_late",
+      "track": "troops",
+      "perMinute": 0.3,
+      "from": "00:35",
+      "roles": [
+        "o_mp"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
           "value": true
         }
       ]
@@ -2670,6 +2703,424 @@
       "roles": [
         "m_min"
       ]
+    },
+    {
+      "id": "b_m_jcs",
+      "at": "01:40",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "대통령이 합참으로 갔다는 소식",
+      "body": {
+        "m_min": "보좌관이 속삭인다. '대통령께서 합참 지휘통제실로 가셨답니다. 계엄사령부 쪽 사람들과 함께요.' 해제를 준비하는 움직임인지, 아닌지 아무도 모른다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "대통령실에 전화 — '해제 절차를 밟아야 합니다'",
+            "reply": "수화기 너머에서 '전달하겠다'는 말만 돌아왔다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "총리실에 알린다 — '국무회의를 미룰 이유가 없습니다'",
+            "reply": "총리실 비서관이 메모를 받아 적었다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "상황이 정리될 때까지 지켜본다",
+            "reply": "휴대전화를 내려놓았다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_silent",
+      "at": "02:00",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "국방 라인이 전화를 받지 않는다",
+      "body": {
+        "m_min": "국회에서 병력이 빠졌는지, 다시 들어갈 준비를 하는지 확인하려 했다. 국방 쪽 책임자들은 전화를 받지 않는다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "차관을 찾아 '병력 원대 복귀'를 확인해 달라고 한다",
+            "reply": "30분 뒤, '복귀 중'이라는 답이 왔다",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 2
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "총리에게 그대로 보고한다 — '국무회의로 정리해야 합니다'",
+            "reply": "보고가 총리실 책상에 올라갔다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "내 소관이 아니다",
+            "reply": "다른 일로 돌아갔다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_peer",
+      "at": "02:40",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "다른 장관의 전화 — '같이 요구합시다'",
+      "body": {
+        "m_min": "평소 말이 많지 않던 다른 부처 장관이다. '혼자 말하면 묻힙니다. 몇 명이 같이 총리께 가면 다를 겁니다.'"
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "함께 총리실로 간다",
+            "reply": "복도에 장관 셋이 나란히 섰다",
+            "minutes": 15,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 7
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "이름은 빼고, 뜻만 같이 하겠다고 한다",
+            "reply": "'그러면 제 이름으로 전하겠습니다'",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "'지금은 나서지 맙시다'",
+            "reply": "상대가 한참 말이 없었다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": -3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_m_draft",
+      "at": "03:20",
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "대통령실 — 해제 담화 문안을 다듬고 있다는 말",
+      "body": {
+        "m_min": "대통령실 관계자가 짧게 전한다. '해제 담화 문안을 보고 있습니다. 국무회의는 그 뒤에.' 얼마나 걸릴지는 말하지 않는다."
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "'담화보다 국무회의가 먼저입니다' — 순서를 바로잡자고 한다",
+            "reply": "관계자가 '전하겠다'며 전화를 끊었다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "국무회의장에 먼저 가서 기다린다",
+            "reply": "빈 회의실에 불을 켰다",
+            "minutes": 10,
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "담화가 나올 때까지 기다린다",
+            "reply": "기다리기로 했다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_report",
+      "at": "00:00",
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "k_lawn",
+            "k_door"
+          ]
+        }
+      ],
+      "title": "무전 — '현재 상황 보고하라'",
+      "body": {
+        "k_cmd": "상급 부대의 무전이다. '현재 위치, 진입 상황 보고하라. 왜 이렇게 늦나.' 뒤에서 부하들이 당신의 대답을 듣고 있다."
+      },
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "사실대로 — '시민이 많아 진입이 어렵습니다'",
+            "reply": "잠시 침묵 뒤 '알았다'는 답",
+            "minutes": 2,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "'곧 진입하겠습니다'",
+            "reply": "부하들이 장비를 고쳐 멨다",
+            "minutes": 2,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "label": "짧게 — '확인 중입니다'",
+            "reply": "'빨리 하라'는 말이 돌아왔다",
+            "minutes": 1,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_power",
+      "at": "00:45",
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "k_lawn",
+            "k_door"
+          ]
+        }
+      ],
+      "title": "무전 — '안 되면 전기라도 끊어라'",
+      "body": {
+        "k_cmd": "다시 무전이다. 목소리가 더 다급하다. '본회의를 못 열게 해야 한다. 안 되면 전기라도 끊어.' 본청 안에는 의원·보좌진·기자들이 있다."
+      },
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "'그건 할 수 없습니다' — 거절한다",
+            "reply": "무전기 너머에서 욕설이 들렸다",
+            "minutes": 2,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -10
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 8
+              },
+              {
+                "path": "flags.kRefused",
+                "set": true
+              }
+            ]
+          },
+          {
+            "label": "'방법을 찾아보겠습니다' — 시간을 끈다",
+            "reply": "부하 한 명을 보내 '배전반 위치 확인'만 시켰다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": -3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "⚠ 지하 배전반으로 부하들을 보낸다",
+            "reply": "본청 일부의 불이 꺼졌다",
+            "minutes": 8,
+            "outOfProcedure": true,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": 12
+              },
+              {
+                "path": "night.tracks.pace",
+                "delta": 10
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -35
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_speaker_open",
+      "at": "00:47",
+      "title": "의장 — '본회의를 개의합니다'",
+      "body": {
+        "both": "국회의장이 의장석에 올랐다. '지금부터 본회의를 개의합니다. 결의안이 접수되는 대로, 재석 과반이 확인되는 대로 표결하겠습니다.' 의사국 직원들이 서류를 들고 뛴다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.procedure",
+          "delta": 12
+        }
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
     }
   ],
   "actions": [
@@ -4079,7 +4530,8 @@
       "text": "정부청사로 향했다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "limit": 2
     },
     {
       "id": "m_staff",
@@ -4126,7 +4578,8 @@
       "text": "대통령실로 돌아왔다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "limit": 2
     },
     {
       "id": "m_convene",
@@ -4433,7 +4886,8 @@
           "failText": "답이 없다"
         }
       ],
-      "fade": 0.5
+      "fade": 0.5,
+      "limit": 3
     },
     {
       "id": "k_follow",
@@ -5209,7 +5663,8 @@
         ],
         "result": "lifted",
         "text": "해제 국무회의 — 비상계엄 해제안 의결"
-      }
+      },
+      "waitMinutes": 15
     }
   ],
   "reaction": {
