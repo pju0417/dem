@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { actionLock, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -82,6 +82,12 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
   if (a.backfire) chips.push({ label: '역풍 가능', good: false });
   const used = s?.usedCount?.[a.id] ?? 0;
   if (used > 0) chips.push({ label: `되풀이 ${used + 1}번째 — 효과 줄어듦`, good: false });
+  // 되풀이 제한 — 걸리지 않았을 때만 미리 알려 준다(걸렸으면 카드 머리에 「n일째부터 다시」)
+  if (!s || !actionLock(s, a)) {
+    if (a.maxUses === 1) chips.push({ label: '한 판에 한 번', good: false });
+    else if (a.maxUses) chips.push({ label: `한 판에 ${a.maxUses}번까지`, good: false });
+    if (a.cooldown) chips.push({ label: a.cooldown === 1 ? '하루 걸러 한 번' : `${a.cooldown + 1}일에 한 번`, good: false });
+  }
   return chips;
 }
 

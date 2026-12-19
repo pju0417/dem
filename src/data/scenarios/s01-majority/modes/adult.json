@@ -7062,8 +7062,7 @@
           ]
         }
       }
-    },
-    "actionRest": 2
+    }
   },
   "patch": {
     "issues": {
@@ -7116,68 +7115,7 @@
         ]
       }
     },
-    "actions": {
-      "r_address": {
-        "rest": 5
-      },
-      "o_address": {
-        "rest": 5
-      },
-      "r_speech": {
-        "rest": 5
-      },
-      "o_speech": {
-        "rest": 5
-      },
-      "r_leaders": {
-        "rest": 5
-      },
-      "o_leaders": {
-        "rest": 5
-      },
-      "r_reshuffle": {
-        "rest": 6
-      },
-      "o_recruit": {
-        "rest": 6
-      },
-      "r_cabinetseat": {
-        "rest": 5
-      },
-      "o_coalition": {
-        "rest": 5
-      },
-      "r_presser": {
-        "rest": 4
-      },
-      "o_presser": {
-        "rest": 4
-      },
-      "r_govparty": {
-        "rest": 3
-      },
-      "o_faction": {
-        "rest": 3
-      },
-      "r_cabinetmtg": {
-        "rest": 3
-      },
-      "o_vision": {
-        "rest": 3
-      },
-      "r_summit": {
-        "rest": 3
-      },
-      "o_summit": {
-        "rest": 3
-      },
-      "r_hearing": {
-        "rest": 3
-      },
-      "o_hearing": {
-        "rest": 3
-      }
-    }
+    "actions": {}
   },
   "add": {
     "bills": [
@@ -9994,8 +9932,7 @@
             "path": "flags.probe_ruling",
             "set": true
           }
-        ],
-        "rest": 3
+        ]
       },
       {
         "id": "o_probe",
@@ -10040,8 +9977,7 @@
             "path": "flags.probe_opposition",
             "set": true
           }
-        ],
-        "rest": 3
+        ]
       },
       {
         "id": "r_probedef",
@@ -10082,8 +10018,7 @@
             "path": "flags.probedef_ruling",
             "set": true
           }
-        ],
-        "rest": 3
+        ]
       },
       {
         "id": "o_probedef",
@@ -10124,8 +10059,7 @@
             "path": "flags.probedef_opposition",
             "set": true
           }
-        ],
-        "rest": 3
+        ]
       }
     ]
   }

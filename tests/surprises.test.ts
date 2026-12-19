@@ -28,7 +28,9 @@ function force(s: GameState, id: string): GameState {
   return t;
 }
 
-describe('돌발 데이터 (S01 심화판)', () => {
+const withSurprises = [getScenario('s01-majority', 'adult'), getScenario('s04-impeachment')];
+describe.each(withSurprises.map((x) => ({ x, label: `${x.id}${x.mode ? `[${x.mode}]` : ''}` })))('돌발 데이터 $label', ({ x: sc }) => {
+  const cards = sc.surprises!;
   it('돌발마다 양 진영 선택지 수가 같고(2~3개), 침묵 기본값이 있다', () => {
     expect(cards.length).toBeGreaterThanOrEqual(8);
     for (const c of cards) {
@@ -38,8 +40,11 @@ describe('돌발 데이터 (S01 심화판)', () => {
       expect(c.choices.ruling[c.silence.ruling]).toBeDefined();
       expect(c.choices.opposition[c.silence.opposition]).toBeDefined();
       expect(c.body.ruling && c.body.opposition).toBeTruthy();
-      expect(c.window[0]).toBeGreaterThanOrEqual(sc.clock!.start);
-      expect(c.window[1]).toBeLessThanOrEqual(sc.clock!.end);
+      if (sc.clock) {
+        expect(c.window[0]).toBeGreaterThanOrEqual(sc.clock.start);
+        expect(c.window[1]).toBeLessThanOrEqual(sc.clock.end);
+      }
+      if (c.chapters) for (const id of c.chapters) expect(sc.chapters!.map((x) => x.id), c.id).toContain(id);
       expect(c.respondWithin).toBeGreaterThan(0);
     }
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
@@ -197,5 +202,29 @@ describe('돌발 진행', () => {
   it('기본 모드에는 돌발이 없다', () => {
     const std = getScenario('s01-majority');
     expect(createGame(std, 'ruling', 3).director).toBeUndefined();
+  });
+});
+
+describe('돌발 — AP 모드(S04 탄핵 정국)', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('전략 회의가 열릴 때 바로 터지고, 답하면 효과·기록, 답하지 않고 하루를 닫으면 침묵 선택지', () => {
+    let fired = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = toStrategy(createGame(s4, 'ruling', seed, { role: 'r_floor' }), s4);
+      for (let d = 0; d < 6 && s.phase !== 'ended'; d++) {
+        if (s.director?.live) {
+          fired++;
+          const c = liveSurprise(s4, s)!;
+          expect(canAnswer(s4, s, 0)).toBe(true);
+          const t = reduce(s4, s, { type: 'answerSurprise', index: 0 });
+          expect(t.director!.live).toBeUndefined();
+          expect(t.log.some((l) => l.text.includes(c.title) && l.side === 'ruling')).toBe(true);
+          const quiet = reduce(s4, s, { type: 'endStrategy' });
+          expect(quiet.log.some((l) => l.text.includes(c.choices.ruling[c.silence.ruling].label))).toBe(true);
+        }
+        s = toStrategy(reduce(s4, reduce(s4, s, { type: 'endStrategy' }), { type: 'nextDay' }), s4);
+      }
+    }
+    expect(fired).toBeGreaterThan(10);
   });
 });

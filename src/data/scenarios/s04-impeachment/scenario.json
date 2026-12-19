@@ -716,12 +716,12 @@
             "rewardText": "바른길당 지지층 +4"
           },
           {
-            "text": "바른길당 중도 신뢰 55 이상",
+            "text": "표결 국면에도 바른길당 중도 신뢰 50 이상",
             "when": [
               {
                 "path": "ally.gauges.centrist",
                 "op": ">=",
-                "value": 55
+                "value": 50
               }
             ],
             "reward": [
@@ -1213,12 +1213,12 @@
         ],
         "a_leader": [
           {
-            "text": "바른길당 중도 신뢰 55 이상으로 마치기",
+            "text": "바른길당 중도 신뢰 50 이상으로 마치기",
             "when": [
               {
                 "path": "ally.gauges.centrist",
                 "op": ">=",
-                "value": 55
+                "value": 50
               }
             ],
             "reward": [
@@ -1319,7 +1319,7 @@
       "independentShare": 0.6,
       "noise": 3
     },
-    "delayChance": 0.45,
+    "delayChance": 0.55,
     "filed": {
       "prosecutor": [
         {
@@ -1504,7 +1504,7 @@
         "line": 45,
         "free": 10,
         "seats": 35,
-        "seatPar": 30
+        "seatPar": 16
       }
     },
     "allyLineShare": {
@@ -1583,6 +1583,744 @@
     },
     "gamma": 1.6
   },
+  "director": {
+    "base": 0.3,
+    "perTension": 0.006,
+    "minGap": 1,
+    "maxGap": 3,
+    "comebackGap": 15,
+    "decay": 0.3,
+    "tension": {
+      "filibuster": 15,
+      "outOfProcedure": 30,
+      "street": 6
+    }
+  },
+  "surprises": [
+    {
+      "id": "X_poll",
+      "title": "긴급 여론조사 — 판세가 출렁인다",
+      "kind": "여론",
+      "glyph": "📊",
+      "chapters": [
+        "ch1",
+        "ch2"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "방송사 긴급 여론조사가 나왔다. 소추에 대한 찬반이 하루 사이에 크게 움직였다. 숫자를 어떻게 읽느냐가 오늘 뉴스를 정한다.",
+        "opposition": "방송사 긴급 여론조사가 나왔다. 소추에 대한 찬반이 하루 사이에 크게 움직였다. 숫자를 어떻게 읽느냐가 오늘 뉴스를 정한다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "「민심이 답했다」 — 숫자를 앞세운다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「여론조사로 헌법 절차를 재지 않는다」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "「민심이 답했다」 — 숫자를 앞세운다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「여론조사로 헌법 절차를 재지 않는다」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    },
+    {
+      "id": "X_market",
+      "title": "환율 급등·주가 급락 — 「정국 불안」",
+      "kind": "경제",
+      "glyph": "💹",
+      "chapters": [
+        "ch1",
+        "ch2",
+        "ch3"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "정국 불안에 환율이 뛰고 주가가 떨어졌다. 시장은 정부가 무엇을 말하는지 지켜본다.",
+        "opposition": "정국 불안에 환율이 뛰고 주가가 떨어졌다. 시장은 「소추가 경제를 흔든다」는 말과 「정부가 무능하다」는 말 사이에 있다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "경제 부처 긴급 회의 — 「경제는 따로 챙긴다」",
+            "effects": [
+              {
+                "path": "self.gauges.approval",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「무리한 소추가 경제를 흔든다」",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "「경제만큼은 여야 협의체로」 제안",
+            "effects": [
+              {
+                "path": "self.gauges.approval",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「무능한 정부가 시장을 흔든다」",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    },
+    {
+      "id": "X_rally_no",
+      "title": "주말 대규모 촛불 — 「탄핵 반대」",
+      "kind": "여론",
+      "glyph": "🕯",
+      "chapters": [
+        "ch2",
+        "ch3"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "주말 도심에 「탄핵 반대」 촛불이 크게 모였다. 연단에 서 달라는 요청이 온다. 함께하면 지지층은 뜨거워지지만, 정치가 거리를 앞세운다는 말도 듣는다.",
+        "opposition": "주말 도심에 「탄핵 반대」 촛불이 크게 모였다. 「여론에 밀려 물러서느냐」는 말이 당 안에서 나온다. 집회 규모는 헌재 판단과 무관하다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "연단에 선다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「질서 있게」 — 감사만 전한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "거리를 둔다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "「거리의 숫자가 헌법을 바꾸지 않는다」",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「목소리를 무겁게 듣겠다」",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      },
+      "helps": "ruling",
+      "weight": 1
+    },
+    {
+      "id": "X_rally_yes",
+      "title": "맞불 집회 — 「탄핵 찬성」",
+      "kind": "여론",
+      "glyph": "📣",
+      "chapters": [
+        "ch2",
+        "ch3"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "「탄핵 찬성」 집회가 맞불로 열렸다. 「거리의 목소리는 한쪽만이 아니다」라는 기사가 쏟아진다. 집회 규모는 헌재 판단과 무관하다.",
+        "opposition": "「탄핵 찬성」 집회가 맞불로 열렸다. 연단에 서 달라는 요청이 온다. 함께하면 지지층은 뜨거워지지만, 정치가 거리를 앞세운다는 말도 듣는다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "「거리의 숫자가 헌법을 바꾸지 않는다」",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「목소리를 무겁게 듣겠다」",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "연단에 선다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「질서 있게」 — 감사만 전한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "거리를 둔다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      },
+      "helps": "opposition",
+      "weight": 1
+    },
+    {
+      "id": "X_leak",
+      "title": "「소추 검토 문건」 유출 보도",
+      "kind": "수사",
+      "glyph": "🗞",
+      "chapters": [
+        "ch1",
+        "ch2"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "새솔당이 소추를 검토한 내부 문건이 보도됐다. 「처음부터 총선용이었다」는 해석과 「법리를 꼼꼼히 따졌다」는 해석이 맞선다.",
+        "opposition": "우리 당의 소추 검토 문건이 보도됐다. 「처음부터 총선용이었다」는 공격이 쏟아진다. 문건에는 법리 검토도 함께 들어 있다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "「총선용 소추」 공세",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「문건보다 절차를 보자」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "문건 전문 공개 — 「법리 검토를 보라」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「유출 경위부터 밝혀라」",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    },
+    {
+      "id": "X_defect",
+      "title": "바른길당 의원 탈당 조짐",
+      "kind": "내분",
+      "glyph": "🧩",
+      "chapters": [
+        "ch1",
+        "ch2"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "바른길당 의원 몇이 탈당을 저울질한다는 보도다. 받아들이면 표가 움직이지만 「의원 빼 가기」라는 말을 듣는다.",
+        "opposition": "바른길당 의원 몇이 탈당을 저울질한다는 보도다. 받아들이면 표가 움직이지만 「의원 빼 가기」라는 말을 듣는다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "영입 의사를 밝힌다",
+            "effects": [
+              {
+                "path": "impeachCase.push.no",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「남의 당 일에 끼지 않는다」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "world.allyRelation",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "영입 의사를 밝힌다",
+            "effects": [
+              {
+                "path": "impeachCase.push.yes",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "「남의 당 일에 끼지 않는다」",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "world.allyRelation",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    },
+    {
+      "id": "X_gaffe",
+      "title": "유세장 막말 — 양쪽에서 터졌다",
+      "kind": "여론",
+      "glyph": "🎤",
+      "chapters": [
+        "ch3"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "총선 유세장에서 양당 후보의 막말이 하루에 함께 터졌다. 먼저 사과하는 쪽이 점수를 딸 수도, 약해 보일 수도 있다.",
+        "opposition": "총선 유세장에서 양당 후보의 막말이 하루에 함께 터졌다. 먼저 사과하는 쪽이 점수를 딸 수도, 약해 보일 수도 있다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "우리 후보 발언부터 사과",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 막말을 집중 공격",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "우리 후보 발언부터 사과",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 막말을 집중 공격",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    },
+    {
+      "id": "X_court",
+      "title": "헌재, 양측에 추가 자료 요청",
+      "kind": "사법",
+      "glyph": "⚖",
+      "chapters": [
+        "ch4"
+      ],
+      "window": [
+        540,
+        1080
+      ],
+      "respondWithin": 240,
+      "body": {
+        "ruling": "헌법재판소가 양측에 추가 자료를 요청했다. 「결정이 늦어진다」 「한쪽이 불리하다」는 해석이 돈다. 해석은 헌재 판단에 아무 영향을 주지 않는다.",
+        "opposition": "헌법재판소가 양측에 추가 자료를 요청했다. 「결정이 늦어진다」 「한쪽이 불리하다」는 해석이 돈다. 해석은 헌재 판단에 아무 영향을 주지 않는다."
+      },
+      "choices": {
+        "ruling": [
+          {
+            "label": "「성실히 내겠다」 — 해석은 삼간다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「헌재가 기울었다」 장외 해석",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ],
+        "opposition": [
+          {
+            "label": "「성실히 내겠다」 — 해석은 삼간다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "「헌재가 기울었다」 장외 해석",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "논평하지 않는다",
+            "effects": []
+          }
+        ]
+      },
+      "silence": {
+        "ruling": 2,
+        "opposition": 2
+      }
+    }
+  ],
   "tutorial": [
     {
       "glyph": "⚖",

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, restLeft, restOf, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, actionLock, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -176,8 +176,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         {mine.map((a) => {
           const ok = s.phase === 'strategy' && usable(a);
           const used = s.usedToday.includes(a.id);
-          const wait = restLeft(sc, s, a);
-          const rest = restOf(sc, a);
+          const lock = actionLock(s, a);
           const oop = !!a.outOfProcedure;
           const covert = !!a.covert;
           const accent = oop ? '#E0576B' : covert ? COVERT : color;
@@ -214,18 +213,12 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                       🕶 비공개 · 발각 {Math.round(a.covert!.risk * 100)}%/일
                     </span>
                   )}
-                  {wait > 1 ? (
-                    <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">⏳ {wait}일 뒤</span>
-                  ) : used ? (
-                    <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">오늘 사용</span>
-                  ) : wait > 0 ? (
-                    <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">⏳ 내일</span>
-                  ) : null}
+                  {used ? <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">오늘 사용</span>
+                    : lock && <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[12px] font-bold text-ink-300" data-lock={lock.kind}>{lock.text}</span>}
                 </Art>
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
                   <span className="mt-1 block text-xs leading-snug text-ink-300">{a.description}</span>
-                  {rest > 1 && <span className="mt-1 block text-[12px] font-bold text-ink-400">⏳ 쓰고 나면 {rest - 1}일 쉼</span>}
                   <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
                   {ok && <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} kind={a.kind} />}
                   {a.target && ok && (

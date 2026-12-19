@@ -41,23 +41,10 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
 }
 
 /** 행동 사용 가능 여부 (AP 제외한 공통 조건) */
-/** 이 카드의 재사용 대기(일) — 카드 값, 없으면 하루 한 번 카드에 시나리오 기본값 */
-export function restOf(sc: Scenario, action: Action): number {
-  return action.rest ?? (action.oncePerDay ? sc.actionRest ?? 0 : 0);
-}
-
-/** 다시 쓸 수 있기까지 남은 날 (0이면 지금 쓸 수 있다). 하루 한 번 제한은 따로 본다 */
-export function restLeft(sc: Scenario, s: GameState, action: Action): number {
-  const last = s.lastUsed?.[action.id];
-  const rest = restOf(sc, action);
-  if (last === undefined || rest <= 1) return 0;
-  return Math.max(0, last + rest - s.day);
-}
-
 export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, billId?: string): boolean {
   if (action.side !== side) return false;
   if (action.oncePerDay && s.usedToday.includes(action.id)) return false;
-  if (restLeft(sc, s, action) > 0) return false;
+  if (actionLock(s, action)) return false;
   if (!chapterAllows(s, action)) return false;
   if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
   if (action.kind === 'schedule' && s.agenda.length >= floorSlots(sc, s)) return false;
@@ -75,10 +62,23 @@ function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): 
   return rng.chance(clamp(p * 100) / 100);
 }
 
+/** 되풀이 제한에 걸렸는가 — 걸렸으면 까닭(화면 표시용), 아니면 undefined */
+export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | 'spent'; text: string; day?: number } | undefined {
+  const n = s.uses?.[action.id] ?? 0;
+  if (action.maxUses !== undefined && n >= action.maxUses) return { kind: 'spent', text: action.maxUses === 1 ? '이번 판에 이미 함' : `이번 판 ${action.maxUses}번 다 씀` };
+  const last = s.lastUsed?.[action.id];
+  if (action.cooldown && last !== undefined && s.day - last <= action.cooldown) {
+    const day = last + action.cooldown + 1;
+    return { kind: 'cooldown', text: `${day}일째부터 다시`, day };
+  }
+  return undefined;
+}
+
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
   s.usedToday.push(action.id);
-  if (restOf(sc, action) > 1) (s.lastUsed ??= {})[action.id] = s.day;
+  (s.lastUsed ??= {})[action.id] = s.day;
+  s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
   noteTension(sc, s, action);
   if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
   const bill = billId ? billById(sc, billId) : undefined;
