@@ -138,6 +138,11 @@ export interface Action {
   effects: Effect[];
   outOfProcedure?: boolean;
   oncePerDay?: boolean;
+  /**
+   * 재사용 대기 — 쓴 날로부터 며칠 지나야 다시 쓸 수 있나 (1이면 하루 한 번과 같다, 3이면 이틀을 쉰다).
+   * 없으면 시나리오의 actionRest(하루 한 번 카드에만)를 따른다. 대국민 담화를 매일 하지 않게 하는 장치.
+   */
+  rest?: number;
   /** 무대. 없으면 assembly(국회) */
   venue?: Venue;
   /** 이 역할만 쓸 수 있는 행동(역할 id). 무대 통제와 무관하게 허용 */
@@ -338,6 +343,8 @@ export interface Scenario {
   days: number;
   apPerDay: number;
   floorSlotsPerDay: number;
+  /** 하루 한 번 카드(oncePerDay)의 기본 재사용 대기(일). 없으면 0 — 다음 날 바로 다시 쓸 수 있다 */
+  actionRest?: number;
   parties: PartyConfig[];
   world: { allyRelation: number; legitimacy: Record<Side, number>; filibusterTokens: number };
   sideIntro: Record<Side, { goal: string; strengths: string[]; risks: string[] }>;
@@ -779,6 +786,8 @@ export interface PhoneRules {
   memoRel: number;
   /** 이 장소에 있으면 전화를 못 받는다 (회의·방송·비공개 회동) */
   busyPlaces: string[];
+  /** 하루에 걸 수 있는 전화 수 (없으면 제한 없음) — 전화로만 하루를 채우지 않게 */
+  perDay?: number;
 }
 
 export interface AnnexRules {
@@ -1636,6 +1645,8 @@ export interface GameState {
   usedToday: string[];
   /** 일반 행동을 지난 며칠 동안 쓴 횟수 — 되풀이하면 효과가 줄고 역풍 확률이 오른다 */
   usedCount?: Record<string, number>;
+  /** 재사용 대기가 있는 행동을 마지막으로 쓴 날 */
+  lastUsed?: Record<string, number>;
   flags: Record<string, boolean | number>;
   currentEventId?: string;
   /** 오늘 아침 보고를 기다리는 법안 (아침 사건 다음, 전략 회의 전) */

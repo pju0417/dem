@@ -372,6 +372,14 @@ export function visitChance(sc: Scenario, s: GameState, side: Side, m: MemberCon
 }
 
 /** 플레이어가 지금 이렇게 찾아갈 수 있나 */
+/** 오늘 남은 전화 수 (제한이 없으면 Infinity) */
+export function callsLeft(sc: Scenario, s: GameState, side: Side = s.playerSide): number {
+  const per = sc.memberRules?.phone?.perDay;
+  if (per === undefined) return Infinity;
+  const used = Object.values(s.members ?? {}).filter((ms) => ms.calledToday?.includes(side)).length;
+  return Math.max(0, per - used);
+}
+
 export function canVisit(sc: Scenario, s: GameState, memberId: string, approachId: string, billId?: string, promiseKind?: string, assumeKnown = false): boolean {
   if (s.phase !== 'strategy' || !membersOn(sc) || (sc.clock && !s.clock) || !playerVisits(sc, s)) return false;
   const m = memberById(sc, memberId);
@@ -380,7 +388,7 @@ export function canVisit(sc: Scenario, s: GameState, memberId: string, approachI
   const ms = s.members![m.id];
   if (ms.metToday.includes(s.playerSide)) return false;
   if (a.remote) {
-    if (!sc.memberRules!.phone || a.kind === 'promise' || a.kind === 'bribe' || ms.calledToday?.includes(s.playerSide)) return false;
+    if (!sc.memberRules!.phone || a.kind === 'promise' || a.kind === 'bribe' || ms.calledToday?.includes(s.playerSide) || callsLeft(sc, s) <= 0) return false;
   } else if (!reachMember(sc, s, m, assumeKnown).ok) return false;
   if (a.kind !== 'chat') {
     if (!billId || !canAskOn(sc, s, s.playerSide, m.id, billId)) return false;

@@ -276,6 +276,9 @@ const DAYS: Record<number, string[]> = {};
 /** FEEL=1: 한 판에 플레이어가 내린 명령(종류·카드별)과 새로 뜬 기록 글자 수 — 플레이 시간·되풀이 점검 */
 const FEEL: { cmds: Record<string, number>; perGame: Record<string, number>[]; chars: number; logs: number; events: number; eventChars: number } = { cmds: {}, perGame: [], chars: 0, logs: 0, events: 0, eventChars: 0 };
 let feelGame: Record<string, number> = {};
+/** FEEL: 판마다 화면에 뜬 사건·회의 장면 — 같은 글을 몇 번 보나 */
+let feelSeen: Record<string, number> = {};
+const FEEL_SEEN: Record<string, number>[] = [];
 function reduce(sc: Scenario, s: GameState, c: Command): GameState {
   const n = reduce0(sc, s, c);
   if (!process.env.FEEL || n === s) return n;
@@ -286,8 +289,10 @@ function reduce(sc: Scenario, s: GameState, c: Command): GameState {
   if (n.currentEventId && n.currentEventId !== s.currentEventId) {
     const ev = sc.events.find((e) => e.id === n.currentEventId);
     FEEL.events++;
+    feelSeen[`사건 ${n.currentEventId}`] = (feelSeen[`사건 ${n.currentEventId}`] ?? 0) + 1;
     FEEL.eventChars += (ev?.body[n.playerSide] ?? '').length + (ev?.choices[n.playerSide] ?? []).reduce((a, x) => a + x.label.length, 0);
   }
+  if (n.meeting && n.meeting.sceneId !== s.meeting?.sceneId) feelSeen[`장면 ${n.meeting.sceneId}`] = (feelSeen[`장면 ${n.meeting.sceneId}`] ?? 0) + 1;
   return n;
 }
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
@@ -297,6 +302,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
   let s = createGame(sc, side, seed, { role });
   let lastCh = -1;
   feelGame = {};
+  feelSeen = {};
   for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
     const ci = s.chapter?.index ?? 0;
     if (s.phase !== 'evening') CH.dec[ci] = (CH.dec[ci] ?? 0) + 1;
@@ -461,7 +467,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
   }
-  if (process.env.FEEL) FEEL.perGame.push(feelGame);
+  if (process.env.FEEL) { FEEL.perGame.push(feelGame); FEEL_SEEN.push(feelSeen); }
   const last = (sc.chapters?.length ?? 0) - 1;
   if (s.chapter?.report && s.chapter.index === last && lastCh !== last) {
     for (const g of s.chapter.report.goals[side]) (CH.goals[last] ??= {})[g.text] = (CH.goals[last][g.text] ?? 0) + (g.met ? 1 : 0);
@@ -652,7 +658,15 @@ for (const sc of variants) {
         const decisions = Object.entries(total).filter(([k]) => k !== 'nextDay').reduce((a, [, v]) => a + v, 0) / G.length;
         const kinds = G.reduce((a, g) => a + Object.keys(g).length, 0) / G.length;
         console.log(`  [감도] 한 판 결정 ${decisions.toFixed(0)}개 · 서로 다른 명령 ${kinds.toFixed(0)}종 · 새 기록 ${(FEEL.logs / G.length).toFixed(0)}줄 ${(FEEL.chars / G.length).toFixed(0)}자 · 아침 사건 ${(FEEL.events / G.length).toFixed(1)}장 ${(FEEL.eventChars / G.length).toFixed(0)}자`);
-        console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
+        console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.FEELN ?? 14)).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
+        // 한 판에 2번 넘게 보는 사건·장면, 3번 넘게 쓰는 카드(행동)
+        const seenTot: Record<string, number> = {};
+        for (const g of FEEL_SEEN) for (const [k, v] of Object.entries(g)) seenTot[k] = (seenTot[k] ?? 0) + v;
+        const rep = Object.entries(seenTot).map(([k, v]) => [k, v / G.length] as const).filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]);
+        console.log('  [감도] 판당 2번 넘게 본 글: ' + (rep.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ') || '없음'));
+        const cards = Object.entries(total).filter(([k]) => k.startsWith('act:') || k.startsWith('talk:')).map(([k, v]) => [k, v / G.length] as const).filter(([, v]) => v >= 3).sort((a, b) => b[1] - a[1]);
+        console.log('  [감도] 판당 3번 넘게 쓴 카드: ' + (cards.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ') || '없음'));
+        FEEL_SEEN.length = 0;
         FEEL.perGame = []; FEEL.chars = 0; FEEL.logs = 0; FEEL.events = 0; FEEL.eventChars = 0; maxRep = {};
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));

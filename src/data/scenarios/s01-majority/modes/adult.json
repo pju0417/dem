@@ -1728,6 +1728,1818 @@
               ]
             }
           ]
+        },
+        {
+          "id": "M1_chairs",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "비서실장",
+          "text": "원 구성이 끝나고 첫 상임위가 열립니다. 우리 쪽 위원장·간사들이 오늘 방향을 기다리고 있습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "첫 회의부터 속도를 내라고 주문한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "상대 간사와 첫 일정부터 협의하게 한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "위원장·간사단을 따로 불러 역할부터 나눈다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M1_reporters",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "대변인",
+          "text": "출입 기자들이 이번 임시회의 「첫 성적표」 기사를 준비 중입니다. 어떤 그림으로 나갈까요?",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "「일하는 국회」 — 민생 법안 목록을 먼저 낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "상대 당의 지난 회기 행적을 짚는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "성적표는 결과로 — 오늘은 말을 아낀다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M2_math",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "전략기획실장",
+          "text": "선거법 시뮬레이션 결과가 나왔습니다. 권역별로 우리 의석이 어떻게 바뀌는지 계산표가 있습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "계산표는 덮어 둔다 — 원칙만 말한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "우리에게 불리한 조항부터 고치라고 지시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "계산표를 의원들과 공유하고 의견을 모은다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M2_lastdays",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "원내수석부대표",
+          "text": "회기가 사흘 남았습니다. 처리하지 못한 법안은 다음 회기로 넘어가거나 폐기됩니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "남은 법안을 둘로 추린다 — 될 것만 민다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "전부 끝까지 민다는 메시지를 낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "상대 당에 회기 마지막 날 일괄 합의를 제안한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M3_court",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "법률특보",
+          "text": "헌법재판소 결정문을 분석했습니다. 결정의 어느 문장을 앞세울지 정해야 합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "결정을 존중한다는 말부터 한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "우리에게 유리한 문장을 골라 크게 알린다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "해석은 전문가에게 — 당은 민생으로 돌아간다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M3_poll",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "여론조사 담당",
+          "text": "재보궐 다섯 권역의 판세 보고입니다. 두 곳은 우세, 두 곳은 경합, 한 곳은 열세입니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "경합 두 곳에 지도부가 총출동한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "열세 권역에도 똑같이 간다 — 「포기하지 않는다」",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "후보들에게 맡기고 지도부는 국회를 지킨다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M4_asks",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "예산 실무진",
+          "text": "의원들의 지역 예산 증액 요구가 백 건을 넘었습니다. 다 담을 칸은 없습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "요구를 최대한 받는다 — 의원들 사기부터",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "원칙대로 걸러낸다 — 「쪽지 예산은 없다」",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "실무진에 기준만 주고 맡긴다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "M4_deadline",
+          "slots": [
+            "am_floor",
+            "am_leader",
+            "am_pres",
+            "am_hope"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "비서실장",
+          "text": "법정 처리 기한이 다가옵니다. 기한을 넘기면 어떤 기사가 나갈지 다들 압니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "「기한 안 처리」를 공개 약속한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "기한보다 내용 — 양보는 없다고 못 박는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "기한 얘기는 아끼고 물밑 협상을 넓힌다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P1_quorum",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "국회의장",
+          "text": "개의 시각인데 출석 의원이 빠듯합니다. 정족수가 차지 않으면 오늘 안건은 다음으로 밀립니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "우리 의원들에게 소집 문자를 돌린다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "상대 당 빈자리를 기자들에게 짚는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "의장에게 개의를 잠시 미뤄 달라고 한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P1_question",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "국회의장",
+          "text": "대정부질문이 이어집니다. 우리 쪽 질의 순서와 방향을 정해야 합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "정책 질의 위주로 간다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "상대 쪽 의혹을 집중적으로 묻는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "초선 의원에게 질의 순서를 몰아준다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P2_gallery",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "본회의장 기자석",
+          "text": "방청석에 손실보상을 기다리는 소상공인들이 앉아 있습니다. 카메라가 방청석과 의석을 번갈아 비춥니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "정회 시간에 방청석으로 올라가 인사한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "법안 처리 일정을 그 자리에서 약속한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "자리를 지키며 표결 준비에 집중한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P2_rules",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "국회의장",
+          "text": "의장이 선거법만큼은 여야가 합의해 오라고 공개적으로 촉구합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "「합의를 위해 마지막까지 노력하겠다」고 답한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "「합의는 핑계일 뿐」이라고 맞선다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "답을 아끼고 원내대표 간 채널을 연다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P3_empty",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "국회 사무처",
+          "text": "회기는 끝났지만 긴급현안질문을 위한 본회의가 열렸습니다. 재보궐 지원으로 의석의 절반이 비었습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "빈자리를 사과하고 자리를 채우게 한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "짧게 끝내고 지역 일정으로 간다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "남은 의원들과 현안 질의를 꼼꼼히 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P3_verdict",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "본회의장 기자석",
+          "text": "헌재 결정 직후 첫 본회의입니다. 의사진행 발언 신청이 양쪽에서 몰립니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "결정 결과를 정면으로 언급한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "결정 얘기는 꺼내지 않고 안건만 다룬다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "발언은 법사위 간사에게 맡긴다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P4_report",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "예결위원장",
+          "text": "예결위 심사 경과 보고가 이어집니다. 기자석에서는 「쪽지 예산」 얘기가 돕니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "우리 쪽 증액 요구 명단을 먼저 공개한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "상대 쪽 쪽지 예산부터 짚는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "보고를 끝까지 듣고 논평은 나중에",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "P4_summon",
+          "slots": [
+            "plenary"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "국회의장",
+          "text": "의장이 법정 기한 전에 예산을 처리해 달라며 여야 원내대표를 의장실로 부릅니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "바로 간다 — 의장 중재에 응한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "조건을 붙여 간다 — 우리 요구부터 듣게",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "실무 협상이 먼저라며 정중히 미룬다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C1_promulgate",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "법제처장",
+          "text": "국회를 통과한 법안의 공포 일정을 보고드립니다. 몇몇 조항에는 위헌 소지 검토 의견이 붙어 있습니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "국회 결정이니 그대로 공포한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "검토 의견을 공개하고 보완 입법을 요청한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "법제처에 조용히 후속 검토를 맡긴다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C1_ministers",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "국무총리",
+          "text": "장관들이 상임위 출석 일정에 부담을 호소합니다. 질의가 길어져 부처 일이 멈춘다는 말도 나옵니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "국회 출석이 우선이라고 못 박는다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "차관 대리 출석을 늘리라고 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "출석 전에 당과 답변 방향을 맞추게 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C2_neutral",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "행정안전부 장관",
+          "text": "선거법 개정을 두고 정부 입장을 묻는 질문이 이어집니다. 주무 부처로서 답을 정해야 합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "「선거 규칙은 국회가 정할 일」 — 중립을 밝힌다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "여당 안을 지지한다고 분명히 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "집행 준비만 점검한다고 짧게 답한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C2_compensation",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "기획재정부 장관",
+          "text": "손실보상 재원 추계가 나왔습니다. 국회 안대로면 국채를 더 찍어야 합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "재정이 들더라도 국회 안을 받는다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "재원 대책을 붙여 수정 의견을 낸다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "부처에 맡기고 대통령은 말을 아낀다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C3_byelection",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "국무총리",
+          "text": "재보궐을 앞두고 공무원 선거 중립 지침을 내려야 합니다. 지역 현안 발표 일정도 몇 건 잡혀 있습니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "선거 끝까지 지역 발표를 모두 미룬다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "예정된 발표는 그대로 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "중립 지침만 내고 나머지는 부처 판단에",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C3_court",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "법무부 장관",
+          "text": "헌법재판소 결정의 후속 조치를 보고드립니다. 정부가 어떤 태도를 보일지에 관심이 쏠립니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "결정을 그대로 따르겠다고 밝힌다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "결정에 대한 아쉬움을 숨기지 않는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "후속 입법을 국회와 협의하겠다고 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C4_cut",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "기획재정부 장관",
+          "text": "국회 증액 요구를 받으려면 부처 예산을 깎아야 합니다. 장관들이 반발합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "국회 요구를 받고 부처를 설득한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "정부 원안을 지키라고 지시한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "삭감 폭을 장관들끼리 나누게 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "C4_veto",
+          "slots": [
+            "cabinet"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "정무수석",
+          "text": "예산 부수 법안 중 하나가 정부 뜻과 다르게 바뀌었습니다. 재의 요구 얘기가 나옵니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "재의 요구는 하지 않는다 — 국회를 존중",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "재의 요구 가능성을 공개적으로 언급한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "여당과 먼저 조율하라고 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K1_seats",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "원내수석부대표",
+          "text": "원하던 상임위에 못 간 의원들이 의원총회에서 불만을 터뜨립니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "다음 원 구성 때 우선 배정을 약속한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "「지금은 당의 결정을 따를 때」로 정리한다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "의원들을 하나하나 따로 만나 듣겠다고 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K1_media",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            1,
+            4
+          ],
+          "speaker": "대변인",
+          "text": "의총 발언이 밖으로 새어 나가 기사가 되고 있습니다. 비공개 원칙을 다시 세워야 할까요?",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "비공개 원칙을 강하게 다시 세운다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "차라리 공개 의총으로 바꾼다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "새는 건 막을 수 없다 — 메시지를 맞춰 둔다",
+              "effects": [
+                {
+                  "path": "world.media.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K2_regions",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "정책위의장",
+          "text": "선거법을 두고 권역마다 의원들의 손익이 갈립니다. 수도권과 다른 권역 의원들 목소리가 다릅니다.",
+          "autoChoice": 1,
+          "choices": [
+            {
+              "label": "당론으로 정하고 이견은 접게 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "권역별 의견을 모아 수정안에 반영한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "자유 투표 가능성을 열어 둔다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K2_last",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            5,
+            7
+          ],
+          "speaker": "원내수석부대표",
+          "text": "회기 마지막 의원총회입니다. 이번 회기를 어떻게 정리할지 의원들이 지도부를 봅니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "성과를 정리해 의원들에게 돌린다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                }
+              ]
+            },
+            {
+              "label": "못다 한 일을 솔직히 인정한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "다음 장을 위한 결의를 다진다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K3_trail",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "사무총장",
+          "text": "재보궐 지원 유세 배정표입니다. 다들 경합 권역에만 가고 싶어 합니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "열세 권역부터 중진을 보낸다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "경합 권역에 화력을 몰아준다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "의원 스스로 고르게 둔다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K3_blame",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            8,
+            11
+          ],
+          "speaker": "초선 의원 대표",
+          "text": "헌재 결정 뒤 의총에서 「누가 책임지나」는 말이 나옵니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "지도부가 먼저 책임을 말한다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "「지금은 선거에 집중할 때」로 덮는다",
+              "effects": [
+                {
+                  "path": "self.gauges.base",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "선거 뒤 평가 의총을 약속한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K4_asks",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "예결위 간사",
+          "text": "지역 예산을 챙겨 달라는 의원들의 요구가 쏟아집니다. 표결 날 이들의 표가 필요합니다.",
+          "autoChoice": 2,
+          "choices": [
+            {
+              "label": "요구를 받아 명단에 올린다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "「당 전체 예산이 먼저」라고 설득한다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "표결 뒤 추경에서 챙기겠다고 약속한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "K4_whip",
+          "slots": [
+            "caucus"
+          ],
+          "dayRange": [
+            12,
+            15
+          ],
+          "speaker": "원내수석부대표",
+          "text": "예산 표결 전 마지막 의원총회입니다. 표결 날 해외 출장·지역 일정이 잡힌 의원이 몇 있습니다.",
+          "autoChoice": 0,
+          "choices": [
+            {
+              "label": "출장·일정을 모두 취소하게 한다",
+              "effects": [
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 2
+                },
+                {
+                  "path": "world.media.self",
+                  "delta": -1
+                }
+              ]
+            },
+            {
+              "label": "꼭 필요한 일정은 봐준다",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": -1
+                },
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                }
+              ]
+            },
+            {
+              "label": "빈자리는 상대와 짝 맞추기로 메운다",
+              "effects": [
+                {
+                  "path": "world.legitimacy.self",
+                  "delta": 1
+                },
+                {
+                  "path": "self.gauges.base",
+                  "delta": -1
+                },
+                {
+                  "path": "self.gauges.unity",
+                  "delta": 1
+                }
+              ]
+            }
+          ]
         }
       ],
       "delegation": {
@@ -2223,11 +4035,23 @@
       "phone": {
         "minRel": 50,
         "memoRel": 2,
-        "busyPlaces": ["hall", "media", "backroom"]
+        "busyPlaces": [
+          "hall",
+          "media",
+          "backroom"
+        ],
+        "perDay": 3
       },
       "annex": {
         "place": "annex",
-        "floors": [10, 9, 8, 7, 6, 5],
+        "floors": [
+          10,
+          9,
+          8,
+          7,
+          6,
+          5
+        ],
         "askMinutes": 5
       },
       "approaches": [
@@ -5238,7 +7062,8 @@
           ]
         }
       }
-    }
+    },
+    "actionRest": 2
   },
   "patch": {
     "issues": {
@@ -5289,6 +7114,68 @@
           1,
           7
         ]
+      }
+    },
+    "actions": {
+      "r_address": {
+        "rest": 5
+      },
+      "o_address": {
+        "rest": 5
+      },
+      "r_speech": {
+        "rest": 5
+      },
+      "o_speech": {
+        "rest": 5
+      },
+      "r_leaders": {
+        "rest": 5
+      },
+      "o_leaders": {
+        "rest": 5
+      },
+      "r_reshuffle": {
+        "rest": 6
+      },
+      "o_recruit": {
+        "rest": 6
+      },
+      "r_cabinetseat": {
+        "rest": 5
+      },
+      "o_coalition": {
+        "rest": 5
+      },
+      "r_presser": {
+        "rest": 4
+      },
+      "o_presser": {
+        "rest": 4
+      },
+      "r_govparty": {
+        "rest": 3
+      },
+      "o_faction": {
+        "rest": 3
+      },
+      "r_cabinetmtg": {
+        "rest": 3
+      },
+      "o_vision": {
+        "rest": 3
+      },
+      "r_summit": {
+        "rest": 3
+      },
+      "o_summit": {
+        "rest": 3
+      },
+      "r_hearing": {
+        "rest": 3
+      },
+      "o_hearing": {
+        "rest": 3
       }
     }
   },
@@ -8107,7 +9994,8 @@
             "path": "flags.probe_ruling",
             "set": true
           }
-        ]
+        ],
+        "rest": 3
       },
       {
         "id": "o_probe",
@@ -8152,7 +10040,8 @@
             "path": "flags.probe_opposition",
             "set": true
           }
-        ]
+        ],
+        "rest": 3
       },
       {
         "id": "r_probedef",
@@ -8193,7 +10082,8 @@
             "path": "flags.probedef_ruling",
             "set": true
           }
-        ]
+        ],
+        "rest": 3
       },
       {
         "id": "o_probedef",
@@ -8234,7 +10124,8 @@
             "path": "flags.probedef_opposition",
             "set": true
           }
-        ]
+        ],
+        "rest": 3
       }
     ]
   }

@@ -146,12 +146,13 @@ describe('탄핵소추', () => {
   it('흠이 없으면 부결되고 소추한 쪽이 역풍을 맞는다', () => {
     let s = appointed('o_floor');
     s.hearing!.nominees.N1.verdict = 0;
+    // 같은 이틀을 소추 없이 보낸 판과 비교 (그사이 회의 장면 등 다른 변화는 같다)
+    const base = next(sc, next(sc, s));
     s = reduce(sc, s, { type: 'impeach', nomineeId: 'N1' });
-    const legit = s.world.legitimacy.opposition;
     s = next(sc, s);
     s = next(sc, s);
     expect(s.hearing!.impeach!.result).toBe('failed');
-    expect(s.world.legitimacy.opposition).toBeLessThan(legit);
+    expect(s.world.legitimacy.opposition).toBeLessThan(base.world.legitimacy.opposition);
   });
 
   it('정부 쪽은 장관을 경질해 소추안을 폐기시킬 수 있다', () => {

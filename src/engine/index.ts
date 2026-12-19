@@ -3,7 +3,7 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playe
 export { issueById, mediaOn } from './media';
 export { seatTotal } from './rules';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
-export { canUse, validTarget } from './actions';
+export { canUse, validTarget, restOf, restLeft } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
 export { roleById, playerRole, playerParty, roleAllows, playerHandlesMedia, venueOf } from './roles';
@@ -16,7 +16,7 @@ export { affordAction, affordTalk, affordResponse } from './reducer';
 export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, canBook, talkSlot, canWalk, walkCost, type TimeCost } from './clock';
 export {
   membersOn, memberById, isOurs, wantedStance, leanOn, memberSwing, wavering, regionName, seniorityLabel, memberLabel, memberDay, memberPlace, reachMember,
-  approachById, promiseKindsFor, promiseKindsOn, promiseKindsBy, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE, promiseDueDay, dueLabel, crossesChapter, budgetCovers, budgetPromises, aiVisits, memberBlock, annexOn, whereKnown, annexFloors, roomFloor, canAskAide, phoneAnswer,
+  approachById, promiseKindsFor, promiseKindsOn, promiseKindsBy, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE, promiseDueDay, dueLabel, crossesChapter, budgetCovers, budgetPromises, aiVisits, memberBlock, annexOn, whereKnown, annexFloors, roomFloor, canAskAide, phoneAnswer, callsLeft,
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, optionText, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';

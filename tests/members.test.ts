@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import regions from '../src/data/regions.json';
 import {
-  aiVisits, phoneAnswer, visitChance, canAskOn, annexFloors, canAskAide, canWalk, roomFloor, walkCost, whereKnown, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
+  aiVisits, callsLeft, phoneAnswer, visitChance, canAskOn, annexFloors, canAskAide, canWalk, roomFloor, walkCost, whereKnown, budgetCovers, budgetPromises, chapterEndDay, crossesChapter, dueLabel, promiseDueDay, promiseKindsBy,
   canKeep, canVisit, forecastBill, memberById, promiseKindsOn, memberLabel, memberPlace, memberSwing, openPromises, placeOf, reachMember, reduce, travelTime,
   type GameState, type MemberConfig as MemberConfigT, type Scenario, type Side,
 } from '../src/engine';
@@ -567,6 +567,20 @@ describe('전화 — 이동 없이, 어디 있든', () => {
       if (t.members![m.id].stance[bill.id] === 'yes') throw new Error('고민 중이어야 함');
       if (t.members![m.id].stance[bill.id] === 'undecided') return;
     }
+  });
+
+  it('하루에 걸 수 있는 전화는 정해져 있다 — 다 걸면 전화는 닫히고 찾아가기는 된다', () => {
+    const s = game('r_floor', 4);
+    expect(ph.perDay).toBeGreaterThan(0);
+    expect(callsLeft(sc, s)).toBe(ph.perDay);
+    const free = sc.members!.filter((x) => !s.members![x.id].metToday.length);
+    const m = free.find((x) => reachMember(sc, s, x).ok)!;
+    for (const x of free.filter((x) => x.id !== m.id).slice(0, ph.perDay!)) s.members![x.id].calledToday = ['ruling'];
+    expect(callsLeft(sc, s)).toBe(0);
+    s.members![m.id].rel.ruling = 90;
+    expect(canVisit(sc, s, m.id, callChat.id)).toBe(false);
+    expect(canVisit(sc, s, m.id, 'chat')).toBe(true);
+    expect(callsLeft(sc, s, 'opposition')).toBe(ph.perDay);
   });
 
   it('상대 AI는 전화를 쓰지 않는다 (찾아가는 설득만)', () => {

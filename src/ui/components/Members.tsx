@@ -1,7 +1,7 @@
 /** 의원 명부 — 표를 숫자가 아니라 사람으로. 찾아가서 설득하고, 약속은 장부에 남는다 */
 import { useState, type CSSProperties } from 'react';
 import {
-  annexFloors, annexOn, canAskAide, canWalk, hhmm, walkCost, whereKnown, askTargets, budgetCovers, canAskOn, canKeep, canVisit, crossesChapter, dueLabel, keepCost, promiseDueDay, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, promiseKindsOn, reachMember,
+  annexFloors, annexOn, callsLeft, canAskAide, canWalk, hhmm, walkCost, whereKnown, askTargets, budgetCovers, canAskOn, canKeep, canVisit, crossesChapter, dueLabel, keepCost, promiseDueDay, memberById, memberPlace, membersOn, openPromises, placeOf, playerRole, playerVisits, promiseKindsFor, promiseKindsOn, reachMember,
   seniorityLabel, regionName, visitChance, visitCost, wantOn, isOurs, leanOn, CASE,
   type BillCategoryKey, type GameState, type MemberApproach, type MemberConfig, type MemberStance, type Scenario,
 } from '../../engine';
@@ -330,6 +330,8 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const ph = sc.memberRules?.phone;
   const phoneApproaches = ph ? sc.memberRules!.approaches.filter((a) => a.remote) : [];
   const called = !!ms.calledToday?.includes(side);
+  const calls = callsLeft(sc, s, side);
+  const noCalls = !called && calls <= 0;
   const knownPlace = sc.clock && !here?.unknown ? memberPlace(sc, s, m, s.clock?.now ?? 0) : undefined;
   const phoneHint = !ph
     ? undefined
@@ -490,7 +492,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
             ) : !reach.ok ? (
               <p className="rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">지금은 찾아가 만날 수 없다 — {reach.why}</p>
             ) : null}
-            {askable.length > 0 && (reach.ok || (phoneApproaches.length > 0 && !called)) && (
+            {askable.length > 0 && (reach.ok || (phoneApproaches.length > 0 && !called && !noCalls)) && (
               <div>
                 <div className="mb-1 text-[12px] font-black tracking-widest text-lamp-dim">{sc.impeachCase ? '무엇으로?' : '무슨 법안으로?'}</div>
                 <div className="flex flex-wrap gap-1.5">
@@ -511,9 +513,11 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
             {reach.ok && sc.memberRules!.approaches.filter((a) => !a.remote).map(card)}
             {phoneApproaches.length > 0 && (
               <>
-                <div className="pt-1 text-[12px] font-black tracking-widest text-lamp-dim" data-testid="phone-section">📞 전화 — 이동 없이, 어디 있든</div>
+                <div className="pt-1 text-[12px] font-black tracking-widest text-lamp-dim" data-testid="phone-section">📞 전화 — 이동 없이, 어디 있든{Number.isFinite(calls) ? ` · 오늘 ${calls}통 남음` : ''}</div>
                 {called ? (
                   <p className="rounded-lg bg-black/40 px-3 py-2 text-xs text-ink-300">오늘은 이미 전화했다. 직접 찾아가는 건 된다.</p>
+                ) : noCalls ? (
+                  <p className="rounded-lg bg-black/40 px-3 py-2 text-xs text-ink-300">오늘 걸 수 있는 전화는 다 걸었다 — 전화로는 마음을 다 얻지 못한다. 직접 찾아가는 건 된다.</p>
                 ) : (
                   <>
                     {phoneHint && <p className="rounded-lg bg-black/40 px-3 py-1.5 text-xs font-bold text-lamp-dim">{phoneHint}</p>}
