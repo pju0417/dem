@@ -579,6 +579,7 @@ for (const sc of variants) {
       let legit = 0;
       let passed = 0;
       let surprises = 0;
+      let requests = 0;
       let scand = 0;
       let covered = 0;
       let missed = 0;
@@ -635,6 +636,7 @@ for (const sc of variants) {
         }
         const n = s.director?.seen.length ?? 0;
         surprises += n;
+        requests += Object.keys(s.director?.requestSeen ?? {}).length;
         const bucket = n ? byHit.with : byHit.without;
         bucket[1]++;
         if (e.quadrant === 'HH') bucket[0]++;
@@ -699,7 +701,7 @@ for (const sc of variants) {
       if (sc.scandalRules) console.log(`  의혹 평균 ${(scand / N).toFixed(2)}건${covered ? ` · 은폐 발각 ${covered}건` : ''}`);
       if (sc.director) {
         const r = ([h, n]: number[]) => (n ? `${((h / n) * 100).toFixed(1)}%(${n}판)` : '-');
-        console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);
+        console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · 요청(종류) ${(requests / N).toFixed(2)} · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);
       }
       for (const [k, v] of Object.entries(dist).sort((a, b) => b[1] - a[1])) {
         console.log(`  ${k.padEnd(20)} ${((v / N) * 100).toFixed(1)}%`);

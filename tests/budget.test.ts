@@ -63,7 +63,7 @@ describe('예산 정국 진행', () => {
   });
 
   it('기한까지 합의하면 법정 기한 안 합의 처리 — 양쪽 정당성이 오른다', () => {
-    let s = toDay(sc, 'r_floor', bc.deadlineDay);
+    let s = toDay(sc, 'r_floor', bc.deadlineDay, 6); // 시드 — AI의 금품 회유가 발각되는 판은 정당성이 따로 깎이므로 피한다
     s.budget!.table = ['R1', 'R3', 'O1', 'O3'];
     const legit = { ...s.world.legitimacy };
     s = reduce(sc, s, { type: 'endStrategy' });
