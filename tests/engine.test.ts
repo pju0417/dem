@@ -3,6 +3,7 @@ import { allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, bui
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
+import { fadeDelta, fatigue } from '../src/engine/actions';
 import { applyEffect, getAt } from '../src/engine/paths';
 import { getScenario } from '../src/data/scenarios';
 
@@ -599,6 +600,15 @@ describe('역풍·되풀이 피로', () => {
     const third = again.parties.ruling.gauges.unity - 40;
     expect(third).toBeLessThan(first);
     expect(again.log.some((l) => /되풀이에 반응이 시들하다/.test(l.text))).toBe(true);
+  });
+
+  it('피로는 이득과 손해를 같은 방식으로 줄인다 — 많이 되풀이해도 손해만 사라지지 않는다', () => {
+    for (let used = 0; used <= 12; used++) {
+      const k = fatigue(used);
+      for (const d of [1, 2, 3, 4, 5, 8]) expect(fadeDelta(-d, k)).toBe(-fadeDelta(d, k) || 0);
+    }
+    expect(fadeDelta(-2, fatigue(6))).toBe(-1);
+    expect(Object.is(fadeDelta(-1, fatigue(11)), -0)).toBe(false);
   });
 
   it('역풍은 확률로 터지고 기록에 남는다 — 양 진영 같은 크기', () => {

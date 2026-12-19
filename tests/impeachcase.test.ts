@@ -469,3 +469,23 @@ describe('탄핵 정국 — 역할별 장 목표', () => {
     expect(s.log.some((l) => l.text.includes(ch1.roleGoals!.a_leader[0].text))).toBe(true);
   });
 });
+
+describe('탄핵 정국 — 동료의 의원 방문 기록', () => {
+  it('무대를 맡지 않은 역할이면 우리 편 의원 방문은 동료가 한 일로 남는다 (결과 창에서 「나」로 보이지 않게)', () => {
+    for (const role of ['r_pm', 'a_leader', 'r_president', 'o_leader']) {
+      const r = sc.roles!.find((x) => x.id === role)!;
+      let s = toStrategy(sc, createGame(sc, r.side, 3, { role }));
+      for (let d = 0; d < 3; d++) s = next(sc, s);
+      const mine = s.log.filter((l) => l.text.startsWith('👥') && l.side === r.side);
+      expect(mine.length).toBeGreaterThan(0);
+      expect(mine.every((l) => l.byTeammate)).toBe(true);
+    }
+  });
+  it('의원 방문 기록의 어조는 찾아간 진영 기준 — 성공은 good, 실패는 bad (화면이 플레이어 기준으로 뒤집는다)', () => {
+    let s = toStrategy(sc, createGame(sc, 'opposition', 5, { role: 'a_leader' }));
+    for (let d = 0; d < 4; d++) s = next(sc, s);
+    const visits = s.log.filter((l) => l.text.startsWith('👥') && l.text.includes('찾아가'));
+    expect(visits.some((l) => l.side === 'ruling')).toBe(true);
+    for (const l of visits) expect(l.tone).toBe(l.text.includes('확답 없이') ? 'bad' : 'good');
+  });
+});

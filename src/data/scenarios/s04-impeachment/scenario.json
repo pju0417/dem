@@ -262,12 +262,12 @@
             "rewardText": "당내 결속 +4"
           },
           {
-            "text": "정당성 55 이상 지키기",
+            "text": "지지율 36 이상으로 올리기",
             "when": [
               {
-                "path": "world.legitimacy.self",
+                "path": "self.gauges.approval",
                 "op": ">=",
-                "value": 55
+                "value": 36
               }
             ],
             "reward": [
@@ -298,12 +298,12 @@
             "rewardText": "당내 결속 +4"
           },
           {
-            "text": "정당성 55 이상 지키기",
+            "text": "지지율 36 이상으로 올리기",
             "when": [
               {
-                "path": "world.legitimacy.self",
+                "path": "self.gauges.approval",
                 "op": ">=",
-                "value": 55
+                "value": 36
               }
             ],
             "reward": [

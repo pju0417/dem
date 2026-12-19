@@ -9,7 +9,7 @@ import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
 import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } from './common';
-import { identity } from '../identity';
+import { identity, roleColor } from '../identity';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
 /**
@@ -203,7 +203,10 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   const ally = s.parties.ally;
   const np = who.nonpartisan;
   const HEAD: Record<Who, { label: string; sub?: string; color: string }> = {
-    me: { label: '나', sub: np ? who.title : `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
+    // 협력정당을 이끄는 인물(바른길당 대표)은 그 당 이름·색으로
+    me: who.role?.party
+      ? { label: '나', sub: `${who.role.title} · ${SIDE_LABEL[s.playerSide]} 편`, color: roleColor(sc, who.role, s.playerSide) }
+      : { label: '나', sub: np ? who.title : `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
     // 당적 없는 대통령: 여당/야당과 당 이름으로만
     mate: np ? { label: SIDE_LABEL[s.playerSide], sub: `${me.name} 지도부`, color: me.color } : { label: '우리 편 동료', sub: `${me.name} ${who.teammate ?? ''}`, color: me.color },
     ally: { label: '협력정당', sub: ally.name, color: ally.color },
