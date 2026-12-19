@@ -1509,5 +1509,521 @@
         }
       ]
     }
+  },
+  {
+    "id": "E14",
+    "title": "생방송 시사토론 — 출연 요청",
+    "dayRange": [
+      2,
+      5
+    ],
+    "body": {
+      "ruling": "오늘 밤 생방송 시사토론에서 탄핵 공방을 다룹니다. 출연자를 정해 달라는 연락이 왔습니다. 잘하면 판을 바꾸지만, 밀리면 하루 종일 회자됩니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "오늘 밤 생방송 시사토론에서 탄핵 공방을 다룹니다. 출연자를 정해 달라는 연락이 왔습니다. 잘하면 판을 바꾸지만, 밀리면 하루 종일 회자됩니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "간판 논객을 내보낸다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "법률가 출신 의원이 차분하게",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "출연을 사양한다",
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "간판 논객을 내보낸다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 3
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "법률가 출신 의원이 차분하게",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "출연을 사양한다",
+          "effects": [
+            {
+              "path": "world.media.self",
+              "delta": -2
+            }
+          ]
+        }
+      ]
+    },
+    "roleText": {
+      "r_president": {
+        "body": "오늘 밤 생방송 시사토론에서 탄핵 공방을 다룹니다. 여당은 대통령실도 사람을 보내 주길 바랍니다. 대통령실이 직접 나서면 판이 커집니다. 어떻게 할지 정하셔야 합니다.",
+        "labels": [
+          "정무수석을 내보낸다",
+          "여당 법률가 의원에게 맡긴다",
+          "대통령실은 나서지 않는다"
+        ]
+      },
+      "r_pm": {
+        "body": "오늘 밤 생방송 시사토론에서 탄핵 공방을 다룹니다. 여당은 정부 쪽 사람도 나와 주길 바랍니다. 정부가 한쪽 편에 선다는 말을 들을 수 있습니다. 어떻게 할지 정하셔야 합니다.",
+        "labels": [
+          "총리실 대변인을 내보낸다",
+          "여당 법률가 의원에게 맡긴다",
+          "정부는 나서지 않는다"
+        ]
+      },
+      "a_leader": {
+        "body": "오늘 밤 생방송 시사토론에서 탄핵 공방을 다룹니다. 캐스팅보트를 쥔 우리 당의 입을 다들 기다립니다. 어떻게 할지 정하셔야 합니다.",
+        "labels": [
+          "대변인을 내보낸다",
+          "법률가 출신 의원이 차분하게",
+          "출연을 사양한다"
+        ]
+      }
+    }
+  },
+  {
+    "id": "E15",
+    "title": "헌법학자들 성명 — 엇갈린 견해",
+    "dayRange": [
+      3,
+      6
+    ],
+    "body": {
+      "ruling": "헌법학자들이 소추 사유를 두고 두 갈래 성명을 냈습니다. 한쪽은 「파면할 만한 사유가 아니다」, 다른 쪽은 「위반 여부부터 따져야 한다」고 합니다. 어떻게 응답할지 정하셔야 합니다.",
+      "opposition": "헌법학자들이 소추 사유를 두고 두 갈래 성명을 냈습니다. 한쪽은 「위반 여부부터 따져야 한다」, 다른 쪽은 「파면할 만한 사유가 아니다」라고 합니다. 어떻게 응답할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "우리 쪽 성명만 크게 알린다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "두 성명을 다 소개하고 「헌재가 판단할 일」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "학자 간담회를 연다",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "우리 쪽 성명만 크게 알린다",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "두 성명을 다 소개하고 「헌재가 판단할 일」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "학자 간담회를 연다",
+          "effects": [
+            {
+              "path": "self.gauges.centrist",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E16",
+    "title": "외신의 시선 — 「민주주의의 시험대」",
+    "dayRange": [
+      5,
+      8
+    ],
+    "body": {
+      "ruling": "외신들이 탄핵 정국을 「민주주의의 시험대」라고 비중 있게 다룹니다. 해외 투자자들의 문의도 늘었습니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "외신들이 탄핵 정국을 「민주주의의 시험대」라고 비중 있게 다룹니다. 「야당이 정국을 흔든다」는 해석도 섞여 있습니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "외신 기자 간담회 — 「절차가 지켜지고 있다」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「국내 정치에 외신을 끌어들이지 않는다」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "경제 부처에 투자자 설명을 맡긴다",
+          "effects": [
+            {
+              "path": "self.gauges.approval",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "외신 기자 간담회 — 「절차가 지켜지고 있다」",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「국내 정치에 외신을 끌어들이지 않는다」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "경제 협의를 정부에 먼저 제안",
+          "effects": [
+            {
+              "path": "self.gauges.approval",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": 1
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E17",
+    "title": "첫 투표 세대 — 투표 독려 캠페인",
+    "dayRange": [
+      7,
+      9
+    ],
+    "body": {
+      "ruling": "청년 단체들이 「첫 투표」 독려 캠페인을 열고 각 당에 참여를 요청했습니다. 투표율이 오르면 판세가 바뀔 수 있습니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "청년 단체들이 「첫 투표」 독려 캠페인을 열고 각 당에 참여를 요청했습니다. 투표율이 오르면 판세가 바뀔 수 있습니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "청년 공약을 들고 참여한다",
+          "effects": [
+            {
+              "path": "self.gauges.approval",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "당색 없이 「투표하자」만",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "지지층 결집 유세에 집중",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "청년 공약을 들고 참여한다",
+          "effects": [
+            {
+              "path": "self.gauges.approval",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.unity",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "당색 없이 「투표하자」만",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "지지층 결집 유세에 집중",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        }
+      ]
+    },
+    "roleText": {
+      "r_president": {
+        "body": "청년 단체들이 「첫 투표」 독려 캠페인을 열었습니다. 대통령이 응원 메시지를 내면 선거 개입이라는 말이 나올 수 있습니다. 어떻게 할지 정하셔야 합니다.",
+        "labels": [
+          "청년 정책 점검 회의를 연다",
+          "「투표하자」 메시지만 낸다",
+          "여당 유세에 힘을 싣는다"
+        ]
+      },
+      "r_pm": {
+        "body": "청년 단체들이 「첫 투표」 독려 캠페인을 열었습니다. 정부가 나서면 선거 개입이라는 말이 나올 수 있습니다. 어떻게 할지 정하셔야 합니다.",
+        "labels": [
+          "청년 정책 점검 회의를 연다",
+          "선관위와 투표 안내만 한다",
+          "여당 행사에 장관을 보낸다"
+        ]
+      }
+    }
+  },
+  {
+    "id": "E18",
+    "title": "결정 앞 「승복」 공방",
+    "dayRange": [
+      10,
+      12
+    ],
+    "body": {
+      "ruling": "헌재 결정을 며칠 앞두고 「결과에 승복하라」는 요구가 양쪽에서 오갑니다. 누가 먼저 약속하느냐가 기사 제목이 됩니다. 어떻게 할지 정하셔야 합니다.",
+      "opposition": "헌재 결정을 며칠 앞두고 「결과에 승복하라」는 요구가 양쪽에서 오갑니다. 누가 먼저 약속하느냐가 기사 제목이 됩니다. 어떻게 할지 정하셔야 합니다."
+    },
+    "choices": {
+      "ruling": [
+        {
+          "label": "먼저 승복을 약속한다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「상대가 먼저 약속하라」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「결정문을 보고 말하겠다」",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 1
+            }
+          ]
+        }
+      ],
+      "opposition": [
+        {
+          "label": "먼저 승복을 약속한다",
+          "effects": [
+            {
+              "path": "world.legitimacy.self",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.base",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「상대가 먼저 약속하라」",
+          "effects": [
+            {
+              "path": "self.gauges.base",
+              "delta": 2
+            },
+            {
+              "path": "self.gauges.centrist",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "「결정문을 보고 말하겠다」",
+          "effects": [
+            {
+              "path": "self.gauges.unity",
+              "delta": 1
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

@@ -163,7 +163,8 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
           // 소추 쪽이 확인한 사유 중 사실이고 심판 대상인 것이 둘 이상이면 찬성, 아니면 불참 — 확인이 쌓인 3일째부터
           const sure = draftedGrounds(sc, s).filter((g) => g.judiciable && caseTruth(s, g.id, side)).length;
           const want = sure >= 2 ? 'yes' : 'no';
-          v += s.impeachCase.allyLine === want ? -6 : s.day >= 3 ? (e.set === want ? 7 : -2) : -2;
+          // 3일째 전에는 정하지 않는다(다른 카드가 쉬는 날에도 서둘러 정하지 않게)
+          v += s.impeachCase.allyLine === want ? -6 : s.day >= 3 ? (e.set === want ? 7 : -2) : -20;
         }
       }
     }
@@ -265,9 +266,10 @@ function caseMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Command
 
 const DAYS: Record<number, string[]> = {};
 /** FEEL=1: 한 판에 플레이어가 내린 명령(종류·카드별)과 새로 뜬 기록 글자 수 — 플레이 시간·되풀이 점검 */
-const FEEL: { cmds: Record<string, number>; perGame: Record<string, number>[]; chars: number; logs: number; events: number; eventChars: number } = { cmds: {}, perGame: [], chars: 0, logs: 0, events: 0, eventChars: 0 };
+const FEEL: { cmds: Record<string, number>; perGame: Record<string, number>[]; chars: number; logs: number; events: number; eventChars: number; apLeft: number } = { cmds: {}, perGame: [], chars: 0, logs: 0, events: 0, eventChars: 0, apLeft: 0 };
 let feelGame: Record<string, number> = {};
 function reduce(sc: Scenario, s: GameState, c: Command): GameState {
+  if (process.env.FEEL && c.type === 'endStrategy' && s.phase === 'strategy') FEEL.apLeft += s.ap;
   const n = reduce0(sc, s, c);
   if (!process.env.FEEL || n === s) return n;
   const c2 = c as Command & { actionId?: string; talkId?: string; memberId?: string; approach?: string };
@@ -632,9 +634,9 @@ for (const sc of variants) {
         for (const g of G) for (const [k, v] of Object.entries(g)) { total[k] = (total[k] ?? 0) + v; maxRep[k] = Math.max(maxRep[k] ?? 0, v); }
         const decisions = Object.entries(total).filter(([k]) => k !== 'nextDay').reduce((a, [, v]) => a + v, 0) / G.length;
         const kinds = G.reduce((a, g) => a + Object.keys(g).length, 0) / G.length;
-        console.log(`  [감도] 한 판 결정 ${decisions.toFixed(0)}개 · 서로 다른 명령 ${kinds.toFixed(0)}종 · 새 기록 ${(FEEL.logs / G.length).toFixed(0)}줄 ${(FEEL.chars / G.length).toFixed(0)}자 · 아침 사건 ${(FEEL.events / G.length).toFixed(1)}장 ${(FEEL.eventChars / G.length).toFixed(0)}자`);
+        console.log(`  [감도] 한 판 결정 ${decisions.toFixed(0)}개 · 서로 다른 명령 ${kinds.toFixed(0)}종 · 새 기록 ${(FEEL.logs / G.length).toFixed(0)}줄 ${(FEEL.chars / G.length).toFixed(0)}자 · 아침 사건 ${(FEEL.events / G.length).toFixed(1)}장 ${(FEEL.eventChars / G.length).toFixed(0)}자 · 남긴 행동력 ${(FEEL.apLeft / G.length).toFixed(1)}`);
         console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
-        FEEL.perGame = []; FEEL.chars = 0; FEEL.logs = 0; FEEL.events = 0; FEEL.eventChars = 0; maxRep = {};
+        FEEL.perGame = []; FEEL.apLeft = 0; FEEL.chars = 0; FEEL.logs = 0; FEEL.events = 0; FEEL.eventChars = 0; maxRep = {};
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
       if (sc.budget) console.log(`  예산 ${Object.entries(budget).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

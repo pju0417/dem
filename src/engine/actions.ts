@@ -44,6 +44,7 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
 export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, billId?: string): boolean {
   if (action.side !== side) return false;
   if (action.oncePerDay && s.usedToday.includes(action.id)) return false;
+  if (actionLock(s, action)) return false;
   if (!chapterAllows(s, action)) return false;
   if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
   if (action.kind === 'schedule' && s.agenda.length >= floorSlots(sc, s)) return false;
@@ -61,9 +62,23 @@ function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): 
   return rng.chance(clamp(p * 100) / 100);
 }
 
+/** 되풀이 제한에 걸렸는가 — 걸렸으면 까닭(화면 표시용), 아니면 undefined */
+export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | 'spent'; text: string; day?: number } | undefined {
+  const n = s.uses?.[action.id] ?? 0;
+  if (action.maxUses !== undefined && n >= action.maxUses) return { kind: 'spent', text: action.maxUses === 1 ? '이번 판에 이미 함' : `이번 판 ${action.maxUses}번 다 씀` };
+  const last = s.lastUsed?.[action.id];
+  if (action.cooldown && last !== undefined && s.day - last <= action.cooldown) {
+    const day = last + action.cooldown + 1;
+    return { kind: 'cooldown', text: `${day}일째부터 다시`, day };
+  }
+  return undefined;
+}
+
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
   s.usedToday.push(action.id);
+  (s.lastUsed ??= {})[action.id] = s.day;
+  s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
   noteTension(sc, s, action);
   if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
   const bill = billId ? billById(sc, billId) : undefined;

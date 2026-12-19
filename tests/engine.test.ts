@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
+import { actionLock, canUse, allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
@@ -584,6 +584,37 @@ describe('야당 표결 — 법안마다 갈리는 표', () => {
     expect(i).toBeGreaterThanOrEqual(0);
     expect(o[i].minStance).toBe(1);
     expect(sc.briefing!.ruling.choices.some((c) => c.minStance === 1)).toBe(true);
+  });
+});
+
+describe('되풀이 제한 — cooldown·maxUses', () => {
+  const withLimits = (limits: { cooldown?: number; maxUses?: number }): Scenario => ({
+    ...sc,
+    actions: sc.actions.map((a) => (a.id === 'r_caucus' ? { ...a, ...limits } : a)),
+  });
+  it('cooldown 2면 쓴 다음 두 날은 못 쓰고 사흘째 다시 — 까닭이 붙는다', () => {
+    const on = withLimits({ cooldown: 2 });
+    let s = toStrategy(createGame(on, 'ruling', 6, { role: 'r_floor' }));
+    const day = s.day;
+    s = reduce(on, s, { type: 'act', actionId: 'r_caucus' });
+    expect(s.lastUsed?.r_caucus).toBe(day);
+    const a = on.actions.find((x) => x.id === 'r_caucus')!;
+    for (const d of [1, 2]) {
+      const t = { ...s, day: day + d, usedToday: [] };
+      expect(actionLock(t, a)).toMatchObject({ kind: 'cooldown', day: day + 3 });
+      expect(canUse(on, t, a, 'ruling')).toBe(false);
+    }
+    expect(actionLock({ ...s, day: day + 3, usedToday: [] }, a)).toBeUndefined();
+  });
+  it('maxUses 1이면 한 판에 한 번 — 상대 AI·동료도 같은 판정(canUse)', () => {
+    const on = withLimits({ maxUses: 1 });
+    let s = toStrategy(createGame(on, 'ruling', 6, { role: 'r_floor' }));
+    s = reduce(on, s, { type: 'act', actionId: 'r_caucus' });
+    const a = on.actions.find((x) => x.id === 'r_caucus')!;
+    const later = { ...s, day: s.day + 5, usedToday: [] };
+    expect(actionLock(later, a)).toMatchObject({ kind: 'spent' });
+    expect(canUse(on, later, a, 'ruling')).toBe(false);
+    expect(reduce(on, later, { type: 'act', actionId: 'r_caucus' })).toBe(later);
   });
 });
 

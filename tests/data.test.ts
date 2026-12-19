@@ -61,7 +61,7 @@ describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.i
       const o = rolesOf('opposition')[i];
       expect([...o.controls].sort(), `${r.id}↔${o.id} 무대`).toEqual([...r.controls].sort());
       const only = (id: string) => sc.actions.filter((a) => a.roles?.includes(id));
-      const shape = (id: string) => only(id).map((a) => `${a.venue}:${a.apCost}:${a.effects.length}`).sort();
+      const shape = (id: string) => only(id).map((a) => `${a.venue}:${a.apCost}:${a.effects.length}:${a.cooldown ?? 0}:${a.maxUses ?? 0}`).sort();
       expect(shape(o.id), `${r.id}↔${o.id} 전용 행동`).toEqual(shape(r.id));
       expect(sc.events.filter((e) => e.roles?.includes(o.id)).length, `${r.id}↔${o.id} 전용 사건`).toBe(sc.events.filter((e) => e.roles?.includes(r.id)).length);
     });

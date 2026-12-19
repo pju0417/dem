@@ -138,6 +138,10 @@ export interface Action {
   effects: Effect[];
   outOfProcedure?: boolean;
   oncePerDay?: boolean;
+  /** 쓴 뒤 이 날 수 동안 다시 쓸 수 없다 — 2면 1일째에 쓰고 4일째부터 (현실에서 매일 할 수 없는 일: 담화·기자회견) */
+  cooldown?: number;
+  /** 한 판에 이 횟수까지만 (사과·쇄신·선언처럼 한 번이면 되는 일) */
+  maxUses?: number;
   /** 무대. 없으면 assembly(국회) */
   venue?: Venue;
   /** 이 역할만 쓸 수 있는 행동(역할 id). 무대 통제와 무관하게 허용 */
@@ -1585,6 +1589,9 @@ export interface GameState {
   usedToday: string[];
   /** 일반 행동을 지난 며칠 동안 쓴 횟수 — 되풀이하면 효과가 줄고 역풍 확률이 오른다 */
   usedCount?: Record<string, number>;
+  /** 행동별 마지막으로 쓴 날·쓴 횟수 (cooldown·maxUses 판정, 일반 행동 외에도) */
+  lastUsed?: Record<string, number>;
+  uses?: Record<string, number>;
   flags: Record<string, boolean | number>;
   currentEventId?: string;
   /** 오늘 아침 보고를 기다리는 법안 (아침 사건 다음, 전략 회의 전) */
