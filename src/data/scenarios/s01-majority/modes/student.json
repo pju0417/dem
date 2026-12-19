@@ -5,7 +5,7 @@
     "world": {
       "legitimacy": {
         "ruling": 28,
-        "opposition": 31
+        "opposition": 40
       }
     },
     "oppositionPar": 0.6,
@@ -543,7 +543,13 @@
         "responses": {
           "ruling": [
             {
-              "label": "기자회견으로 설명"
+              "label": "기자회견으로 설명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                }
+              ]
             },
             {
               "label": "\"상대 탓\"으로 맞받기"
@@ -554,7 +560,12 @@
               "label": "보도를 들어 크게 비판"
             }
           ]
-        }
+        },
+        "unanswered": [
+          {
+            "delta": -6
+          }
+        ]
       },
       "I4": {
         "title": "\"우리 동네 예산만 몰래 늘렸다\" 의혹",
@@ -562,7 +573,13 @@
         "responses": {
           "ruling": [
             {
-              "label": "기자회견으로 설명"
+              "label": "기자회견으로 설명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                }
+              ]
             },
             {
               "label": "\"상대 탓\"으로 맞받기"
@@ -573,7 +590,12 @@
               "label": "의혹을 들어 크게 비판"
             }
           ]
-        }
+        },
+        "unanswered": [
+          {
+            "delta": -6
+          }
+        ]
       },
       "I5": {
         "title": "\"필리버스터로 시간만 끌었다\" 보도",
@@ -581,7 +603,13 @@
         "responses": {
           "opposition": [
             {
-              "label": "기자회견으로 설명"
+              "label": "기자회견으로 설명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                }
+              ]
             },
             {
               "label": "\"상대 탓\"으로 맞받기"
@@ -592,7 +620,12 @@
               "label": "보도를 들어 크게 비판"
             }
           ]
-        }
+        },
+        "unanswered": [
+          {
+            "delta": -6
+          }
+        ]
       },
       "I6": {
         "title": "\"반대만 하는 야당\" 신문 기사",
@@ -600,7 +633,13 @@
         "responses": {
           "opposition": [
             {
-              "label": "기자회견으로 설명"
+              "label": "기자회견으로 설명",
+              "effects": [
+                {
+                  "path": "self.gauges.centrist",
+                  "delta": 4
+                }
+              ]
             },
             {
               "label": "\"상대 탓\"으로 맞받기"
@@ -611,7 +650,12 @@
               "label": "기사를 들어 크게 비판"
             }
           ]
-        }
+        },
+        "unanswered": [
+          {
+            "delta": -6
+          }
+        ]
       }
     },
     "endings": {
