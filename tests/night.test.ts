@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, minuteOf, nightActions, nightLevers, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, nightWaitMinutes, minuteOf, nightActions, nightCooling, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -52,6 +52,121 @@ describe('시계 모드 — 흐름', () => {
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'resolution' })).toBe(s);
   });
 
+  it('다시 쓰기 간격(cooldown)을 준 카드는 그동안 「다시 쓸 시각」으로만 보인다', () => {
+    // S06 데이터는 간격을 쓰지 않는다(되풀이는 고를 거리·fade로) — 엔진 장치만 검사
+    const sc2 = { ...sc, night: { ...cfg, actions: cfg.actions.map((a) => (a.id === 'call_staff' ? { ...a, limit: undefined, cooldown: 15 } : a)) } };
+    let s = answer(createGame(sc2, 'opposition', 1, { role: 'o_mp' }));
+    s = answer(reduce(sc2, s, { type: 'nightAct', actionId: 'call_staff' }));
+    expect(nightActions(sc2, s).map((a) => a.id)).not.toContain('call_staff');
+    expect(reduce(sc2, s, { type: 'nightAct', actionId: 'call_staff' })).toBe(s);
+    const cooling = nightCooling(sc2, s).find((c) => c.action.id === 'call_staff')!;
+    expect(cooling.at).toBeGreaterThan(s.night!.clock);
+    while (s.night!.clock < cooling.at && s.phase !== 'ended') s = answer(reduce(sc2, s, { type: 'nightWait' }));
+    if (['home', 'road'].includes(s.night!.place)) expect(nightActions(sc2, s).map((a) => a.id)).toContain('call_staff');
+  });
+
+  it('담화·인터뷰는 고르는 카드가 아니라 요청으로 온다', () => {
+    expect(cfg.actions.find((a) => a.id === 'calm_crowd' || a.id === 'm_statement')).toBeUndefined();
+    for (const id of ['b_mic', 'b_interview', 'b_c_interview', 'b_m_interview']) expect(cfg.beats.find((b) => b.id === id), id).toBeTruthy();
+  });
+
+  it('SNS — 겪은 사건과 내가 고른 것에 대한 글만 올릴 수 있고, 글에 따라 반응이 다르며 같은 글은 반응이 줄어든다', () => {
+    let s = answer(start('opposition')); // 담화 장면에서 「곧장 국회로」
+    expect(s.night!.place).toBe('road');
+    const sns = cfg.actions.find((a) => a.id === 'sns_alert')!;
+    const idx = (label: string) => sns.options!.findIndex((o) => o.label.startsWith(label));
+    const open = (x: GameState) => openOptions(sns, x);
+    expect(open(s)).toContain(idx('선포 담화에 대해 — \'국회는'));
+    expect(open(s)).not.toContain(idx('\'체포조 소문')); // 아직 겪지 않은 장면
+    expect(open(s)).not.toContain(idx('\'당사 대신')); // 여당 의원의 선택
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('\'체포조 소문') })).toBe(s); // 열리지 않은 글은 못 올린다
+    const conduct = (x: GameState) => x.night!.tracks.conduct;
+    const k0 = conduct(s);
+    let t = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 0 });
+    expect(conduct(t)).toBe(k0 + 2);
+    t = answer(t);
+    const k1 = conduct(t);
+    t = answer(reduce(sc, t, { type: 'nightAct', actionId: 'sns_alert', option: 0 }));
+    expect(conduct(t)).toBe(k1 + 1);
+    expect(t.log.some((l) => l.text.includes('반응이 덜하다'))).toBe(true);
+    const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'반드시') });
+    expect(conduct(angry)).toBe(k0 - 3);
+    // 체포조 소문 장면에서 「그래도 국회로」를 고르면 그 선택에 대한 글이 열린다
+    while (!s.night!.pending.includes('b_arrest') && s.phase !== 'ended') s = reduce(sc, s, { type: 'nightWait' });
+    s = reduce(sc, s, { type: 'nightChoose', index: 0 });
+    expect(open(s)).toContain(idx('\'체포조 소문'));
+    expect(open(s)).not.toContain(idx('\'잠시 몸을 피했습니다'));
+  });
+
+  it('국민 반응 — 글·인터뷰의 내용에 따라 여론이 숫자로 움직이고, 기록에 남는다 (진영 불문 같은 규칙)', () => {
+    expect(cfg.reaction?.track).toBe('voice');
+    const voice = (x: GameState) => x.night!.tracks.voice;
+    for (const side of ['opposition', 'ruling'] as const) {
+      const s = answer(start(side));
+      expect(voice(s)).toBe(50);
+      const sns = cfg.actions.find((a) => a.id === 'sns_alert')!;
+      const idx = (label: string) => sns.options!.findIndex((o) => o.label.startsWith(label));
+      const calm = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'국회는') });
+      const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'반드시') });
+      expect(voice(calm)).toBe(55);
+      expect(voice(angry)).toBe(48);
+      expect(calm.log.some((l) => l.text.startsWith('국민 반응 — 여론 +5') && l.tone === 'good')).toBe(true);
+      expect(angry.log.some((l) => l.text.startsWith('국민 반응 — 여론 -2') && l.tone === 'bad')).toBe(true);
+    }
+    // 인터뷰 요청을 피하면 여론이 내려간다 — 양 진영 같은 크기
+    for (const r of ['o_mp', 'r_mp']) {
+      const b = cfg.beats.find((x) => x.id === 'b_interview')!;
+      const refuse = (b.choices as Record<string, { effects: { path: string; delta?: number }[] }[]>)[r][2];
+      expect(refuse.effects.find((e) => e.path === 'night.tracks.voice')?.delta).toBe(-3);
+    }
+    // 여론은 말하는 역할에게만 보인다 — 현장 지휘관에게는 없다
+    expect(cfg.tracks.find((t) => t.id === 'voice')!.roles).not.toContain('k_cmd');
+  });
+
+  it('현실 점검 반영 — 국무위원 이동은 2번, 가결 뒤 지켜보기는 15분, 지휘관 보고는 3번, 상부 전화·의장 개의는 장면으로 온다', () => {
+    const act = (id: string) => cfg.actions.find((a) => a.id === id)!;
+    expect(act('m_to_ministry').limit).toBe(2);
+    expect(act('m_to_office').limit).toBe(2);
+    expect(act('k_radio').limit).toBe(3);
+    for (const id of ['b_m_jcs', 'b_m_silent', 'b_m_peer', 'b_m_draft']) expect(cfg.beats.find((b) => b.id === id)?.roles).toEqual(['m_min']);
+    for (const id of ['b_k_report', 'b_k_power']) expect(cfg.beats.find((b) => b.id === id)?.roles).toEqual(['k_cmd']);
+    // 지휘관의 ⚠ 선택은 다른 ⚠과 같은 강도
+    const power = (cfg.beats.find((b) => b.id === 'b_k_power')!.choices as Record<string, { label: string; outOfProcedure?: boolean; effects: { path: string; delta?: number }[] }[]>).k_cmd;
+    const line = power.find((c) => c.outOfProcedure)!;
+    expect(line.label.startsWith('⚠')).toBe(true);
+    expect(line.effects.find((e) => e.path === 'night.tracks.conduct')?.delta).toBe(-35);
+    // 국무위원: 가결 전 지켜보기 10분, 가결 뒤 15분
+    let m = createGame(sc, 'ruling', 1, { role: 'm_min' });
+    m = answer(m);
+    expect(nightWaitMinutes(sc, m)).toBe(10);
+    while (!m.flags.votePassed && m.phase !== 'ended') m = answer(reduce(sc, m, { type: 'nightWait' }));
+    m = answer(m);
+    expect(nightWaitMinutes(sc, m)).toBe(15);
+    // 의원 판: 00:47 의장 개의 장면
+    let o = answer(start('opposition'));
+    while (!o.night!.beatsSeen.includes('b_speaker_open') && o.phase !== 'ended') o = answer(reduce(sc, o, { type: 'nightWait' }));
+    expect(o.night!.beatsSeen.includes('b_speaker_open') || o.flags.votePassed).toBe(true);
+  });
+
+  it('여당 의원은 24명을 넘으면 잘 늘지 않고, 계엄군이 90에 닿으면 보좌진이 문을 막는 장면이 온다', () => {
+    expect(cfg.tracks.find((t) => t.id === 'rulingIn')!.softCap).toEqual({ from: 24, scale: 0.25 });
+    let s = structuredClone(answer(start('ruling')));
+    s.night!.place = 'chamber';
+    s.night!.tracks.rulingIn = 22;
+    const whip = cfg.actions.find((a) => a.id === 'whip_r')!;
+    const i = whip.options!.findIndex((o) => o.effects.some((e) => e.path === 'night.tracks.rulingIn' && e.delta === 6));
+    s = reduce(sc, s, { type: 'nightAct', actionId: 'whip_r', option: i });
+    expect([22, 25]).toContain(Math.round(s.night!.tracks.rulingIn)); // 실패면 그대로, 성공이면 22 + 2 + 4×0.25
+    for (const side of ['opposition', 'ruling'] as const) {
+      let t = structuredClone(answer(start(side)));
+      t.night!.tracks.troops = 89.5;
+      t.night!.clock = minuteOf(cfg, '00:40');
+      t.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= t.night!.clock).map((b) => b.id);
+      t = reduce(sc, t, { type: 'nightWait' });
+      expect(t.night!.pending).toContain('b_aides');
+    }
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);
@@ -79,7 +194,7 @@ describe('시계 모드 — 끝', () => {
     let s = structuredClone(answer(start('ruling')));
     s.night!.tracks.troops = 99.9;
     s.night!.clock = minuteOf(cfg, '00:40');
-    s.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= s.night!.clock).map((b) => b.id);
+    s.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= s.night!.clock).map((b) => b.id).concat('b_aides');
     s = reduce(sc, s, { type: 'nightWait' });
     expect(s.night!.result).toBe('sealed');
     expect(s.ending!.endingId).toBe('n_sealed');

@@ -3,7 +3,7 @@
  * 행동마다 분이 들고, 그동안 흐름(flows)이 트랙을 움직이고, 정해진 시각·조건에 장면(beats)이 터진다.
  * 표결 조건이 채워지면 그 분에 바로 표결, 실패 트랙이 가득 차거나 마감이 되면 끝.
  */
-import type { Condition, Effect, EndingResult, GameState, NightAction, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
+import type { Condition, Effect, EndingResult, GameState, NightAction, NightActionOption, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { quadrantOf, selectEnding } from './endings';
@@ -31,8 +31,46 @@ function nlog(s: GameState, text: string, side?: Side, tone: 'good' | 'bad' | 'n
   s.log.push({ day: s.day, at: s.night!.clock, side, text, tone });
 }
 
-function clampTracks(cfg: NightConfig, n: NightState) {
-  for (const t of cfg.tracks) n.tracks[t.id] = Math.max(0, Math.min(t.max, n.tracks[t.id] ?? 0));
+/** 0–max로 자르고, before가 있으면 softCap 위로 늘어난 몫을 줄인다 */
+function clampTracks(cfg: NightConfig, n: NightState, before?: Record<string, number>) {
+  for (const t of cfg.tracks) {
+    let v = n.tracks[t.id] ?? 0;
+    const b = before?.[t.id];
+    if (t.softCap && b !== undefined && v > b && v > t.softCap.from) {
+      const gain = v - b;
+      const free = Math.min(gain, Math.max(0, t.softCap.from - b));
+      v = b + free + (gain - free) * t.softCap.scale;
+    }
+    n.tracks[t.id] = Math.max(0, Math.min(t.max, v));
+  }
+}
+
+/** 국민 반응을 볼 트랙 값들 — 말하기 전에 찍어 두고, 말한 뒤 차이를 기록한다 */
+function snapReaction(cfg: NightConfig, n: NightState): Record<string, number> | undefined {
+  const r = cfg.reaction;
+  if (!r || !cfg.tracks.some((t) => t.id === r.track)) return undefined;
+  const out: Record<string, number> = {};
+  for (const id of [r.track, ...(r.also ?? [])]) out[id] = n.tracks[id] ?? 0;
+  return out;
+}
+
+/** 여론이 움직였으면 「국민 반응 — …」 한 줄. 여론이 그대로면 아무것도 남기지 않는다 */
+export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState): { text: string; good: boolean } | undefined {
+  const r = cfg.reaction!;
+  const d = (id: string) => Math.round((n.tracks[id] ?? 0) - before[id]);
+  const main = d(r.track);
+  const nameOf = (id: string) => { const t = cfg.tracks.find((x) => x.id === id); return t?.short ?? t?.label ?? id; };
+  if (!main) return undefined;
+  const parts = [r.track, ...(r.also ?? [])]
+    .filter((id) => d(id))
+    .map((id) => `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`);
+  return { text: `국민 반응 — ${parts.join(' · ')}`, good: main > 0 };
+}
+
+function logReaction(cfg: NightConfig, s: GameState, before: Record<string, number> | undefined) {
+  if (!before) return;
+  const line = reactionLine(cfg, before, s.night!);
+  if (line) nlog(s, line.text, s.playerSide, line.good ? 'good' : 'bad');
 }
 
 const sideOk = (sides: Side[] | undefined, side: Side) => !sides || sides.includes(side);
@@ -51,6 +89,7 @@ export function createNight(cfg: NightConfig, side: Side, role?: string): NightS
     beatsSeen: [],
     pending: [],
     used: {},
+    lastAt: {},
   };
 }
 
@@ -76,8 +115,10 @@ export function beatChoices(b: NightBeat, s: GameState) {
 function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
   const n = s.night!;
   n.beatsSeen.push(b.id);
+  s.flags[`seen_${b.id}`] = true;
+  const before = { ...n.tracks };
   applyEffects(s, b.effects, s.playerSide);
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, before);
   nlog(s, `${b.breaking ? '[속보] ' : ''}${b.title}`, undefined, b.breaking ? 'bad' : 'neutral');
   if (beatChoices(b, s).length) {
     n.pending.push(b.id);
@@ -90,6 +131,7 @@ function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
 function flowMinute(cfg: NightConfig, s: GameState) {
   const n = s.night!;
   const delta: Record<string, number> = {};
+  const before = { ...n.tracks };
   for (const f of cfg.flows) {
     if (!whoOk(f, s)) continue;
     if (f.from && n.clock < minuteOf(cfg, f.from)) continue;
@@ -101,7 +143,7 @@ function flowMinute(cfg: NightConfig, s: GameState) {
     delta[f.track] = (delta[f.track] ?? 0) + rate;
   }
   for (const [k, v] of Object.entries(delta)) n.tracks[k] = (n.tracks[k] ?? 0) + v;
-  clampTracks(cfg, n);
+  clampTracks(cfg, n, before);
 }
 
 export const presentOf = (cfg: NightConfig, n: NightState) => cfg.vote.present.reduce((sum, id) => sum + Math.floor(n.tracks[id] ?? 0), 0);
@@ -182,7 +224,26 @@ export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean
   if (!n || n.result || n.pending.length || s.phase === 'ended') return false;
   if (!whoOk(a, s) || !a.places.includes(n.place)) return false;
   if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
+  if (readyAt(a, n) > n.clock) return false;
+  if (a.options && !openOptions(a, s).length) return false;
   return checkAll(s, a.requires, s.playerSide);
+}
+
+/** 이 행동을 다시 쓸 수 있는 시각(분). cooldown이 없거나 아직 안 썼으면 0 */
+export function readyAt(a: NightAction, n: NightState): number {
+  const last = n.lastAt?.[a.id];
+  return a.cooldown && last !== undefined ? last + a.cooldown : 0;
+}
+
+/** 다시 쓰기까지 기다려야 하는 행동 — 화면에 흐리게 「HH:MM부터 다시」로 보인다 */
+export function nightCooling(sc: Scenario, s: GameState): { action: NightAction; at: number }[] {
+  const n = s.night;
+  if (!n || n.result) return [];
+  return (sc.night?.actions ?? [])
+    .filter((a) => readyAt(a, n) > n.clock && whoOk(a, s) && a.places.includes(n.place))
+    .filter((a) => a.limit === undefined || (n.used[a.id] ?? 0) < a.limit)
+    .filter((a) => checkAll(s, a.requires, s.playerSide))
+    .map((a) => ({ action: a, at: readyAt(a, n) }));
 }
 
 /** 이 역할(진영)이 자기 행동·선택으로 움직일 수 있는 트랙 — 화면에서 「내 손에 달린 흐름」과 「지켜볼 흐름」을 나눌 때 쓴다 */
@@ -196,9 +257,14 @@ export function nightLevers(sc: Scenario, s: GameState): Set<string> {
       if (m) out.add(m[1]);
     }
   };
-  for (const a of cfg.actions) if (whoOk(a, s)) { take(a.effects); take(a.failEffects); }
+  for (const a of cfg.actions) if (whoOk(a, s)) { take(a.effects); take(a.failEffects); for (const o of a.options ?? []) { take(o.effects); take(o.failEffects); } }
   for (const b of cfg.beats) if (whoOk(b, s)) for (const c of beatChoices(b, s)) take(c.effects);
   return out;
+}
+
+/** 지금 이 장소에서 「지켜본다」의 말 */
+export function waitLabel(cfg: NightConfig, n: NightState): string {
+  return cfg.places.find((p) => p.id === n.place)?.waitLabel ?? '상황을 지켜본다';
 }
 
 /** 지금 이 장소에서 할 수 있는 행동 */
@@ -206,11 +272,36 @@ export function nightActions(sc: Scenario, s: GameState): NightAction[] {
   return (sc.night?.actions ?? []).filter((a) => nightCanAct(sc, s, a));
 }
 
-export function nightOdds(a: NightAction, n: NightState): number {
+export function nightOdds(a: NightAction | NightActionOption, n: NightState): number {
   if (a.odds === undefined) return 1;
   const p = a.odds + (a.oddsMods ?? []).reduce((sum, m) => sum + m.coef * (n.tracks[m.track] ?? 0), 0);
   return Math.max(0.05, Math.min(0.95, p));
 }
+
+/** 이 고를 거리를 지금 고를 수 있나 (when) */
+export function optionOpen(a: NightAction, i: number, s: GameState): boolean {
+  const o = a.options?.[i];
+  return !!o && checkAll(s, o.when, s.playerSide);
+}
+
+/** 지금 고를 수 있는 고를 거리의 번호들 */
+export function openOptions(a: NightAction, s: GameState): number[] {
+  return (a.options ?? []).map((_, i) => i).filter((i) => optionOpen(a, i, s));
+}
+
+/** 고를 거리를 몇 번 골랐나 (fade 계산용) */
+const optionKey = (a: NightAction, i: number) => `${a.id}#${i}`;
+export function optionUses(a: NightAction, i: number, n: NightState): number {
+  return n.used[optionKey(a, i)] ?? 0;
+}
+
+/** 지금 이 고를 거리의 반응 배율 — 같은 것을 되풀이할수록 줄어든다 */
+export function optionScale(a: NightAction, i: number, n: NightState): number {
+  return a.fade === undefined ? 1 : Math.pow(a.fade, optionUses(a, i, n));
+}
+
+const scaled = (effects: Effect[] | undefined, k: number): Effect[] | undefined =>
+  k === 1 || !effects ? effects : effects.map((e) => (typeof e.delta === 'number' ? { ...e, delta: Math.round(e.delta * k) } : e));
 
 function finishIfOver(sc: Scenario, s: GameState) {
   const n = s.night!;
@@ -219,26 +310,47 @@ function finishIfOver(sc: Scenario, s: GameState) {
   s.ending = finalizeNight(sc, s);
 }
 
-export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng) {
+export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, option?: number) {
   const n = s.night!;
+  // 고를 거리를 안 고르면 지금 고를 수 있는 첫 번째 (AI·테스트용 기본값)
+  if (a.options && option === undefined) option = openOptions(a, s)[0];
+  const opt = a.options && option !== undefined && optionOpen(a, option, s) ? a.options[option] : undefined;
+  if (a.options && !opt) return false;
+  const k = opt ? optionScale(a, option!, n) : 1;
   n.used[a.id] = (n.used[a.id] ?? 0) + 1;
-  const ok = rng.chance(nightOdds(a, n));
+  if (opt) n.used[optionKey(a, option!)] = (n.used[optionKey(a, option!)] ?? 0) + 1;
+  (n.lastAt ??= {})[a.id] = n.clock;
+  const src = opt ?? a;
+  const before = snapReaction(sc.night!, n);
+  const was = { ...n.tracks };
+  const ok = rng.chance(nightOdds(src, n));
+  const head = opt ? `${opt.label} — ` : '';
   if (ok) {
-    applyEffects(s, a.effects, s.playerSide);
-    nlog(s, a.text ?? a.label, s.playerSide, a.outOfProcedure ? 'bad' : 'neutral');
+    s.flags[`did_${a.id}`] = true;
+    applyEffects(s, scaled(src.effects, k), s.playerSide);
+    const faded = k < 1 ? ' (같은 글이라 반응이 덜하다)' : '';
+    nlog(s, opt ? `${head}${opt.text ?? a.text ?? a.label}${faded}` : (a.text ?? a.label), s.playerSide, a.outOfProcedure ? 'bad' : 'neutral');
   } else {
-    applyEffects(s, a.failEffects, s.playerSide);
-    nlog(s, a.failText ?? `${a.label} — 뜻대로 되지 않았다`, s.playerSide, 'bad');
+    applyEffects(s, src.failEffects, s.playerSide);
+    nlog(s, `${head}${src.failText ?? `${opt?.label ?? a.label} — 뜻대로 되지 않았다`}`, s.playerSide, 'bad');
   }
   if (a.outOfProcedure) s.flags.crossedLine = true;
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, was);
+  logReaction(sc.night!, s, before);
   advance(sc, s, a.minutes);
   finishIfOver(sc, s);
+  return true;
+}
+
+/** 「지켜본다」 한 번에 흐르는 시간 — 가결 뒤 이어지는 밤(extend)에 따로 정했으면 그것 */
+export function nightWaitMinutes(sc: Scenario, s: GameState): number {
+  const ext = extendOf(sc.night!, s);
+  return ext?.waitMinutes && s.flags.votePassed ? ext.waitMinutes : sc.night!.waitMinutes;
 }
 
 export function nightWait(sc: Scenario, s: GameState) {
-  nlog(s, '상황을 지켜본다', s.playerSide);
-  advance(sc, s, sc.night!.waitMinutes);
+  nlog(s, waitLabel(sc.night!, s.night!), s.playerSide);
+  advance(sc, s, nightWaitMinutes(sc, s));
   finishIfOver(sc, s);
 }
 
@@ -248,10 +360,14 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   const c = b ? beatChoices(b, s)[index] : undefined;
   if (!b || !c) return false;
   n.pending.shift();
+  s.flags[`beat_${b.id}`] = index;
+  const before = snapReaction(sc.night!, n);
+  const was = { ...n.tracks };
   applyEffects(s, c.effects, s.playerSide);
   if (c.outOfProcedure) s.flags.crossedLine = true;
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, was);
   nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
+  logReaction(sc.night!, s, before);
   if (!n.pending.length) advance(sc, s, c.minutes ?? 0);
   finishIfOver(sc, s);
   return true;

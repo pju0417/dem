@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { caseMemberSwing, reactionEffects, verdictOf, actorParty, actionOptions, hasOptions, buried, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce as reduce0, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { caseMemberSwing, reactionEffects, verdictOf, actorParty, actionOptions, hasOptions, buried, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce as reduce0, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, optionScale, openOptions } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -487,10 +487,15 @@ function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?
     }
     const acts = nightActions(sc, s).filter((a) => !a.outOfProcedure);
     if (policy === 'random') {
-      s = !acts.length || rng.chance(0.15) ? reduce(sc, s, { type: 'nightWait' }) : reduce(sc, s, { type: 'nightAct', actionId: acts[Math.floor(rng.next() * acts.length)].id });
+      const a = acts[Math.floor(rng.next() * acts.length)];
+      const open = a?.options ? openOptions(a, s) : [];
+      s = !acts.length || rng.chance(0.15) ? reduce(sc, s, { type: 'nightWait' }) : reduce(sc, s, { type: 'nightAct', actionId: a.id, option: a.options ? open[Math.floor(rng.next() * open.length)] : undefined });
     } else {
-      const a = acts.sort((x, y) => rank(x.id) - rank(y.id))[0];
-      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+      // 고를 거리가 있는 카드는 아직 덜 쓴 글(반응 배율이 가장 큰 것)로, 다 시들었으면(배율 < 0.5) 건너뛴다
+      const best = (x: (typeof acts)[number]) => (x.options ? Math.max(...openOptions(x, s).map((i) => optionScale(x, i, s.night!))) : 1);
+      const a = acts.filter((x) => best(x) >= 0.5).sort((x, y) => rank(x.id) - rank(y.id))[0];
+      const opt: number | undefined = a?.options ? openOptions(a, s).filter((i) => (a.options![i].effects.find((e) => e.path === 'night.tracks.conduct')?.delta ?? 0) >= 0).sort((i, j) => optionScale(a, j, s.night!) - optionScale(a, i, s.night!))[0] : undefined;
+      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id, option: opt }) : reduce(sc, s, { type: 'nightWait' });
     }
   }
   return s;

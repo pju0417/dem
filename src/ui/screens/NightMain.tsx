@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightLevers, nightOdds, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightWaitMinutes, nightLevers, nightOdds, optionOpen, optionScale, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -20,6 +20,7 @@ export function NightMain() {
   const cfg = sc.night!;
   const [tab, setTab] = useState<Tab>('act');
   const [confirm, setConfirm] = useState<NightAction | null>(null);
+  const [pick, setPick] = useState<NightAction | null>(null);
   const [quit, setQuit] = useState(false);
   // 방금 한 행동 이후 쌓인 기록 — 「방금 일어난 일」
   const since = useRef(0);
@@ -29,6 +30,7 @@ export function NightMain() {
   const who = identity(sc, s);
   const place = cfg.places.find((p) => p.id === n.place)!;
   const actions = nightActions(sc, s);
+  const cooling = nightCooling(sc, s);
   const pendingBeat = n.pending.length ? cfg.beats.find((b) => b.id === n.pending[0]) : undefined;
   const recent = s.log.slice(since.current).filter((l) => l.at !== undefined);
   const deadline = nightEnd(cfg, s);
@@ -38,7 +40,7 @@ export function NightMain() {
     fn();
     setTab('act');
   };
-  const act = (a: NightAction) => (a.outOfProcedure ? setConfirm(a) : run(() => dispatch({ type: 'nightAct', actionId: a.id })));
+  const act = (a: NightAction) => (a.outOfProcedure ? setConfirm(a) : a.options ? setPick(a) : run(() => dispatch({ type: 'nightAct', actionId: a.id })));
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'act', label: '🕯 행동' },
@@ -51,10 +53,10 @@ export function NightMain() {
       {/* 머리 — 시계 */}
       <header className="z-30 shrink-0 border-b border-white/10 bg-ink-950">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
-          <button className="btn-ghost min-h-11 shrink-0 px-3 text-sm" onClick={() => setQuit(true)}>← 나가기</button>
+          <button className="btn-ghost min-h-11 min-w-11 shrink-0 px-3 text-sm" aria-label="나가기" onClick={() => setQuit(true)}>←<span className="hidden sm:inline"> 나가기</span></button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-black tracking-[0.2em] text-lamp-dim">{sc.title}</div>
-            <div className="truncate text-sm font-bold" style={{ color: color }}>
+            <div className="hidden truncate text-xs font-black tracking-[0.2em] text-lamp-dim sm:block">{sc.title}</div>
+            <div className="line-clamp-2 text-sm font-bold leading-snug sm:truncate" style={{ color: color }}>
               {who.title}{who.name ? ` ${who.name}` : ''}
             </div>
           </div>
@@ -143,8 +145,18 @@ export function NightMain() {
                 <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} />
               ))}
             </div>
+            {cooling.length > 0 && (
+              <ul className="mt-3 space-y-1.5" data-testid="night-cooling">
+                {cooling.map(({ action: a, at }) => (
+                  <li key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-ink-400">
+                    <span className="min-w-0 truncate font-bold">{a.label}</span>
+                    <span className="shrink-0 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, at)}부터 다시</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <Button variant="ghost" className="mt-3 w-full" data-testid="night-wait" onClick={() => run(() => dispatch({ type: 'nightWait' }))}>
-              ⏳ 상황을 지켜본다 <span className="ml-1 text-ink-400">({cfg.waitMinutes}분)</span>
+              ⏳ {waitLabel(cfg, n)} <span className="ml-1 text-ink-400">({nightWaitMinutes(sc, s)}분)</span>
             </Button>
           </section>
         </main>
@@ -197,6 +209,45 @@ export function NightMain() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* 고를 거리 — 예: SNS에 무엇을 올릴까 */}
+      <Modal open={!!pick}>
+        {pick && (
+          <div className="p-5 sm:p-6" data-testid="night-options">
+            <h2 className="text-xl font-black text-paper">{pick.label}</h2>
+            <p className="mt-1 text-sm text-ink-300">{pick.description}</p>
+            <div className="mt-4 grid gap-2">
+              {pick.options!.map((o, i) => {
+                if (!optionOpen(pick, i, s)) return null;
+                const odds = nightOdds(o, n);
+                const faded = optionScale(pick, i, n) < 1;
+                return (
+                  <button
+                    key={i}
+                    data-testid={`night-option-${i}`}
+                    onClick={() => {
+                      setPick(null);
+                      run(() => dispatch({ type: 'nightAct', actionId: pick.id, option: i }));
+                    }}
+                    className="flex min-h-12 flex-col gap-0.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-lamp/50"
+                  >
+                    <span className="font-bold text-paper">{o.label}</span>
+                    {o.description && <span className="text-xs text-ink-300">{o.description}</span>}
+                    {sc.forceEffects && <Chips chips={trackChips(cfg, o.effects)} />}
+                    {(o.odds !== undefined || faded) && (
+                      <span className="text-xs font-bold text-ink-400">
+                        {o.odds !== undefined && <>반응을 얻을 가능성 <b className={oddsLabel(odds).cls}>{oddsLabel(odds).text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span></>}
+                        {faded && <span className="text-lamp-dim">{o.odds !== undefined ? ' · ' : ''}이미 올린 글 — 반응이 덜하다</span>}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <Button variant="ghost" className="mt-3 w-full" onClick={() => setPick(null)}>그만둔다</Button>
           </div>
         )}
       </Modal>

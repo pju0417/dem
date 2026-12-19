@@ -229,7 +229,7 @@ describe.each(variants.filter((s) => s.night).map((s) => ({ ...s, label: `${s.id
   const placeIds = cfg.places.map((p) => p.id);
   const trackIds = cfg.tracks.map((t) => t.id);
   const allEffects: Effect[] = [
-    ...cfg.actions.flatMap((a) => [...a.effects, ...(a.failEffects ?? [])]),
+    ...cfg.actions.flatMap((a) => [...a.effects, ...(a.failEffects ?? []), ...(a.options ?? []).flatMap((o) => [...o.effects, ...(o.failEffects ?? [])])]),
     ...cfg.beats.flatMap((b) => [...(b.effects ?? []), ...Object.values(b.choices ?? {}).flat().flatMap((c) => c!.effects)]),
   ];
 

@@ -1375,6 +1375,8 @@ export interface NightPlace {
   glyph: string;
   /** 이 장소의 분위기 한 줄 */
   blurb: string;
+  /** 이 장소에서 「지켜본다」 대신 쓰는 말 (예: 의석에서 자리를 지킨다). 없으면 「상황을 지켜본다」 */
+  waitLabel?: string;
 }
 
 export interface NightTrack {
@@ -1384,6 +1386,10 @@ export interface NightTrack {
   max: number;
   /** 단위 (명·% 등). 없으면 게이지 */
   unit?: string;
+  /** 기록 한 줄에 쓸 짧은 이름 (예: 국민 반응 — 여론 +5) */
+  short?: string;
+  /** 이 값(from)을 넘어 늘어나는 몫은 scale배만 — 현실적인 상한(예: 당사에 남은 여당 의원) */
+  softCap?: { from: number; scale: number };
   /** 높을수록 플레이어에게 나쁜 트랙 */
   bad?: boolean;
   /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */
@@ -1441,6 +1447,22 @@ export interface NightBeat {
   breaking?: boolean;
 }
 
+/** 행동 안의 고를 거리 — 예: SNS에 무엇을 올릴까. 내용에 따라 반응(효과·성공 확률)이 다르다 */
+export interface NightActionOption {
+  label: string;
+  /** 이 조건일 때만 고를 수 있다 — 예: 그 장면을 겪었을 때(flags.seen_<장면>), 그 장면에서 고른 것(flags.beat_<장면> == 번호), 해낸 행동(flags.did_<행동>) */
+  when?: Condition[];
+  /** 어떤 글·행동인지 한 줄 */
+  description?: string;
+  effects: Effect[];
+  odds?: number;
+  oddsMods?: { track: string; coef: number }[];
+  /** 결과 한 줄 (기록) */
+  text?: string;
+  failText?: string;
+  failEffects?: Effect[];
+}
+
 export interface NightAction {
   id: string;
   /** 쓸 수 있는 진영 (없으면 양쪽) */
@@ -1463,6 +1485,12 @@ export interface NightAction {
   text?: string;
   /** 한 판에 쓸 수 있는 횟수 */
   limit?: number;
+  /** 한 번 쓰면 이만큼(분) 지나야 다시 쓸 수 있다 — 같은 카드를 잇달아 누르지 않게 */
+  cooldown?: number;
+  /** 고를 거리 — 있으면 누를 때 하나를 고른다. 효과·확률·결과는 고른 것을 따른다 */
+  options?: NightActionOption[];
+  /** 같은 고를 거리를 되풀이하면 반응(효과의 delta)이 이 배율씩 줄어든다 (예: 0.5 → 1, 0.5, 0.25…) */
+  fade?: number;
   outOfProcedure?: boolean;
 }
 
@@ -1496,9 +1524,22 @@ export interface NightConfig {
    * 가결 뒤에도 밤이 이어지는 역할 — 표결은 기록만 하고(flags.votePassed) 계속,
    * goal 조건이 채워지면 그 결과로 끝, end 시각이 되면 timeout.
    */
-  extend?: { roles: string[]; end: string; timeoutText: string; goal: { when: Condition[]; result: string; text: string } }[];
+  extend?: {
+    roles: string[];
+    end: string;
+    timeoutText: string;
+    goal: { when: Condition[]; result: string; text: string };
+    /** 가결 뒤 「지켜본다」 한 번에 흐르는 분 — 없으면 waitMinutes */
+    waitMinutes?: number;
+  }[];
   /** 시간이 다 됐을 때 기록 */
   timeoutText: string;
+  /**
+   * 국민 반응 — 플레이어의 말(글·인터뷰·발언)이 `track`(여론)을 움직이면 그 순간 기록에
+   * 「국민 반응 — 여론 +5 · 국회 앞 시민 +6」처럼 숫자로 남긴다. `also`는 함께 보여 줄 트랙.
+   * 같은 카드라도 무슨 말을 하느냐에 따라 반응이 다르다. 진영 불문 같은 규칙.
+   */
+  reaction?: { track: string; also?: string[] };
 }
 
 export interface NightState {
@@ -1510,6 +1551,8 @@ export interface NightState {
   /** 시계를 멈추고 답을 기다리는 장면들 */
   pending: string[];
   used: Record<string, number>;
+  /** 행동을 마지막으로 쓴 시각(분) — cooldown 계산용. 예전 저장에는 없을 수 있다 */
+  lastAt?: Record<string, number>;
   /** passed · sealed · timeout, 또는 이어지는 역할의 목표 결과(extend.goal.result) */
   result?: string;
   /** 표결 시각(분) */
@@ -1793,7 +1836,7 @@ export type Command =
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }
-  | { type: 'nightAct'; actionId: string }
+  | { type: 'nightAct'; actionId: string; option?: number }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };
 
