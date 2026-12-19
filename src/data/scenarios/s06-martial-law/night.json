@@ -2578,7 +2578,7 @@
         "safe"
       ],
       "label": "SNS에 글을 올린다",
-      "description": "무엇을 쓰느냐에 따라 사람들의 반응이 다르다.",
+      "description": "무엇을 겪었고 어떻게 생각하는지 — 쓰는 글에 따라 반응이 다르다.",
       "minutes": 4,
       "effects": [],
       "roles": [
@@ -2587,52 +2587,23 @@
       ],
       "options": [
         {
-          "label": "본 것만 사실대로 — 시각과 사진",
-          "description": "보고 들은 것만, 시각을 붙여 올린다.",
+          "label": "지금 있는 곳에서 본 것을 그대로",
+          "description": "시각을 붙여, 보고 들은 것만.",
           "effects": [
             {
               "path": "night.tracks.crowd",
-              "delta": 5
+              "delta": 4
             },
             {
               "path": "night.tracks.conduct",
               "delta": 2
             }
           ],
-          "text": "사실 그대로의 글이 퍼진다 — 언론이 그대로 인용했다"
+          "text": "사실 그대로의 글이 조용히 퍼진다"
         },
         {
-          "label": "'국회로 와 주십시오' — 직접 호소",
-          "description": "의원의 이름으로 시민들께 국회를 지켜 달라고 부탁한다.",
-          "effects": [
-            {
-              "path": "night.tracks.crowd",
-              "delta": 8
-            },
-            {
-              "path": "night.tracks.conduct",
-              "delta": 1
-            }
-          ],
-          "odds": 0.6,
-          "oddsMods": [
-            {
-              "track": "crowd",
-              "coef": 0.004
-            }
-          ],
-          "text": "호소문이 빠르게 공유된다 — '지금 갑니다' 답글이 달린다",
-          "failText": "호소문이 쏟아지는 글들 사이에 묻혔다",
-          "failEffects": [
-            {
-              "path": "night.tracks.crowd",
-              "delta": 2
-            }
-          ]
-        },
-        {
-          "label": "분노를 담아 — '반드시 책임을 묻겠다'",
-          "description": "거친 말로 지금의 분노를 그대로 쓴다.",
+          "label": "선포 담화에 대해 — '국회는 해제를 요구할 수 있습니다'",
+          "description": "헌법이 정한 길을 차분히 알린다.",
           "effects": [
             {
               "path": "night.tracks.crowd",
@@ -2640,14 +2611,141 @@
             },
             {
               "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "'그런 절차가 있었구나' — 설명 글이 널리 공유된다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "선포 담화에 대해 — '반드시 책임을 묻겠다'",
+          "description": "분노를 그대로 담는다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 7
+            },
+            {
+              "path": "night.tracks.conduct",
               "delta": -3
             }
           ],
-          "text": "공유는 빠르다. 그러나 댓글이 거칠어지고 '정치 공세'라는 반응도 붙는다"
+          "text": "공유는 빠르다. 그러나 '정치 공세'라는 반응도 붙는다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree",
+              "op": "==",
+              "value": true
+            }
+          ]
         },
         {
-          "label": "확인 안 된 소식까지 — '군이 의원들을 잡으러 온다'",
-          "description": "단체방에 돌던 말을 확인하지 않고 그대로 옮긴다.",
+          "label": "포고령 제1호에 대해 — '국회의 활동은 멈출 수 없습니다'",
+          "description": "정치활동 금지 포고령에 대한 생각을 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "포고령 사진과 함께 글이 퍼진다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree1",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "'경찰이 의원도 막고 있습니다'",
+          "description": "정문 앞에서 막힌 상황을 알린다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 7
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "정문 앞으로 사람들이 더 몰려든다",
+          "when": [
+            {
+              "path": "flags.seen_b_closed",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "'체포조 소문이 돌지만, 국회로 갑니다'",
+          "description": "소문에도 국회로 가기로 한 선택을 밝힌다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 7
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "'의원님 힘내세요' 답글이 이어진다",
+          "when": [
+            {
+              "path": "playerRole",
+              "op": "==",
+              "value": "o_mp"
+            },
+            {
+              "path": "flags.beat_b_arrest",
+              "op": "==",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "label": "'잠시 몸을 피했습니다 — 그래도 표결하러 갑니다'",
+          "description": "피신한 사실과 다시 갈 뜻을 솔직하게 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "솔직한 글에 '조심해서 오라'는 답이 달린다",
+          "when": [
+            {
+              "path": "playerRole",
+              "op": "==",
+              "value": "o_mp"
+            },
+            {
+              "path": "flags.beat_b_arrest",
+              "op": "==",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "label": "체포 명단 소문을 그대로 옮긴다",
+          "description": "확인하지 않은 명단 이야기를 올린다.",
           "effects": [
             {
               "path": "night.tracks.crowd",
@@ -2658,9 +2756,21 @@
               "delta": -4
             }
           ],
-          "odds": 0.45,
           "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
-          "failText": "사실과 다른 대목이 드러났다 — 다른 글까지 의심받는다",
+          "when": [
+            {
+              "path": "playerRole",
+              "op": "==",
+              "value": "o_mp"
+            },
+            {
+              "path": "flags.seen_b_arrest",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "odds": 0.45,
+          "failText": "명단 일부가 사실과 다르다는 게 드러났다 — 다른 글까지 의심받는다",
           "failEffects": [
             {
               "path": "night.tracks.crowd",
@@ -2669,6 +2779,108 @@
             {
               "path": "night.tracks.conduct",
               "delta": -8
+            }
+          ]
+        },
+        {
+          "label": "'당사 대신 국회로 왔습니다'",
+          "description": "지도부 지시가 엇갈린 밤, 국회를 고른 이유를 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.rulingIn",
+              "delta": 2
+            },
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "같은 당 의원들이 글을 공유하기 시작한다",
+          "when": [
+            {
+              "path": "playerRole",
+              "op": "==",
+              "value": "r_mp"
+            },
+            {
+              "path": "flags.beat_b_split",
+              "op": "==",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "label": "'당사에서 지도부 결정을 기다리고 있습니다'",
+          "description": "지금 있는 곳을 그대로 밝힌다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 1
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -2
+            }
+          ],
+          "text": "'왜 국회가 아니냐'는 답글이 쏟아진다",
+          "when": [
+            {
+              "path": "playerRole",
+              "op": "==",
+              "value": "r_mp"
+            },
+            {
+              "path": "flags.beat_b_split",
+              "op": "==",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "label": "'담을 넘어 들어왔습니다'",
+          "description": "담을 넘던 순간을 사진과 함께.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 8
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "담 넘는 사진이 밤새 퍼진다",
+          "when": [
+            {
+              "path": "flags.did_climb_fence",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "정문 앞에서 한 말을 다시 올린다",
+          "description": "확성기로 했던 말을 글로 남긴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "현장 영상과 함께 다시 퍼진다",
+          "when": [
+            {
+              "path": "flags.seen_b_mic",
+              "op": "==",
+              "value": true
             }
           ]
         }
@@ -2757,11 +2969,12 @@
     {
       "id": "c_sns",
       "label": "SNS에 글을 올린다",
-      "description": "무엇을 쓰느냐에 따라 사람들의 반응이 다르다.",
+      "description": "무엇을 겪었고 어떻게 생각하는지 — 쓰는 글에 따라 반응이 다르다.",
       "minutes": 4,
       "places": [
         "c_home",
-        "road"
+        "road",
+        "grounds"
       ],
       "effects": [],
       "roles": [
@@ -2769,66 +2982,197 @@
       ],
       "options": [
         {
-          "label": "본 것만 사실대로 — 사진과 시각",
-          "description": "지금 눈앞의 모습을 시각과 함께 올린다.",
+          "label": "지금 눈앞의 모습을 시각과 함께",
+          "description": "보이는 것만, 사진 한 장.",
           "effects": [
             {
               "path": "night.tracks.crowd",
-              "delta": 5
+              "delta": 4
             },
             {
               "path": "night.tracks.conduct",
               "delta": 2
             }
           ],
-          "text": "사진 한 장이 퍼진다 — '이게 지금 국회 앞'"
+          "text": "사진 한 장이 조용히 퍼진다"
         },
         {
-          "label": "'국회 앞으로 모여 주세요' — 함께 가자는 글",
-          "description": "짧은 글 하나. 누군가는 이 글을 보고 신발을 신는다.",
+          "label": "선포 담화에 대해 — '이건 헌법이 정한 길이 아니다'",
+          "description": "생각을 차분히 쓴다.",
           "effects": [
             {
               "path": "night.tracks.crowd",
-              "delta": 7
+              "delta": 6
             },
             {
               "path": "night.tracks.conduct",
-              "delta": 1
-            }
-          ],
-          "odds": 0.6,
-          "oddsMods": [
-            {
-              "track": "crowd",
-              "coef": 0.004
-            }
-          ],
-          "text": "'저도 가요' 답글이 이어진다",
-          "failText": "글이 쏟아지는 글들 사이에 묻혔다",
-          "failEffects": [
-            {
-              "path": "night.tracks.crowd",
               "delta": 2
+            }
+          ],
+          "text": "'나도 같은 생각' — 공유가 이어진다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree",
+              "op": "==",
+              "value": true
             }
           ]
         },
         {
-          "label": "분노를 담아 — 거친 말로",
+          "label": "선포 담화에 대해 — 거친 말로",
           "description": "참았던 말을 그대로 쓴다.",
           "effects": [
             {
               "path": "night.tracks.crowd",
-              "delta": 5
+              "delta": 6
             },
             {
               "path": "night.tracks.conduct",
               "delta": -3
             }
           ],
-          "text": "공유는 늘지만 댓글 창이 싸움터가 됐다"
+          "text": "공유는 늘지만 댓글 창이 싸움터가 됐다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree",
+              "op": "==",
+              "value": true
+            }
+          ]
         },
         {
-          "label": "확인 안 된 소문까지 — '탱크가 온다'",
+          "label": "'가족이 걱정했지만, 나왔습니다'",
+          "description": "가족의 전화를 받고도 나선 이야기.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "'저도 나갑니다' 답글이 달린다",
+          "when": [
+            {
+              "path": "flags.beat_b_c_family",
+              "op": "in",
+              "value": [
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "label": "'오늘은 화면 앞에서 — 대신 소식을 나릅니다'",
+          "description": "집에 남기로 한 이유와 할 수 있는 일을 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "소식을 모은 글이 길잡이가 된다",
+          "when": [
+            {
+              "path": "flags.beat_b_c_family",
+              "op": "==",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "label": "헬기가 국회에 내렸다 — 영상",
+          "description": "방금 본 장면을 그대로.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 8
+            }
+          ],
+          "text": "영상을 본 사람들이 집을 나선다",
+          "when": [
+            {
+              "path": "flags.seen_b_heli",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "'경찰에게 물었다 — 의원은 왜 못 들어가나'",
+          "description": "해산 요구에 대해 내가 한 질문과 들은 답을 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "질문 하나가 많은 사람의 질문이 된다",
+          "when": [
+            {
+              "path": "flags.beat_b_c_police",
+              "op": "==",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "label": "'앉아서, 조용히 자리를 지켰다'",
+          "description": "해산 요구에도 자리를 지킨 이야기.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "'평화적으로 지키자'는 글이 퍼진다",
+          "when": [
+            {
+              "path": "flags.beat_b_c_police",
+              "op": "==",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "label": "군인과 눈이 마주친 순간",
+          "description": "그 군인의 얼굴과 그때의 마음을 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "긴 글이 조용히, 오래 공유된다",
+          "when": [
+            {
+              "path": "flags.seen_b_c_soldier",
+              "op": "==",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "'탱크가 온다'는 소문을 옮긴다",
           "description": "어디서 본 말을 확인하지 않고 옮긴다.",
           "effects": [
             {
@@ -2840,8 +3184,15 @@
               "delta": -4
             }
           ],
-          "odds": 0.45,
           "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
+          "when": [
+            {
+              "path": "flags.seen_b_decree",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "odds": 0.45,
           "failText": "사실이 아닌 소문으로 밝혀졌다 — 다른 글까지 의심받는다",
           "failEffects": [
             {

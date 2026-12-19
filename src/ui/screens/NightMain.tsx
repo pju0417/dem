@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightLevers, nightOdds, optionScale, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightLevers, nightOdds, optionOpen, optionScale, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -221,6 +221,7 @@ export function NightMain() {
             <p className="mt-1 text-sm text-ink-300">{pick.description}</p>
             <div className="mt-4 grid gap-2">
               {pick.options!.map((o, i) => {
+                if (!optionOpen(pick, i, s)) return null;
                 const odds = nightOdds(o, n);
                 const faded = optionScale(pick, i, n) < 1;
                 return (

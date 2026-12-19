@@ -1337,6 +1337,8 @@ export interface NightBeat {
 /** 행동 안의 고를 거리 — 예: SNS에 무엇을 올릴까. 내용에 따라 반응(효과·성공 확률)이 다르다 */
 export interface NightActionOption {
   label: string;
+  /** 이 조건일 때만 고를 수 있다 — 예: 그 장면을 겪었을 때(flags.seen_<장면>), 그 장면에서 고른 것(flags.beat_<장면> == 번호), 해낸 행동(flags.did_<행동>) */
+  when?: Condition[];
   /** 어떤 글·행동인지 한 줄 */
   description?: string;
   effects: Effect[];

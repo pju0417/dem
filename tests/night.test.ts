@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, minuteOf, nightActions, nightCooling, nightLevers, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, minuteOf, nightActions, nightCooling, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -70,26 +70,32 @@ describe('시계 모드 — 흐름', () => {
     for (const id of ['b_mic', 'b_interview', 'b_c_interview', 'b_m_interview']) expect(cfg.beats.find((b) => b.id === id), id).toBeTruthy();
   });
 
-  it('SNS는 되풀이해도 되지만, 올리는 글에 따라 반응이 다르고 같은 글은 반응이 줄어든다', () => {
-    let s = answer(start('opposition'));
+  it('SNS — 겪은 사건과 내가 고른 것에 대한 글만 올릴 수 있고, 글에 따라 반응이 다르며 같은 글은 반응이 줄어든다', () => {
+    let s = answer(start('opposition')); // 담화 장면에서 「곧장 국회로」
     expect(s.night!.place).toBe('road');
-    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 9 })).toBe(s); // 없는 글은 못 올린다
-    const crowd = (x: GameState) => x.night!.tracks.crowd;
+    const sns = cfg.actions.find((a) => a.id === 'sns_alert')!;
+    const idx = (label: string) => sns.options!.findIndex((o) => o.label.startsWith(label));
+    const open = (x: GameState) => openOptions(sns, x);
+    expect(open(s)).toContain(idx('선포 담화에 대해 — \'국회는'));
+    expect(open(s)).not.toContain(idx('\'체포조 소문')); // 아직 겪지 않은 장면
+    expect(open(s)).not.toContain(idx('\'당사 대신')); // 여당 의원의 선택
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('\'체포조 소문') })).toBe(s); // 열리지 않은 글은 못 올린다
     const conduct = (x: GameState) => x.night!.tracks.conduct;
-    // 사실대로 두 번 — 두 번째는 반응이 절반
-    const c0 = crowd(s), k0 = conduct(s);
+    const k0 = conduct(s);
     let t = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 0 });
-    expect(t.log.some((l) => l.text.startsWith('본 것만 사실대로'))).toBe(true);
     expect(conduct(t)).toBe(k0 + 2);
     t = answer(t);
     const k1 = conduct(t);
     t = answer(reduce(sc, t, { type: 'nightAct', actionId: 'sns_alert', option: 0 }));
     expect(conduct(t)).toBe(k1 + 1);
     expect(t.log.some((l) => l.text.includes('반응이 덜하다'))).toBe(true);
-    // 분노의 글은 나의 밤을 깎는다
-    const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 2 });
+    const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'반드시') });
     expect(conduct(angry)).toBe(k0 - 3);
-    expect(crowd(angry)).toBeGreaterThan(c0);
+    // 체포조 소문 장면에서 「그래도 국회로」를 고르면 그 선택에 대한 글이 열린다
+    while (!s.night!.pending.includes('b_arrest') && s.phase !== 'ended') s = reduce(sc, s, { type: 'nightWait' });
+    s = reduce(sc, s, { type: 'nightChoose', index: 0 });
+    expect(open(s)).toContain(idx('\'체포조 소문'));
+    expect(open(s)).not.toContain(idx('\'잠시 몸을 피했습니다'));
   });
 
   it('진영 전용 행동은 그 진영만', () => {

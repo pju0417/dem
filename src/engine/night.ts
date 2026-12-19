@@ -77,6 +77,7 @@ export function beatChoices(b: NightBeat, s: GameState) {
 function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
   const n = s.night!;
   n.beatsSeen.push(b.id);
+  s.flags[`seen_${b.id}`] = true;
   applyEffects(s, b.effects, s.playerSide);
   clampTracks(sc.night!, n);
   nlog(s, `${b.breaking ? '[속보] ' : ''}${b.title}`, undefined, b.breaking ? 'bad' : 'neutral');
@@ -184,6 +185,7 @@ export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean
   if (!whoOk(a, s) || !a.places.includes(n.place)) return false;
   if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
   if (readyAt(a, n) > n.clock) return false;
+  if (a.options && !openOptions(a, s).length) return false;
   return checkAll(s, a.requires, s.playerSide);
 }
 
@@ -236,6 +238,17 @@ export function nightOdds(a: NightAction | NightActionOption, n: NightState): nu
   return Math.max(0.05, Math.min(0.95, p));
 }
 
+/** 이 고를 거리를 지금 고를 수 있나 (when) */
+export function optionOpen(a: NightAction, i: number, s: GameState): boolean {
+  const o = a.options?.[i];
+  return !!o && checkAll(s, o.when, s.playerSide);
+}
+
+/** 지금 고를 수 있는 고를 거리의 번호들 */
+export function openOptions(a: NightAction, s: GameState): number[] {
+  return (a.options ?? []).map((_, i) => i).filter((i) => optionOpen(a, i, s));
+}
+
 /** 고를 거리를 몇 번 골랐나 (fade 계산용) */
 const optionKey = (a: NightAction, i: number) => `${a.id}#${i}`;
 export function optionUses(a: NightAction, i: number, n: NightState): number {
@@ -259,8 +272,9 @@ function finishIfOver(sc: Scenario, s: GameState) {
 
 export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, option?: number) {
   const n = s.night!;
-  // 고를 거리를 안 고르면 첫 번째 (AI·테스트용 기본값)
-  const opt = a.options ? a.options[option ?? 0] : undefined;
+  // 고를 거리를 안 고르면 지금 고를 수 있는 첫 번째 (AI·테스트용 기본값)
+  if (a.options && option === undefined) option = openOptions(a, s)[0];
+  const opt = a.options && option !== undefined && optionOpen(a, option, s) ? a.options[option] : undefined;
   if (a.options && !opt) return false;
   const k = opt ? optionScale(a, option!, n) : 1;
   n.used[a.id] = (n.used[a.id] ?? 0) + 1;
@@ -270,6 +284,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   const ok = rng.chance(nightOdds(src, n));
   const head = opt ? `${opt.label} — ` : '';
   if (ok) {
+    s.flags[`did_${a.id}`] = true;
     applyEffects(s, scaled(src.effects, k), s.playerSide);
     const faded = k < 1 ? ' (같은 글이라 반응이 덜하다)' : '';
     nlog(s, opt ? `${head}${opt.text ?? a.text ?? a.label}${faded}` : (a.text ?? a.label), s.playerSide, a.outOfProcedure ? 'bad' : 'neutral');
@@ -296,6 +311,7 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   const c = b ? beatChoices(b, s)[index] : undefined;
   if (!b || !c) return false;
   n.pending.shift();
+  s.flags[`beat_${b.id}`] = index;
   applyEffects(s, c.effects, s.playerSide);
   if (c.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n);
