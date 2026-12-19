@@ -4,8 +4,8 @@
   "set": {
     "world": {
       "legitimacy": {
-        "ruling": 60,
-        "opposition": 60
+        "ruling": 28,
+        "opposition": 36
       }
     },
     "oppositionPar": 0.6,
