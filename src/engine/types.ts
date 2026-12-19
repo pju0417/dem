@@ -164,6 +164,8 @@ export interface Action {
    * 효과는 미리 보이지 않으므로, 이득만 있는 카드가 없게 하는 장치.
    */
   backfire?: { chance: number; text: string; effects: Effect[] };
+  /** 말의 결 — 시나리오 `publicMood`가 있으면 그날 여론이 이 결을 반기는지에 따라 반응이 더해진다 */
+  tone?: string;
 }
 
 export interface ActionOption {
@@ -175,6 +177,8 @@ export interface ActionOption {
   when?: Condition[];
   /** 고른 뒤 기록에 붙는 반응 한 줄 */
   text?: string;
+  /** 말의 결 — 있으면 카드의 tone 대신 이것으로 여론 반응(publicMood)을 판정 */
+  tone?: string;
 }
 
 /** 최근 사건으로 글 고를 거리 만들기 (행동 posts) */
@@ -189,6 +193,8 @@ export interface PostRules {
   media?: number;
   /** 「상대의 선택을 꼬집는다」 — 상대 선택이 중도·정당성을 잃은 것이면 hit, 얻은 것이면 miss, 그 사이면 even */
   jab?: { hit: Effect[]; miss: Effect[]; even: Effect[] };
+  /** 「상대의 선택을 꼬집는다」 글의 결 (publicMood, 기본 attack) */
+  jabTone?: string;
 }
 
 /** 아침 사건에서 고른 것 — 양 진영 (SNS 글감) */
@@ -197,7 +203,7 @@ export interface EventRecord {
   title: string;
   day: number;
   /** 진영별로 고른 선택지 */
-  picks: Partial<Record<Side, { label: string; effects: Effect[] }>>;
+  picks: Partial<Record<Side, { label: string; effects: Effect[]; tone?: string }>>;
 }
 
 export interface CovertSpec {
@@ -212,6 +218,8 @@ export interface CovertSpec {
 export interface EventChoice {
   label: string;
   effects: Effect[];
+  /** 말의 결 (Action.tone과 같다) */
+  tone?: string;
 }
 
 export interface EventCard {
@@ -429,6 +437,8 @@ export interface Scenario {
   /** 돌발 이벤트 — 하루 중간에 끼어드는 사건. director가 있어야 나온다 */
   surprises?: SurpriseCard[];
   director?: DirectorRules;
+  /** 여론의 결 — 말(행동·사건·돌발 선택지의 tone)에 대한 국민 반응 */
+  publicMood?: PublicMood;
   /** 의원 명부 — 표를 「사람」으로. 있으면 의원을 찾아가 설득할 수 있다 (시간 모드 필요) */
   members?: MemberConfig[];
   memberRules?: MemberRules;
@@ -643,6 +653,8 @@ export interface SurpriseChoice {
   minutes?: number;
   /** 결과 기록 (없으면 「[제목] 고른 말」) */
   log?: string;
+  /** 말의 결 (Action.tone과 같다) */
+  tone?: string;
 }
 
 export interface SurpriseCard {
@@ -671,6 +683,39 @@ export interface SurpriseCard {
   roleText?: Record<string, { body?: string; labels?: string[] }>;
   /** 마감까지 고르지 않으면 이 선택지 (진영별 index) */
   silence: Record<Side, number>;
+  /**
+   * 요청 — 돌발과 따로 오는 일정 요청(대국민 담화·인터뷰·방송 토론). 플레이어가 고르는 카드가 아니라 들어오면 응한다.
+   * 감독의 `requests` 규칙으로 돌발이 없는 날에 온다. 한 판에 여러 번 올 수 있다(같은 요청은 `again`일 뒤에).
+   */
+  request?: boolean;
+  /** 같은 요청이 다시 오기까지 걸리는 날 (기본 3) */
+  again?: number;
+}
+
+/**
+ * ── 여론의 결 ── 같은 카드라도 그날 여론이 바라는 말이면 통하고, 거슬리는 말이면 반감을 산다.
+ * 분위기(mood)는 진영마다 제 게이지로 정해진다 — 진영 불문 같은 규칙.
+ */
+export interface PublicMood {
+  /** 결 id → 화면 이름 (예: apology → 사과) */
+  tones: Record<string, string>;
+  /** 위에서부터 처음 맞는 분위기. 조건 없는 것을 마지막에 */
+  moods: MoodRule[];
+  /** 반기는 결일 때 / 거슬리는 결일 때 더해지는 효과 (self = 말한 정당) */
+  fit: Effect[];
+  miss: Effect[];
+  /** 같은 정당이 이 날 수 안에 같은 결의 말을 또 하면 분위기와 상관없이 식상(miss) — 0이면 끔 */
+  echo?: number;
+}
+
+export interface MoodRule {
+  id: string;
+  /** 화면 문구 — 「여론은 사과를 기다린다」 */
+  label: string;
+  /** self = 판정받는 정당 */
+  when?: Condition[];
+  wants: string[];
+  dislikes: string[];
 }
 
 export interface DirectorRules {
@@ -687,6 +732,8 @@ export interface DirectorRules {
   /** 긴장도: 하루마다 줄어드는 비율, 필리버스터·⚠·장외 행동마다 오르는 값 */
   decay: number;
   tension: { filibuster: number; outOfProcedure: number; street: number };
+  /** 요청(`request` 카드) — 돌발이 없는 날 base 확률로, maxGap일 동안 없으면 반드시 */
+  requests?: { base: number; maxGap: number };
 }
 
 export interface DirectorState {
@@ -700,6 +747,9 @@ export interface DirectorState {
   live?: { id: string; at: number; deadline: number };
   /** 오늘 본회의가 멈췄나 */
   floorSuspended?: boolean;
+  /** 요청이 마지막으로 온 날, 요청별로 온 날 */
+  requestDay?: number;
+  requestSeen?: Record<string, number>;
 }
 
 /** ── 의원 명부 ── 실명 없이 직함·선수·권역으로만 부른다 */
@@ -1724,6 +1774,8 @@ export interface GameState {
   priorities?: Partial<Record<Side, string[]>>;
   /** 돌발 감독 상태 */
   director?: DirectorState;
+  /** 여론의 결 — 정당마다 마지막으로 한 말의 결과 날 */
+  lastTone?: Record<string, { tone: string; day: number }>;
   /** 의원 명부 상태 */
   members?: Record<string, MemberState>;
   /** 약속 장부 */

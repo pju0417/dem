@@ -18,7 +18,8 @@ export {
   membersOn, memberById, isOurs, wantedStance, leanOn, memberSwing, wavering, regionName, seniorityLabel, memberLabel, memberDay, memberPlace, reachMember,
   approachById, promiseKindsFor, promiseKindsOn, promiseKindsBy, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE, promiseDueDay, dueLabel, crossesChapter, budgetCovers, budgetPromises, aiVisits, memberBlock, annexOn, whereKnown, annexFloors, roomFloor, canAskAide, phoneAnswer, callsLeft,
 } from './members';
-export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf } from './surprises';
+export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf, eligibleRequests, answerEffects } from './surprises';
+export { moodOf, verdictOf, reactionEffects, planReaction, toneLabel, actorParty } from './reaction';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, optionText, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';

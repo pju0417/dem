@@ -13,12 +13,13 @@ import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, committeeMoves, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize, resolveChallenges } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
-import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
+import { playerHandlesMedia, playerParty, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { chooseMeeting, openMeeting } from './meetings';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter, eventChoices } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm, walk } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
+import { applyReaction, planReaction } from './reaction';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { askAide, budgetPromises, expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
@@ -375,16 +376,20 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       const choice = mine[cmd.index];
       if (!choice) return prev;
       s.dayStart = snapshot(s);
+      const mineR = planReaction(sc, s, player, choice.tone, playerParty(sc, s));
       applyEffects(s, choice.effects, player);
       log(s, `[${ev.title}] ${choice.label}`, player);
+      applyReaction(s, player, mineR);
       const ai = otherSide(player);
       const theirs = ev.choices[ai];
-      const rec: EventRecord = { id: ev.id, title: ev.title, day: s.day, picks: { [player]: { label: choice.label, effects: choice.effects } } };
+      const rec: EventRecord = { id: ev.id, title: ev.title, day: s.day, picks: { [player]: { label: choice.label, effects: choice.effects, tone: choice.tone } } };
       if (theirs?.length) {
         const pick = theirs[aiPickChoice(theirs)];
+        const r = planReaction(sc, s, ai, pick.tone);
         applyEffects(s, pick.effects, ai);
         log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
-        rec.picks[ai] = { label: pick.label, effects: pick.effects };
+        rec.picks[ai] = { label: pick.label, effects: pick.effects, tone: pick.tone };
+        applyReaction(s, ai, r);
       }
       // SNS 글감 — 최근 것부터 6개만
       s.eventsMade = [rec, ...(s.eventsMade ?? [])].slice(0, 6);

@@ -250,3 +250,288 @@
 - AI도 같은 규칙을 따르고, 점수에서 피로와 역풍 위험만큼 깎아서 고른다.
 - **횟수 제한** `cooldown`·`maxUses` (행동, 상태 `lastUsed`·`uses`): 현실에서 매일 할 수 없는 일(대국민 담화·사과·당론 결정)은 피로 대신 막는다. `cooldown n` — 쓴 날 뒤 n일은 못 씀. `maxUses n` — 한 판 n번. `canUse`가 막고(`actionLock`), 카드에 「하루 걸러 한 번」「N일째부터 다시」「이번 판에 이미 함」을 보인다. 짝 행동은 제한도 같아야 한다(데이터 테스트). 돌발(`surprises`+`director`)은 시계가 없는 AP 모드에서도 돈다 — 전략 회의 시작에 바로 뜨고, 그날 끝에 답이 없으면 침묵 선택지로 닫힌다. S04에 켬(2026-12-19).
 - **고를 거리** `Action.options`·`Action.posts` (상태 `eventsMade`, 명령 `act.option`): 같은 카드를 되풀이해도 되지만 **무슨 내용이냐**에 따라 반응이 다르게(사용자 결정, 2026-12-19). 효과는 카드 `effects` + 고른 내용의 `effects`이고, 되풀이 피로는 카드가 아니라 내용별로 센다(`usedCount["카드#내용"]`) — 같은 카드라도 다른 내용이면 새로 반응한다. `when`이 맞을 때만 열리는 내용, 열린 내용이 없으면 카드도 못 쓴다. `posts`는 최근 아침 사건(`eventsMade`, 양 진영이 고른 것)에서 글을 만든다: 「내 선택을 알린다」(그 선택이 내 게이지에 준 변화를 `echo` 배율로 한 번 더 + 언론) · 「상대의 선택을 꼬집는다」(상대 선택이 중도·정당성을 잃은 것이면 `jab.hit`, 얻은 것이면 `jab.miss`). 내용을 안 고르면 덜 쓴 것(AI·테스트 기본값). 화면은 카드를 누르면 「무슨 내용으로」 창. S06 시계 모드의 같은 장치(`NightAction.options`·`when`·`fade`)와 짝. 켠 시나리오: S01 심화판.
+- **여론의 결** `publicMood` (시나리오) + `tone` (행동·사건 선택지·돌발 선택지): 같은 카드를 되풀이해도 되지만, 무슨 말을 하느냐에 따라 반응이 다르다. `moods`는 위에서부터 처음 맞는 분위기(조건의 self = 말한 정당, 마지막은 조건 없음), `wants`의 결이면 `fit` 효과, `dislikes`면 `miss`. 같은 정당이 `echo`일 안에 같은 결을 또 말하면 「식상」(miss와 같은 효과). 판정은 말하는 순간(말의 효과보다 먼저), 기록 「국민 반응 — …」, 상태 `lastTone`. 역할 전용 카드는 그 역할의 당(협력정당 대표면 그 당) 기준(`actorParty`). 화면: 전략 회의 위 분위기 한 줄(`moodLine`), 카드·답마다 결 칩(`toneChip`). 진영 불문 같은 규칙.
+- **요청** 돌발 카드의 `request: true` + 감독 `requests {base, maxGap}`: 대국민 담화·인터뷰처럼 고르는 카드가 아니라 들어오는 일. 돌발이 없는 날 base 확률(maxGap일 비면 반드시, 장 결산 날 제외)로 오고, `seen`에 남지 않아 `again`일 뒤 다시 올 수 있다. 화면 표시는 「📨 요청」. 플레이어 답의 self 효과는 그 인물의 당 게이지(`answerEffects`). S04에 켬(2026-12-19).
+
+### 4.16 수정안과 헌재 — 역할 쌍 밸런스 (v0.6)
+
+- **수정안은 법안마다 진영별 한 번**(`BillState.amendTried`). 거부되면 같은 진영은 그 법안에 다시 낼 수 없다 — 되풀이 제안으로 AP를 버리고 거부 보상(정당성 +3)을 쌓던 문제를 막는다.
+- **거부되면 방침이 넘어간다**: 「수정」 방침 법안의 수정안이 거부되면 동료는 여당은 원안 상정(`push`), 야당은 저지(`block`)로 움직인다(`stanceAllows`의 `amendRejected`).
+- **수락 기준은 양 진영 같다**(`amendmentAccepted`): 받는 쪽 ★2 이하이거나 받는 쪽 중도 40 미만이면 75%, 아니면 35%. 저지 수단이 무너지면 +20%p(여당은 협력정당 관계 50 미만, 야당은 필리버스터 토큰 소진).
+- **수정 합의안은 헌재 위험 절반**(`strikeChance`). 상대 AI도 실제로 뒤집힐 확률 25% 이상인 법안만 청구한다.
+- 야당 당 대표의 동료(원내대표) 행동력은 1. 상대 여당 AI가 종결선을 아슬하게 지키는 구조라, 2면 필리버스터·수정안이 겹쳐 야당 쪽으로 크게 기울었다(greedy HH 92%).
+- **동료가 수정안을 낼 여력이 없으면**(동료 행동력 < 수정안 비용 — 대통령의 여당 지도부 1 AP vs 수정안 2 AP) 「수정」 방침도 원안 상정으로 받든다. 전엔 그 법안이 끝까지 서류철에 묶였다.
+- **협력정당 카드 짝**: 대권주자 「협력정당에 연대 제안」(관계 −12)의 짝으로 대통령 「협력정당 몫 입각 제안」(관계 +12), 대통령 「쇄신 인사」(중도 +5)의 짝으로 대권주자 「캠프 쇄신 — 중도 인사 영입」. 두 협력정당 카드는 역풍 25%(정당성 −3, 관계가 반대로 3). 전엔 대권주자만 종결선을 직접 흔들 수 있었다.
+- 시뮬레이터 greedy도 역풍 위험(되풀이할수록 +10%p)만큼 망설인다.
+- 결과(greedy HH): 원내대표 56.5 / 49.9, 당 대표 62.8 / 67.4, 대통령·대권주자 51.6 / 57.1. 협력정당 관계 50(종결선의 갈림길)을 사이에 둔 싸움이라 이 카드들의 수치에 민감하다.
+
+### 4.17 난이도 모드 — 학생용 / 기본 / 심화 (모드 오버레이)
+- 한 시나리오를 세 판으로 낸다. **기본(standard)** 은 지금까지 만든 게임 그대로, **학생용(student)** 은 초등 6학년 눈높이로 줄이고 쉬운 말로 고친 판, **심화(adult)** 는 더 길고 복잡한 판.
+- 모드는 기본 데이터를 복사하지 않고 **다른 점만** 적는다: `src/data/scenarios/<id>/modes/<mode>.json` (`ModeOverlay`).
+  - 적용 순서 `set → include → patch → add` (`src/data/scenarios/modes.ts`의 `applyMode`).
+  - `set`: 최상위 값 덮어쓰기(days·summary·sideIntro·briefing·aides 등). 깊은 병합 — 객체 배열은 같은 자리끼리 병합, 문자열 배열은 통째로 바꿈.
+  - `include`: 묶음(bills·actions·events·endings·issues·talks·roles·epilogue)마다 남길 id. `roles: []`이면 역할 없이 진영 전체를 지휘, `talks: []`이면 면담 끔.
+  - `patch`: id별 고칠 내용(글·수치). 없는 id를 고르거나 고치면 바로 오류.
+  - `add`: 새 항목(심화 모드용).
+  - `night`: 시계 모드 시나리오용 하위 오버레이. 같은 방식(`set·include·patch·add`)으로 places·tracks·flows·beats·actions를 고른다. 흐름(flows)은 id가 있는 것만 고를 수 있고 id 없는 흐름은 늘 남는다.
+  - 모드 전용 값: `glossary`(📖 용어 풀이), `questions`(엔딩의 「생각해 볼 질문」), `tutorial`(처음 하는 분께 안내를 이 글로), `forceEffects`(선택지 효과 숫자를 늘 보임).
+- `getScenario(id, mode)`가 오버레이를 입힌 판을 돌려준다(한 번 만들면 재사용). 게임 상태에 `mode`가 저장되어 이어하기도 같은 판으로(`scenarioOf(game)`).
+- 고르는 곳: 진영 고르기 화면 위 「난이도」(모드가 둘 이상인 시나리오만). 수업용 링크는 주소에 `?mode=student`.
+- 테스트는 모드별 판마다 같은 데이터 규칙(찬반 논거 대칭, 무대별 행동 수 대칭, ⚠ 처벌 등)을 돈다. 시뮬레이션은 `npm run simulate -- 1000 student`.
+
+#### S01 학생용 (초등 6학년)
+- 3일 · 법안 3개(필리버스터 줄이는 법 / 도심에 집 더 짓는 법 / 아동수당 늘리는 법 — 정식 이름은 요약에) · 하루 행동 3번 · 역할·면담 없음(진영 전체 지휘).
+- 뺀 것: 비공개 거래·가짜뉴스·물타기·스캔들 이슈와 엔딩, 방송 토론(역풍 큰 카드), 역할 전용 사건. 남긴 것: ⚠ 절차 밖 행동(양쪽 하나씩 — 「왜 안 되는지」가 이 모드의 핵심 배움).
+- 글은 전부 해요체, 짧은 문장. 사건·이슈·엔딩·법안 설명(`explainer`)을 다시 썼다.
+- 「필리버스터 줄이는 법」에 학생용 수정안(토론 시간 정하기)을 두고 「집 더 짓는 법」의 야당 무게를 2로 — 타협하면 양쪽 다 명예로운 결말에 닿을 수 있게.
+- 시뮬레이션(1000판): 여당 greedy HH 98%, 야당 greedy HH 73% / random은 여당 HH 2%(법안을 거의 올리지 않음), 야당 HH 26%.
+
+#### 난이도 손잡이 (`difficulty` — 모드 오버레이의 `set`으로 켬)
+- `aiExtraMoves`: 상대 AI가 하루에 일반 행동을 이만큼 더 쓴다.
+- `allyDecay`: 밤마다 협력정당 관계가 이만큼 식는다(40 아래로는 더 식지 않음). 긴 회기에서 협력은 공짜가 아니다 — 여당은 계속 관리해야 하고, 야당에겐 틈이 생긴다.
+- `forecastFog`: 예상 표를 ±n표 범위로만 보여 주고 표 계산 내역을 숨긴다. 범위가 기준선에 걸치면 「안갯속」.
+- `lockEffects`: 선택지 효과 미리보기를 끄고 설정 토글도 숨긴다.
+
+#### S01 심화판
+- 7일 · 법안 9개(기본 6 + 국회 증언·감정법 개정안 4일차 / 소상공인 손실보상 특별법 5일차 / 비례대표 의석 확대 선거법 6일차) · 필리버스터 토큰 6 · 역할·면담은 기본과 같음.
+- 사건 6장 추가(E10–E15: 중간 여론조사, 바른길당 캐스팅보트, 소장파 성명, 상임위원장 배분, 경제지표 악화, 마지막 주말 집회) · 회기 후반 뉴스 이슈 4장(I9–I12, 진영별 열기 대칭) · 기존 이슈는 7일까지.
+- 손잡이: AI 추가 행동 1 · 협력정당 냉각 4 · 예상 표 ±6 · 효과 미리보기 잠금.
+- 밸런스 메모: 날만 늘리면 여당이 남는 날에 모든 법안을 다시 올려 야당이 크게 불리했다(대권주자 HH 7%). 협력정당 냉각으로 종결선 180이 회기 후반에 흔들리게 해 맞췄다.
+- 시뮬레이션(1000판, greedy HH): 원내대표 67% / 64% · 당 대표 91% / 64% · 대통령 37% / 대권주자 49%. random HH는 모두 10% 이하(기본보다 어렵다).
+
+#### S06 「계엄의 밤」 학생용 (초등 6학년)
+- 인물 셋: 한결당 의원 · 새솔당 의원 · 시민. 국무위원·현장 지휘관과 그 장소·장면·카드·엔딩은 뺐다(`night.include`). 두 역할의 장면 선택지 키는 데이터에 남아도 역할이 없으니 쓰이지 않는다.
+- 남긴 것: ⚠ 선 넘는 카드 둘(경찰 밀어내기·군인과 몸싸움) — 기본판과 같은 −35. 「막되, 손은 쓰지 않는다」가 이 모드의 핵심 배움.
+- 글: 장면 본문·선택지·결과 한 줄·행동 카드·장소·트랙 설명·엔딩을 해요체로. 체포 소문 장면은 '붙잡힐 수 있다'로 순화. 인물이 하는 말(따옴표)은 그대로 둔다.
+- 화면: 처음 시작하면 안내 3장(밤의 배경 → 시계 → 카드 읽는 법), 머리줄에 📖 용어·? 버튼, 행동 카드·장면 선택지에 트랙 효과 숫자(초록 좋음/빨강 나쁨), 엔딩에 「생각해 볼 질문」 4개.
+- 표결 한 줄은 `vote.playerText`로 데이터에서 바꾼다(기본 「당신도 찬성 버튼을 눌렀다.」).
+- 밸런스: 군 진입 속도 `f_troops` 0.9 → 0.85. 시뮬레이션(1000판) random 가결 — 한결당 77% · 새솔당 81% · 시민 81% (기본판 62–72%) / greedy 모두 100%.
+
+### 4.18 저장과 설치형 웹앱 (PWA)
+- **저장 칸** (`src/store/saves.ts`): 자동 저장 1칸(행동마다) · 수동 3칸 · 되돌아가기 기록 3칸(판 시작과 매일 아침에 자동, 최근 3개가 밀려 남음). 칸마다 `jeongjoksu-slot-<id>`에 `{format, version, meta, game}`로 둔다. 예전 한 칸 저장(`jeongjoksu-save-v3`)은 처음 읽을 때 자동 칸으로 옮긴다.
+- **파일 내보내기·불러오기**: 같은 형식의 JSON 파일. 아이패드·폰은 공유 시트(파일 앱·메일), PC는 내려받기. 파일 이름은 영문(`jeongjoksu-s01-majority-day3-20261213-1405.json`). 불러올 때 형식·버전·시나리오·인물·모드를 검사하고, 안 되면 이유를 보여 준다.
+- 저장소가 꽉 차도 게임은 멈추지 않는다(저장만 실패 안내). 처음 판을 시작할 때 `navigator.storage.persist()`로 「지우지 말아 달라」고 부탁한다.
+- 여는 곳: 게임 머리줄 💾(넓은 화면) / 도움말 창 안(좁은 화면) / 처음 화면 「저장한 판 불러오기」.
+- **PWA** (`scripts/vite-pwa.ts`, `src/pwa.ts`, `public/manifest.webmanifest`, `public/icons/`): 배포 빌드에만. 서비스 워커가 빌드 파일 전부를 미리 저장해 한 번 열면 오프라인에서도 플레이. 페이지는 네트워크 먼저(배포하면 바로 새 버전), 그 밖의 파일은 저장본 먼저, 글꼴 CDN은 저장본을 쓰며 뒤에서 갱신.
+- 새 버전이 받아지면 아래에 「새 버전이 나왔어요 — 새로고침」(진행은 저장돼 있음). 오래 켜 두는 게임이라 30분마다 새 버전을 확인한다.
+- 설치: 크롬·엣지는 처음 화면 「📲 앱으로 설치」, 아이폰·아이패드 사파리는 「공유 → 홈 화면에 추가」 안내. 사파리는 7일 동안 열지 않은 사이트의 저장소를 지울 수 있는데, 홈 화면에 추가하면 이 규칙에서 빠진다 — 긴 판에는 설치를 권한다.
+- 단일 HTML 빌드(`build:single`)에는 PWA를 넣지 않는다.
+
+## 5. 시나리오별 설계 → `docs/scenarios/`
+
+시나리오 상세는 시나리오마다 따로 둔다. 채팅도 시나리오별로 나눠 쓰고, 그 채팅에서는 해당 문서와 이 공통 설계만 읽는다(채팅 나누는 법: [`docs/SESSIONS.md`](SESSIONS.md)).
+
+| 시나리오 | 문서 | 상태 | 예전 절 번호 |
+|---|---|---|---|
+| S01 다수의 힘인가, 다수의 횡포인가 | [`scenarios/s01-majority.md`](scenarios/s01-majority.md) | 공개 (학생용·기본·심화판) | 5, 5-1 |
+| S04 탄핵 | [`scenarios/s04-impeachment.md`](scenarios/s04-impeachment.md) | 미공개 `?preview` | 5-4 |
+| S06 12·3 계엄의 밤 | [`scenarios/s06-martial-law.md`](scenarios/s06-martial-law.md) | 미공개 `?preview` | 5-6 |
+
+새 시나리오는 `docs/scenarios/<id>.md`를 만들고(맨 위 「작업 안내」 표 형식을 따른다) 이 표와 6장 로드맵에 한 줄을 더한다.
+
+---
+
+## 6. 시나리오 로드맵
+
+| # | 시나리오 | 플레이 진영 | 엔진 확장 필요 |
+|---|---|---|---|
+| S01 | 다수의 힘인가, 다수의 횡포인가 (22대 국회) | 여당 / 야당 | 기본 엔진 |
+| S02 | 1987 개헌 협상 | 집권당 / 야권 / 재야 | 3자 협상 |
+| S03 | 1990 3당 합당 | 합당 참여 / 잔류 | 정당 합병·분당 |
+| S04 | 2004 대통령 탄핵소추 | 소추 측 / 반대 측 | 헌재 판정 + 총선 연결 |
+| S05 | 2016–17 촛불과 탄핵 | 여당 비주류 / 야당 / 시민 | 이탈표 집중 메커닉 |
+| S06 | 12·3 계엄의 밤 (2024) | 국회의원 / 국무위원 / 군 지휘관 / 시민 | **실시간 타이머 모드** |
+| S07 | 60일 조기 대선 (2025) | 양 후보 캠프 | 캠페인 맵(지역·세대) |
+| S08 | 서울시장 초접전 (2026 지방선거) | 양 캠프 | S07 재사용 |
+| S09 | 정책 딜레마: 연금·의대 정원·부동산 | 정부 / 이해관계자 | 다자 게이지 |
+
+S06 주의: 진압·명령 수행 측 결정은 **딜레마로만** 제시(명령에 따를 것인가). 실제 결과(국회 해제 의결 → 헌재 파면 → 형사재판)는 실제 기록 카드에서 사실로 서술하고, 진행 중인 재판은 기준 시점 표기.
+
+---
+
+## 7. 데이터 스키마 (`src/engine/types.ts`)
+
+```ts
+export type Side = 'ruling' | 'opposition';
+export type GaugeKey = 'approval' | 'centrist' | 'base' | 'unity';
+
+export interface PartyConfig {
+  id: string; name: string; color: string; seats: number;
+  role: Side | 'ally' | 'independent';
+  gauges?: Record<GaugeKey, number>;
+}
+
+export interface Condition {
+  path: string;                 // 예: "parties.ruling.gauges.unity", "bills.B3.status"
+  op: '>=' | '<=' | '==' | '!=' | 'in';
+  value: number | string | boolean | (string | number)[];
+}
+
+export interface Effect {
+  path: string;                 // 예: "parties.opposition.gauges.base"
+  delta?: number;               // 0–100 범위로 클램프
+  set?: number | string | boolean;
+}
+
+export interface Bill {
+  id: string; title: string; summary: string;
+  category: 'judicial' | 'procedural' | 'economic' | 'welfare';
+  weight: Record<Side, number>;
+  centristStance: -2 | -1 | 0 | 1 | 2;
+  amendment?: { title: string; summary: string };
+  constitutionalRisk: number;   // 0–1
+  argumentsFor: string[];       // 2줄
+  argumentsAgainst: string[];   // 2줄 (For와 같은 개수 강제 — 테스트로 검사)
+  onPass?: Effect[];
+}
+
+export interface Action {
+  id: string; side: Side; label: string; description: string;
+  apCost: number; tokenCost?: number;
+  targetBill?: boolean;
+  requires?: Condition[];
+  effects: Effect[];
+  outOfProcedure?: boolean;     // true → 특수 엔딩 플래그
+}
+
+export interface EventChoice { label: string; effects: Effect[]; }
+export interface EventCard {
+  id: string; title: string;
+  body: Partial<Record<Side, string>>;       // 진영별 시점
+  trigger?: Condition[]; dayRange?: [number, number]; weight?: number;
+  choices: Partial<Record<Side, EventChoice[]>>;
+  once?: boolean;
+}
+
+export interface Ending {
+  id: string; side: Side | 'both'; title: string; body: string;
+  quadrant?: 'HH' | 'HL' | 'LH' | 'LL';     // 성과/정당성
+  when?: Condition[];                        // 특수 엔딩 조건
+  priority: number;
+}
+
+export interface RealityCard { title: string; body: string; source: string; date: string; asOf?: string; }
+
+export interface Scenario {
+  id: string; title: string; era: string; summary: string;
+  totalSeats: number; days: number; apPerDay: number;
+  parties: PartyConfig[];
+  world: { allyRelation: number; legitimacy: Record<Side, number>; filibusterTokens: number };
+  bills: Bill[]; actions: Action[]; events: EventCard[]; endings: Ending[];
+  realityCards: RealityCard[];
+  playableSides: Side[];
+}
+```
+
+**엔진 규칙:**
+- `reduce(state, command, rng) => newState` 순수 함수. 부수효과·`Math.random` 금지(시드 RNG만).
+- 모든 게이지는 0–100 클램프.
+- `state.log`에 모든 변화 기록 → 엔딩 화면 '나의 결정 타임라인'에 사용.
+
+---
+
+## 8. 화면 구성
+
+| 화면 | 구성 |
+|---|---|
+| 타이틀 | 게임명, 시작, 이어하기(localStorage) |
+| 시나리오 선택 | 가로 연대기 타임라인(1987 → 2026), 카드에 연도·한 줄 요약 |
+| 진영 선택 | 좌우 분할: 각 진영의 목표·논거·시작 의석. 같은 크기·같은 분량 |
+| **메인** | 헤더 한 줄: 인물 · 「DAY n/N · 단계」 칩 · 지지율 점수판 · AP · ?(도움말·처음 화면으로) · 중앙: 목표(성과·정당성) · 판세 카드(의석 띠 151/180 · 언론 주도권 · 협력정당·필버 토큰·오늘 상정) · 내 게이지 4개 · 상대는 지지율만(「나머지 보기」로 펼침) · 오늘의 기록 · 좌측: 법안 목록(이름·상태 한 줄, 펼치면 요약·예상 표·찬반·정책 설명) · 우측: 보좌관 조언 · 🗓 오늘의 일정(무대별 측근 → 제안·면담·이슈) · 🃏 직접 지시(무대 탭·행동 카드, 접힘) |
+| 이벤트 모달 | 카드 뒤집기 연출, 선택지 버튼 |
+| 본회의 연출 | 의석이 찬성/반대/기권 색으로 차례로 점등, 기준선 돌파 시 효과음·진동 |
+| 엔딩 | 2축 그래프 위 내 위치 점, 엔딩 제목·본문, 결정 타임라인, **실제 기록 카드**, 「반대 진영으로 다시 하기」 |
+
+반응형: 1024px 이상 3단, 그 미만(아이패드 세로)은 탭(상황/법안/일정 — 일정이 기본). 터치 타깃 최소 44px.
+
+**비주얼 (v0.2):** 다크 「밤의 본회의장」 테마 — 먹색 패널 + 따뜻한 램프색 포인트, 진영 색은 강조에만. 게임 연출 요소: DAY·단계 칩, AP 보석, 분절형 게이지와 ±변화량 팝업, 행동 '카드'(AP 코스트 보석·일러스트), 법안 서류철(카테고리 엠블럼·도장), 이벤트 카드(일러스트 + 보좌관 말풍선 + 번호 선택지), 저녁 뉴스(LIVE 배지·자막 띠), 엔딩 등급 도장, 게임 내 확인창(절차 밖 행동).
+**글자·정보량 (v0.4):** 글자 크기는 라벨 13px(`text-xs`) · 본문 15px(`text-sm`) · 최소 12px — `src/index.css`의 `--text-xs`·`--text-sm`. 화면에는 숫자와 이름만, 설명 문장은 패널의 ⓘ(`InfoButton`·`InfoText`)를 눌러 펼친다.
+
+**플레이 안내·피드백 (v0.3):** 「내 선택이 무엇을 바꾸는지」가 늘 보이게 한다. 표시용 계산은 `src/ui/feedback.ts`(규칙은 엔진에만).
+- 🎯 목표 패널: 엔진 `previewEnding`으로 지금의 성과·정당성(50 기준선)만 보여 준다. 어떤 엔딩이 될지는 미리 알려 주지 않는다(결말은 회기가 끝나야 공개). 헌재 판단·회기 후 수사는 반영 전임을 명시.
+- 효과 칩: **기본은 숨김(v0.5)** — 선택지에는 글만 보이고, 고른 뒤 결과 창에서 무엇이 바뀌었는지 보여 준다. 수치 없는 규칙 안내(역풍 가능·되풀이·발각 위험·표결 일정)와 규칙 설명(법안 통과 효과, 이슈 방치 시 손해)은 늘 보인다. 도움말의 「선택지 효과 미리보기」를 켜면 수치 칩이 보인다(`showEffects`, localStorage). 초록=플레이어에게 이득, 빨강=손해(진영 기준).
+- 결정마다 결과 창: 아침 선택·행동·이슈 대응 직후 가운데 창으로 무슨 일이 있었는지 + 바뀐 수치(지지율은 큰 숫자, 나머지는 이전→지금 막대). 저녁에 결과가 나오는 행동은 그 안내.
+- 지지율: 규칙상 저녁에 확정되지만, 엔진 `approvalPreview`(아침 대비 중도 신뢰·지지층 변화 반영)로 결정마다 「오늘 밤 예상」을 보여 준다. 헤더 지지율 점수판(나 vs 상대, 아침 대비 ▲▼), 모든 게이지에 「오늘 ▲▼」와 아침 위치 눈금.
+- 하루가 끝나면: 저녁 뉴스(헤드라인은 본회의 결과 우선, 「오늘의 본회의」) → 「DAY n 결산」 보고서 — 회기 날짜 진행(✓·오늘·남은 날), 좋은/힘든/팽팽한 하루 도장, **🏁 회기 진행**(법안 6개의 상태, 오늘 표결된 법안 강조, 성과·정당성의 아침→지금 막대와 50 목표선), **📰 오늘 무슨 일이 있었나**(나/동료/협력정당/상대/국회 칸, 줄마다 👍 유리 · 👎 불리 — 색은 칸의 정당이 아니라 플레이어 기준), **📊 아침과 비교**(지지율, 우리 쪽·상대 쪽·판세로 묶음), **🌅 내일 기다리는 일**(필버 중인 법안의 종결 표결, 남은 법안·토큰, 협력정당 관계, 이어지는 이슈).
+- 보좌관 조언: 상태를 보고 지금 할 일 1–2개(상정 안 함, 협력정당 관계 50 미만, 결속 60 미만, 방치된 이슈 등).
+- 첫 플레이 안내 4장(목표 / 하루 흐름 / 과반·3/5 / 결과 읽는 법). 한 번 보면 저장, 헤더 「?」로 다시 열기.
+
+**이미지 슬롯:** 모든 그림 자리는 `<Art id>` 컴포넌트. `src/assets/art/<id>.webp`를 두면 자동 적용, 없으면 플레이스홀더. 전체 목록·권장 크기·브리프는 `docs/ART_SLOTS.md`(`npm run art:slots`로 생성).
+
+---
+
+## 9. 폴더 구조
+
+```
+jeongjoksu/
+├─ CLAUDE.md
+├─ docs/
+│  ├─ DESIGN.md       # 공통 설계 (이 문서)
+│  ├─ SESSIONS.md     # 채팅 나누는 법·공통/전용 파일 경계
+│  ├─ MEMORY.md       # 현황 요약
+│  └─ scenarios/      # 시나리오별 설계 (s01-majority.md …)
+├─ src/
+│  ├─ engine/
+│  │  ├─ types.ts      # 7장 스키마
+│  │  ├─ rules.ts      # 정족수 상수·표결 판정
+│  │  ├─ reducer.ts    # 턴 진행·효과 적용
+│  │  ├─ conditions.ts # Condition/Effect 경로 해석
+│  │  ├─ ai.ts         # 상대 진영 AI
+│  │  ├─ endings.ts    # 2축 계산·엔딩 선택
+│  │  └─ rng.ts        # 시드 RNG (mulberry32)
+│  ├─ data/scenarios/s01-majority/   # 시나리오마다 폴더 하나 (+ CLAUDE.md 안내)
+│  │  ├─ scenario.json
+│  │  ├─ bills.json
+│  │  ├─ actions.json
+│  │  ├─ events.json
+│  │  ├─ endings.json
+│  │  └─ reality.json
+│  ├─ store/gameStore.ts
+│  └─ ui/
+│     ├─ screens/      # Title, ScenarioSelect, SideSelect, Main, Ending
+│     └─ components/   # Hemicycle, GaugeBar, BillList, ActionCard, EventModal, NewsTicker, VoteAnimation, QuadrantChart
+├─ scripts/simulate.ts # 밸런스 시뮬레이터
+└─ tests/
+```
+
+---
+
+## 10. 개발 단계 (Claude Code 작업 순서)
+
+각 단계 끝에 `npm test` 통과 + 브라우저 확인 후 커밋.
+
+**Phase 0 — 셋업**
+> "docs/DESIGN.md를 읽고 9장 폴더 구조대로 Vite+React+TS+Tailwind+Zustand+Framer Motion+Vitest 프로젝트를 만들어줘. 아직 게임 로직은 넣지 마."
+
+**Phase 1 — 엔진**
+> "DESIGN.md 4·7장대로 src/engine을 구현해줘. reduce는 순수 함수, 시드 RNG 사용. 정족수 판정·이탈표 공식·필리버스터 종결·하루 2건 상정 규칙을 단위 테스트로 검증해줘."
+
+**Phase 2 — 시나리오 1 데이터**
+> "DESIGN.md 5장 내용을 src/data/scenarios/s01-majority의 JSON으로 옮겨줘. 스키마 검증 테스트와 '찬성·반대 논거 개수 동일' 테스트를 추가해줘."
+
+**Phase 3 — 최소 UI**
+> "메인 화면을 텍스트·버튼만으로 먼저 만들어서 5일 회기를 처음부터 엔딩까지 플레이할 수 있게 해줘."
+
+**Phase 4 — 2D 연출**
+> "Hemicycle SVG 컴포넌트(300석, 정당색, 151/180/200 기준선)와 표결 점등 애니메이션, 게이지 변화 애니메이션, 이벤트 카드 뒤집기를 추가해줘."
+
+**Phase 5 — 밸런스**
+> "scripts/simulate.ts로 양 진영 각각 랜덤 정책 1,000판·탐욕 정책 1,000판을 돌려 엔딩 분포를 표로 출력해줘. 어느 한쪽 진영의 'HH 엔딩' 도달률이 다른 쪽의 2배를 넘으면 수치 조정안을 제안해줘."
+
+**Phase 6 — 엔딩·저장·배포**
+> "엔딩 화면(2축 그래프, 결정 타임라인, 실제 기록 카드, 반대 진영 다시 하기), localStorage 저장, GitHub Pages 배포와 단일 HTML 빌드를 설정해줘."
+
+**Phase 7 — 시나리오 확장**
+> S06(12·3 계엄의 밤)부터: "엔진에 실시간 타이머 모드를 추가해줘. 턴 대신 게임 내 시계(22:27 → 01:01)가 흐르고, 행동마다 시간이 소모되는 구조."
+
+---
+
+## 11. 출처 (실제 기록 카드용, 2026-12 확인)
+
+- 허프포스트코리아 — 22대 국회 전반기 일방 표결 처리 320건
+- 머니투데이 2026.02.24 — '7박8일' 필리버스터 대치 돌입
+- 머니투데이 2026.02.27 — 대법관 14명 → 26명, 대법관 1인당 연 약 5,000건
+- 한국경제 2026.02.24 — 필리버스터 24시간 후 재적 3/5 종결 규정
+- 뉴시스 2026.02.28 — 법원조직법 개정안 가결 표결 수치
+- 뉴시스 2026.02.15 — 사법개혁을 둘러싼 여야 입장
+- 세계일보 2025.12.12 — 안건마다 종결 표결 필요, 하루 1건 처리

@@ -6,6 +6,7 @@ import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
 import { floorReady, performCommittee, validCommittee } from './committee';
+import { actorParty, applyReaction, planReaction } from './reaction';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -61,6 +62,7 @@ function postOptions(s: GameState, a: Action, side: Side): ActionOption[] {
         label: `「${ev.title}」 — 내 선택을 알린다`,
         desc: `「${mine.label}」 — 그 선택이 남긴 반응을 한 번 더 키운다.`,
         effects: [...fx, ...media],
+        tone: mine.tone,
         text: net > 0 ? '지지 글이 퍼진다' : net < 0 ? '되레 논란을 키웠다' : '반응이 덤덤하다',
       });
     }
@@ -69,7 +71,7 @@ function postOptions(s: GameState, a: Action, side: Side): ActionOption[] {
       // 상대가 그 선택으로 중도·정당성을 잃었으면 꼬집기가 먹히고, 얻었으면 트집으로 보인다
       const score = sum(theirs.effects, /^(self\.gauges\.centrist|world\.legitimacy\.self)$/);
       const [effects, text] = score < 0 ? [r.jab.hit, '상대의 무리수를 짚었다'] : score > 0 ? [r.jab.miss, '트집 잡기로 비쳤다'] : [r.jab.even, '공방으로 끝났다'];
-      out.push({ id: `ev.${ev.id}.jab`, label: `「${ev.title}」 — 상대의 선택을 꼬집는다`, desc: `상대는 「${theirs.label}」을 골랐다.`, effects, text });
+      out.push({ id: `ev.${ev.id}.jab`, label: `「${ev.title}」 — 상대의 선택을 꼬집는다`, desc: `상대는 「${theirs.label}」을 골랐다.`, effects, text, tone: r.jabTone ?? 'attack' });
     }
   }
   return out;
@@ -131,6 +133,10 @@ export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | '
 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng, optionId?: string) {
+  // 여론의 결 — 말하는 순간의 분위기로 판정하고, 행동 효과 뒤에 더한다
+  // 고를 거리가 있으면 고른 내용의 결로 판정한다
+  const opt = action.kind === 'generic' && hasOptions(action) ? pickOption(s, action, side, optionId) : undefined;
+  const reaction = planReaction(sc, s, side, opt?.tone ?? action.tone, actorParty(sc, side, action.roles));
   s.usedToday.push(action.id);
   (s.lastUsed ??= {})[action.id] = s.day;
   s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
@@ -206,7 +212,6 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
   if (action.kind === 'generic') {
     // 되풀이 피로: 같은 말을 여러 날 하면 반응이 시든다 (1회째 100% → 67% → 50% …)
     // 고를 거리가 있는 카드는 내용별로 센다 — 같은 카드라도 다른 내용이면 새로 반응한다
-    const opt = hasOptions(action) ? pickOption(s, action, side, optionId) : undefined;
     const key = opt ? optionKey(action, opt) : action.id;
     const used = (s.usedCount ??= {})[key] ?? 0;
     s.usedCount[key] = used + 1;
@@ -221,6 +226,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       log(s, `${who}, 「${action.label}」 역풍 — ${bf.text}`, side, 'bad');
     }
   } else applyEffects(s, action.effects, side);
+  applyReaction(s, side, reaction);
   applyActionMedia(sc, s, action, side);
 }
 

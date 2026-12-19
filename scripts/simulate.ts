@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { actionOptions, hasOptions, optionUses, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, reduce as reduce0 } from '../src/engine';
+import { reactionEffects, actorParty, whereKnown, memberPlace, actionOptions, hasOptions, optionUses, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce as reduce0, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -73,7 +73,7 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
       // 고를 거리가 있으면 그중 반응이 클 내용 하나(피로 반영) — 카드마다 한 수는 그대로
       if (hasOptions(a)) {
         // random은 기본값(덜 쓴 내용)
-        const val = (o: ReturnType<typeof actionOptions>[number]) => effectValue(o.effects, s.playerSide) / (1 + 0.5 * optionUses(s, a, o));
+        const val = (o: ReturnType<typeof actionOptions>[number]) => (effectValue(o.effects, s.playerSide) + effectValue(reactionEffects(sc, s, s.playerSide, o.tone ?? a.tone, actorParty(sc, s.playerSide, a.roles)), s.playerSide)) / (1 + 0.5 * optionUses(s, a, o));
         const best = actionOptions(s, a, s.playerSide).reduce((x, o) => (val(o) > val(x) ? o : x));
         moves.push(policy === 'greedy' ? { actionId: a.id, option: best.id } : { actionId: a.id });
       } else moves.push({ actionId: a.id });
@@ -130,6 +130,9 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     const a = sc.actions.find((x) => x.id === m.actionId)!;
     const bill = m.billId ? sc.bills.find((b) => b.id === m.billId) : undefined;
     let v = rng.next();
+    // 여론의 결 — 지금 반기는 말이면 더, 꺼리는 말이면 덜
+    const tone = (m.option ? actionOptions(s, a, side).find((o) => o.id === m.option)?.tone : undefined) ?? a.tone;
+    v += effectValue(reactionEffects(sc, s, side, tone, actorParty(sc, side, a.roles)), side) / 2;
     // 역풍 위험은 되풀이할수록 커진다 — 사람처럼 그만큼 망설인다
     if (a.backfire) {
       const used = s.usedCount?.[a.id] ?? 0;
@@ -354,7 +357,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       // 돌발: greedy는 이로운 쪽(시간 값 포함), random은 아무거나(가끔 답하지 않고 넘김)
       const c = sc.surprises!.find((x) => x.id === s.director!.live!.id)!;
       const opts = c.choices[side];
-      const val = (i: number) => effectValue(opts[i].effects, side) - (opts[i].minutes ?? 0) / 90 + rng.next() * 0.1;
+      const val = (i: number) => effectValue(opts[i].effects, side) + effectValue(reactionEffects(sc, s, side, opts[i].tone, playerParty(sc, s)), side) - (opts[i].minutes ?? 0) / 90 + rng.next() * 0.1;
       let index = policy === 'random' ? Math.floor(rng.next() * opts.length) : 0;
       if (policy === 'greedy') opts.forEach((_, i) => { if (val(i) > val(index)) index = i; });
       const t = reduce(sc, s, { type: 'answerSurprise', index });
