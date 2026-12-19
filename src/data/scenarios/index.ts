@@ -60,7 +60,7 @@ export const scenarios: Scenario[] = [
 ];
 
 /** 아직 공개하지 않은 시나리오 — 첫 화면에서 숨김 (개발 서버나 주소에 ?preview를 붙이면 보임) */
-export const unreleased = ['s04-impeachment', 's06-martial-law'];
+export const unreleased = ['s04-impeachment'];
 
 /** 연대기에 「준비 중」 시나리오를 보여줄지 — 지금은 열린 시나리오만 보인다 */
 export const showUpcoming = false;

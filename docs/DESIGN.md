@@ -330,7 +330,7 @@
 |---|---|---|---|
 | S01 다수의 힘인가, 다수의 횡포인가 | [`scenarios/s01-majority.md`](scenarios/s01-majority.md) | 공개 (학생용·기본·심화판) | 5, 5-1 |
 | S04 탄핵 | [`scenarios/s04-impeachment.md`](scenarios/s04-impeachment.md) | 미공개 `?preview` | 5-4 |
-| S06 12·3 계엄의 밤 | [`scenarios/s06-martial-law.md`](scenarios/s06-martial-law.md) | 미공개 `?preview` | 5-6 |
+| S06 12·3 계엄의 밤 | [`scenarios/s06-martial-law.md`](scenarios/s06-martial-law.md) | 공개 | 5-6 |
 
 새 시나리오는 `docs/scenarios/<id>.md`를 만들고(맨 위 「작업 안내」 표 형식을 따른다) 이 표와 6장 로드맵에 한 줄을 더한다.
 
