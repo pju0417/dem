@@ -291,7 +291,7 @@ describe('탄핵 정국 — 총선', () => {
     const total = (['ruling', 'opposition', 'ally', 'independent'] as const).reduce((n, r) => n + s.parties[r].seats, 0);
     expect(total).toBe(e.totalSeats);
   });
-  it('가결되면 탄핵 역풍 — 방어 측 득표율이 오르고, 부결이면 거꾸로 조금', () => {
+  it('가결되면 탄핵 역풍 — 방어 측 득표율이 오르고, 부결이면 바람이 없다', () => {
     const s = clone(start(D));
     s.impeachCase!.stage = 'filed';
     const none = electionShares(sc, s);
@@ -300,7 +300,7 @@ describe('탄핵 정국 — 총선', () => {
     expect(passed[D]).toBeGreaterThan(none[D] + 0.03);
     expect(passed[P]).toBeLessThan(none[P] - 0.03);
     s.impeachCase!.stage = 'failed';
-    expect(electionShares(sc, s)[D]).toBeLessThan(none[D]);
+    expect(electionShares(sc, s)[D]).toBeCloseTo(none[D], 10);
   });
   it('역풍은 명분으로 줄일 수 있어도 없앨 수는 없고, 사과 뒤 가결이면 커진다', () => {
     const cs = sc.election!.caseSwing!;
