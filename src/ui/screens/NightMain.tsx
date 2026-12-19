@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightLevers, nightOdds, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightLevers, nightOdds, optionScale, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -20,6 +20,7 @@ export function NightMain() {
   const cfg = sc.night!;
   const [tab, setTab] = useState<Tab>('act');
   const [confirm, setConfirm] = useState<NightAction | null>(null);
+  const [pick, setPick] = useState<NightAction | null>(null);
   const [quit, setQuit] = useState(false);
   // 방금 한 행동 이후 쌓인 기록 — 「방금 일어난 일」
   const since = useRef(0);
@@ -39,7 +40,7 @@ export function NightMain() {
     fn();
     setTab('act');
   };
-  const act = (a: NightAction) => (a.outOfProcedure ? setConfirm(a) : run(() => dispatch({ type: 'nightAct', actionId: a.id })));
+  const act = (a: NightAction) => (a.outOfProcedure ? setConfirm(a) : a.options ? setPick(a) : run(() => dispatch({ type: 'nightAct', actionId: a.id })));
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'act', label: '🕯 행동' },
@@ -208,6 +209,44 @@ export function NightMain() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* 고를 거리 — 예: SNS에 무엇을 올릴까 */}
+      <Modal open={!!pick}>
+        {pick && (
+          <div className="p-5 sm:p-6" data-testid="night-options">
+            <h2 className="text-xl font-black text-paper">{pick.label}</h2>
+            <p className="mt-1 text-sm text-ink-300">{pick.description}</p>
+            <div className="mt-4 grid gap-2">
+              {pick.options!.map((o, i) => {
+                const odds = nightOdds(o, n);
+                const faded = optionScale(pick, i, n) < 1;
+                return (
+                  <button
+                    key={i}
+                    data-testid={`night-option-${i}`}
+                    onClick={() => {
+                      setPick(null);
+                      run(() => dispatch({ type: 'nightAct', actionId: pick.id, option: i }));
+                    }}
+                    className="flex min-h-12 flex-col gap-0.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-lamp/50"
+                  >
+                    <span className="font-bold text-paper">{o.label}</span>
+                    {o.description && <span className="text-xs text-ink-300">{o.description}</span>}
+                    {sc.forceEffects && <Chips chips={trackChips(cfg, o.effects)} />}
+                    {(o.odds !== undefined || faded) && (
+                      <span className="text-xs font-bold text-ink-400">
+                        {o.odds !== undefined && <>반응을 얻을 가능성 <b className={oddsLabel(odds).cls}>{oddsLabel(odds).text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span></>}
+                        {faded && <span className="text-lamp-dim">{o.odds !== undefined ? ' · ' : ''}이미 올린 글 — 반응이 덜하다</span>}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <Button variant="ghost" className="mt-3 w-full" onClick={() => setPick(null)}>그만둔다</Button>
           </div>
         )}
       </Modal>

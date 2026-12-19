@@ -350,7 +350,7 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       case 'nightAct': {
         const a = nightActionById(sc, cmd.actionId);
         if (!a || !nightCanAct(sc, s, a)) return prev;
-        nightAct(sc, s, a, rng);
+        if (!nightAct(sc, s, a, rng, cmd.option)) return prev;
         break;
       }
       case 'nightWait':

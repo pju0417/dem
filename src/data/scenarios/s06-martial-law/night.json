@@ -272,7 +272,7 @@
     {
       "id": "f_troops_c",
       "track": "troops",
-      "perMinute": 0.25,
+      "perMinute": 0.23,
       "from": "23:48",
       "roles": [
         "c_citizen"
@@ -2236,28 +2236,107 @@
       "id": "sns_alert",
       "places": [
         "home",
-        "road"
+        "road",
+        "hq",
+        "safe"
       ],
-      "label": "SNS로 알리기 — '국회로 와 주십시오'",
-      "description": "지금 국회 앞 상황을 알리고 시민들께 지켜 달라고 쓴다.",
+      "label": "SNS에 글을 올린다",
+      "description": "무엇을 쓰느냐에 따라 사람들의 반응이 다르다.",
       "minutes": 4,
-      "limit": 2,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 7
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 2
-        }
-      ],
-      "text": "SNS에 글을 올렸다 — 공유가 빠르게 늘어난다",
+      "effects": [],
       "roles": [
         "r_mp",
         "o_mp"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "본 것만 사실대로 — 시각과 사진",
+          "description": "보고 들은 것만, 시각을 붙여 올린다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "사실 그대로의 글이 퍼진다 — 언론이 그대로 인용했다"
+        },
+        {
+          "label": "'국회로 와 주십시오' — 직접 호소",
+          "description": "의원의 이름으로 시민들께 국회를 지켜 달라고 부탁한다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 8
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "odds": 0.6,
+          "oddsMods": [
+            {
+              "track": "crowd",
+              "coef": 0.004
+            }
+          ],
+          "text": "호소문이 빠르게 공유된다 — '지금 갑니다' 답글이 달린다",
+          "failText": "호소문이 쏟아지는 글들 사이에 묻혔다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "분노를 담아 — '반드시 책임을 묻겠다'",
+          "description": "거친 말로 지금의 분노를 그대로 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -3
+            }
+          ],
+          "text": "공유는 빠르다. 그러나 댓글이 거칠어지고 '정치 공세'라는 반응도 붙는다"
+        },
+        {
+          "label": "확인 안 된 소식까지 — '군이 의원들을 잡으러 온다'",
+          "description": "단체방에 돌던 말을 확인하지 않고 그대로 옮긴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 10
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -4
+            }
+          ],
+          "odds": 0.45,
+          "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
+          "failText": "사실과 다른 대목이 드러났다 — 다른 글까지 의심받는다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": -4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -8
+            }
+          ]
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "enter_gate",
@@ -2366,29 +2445,106 @@
     },
     {
       "id": "c_sns",
-      "label": "SNS에 올린다 — '국회 앞으로 모여 주세요'",
-      "description": "짧은 글 하나. 누군가는 이 글을 보고 신발을 신는다.",
+      "label": "SNS에 글을 올린다",
+      "description": "무엇을 쓰느냐에 따라 사람들의 반응이 다르다.",
       "minutes": 4,
       "places": [
         "c_home",
         "road"
       ],
-      "limit": 2,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 6
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 2
-        }
-      ],
-      "text": "'국회 앞으로' — 글을 올렸다",
+      "effects": [],
       "roles": [
         "c_citizen"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "본 것만 사실대로 — 사진과 시각",
+          "description": "지금 눈앞의 모습을 시각과 함께 올린다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "사진 한 장이 퍼진다 — '이게 지금 국회 앞'"
+        },
+        {
+          "label": "'국회 앞으로 모여 주세요' — 함께 가자는 글",
+          "description": "짧은 글 하나. 누군가는 이 글을 보고 신발을 신는다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 7
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "odds": 0.6,
+          "oddsMods": [
+            {
+              "track": "crowd",
+              "coef": 0.004
+            }
+          ],
+          "text": "'저도 가요' 답글이 이어진다",
+          "failText": "글이 쏟아지는 글들 사이에 묻혔다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "분노를 담아 — 거친 말로",
+          "description": "참았던 말을 그대로 쓴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -3
+            }
+          ],
+          "text": "공유는 늘지만 댓글 창이 싸움터가 됐다"
+        },
+        {
+          "label": "확인 안 된 소문까지 — '탱크가 온다'",
+          "description": "어디서 본 말을 확인하지 않고 옮긴다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 9
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -4
+            }
+          ],
+          "odds": 0.45,
+          "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
+          "failText": "사실이 아닌 소문으로 밝혀졌다 — 다른 글까지 의심받는다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": -4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -8
+            }
+          ]
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "c_call",

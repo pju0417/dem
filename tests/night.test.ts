@@ -65,6 +65,28 @@ describe('시계 모드 — 흐름', () => {
     if (s.night!.place === 'road' && s.phase !== 'ended') expect(nightActions(sc, s).map((a) => a.id)).toContain('calm_crowd');
   });
 
+  it('SNS는 되풀이해도 되지만, 올리는 글에 따라 반응이 다르고 같은 글은 반응이 줄어든다', () => {
+    let s = answer(start('opposition'));
+    expect(s.night!.place).toBe('road');
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert' })).toBe(s); // 무엇을 올릴지 골라야 한다
+    const crowd = (x: GameState) => x.night!.tracks.crowd;
+    const conduct = (x: GameState) => x.night!.tracks.conduct;
+    // 사실대로 두 번 — 두 번째는 반응이 절반
+    const c0 = crowd(s), k0 = conduct(s);
+    let t = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 0 });
+    expect(t.log.some((l) => l.text.startsWith('본 것만 사실대로'))).toBe(true);
+    expect(conduct(t)).toBe(k0 + 2);
+    t = answer(t);
+    const k1 = conduct(t);
+    t = answer(reduce(sc, t, { type: 'nightAct', actionId: 'sns_alert', option: 0 }));
+    expect(conduct(t)).toBe(k1 + 1);
+    expect(t.log.some((l) => l.text.includes('반응이 덜하다'))).toBe(true);
+    // 분노의 글은 나의 밤을 깎는다
+    const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 2 });
+    expect(conduct(angry)).toBe(k0 - 3);
+    expect(crowd(angry)).toBeGreaterThan(c0);
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);

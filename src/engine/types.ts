@@ -1334,6 +1334,20 @@ export interface NightBeat {
   breaking?: boolean;
 }
 
+/** 행동 안의 고를 거리 — 예: SNS에 무엇을 올릴까. 내용에 따라 반응(효과·성공 확률)이 다르다 */
+export interface NightActionOption {
+  label: string;
+  /** 어떤 글·행동인지 한 줄 */
+  description?: string;
+  effects: Effect[];
+  odds?: number;
+  oddsMods?: { track: string; coef: number }[];
+  /** 결과 한 줄 (기록) */
+  text?: string;
+  failText?: string;
+  failEffects?: Effect[];
+}
+
 export interface NightAction {
   id: string;
   /** 쓸 수 있는 진영 (없으면 양쪽) */
@@ -1358,6 +1372,10 @@ export interface NightAction {
   limit?: number;
   /** 한 번 쓰면 이만큼(분) 지나야 다시 쓸 수 있다 — 같은 카드를 잇달아 누르지 않게 */
   cooldown?: number;
+  /** 고를 거리 — 있으면 누를 때 하나를 고른다. 효과·확률·결과는 고른 것을 따른다 */
+  options?: NightActionOption[];
+  /** 같은 고를 거리를 되풀이하면 반응(효과의 delta)이 이 배율씩 줄어든다 (예: 0.5 → 1, 0.5, 0.25…) */
+  fade?: number;
   outOfProcedure?: boolean;
 }
 
@@ -1681,7 +1699,7 @@ export type Command =
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }
-  | { type: 'nightAct'; actionId: string }
+  | { type: 'nightAct'; actionId: string; option?: number }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };
 
