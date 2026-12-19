@@ -23,7 +23,7 @@
 
 | 날짜 | 커밋 | 내용 |
 |---|---|---|
-| 2026-12-19 | (이번) | S04 현실성 4·5·6(5-4.20) — 공통: `impeachCase.vote.holdouts`(끝까지 찬성 안 하는 의원), `Scenario.dayLabels`(날짜에 실제 시기). S04 글 올리기를 「홈페이지·게시판」으로, 바른길당 찬성 당론 0.8 |
+| 2026-12-19 | `dec5893` | S04 현실성 4·5·6(5-4.20) — 공통: `impeachCase.vote.holdouts`(끝까지 찬성 안 하는 의원), `Scenario.dayLabels`(날짜에 실제 시기). S04 글 올리기를 「홈페이지·게시판」으로, 바른길당 찬성 당론 0.8 |
 | 2026-12-19 | `c3a0b1d` | S04 탄핵 역풍·표결 지연(5-4.19) — 공통: `election.caseSwing`(소추 결과별 총선 바람, relief·floor·maxLead), `impeachCase.delayChances`·`delayLastNight`. S04 가결 시 역풍 8%p, 지연 50→20%·마지막 밤 10%, 3장 새솔당 목표 110석 |
 | 2026-12-19 | `2aff5bc` | S04 SNS — 내가 고른 것·의견 올리기(5-4.17) — 공통: 행동 `options`·`recap`·`buzz`, `fitsPerDay`, AI가 여론이 꺼리는 말 피함. S04 SNS 카드, 아침 사건·돌발 선택지에 결 |
 | 2026-12-19 | `6c9476d` | S04 되풀이 허용 + 말의 내용에 따른 국민 반응(5-4.16) — 공통: 여론의 결 `publicMood`·`tone`, 돌발 감독의 요청 트랙(`request`). S04 날짜 제한 제거, 담화·회견·토론 카드 → 요청 4종, 재균형 |
