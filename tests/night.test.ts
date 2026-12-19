@@ -167,6 +167,23 @@ describe('시계 모드 — 흐름', () => {
     }
   });
 
+  it('말 카드는 모두 무슨 말을 할지 고른다 — 여야 교차 연락은 같은 개수', () => {
+    for (const id of ['cross_o', 'cross_r', 'm_calls_min', 'm_calls_mp', 'm_defense', 'k_talk']) {
+      const a = cfg.actions.find((x) => x.id === id)!;
+      expect(a.options?.length, id).toBe(3);
+      expect(a.fade, id).toBe(0.5);
+      // 같은 카드 안에서도 말에 따라 나의 밤이 다르게 움직인다
+      const k = a.options!.map((o) => o.effects.find((e) => e.path === 'night.tracks.conduct')?.delta ?? 0);
+      expect(Math.min(...k), id).toBeLessThan(Math.max(...k));
+    }
+    let s = answer(start('opposition'));
+    s.night!.place = 'chamber';
+    const before = s.night!.tracks.conduct;
+    const press = cfg.actions.find((x) => x.id === 'cross_o')!.options!.findIndex((o) => o.label.includes('기록에 남습니다'));
+    s = reduce(sc, s, { type: 'nightAct', actionId: 'cross_o', option: press });
+    expect(s.night!.tracks.conduct).toBeLessThan(before);
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);
