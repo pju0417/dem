@@ -1632,7 +1632,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "「여론조사로 헌법 절차를 재지 않는다」",
@@ -1645,7 +1646,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "논평하지 않는다",
@@ -1664,7 +1666,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "「여론조사로 헌법 절차를 재지 않는다」",
@@ -1677,7 +1680,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "논평하지 않는다",
@@ -1722,7 +1726,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "livelihood"
           },
           {
             "label": "「무리한 소추가 경제를 흔든다」",
@@ -1735,7 +1740,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -1754,7 +1760,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "「무능한 정부가 시장을 흔든다」",
@@ -1767,7 +1774,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -1811,7 +1819,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "「질서 있게」 — 감사만 전한다",
@@ -1824,7 +1833,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "거리를 둔다",
@@ -1843,7 +1853,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "「목소리를 무겁게 듣겠다」",
@@ -1856,7 +1867,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "논평하지 않는다",
@@ -1902,7 +1914,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "「목소리를 무겁게 듣겠다」",
@@ -1915,7 +1928,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "논평하지 않는다",
@@ -1934,7 +1948,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "「질서 있게」 — 감사만 전한다",
@@ -1947,7 +1962,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "거리를 둔다",
@@ -1997,7 +2013,8 @@
                 "path": "self.gauges.centrist",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "「문건보다 절차를 보자」",
@@ -2006,7 +2023,8 @@
                 "path": "world.legitimacy.self",
                 "delta": 2
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "논평하지 않는다",
@@ -2029,7 +2047,8 @@
                 "path": "self.gauges.unity",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "「유출 경위부터 밝혀라」",
@@ -2038,7 +2057,8 @@
                 "path": "self.gauges.base",
                 "delta": 2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -2095,7 +2115,8 @@
                 "path": "world.allyRelation",
                 "delta": 2
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "논평하지 않는다",
@@ -2127,7 +2148,8 @@
                 "path": "world.allyRelation",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "unity"
           },
           {
             "label": "논평하지 않는다",
@@ -2170,7 +2192,8 @@
                 "path": "self.gauges.base",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "apology"
           },
           {
             "label": "상대 막말을 집중 공격",
@@ -2187,7 +2210,8 @@
                 "path": "world.legitimacy.self",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -2206,7 +2230,8 @@
                 "path": "self.gauges.base",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "apology"
           },
           {
             "label": "상대 막말을 집중 공격",
@@ -2223,7 +2248,8 @@
                 "path": "world.legitimacy.self",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -2266,7 +2292,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "「헌재가 기울었다」 장외 해석",
@@ -2279,7 +2306,8 @@
                 "path": "world.legitimacy.self",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -2298,7 +2326,8 @@
                 "path": "self.gauges.base",
                 "delta": -1
               }
-            ]
+            ],
+            "tone": "principle"
           },
           {
             "label": "「헌재가 기울었다」 장외 해석",
@@ -2311,7 +2340,8 @@
                 "path": "world.legitimacy.self",
                 "delta": -2
               }
-            ]
+            ],
+            "tone": "attack"
           },
           {
             "label": "논평하지 않는다",
@@ -3586,12 +3616,8 @@
     ],
     "fit": [
       {
-        "path": "self.gauges.approval",
-        "delta": 1
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": 1
+        "path": "world.media.self",
+        "delta": 2
       }
     ],
     "miss": [
@@ -3601,9 +3627,10 @@
       },
       {
         "path": "self.gauges.centrist",
-        "delta": -2
+        "delta": -1
       }
     ],
-    "echo": 2
+    "echo": 2,
+    "fitsPerDay": 1
   }
 }

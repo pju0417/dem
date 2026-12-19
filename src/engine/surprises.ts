@@ -12,8 +12,9 @@ import { clamp } from './rules';
 import { chapterEndDay, currentChapter, eventChoices } from './chapters';
 import { canSpend, hhmm, spend } from './clock';
 import { legitimacyOf } from './endings';
-import { applyReaction, asParty, planReaction } from './reaction';
+import { applyReaction, asParty, planReaction, reactionScore } from './reaction';
 import { playerParty } from './roles';
+import { recordSaid } from './posts';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 
@@ -153,7 +154,7 @@ function fireSurprise(sc: Scenario, s: GameState, rng: Rng) {
   if (c.suspendFloor) d.floorSuspended = true;
   const ai = otherSide(s.playerSide);
   const theirs = c.choices[ai];
-  const pick = theirs[aiSurprisePick(theirs, rng)];
+  const pick = theirs[aiSurprisePick(theirs, rng, (x) => reactionScore(sc, s, ai, x.tone))];
   const r = planReaction(sc, s, ai, pick.tone);
   applyEffects(s, pick.effects, ai);
   log(s, pick.log ? `${s.parties[ai].name}: ${pick.log}` : `[⚡ ${c.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
@@ -178,8 +179,8 @@ function stampAt(s: GameState, at: number) {
 }
 
 /** 상대 AI의 반응 — 대체로 제게 이로운 쪽, 가끔은 다른 길 */
-function aiSurprisePick(choices: SurpriseChoice[], rng: Rng): number {
-  const score = (c: SurpriseChoice) => c.effects.reduce((n, e) => n + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0);
+function aiSurprisePick(choices: SurpriseChoice[], rng: Rng, bonus: (c: SurpriseChoice) => number = () => 0): number {
+  const score = (c: SurpriseChoice) => c.effects.reduce((n, e) => n + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0) + bonus(c);
   if (rng.chance(0.25)) return Math.floor(rng.next() * choices.length);
   let best = 0;
   choices.forEach((c, i) => { if (score(c) > score(choices[best])) best = i; });
@@ -241,6 +242,7 @@ export function answerSurprise(sc: Scenario, s: GameState, index: number, rng: R
   applyEffects(s, answerEffects(sc, s, c, ch), s.playerSide);
   log(s, ch.log ?? `[⚡ ${c.title}] ${ch.label}`, s.playerSide);
   applyReaction(s, s.playerSide, r);
+  recordSaid(s, c.title, ch.label, ch.tone);
   s.director!.live = undefined;
   if (sc.clock) {
     spend(sc, s, answerCost(ch), from);

@@ -6,7 +6,8 @@ import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
 import { floorReady, performCommittee, validCommittee } from './committee';
-import { actorParty, applyReaction, planReaction } from './reaction';
+import { actorParty, applyReaction, asParty, planReaction } from './reaction';
+import { hasOptions, pickOption } from './posts';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -46,6 +47,7 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
   if (action.side !== side) return false;
   if (action.oncePerDay && s.usedToday.includes(action.id)) return false;
   if (actionLock(s, action)) return false;
+  if (hasOptions(action) && !pickOption(sc, s, action, side)) return false;
   if (!chapterAllows(s, action)) return false;
   if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
   if (action.kind === 'schedule' && s.agenda.length >= floorSlots(sc, s)) return false;
@@ -76,12 +78,26 @@ export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | '
 }
 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
-export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
+export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng, optionId?: string) {
+  // 고를 거리가 있는 카드(SNS 등) — 고른 글의 효과·결로 바꿔 친다. 되풀이 피로는 글마다 따로
+  const opt = hasOptions(action) ? pickOption(sc, s, action, side, optionId) : undefined;
+  const base = action;
+  const party = actorParty(sc, side, action.roles, s);
+  // 주목의 한계 — 오늘 이미 많이 올렸으면 글은 올라가지만 묻힌다
+  if (buried(s, action)) {
+    s.usedToday.push(base.id);
+    s.uses = { ...s.uses, [base.id]: (s.uses?.[base.id] ?? 0) + 1 };
+    log(s, `${s.parties[side].name}, ${base.label}${opt ? ` — ${opt.label}` : ''} — 오늘은 이미 여러 번 올려 묻혔다`, side, 'bad');
+    return;
+  }
+  // 고른 글의 self는 글쓴이의 당 (협력정당 대표면 그 당)
+  if (opt) action = { ...action, id: `${action.id}:${opt.id}`, effects: asParty(opt.effects, party, side), tone: opt.tone, label: opt.label };
   // 여론의 결 — 말하는 순간의 분위기로 판정하고, 행동 효과 뒤에 더한다
-  const reaction = planReaction(sc, s, side, action.tone, actorParty(sc, side, action.roles));
-  s.usedToday.push(action.id);
-  (s.lastUsed ??= {})[action.id] = s.day;
-  s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
+  const reaction = planReaction(sc, s, side, action.tone, party, !!opt?.recap);
+  s.usedToday.push(base.id);
+  (s.lastUsed ??= {})[base.id] = s.day;
+  s.uses = { ...s.uses, [base.id]: (s.uses?.[base.id] ?? 0) + 1 };
+  if (opt) log(s, `${s.parties[side].name}, ${base.label} — ${opt.label}`, side);
   noteTension(sc, s, action);
   if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
   const bill = billId ? billById(sc, billId) : undefined;
@@ -166,6 +182,11 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
   } else applyEffects(s, action.effects, side);
   applyReaction(s, side, reaction);
   applyActionMedia(sc, s, action, side);
+}
+
+/** 오늘 이 카드에 여론이 더 반응하지 않는가 (buzz) */
+export function buried(s: GameState, action: Action): boolean {
+  return action.buzz !== undefined && s.usedToday.filter((x) => x === action.id).length >= action.buzz;
 }
 
 /**

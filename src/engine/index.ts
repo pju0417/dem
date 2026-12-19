@@ -3,7 +3,7 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playe
 export { issueById, mediaOn } from './media';
 export { seatTotal } from './rules';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
-export { actionLock, canUse, validTarget } from './actions';
+export { actionLock, buried, canUse, validTarget } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
 export { roleById, playerRole, playerParty, roleAllows, playerHandlesMedia, venueOf } from './roles';
@@ -19,6 +19,7 @@ export {
   approachById, promiseKindsFor, promiseKindsOn, promiseKindsBy, tieOf, visitCost, liveBill, canAsk, visitChance, canVisit, openPromises, keepCost, canKeep, askTargets, canAskOn, playerVisits, wantOn, oursOn, targetTitle, caseMemberSwing, CASE,
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf, eligibleRequests, answerEffects } from './surprises';
+export { actionOptions, hasOptions, pickOption, type ResolvedOption } from './posts';
 export { moodOf, verdictOf, reactionEffects, planReaction, toneLabel, actorParty } from './reaction';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, optionText, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';

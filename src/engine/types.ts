@@ -159,6 +159,26 @@ export interface Action {
   backfire?: { chance: number; text: string; effects: Effect[] };
   /** 말의 결 — 시나리오 `publicMood`가 있으면 그날 여론이 이 결을 반기는지에 따라 반응이 더해진다 */
   tone?: string;
+  /** 고를 거리 — 있으면 누를 때 하나를 고른다(예: SNS에 무엇을 올릴까). 효과·결은 고른 것을 따른다 */
+  options?: ActionOption[];
+  /**
+   * 내가 한 선택 알리기 — 최근 days일 동안 플레이어가 사건·돌발·요청에서 고른 것을 고를 거리로 더한다.
+   * 효과는 effects, 결은 그때 고른 말의 결. 이미 한 말을 퍼뜨리는 것이라 「식상」 판정은 받지 않는다.
+   */
+  recap?: { days: number; effects: Effect[] };
+  /** 하루에 이만큼까지만 여론이 반응한다 — 더 올려도 되지만 묻힌다(효과·반응 없음). 횟수 제한이 아니라 주목의 한계 */
+  buzz?: number;
+}
+
+/** 행동 안의 고를 거리 (밤 모드의 NightActionOption과 같은 생각) */
+export interface ActionOption {
+  id: string;
+  label: string;
+  description?: string;
+  /** 이 조건일 때만 고를 수 있다 (self = 행동하는 진영) */
+  when?: Condition[];
+  effects: Effect[];
+  tone?: string;
 }
 
 export interface CovertSpec {
@@ -661,6 +681,8 @@ export interface PublicMood {
   miss: Effect[];
   /** 같은 정당이 이 날 수 안에 같은 결의 말을 또 하면 분위기와 상관없이 식상(miss) — 0이면 끔 */
   echo?: number;
+  /** 하루에 반기는 반응(fit)을 받는 횟수 — 넘으면 반겨도 더 오르지 않는다(꺼리는 반응은 늘 받는다). 없으면 제한 없음 */
+  fitsPerDay?: number;
 }
 
 export interface MoodRule {
@@ -1674,8 +1696,12 @@ export interface GameState {
   priorities?: Partial<Record<Side, string[]>>;
   /** 돌발 감독 상태 */
   director?: DirectorState;
+  /** 플레이어가 사건·돌발·요청에서 고른 것 (최근 몇 개) — SNS 「내 선택 알리기」 재료 */
+  said?: { day: number; title: string; label: string; tone?: string }[];
   /** 여론의 결 — 정당마다 마지막으로 한 말의 결과 날 */
   lastTone?: Record<string, { tone: string; day: number }>;
+  /** 여론의 결 — 정당마다 오늘 받은 반기는 반응 수 */
+  fitsToday?: Record<string, { day: number; n: number }>;
   /** 의원 명부 상태 */
   members?: Record<string, MemberState>;
   /** 약속 장부 */
@@ -1703,7 +1729,7 @@ export interface GameState {
 
 export type Command =
   | { type: 'chooseEvent'; index: number }
-  | { type: 'act'; actionId: string; billId?: string }
+  | { type: 'act'; actionId: string; billId?: string; option?: string }
   | { type: 'respondIssue'; issueId: string; index: number }
   | { type: 'talk'; talkId: string; path: number[] }
   | { type: 'brief'; billId: string; index: number }

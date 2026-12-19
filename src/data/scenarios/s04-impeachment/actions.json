@@ -2920,5 +2920,119 @@
     ],
     "oncePerDay": true,
     "tone": "livelihood"
+  },
+  {
+    "id": "r_sns",
+    "side": "ruling",
+    "kind": "generic",
+    "venue": "media",
+    "roles": [
+      "r_floor",
+      "r_president",
+      "r_pm"
+    ],
+    "label": "SNS에 올리기",
+    "apCost": 1,
+    "description": "오늘 사건에서 고른 것을 알리거나, 정국에 대한 생각을 직접 올린다. 몇 번이고 올릴 수 있지만 여론은 하루 첫 글에만 반응하고, 무엇을 올리느냐에 따라 반응이 다르다.",
+    "effects": [],
+    "recap": {
+      "days": 2,
+      "effects": [
+        {
+          "path": "world.media.self",
+          "delta": 1
+        }
+      ]
+    },
+    "options": [
+      {
+        "id": "apology",
+        "label": "「국민께 송구합니다」 — 성찰의 글",
+        "tone": "apology",
+        "effects": []
+      },
+      {
+        "id": "principle",
+        "label": "「헌법이 정한 절차를 따르겠습니다」 — 원칙의 글",
+        "tone": "principle",
+        "effects": []
+      },
+      {
+        "id": "livelihood",
+        "label": "「민생은 멈추지 않습니다」 — 민생의 글",
+        "tone": "livelihood",
+        "effects": []
+      },
+      {
+        "id": "unity",
+        "label": "「결과가 어떻든 함께 승복합시다」 — 통합의 글",
+        "tone": "unity",
+        "effects": []
+      },
+      {
+        "id": "attack",
+        "label": "「다수의 횡포를 고발합니다」 — 공세의 글",
+        "tone": "attack",
+        "effects": []
+      }
+    ],
+    "buzz": 1
+  },
+  {
+    "id": "o_sns",
+    "side": "opposition",
+    "kind": "generic",
+    "venue": "media",
+    "roles": [
+      "o_floor",
+      "o_leader",
+      "a_leader"
+    ],
+    "label": "SNS에 올리기",
+    "apCost": 1,
+    "description": "오늘 사건에서 고른 것을 알리거나, 정국에 대한 생각을 직접 올린다. 몇 번이고 올릴 수 있지만 여론은 하루 첫 글에만 반응하고, 무엇을 올리느냐에 따라 반응이 다르다.",
+    "effects": [],
+    "recap": {
+      "days": 2,
+      "effects": [
+        {
+          "path": "world.media.self",
+          "delta": 1
+        }
+      ]
+    },
+    "options": [
+      {
+        "id": "apology",
+        "label": "「국민께 송구합니다」 — 성찰의 글",
+        "tone": "apology",
+        "effects": []
+      },
+      {
+        "id": "principle",
+        "label": "「헌법이 정한 절차를 따르겠습니다」 — 원칙의 글",
+        "tone": "principle",
+        "effects": []
+      },
+      {
+        "id": "livelihood",
+        "label": "「민생은 멈추지 않습니다」 — 민생의 글",
+        "tone": "livelihood",
+        "effects": []
+      },
+      {
+        "id": "unity",
+        "label": "「결과가 어떻든 함께 승복합시다」 — 통합의 글",
+        "tone": "unity",
+        "effects": []
+      },
+      {
+        "id": "attack",
+        "label": "「책임을 피하지 마십시오」 — 공세의 글",
+        "tone": "attack",
+        "effects": []
+      }
+    ],
+    "buzz": 1
   }
 ]

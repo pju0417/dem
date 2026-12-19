@@ -8,7 +8,8 @@ import type { Condition, Effect, GameState, MoodRule, PartyRole, Scenario, Side 
 import { applyEffects, checkAll } from './paths';
 import { roleById } from './roles';
 
-export type Verdict = 'fit' | 'miss' | 'stale' | 'plain';
+/** spent: 반기는 말이지만 오늘 반응은 이미 다 받았다(fitsPerDay) */
+export type Verdict = 'fit' | 'spent' | 'miss' | 'stale' | 'plain';
 
 /** self.* 경로를 말한 정당(협력정당 대표면 그 당)으로 돌린다 */
 export function asParty<T extends { path: string }>(xs: T[] | undefined, party: PartyRole, side: Side): T[] {
@@ -17,10 +18,10 @@ export function asParty<T extends { path: string }>(xs: T[] | undefined, party: 
   return xs.map((x) => (x.path.startsWith('self.') ? { ...x, path: `${party}.${x.path.slice(5)}` } : x));
 }
 
-/** 행동을 하는 정당 — 역할 전용 카드면 그 역할의 당, 아니면 진영 */
-export function actorParty(sc: Scenario, side: Side, roles?: string[]): PartyRole {
-  const r = roles?.length === 1 ? roleById(sc, roles[0]) : undefined;
-  return r?.party ?? side;
+/** 행동을 하는 정당 — 역할 전용 카드면 그 역할의 당(여러 역할 카드면 지금 플레이어 역할), 아니면 진영 */
+export function actorParty(sc: Scenario, side: Side, roles?: string[], s?: GameState): PartyRole {
+  const id = roles?.length === 1 ? roles[0] : s && side === s.playerSide && s.playerRole && roles?.includes(s.playerRole) ? s.playerRole : undefined;
+  return roleById(sc, id)?.party ?? side;
 }
 
 export function moodOf(sc: Scenario, s: GameState, side: Side, party: PartyRole = side): MoodRule | undefined {
@@ -34,18 +35,28 @@ export function echoes(sc: Scenario, s: GameState, tone: string, party: PartyRol
   return n > 0 && !!last && last.tone === tone && s.day - last.day < n;
 }
 
-export function verdictOf(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side): Verdict {
+/** amplify: 이미 한 말을 퍼뜨리는 글(SNS 「내 선택 알리기」) — 「식상」 판정을 받지 않는다 */
+export function verdictOf(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side, amplify = false): Verdict {
   if (!sc.publicMood || !tone) return 'plain';
-  if (echoes(sc, s, tone, party)) return 'stale';
+  if (!amplify && echoes(sc, s, tone, party)) return 'stale';
   const m = moodOf(sc, s, side, party);
   if (!m) return 'plain';
-  return m.wants.includes(tone) ? 'fit' : m.dislikes.includes(tone) ? 'miss' : 'plain';
+  if (m.wants.includes(tone)) return fitsLeft(sc, s, party) > 0 ? 'fit' : 'spent';
+  return m.dislikes.includes(tone) ? 'miss' : 'plain';
+}
+
+/** 오늘 이 정당이 더 받을 수 있는 반기는 반응 수 */
+export function fitsLeft(sc: Scenario, s: GameState, party: PartyRole): number {
+  const cap = sc.publicMood?.fitsPerDay;
+  if (cap === undefined) return Infinity;
+  const f = s.fitsToday?.[party];
+  return cap - (f && f.day === s.day ? f.n : 0);
 }
 
 /** 이 말에 붙을 반응 효과 (미리 보기·AI 판단용) */
-export function reactionEffects(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side): Effect[] {
-  const v = verdictOf(sc, s, side, tone, party);
-  if (v === 'plain' || !sc.publicMood) return [];
+export function reactionEffects(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side, amplify = false): Effect[] {
+  const v = verdictOf(sc, s, side, tone, party, amplify);
+  if (v === 'plain' || v === 'spent' || !sc.publicMood) return [];
   return asParty(v === 'fit' ? sc.publicMood.fit : sc.publicMood.miss, party, side);
 }
 
@@ -57,12 +68,14 @@ export interface Reaction {
   effects: Effect[];
   text?: string;
   good: boolean;
+  /** 말의 결을 기억하나 (퍼뜨리는 글은 새 말이 아니다) */
+  remember: boolean;
 }
 
 /** 말하는 그 순간의 분위기로 반응을 정한다 — 말 자체의 효과보다 먼저 판정(미리 보기와 같게) */
-export function planReaction(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side): Reaction | undefined {
+export function planReaction(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side, amplify = false): Reaction | undefined {
   if (!sc.publicMood || !tone) return undefined;
-  const v = verdictOf(sc, s, side, tone, party);
+  const v = verdictOf(sc, s, side, tone, party, amplify);
   const m = moodOf(sc, s, side, party);
   const name = s.parties[party].name;
   const t = toneLabel(sc, tone);
@@ -71,14 +84,23 @@ export function planReaction(sc: Scenario, s: GameState, side: Side, tone: strin
     : v === 'fit' ? `국민 반응 — ${name}의 「${t}」 메시지가 통했다 (${m!.label})`
     : v === 'miss' ? `국민 반응 — ${name}의 「${t}」 메시지가 반감을 샀다 (${m!.label})`
     : undefined;
-  return { party, tone, effects: reactionEffects(sc, s, side, tone, party), text, good: v === 'fit' };
+  return { party, tone, effects: reactionEffects(sc, s, side, tone, party, amplify), text, good: v === 'fit', remember: !amplify };
 }
 
 /** 반응을 적용하고 기록을 남긴다. 말의 결은 반응이 없어도 기억한다(다음 되풀이 판정) */
 export function applyReaction(s: GameState, side: Side, r: Reaction | undefined) {
   if (!r) return;
-  (s.lastTone ??= {})[r.party] = { tone: r.tone, day: s.day };
+  if (r.remember) (s.lastTone ??= {})[r.party] = { tone: r.tone, day: s.day };
   if (!r.text) return;
+  if (r.good) {
+    const f = (s.fitsToday ??= {})[r.party];
+    s.fitsToday[r.party] = { day: s.day, n: f && f.day === s.day ? f.n + 1 : 1 };
+  }
   applyEffects(s, r.effects, side);
   s.log.push({ day: s.day, side, text: r.text, tone: r.good ? 'good' : 'bad' });
+}
+
+/** AI 판단용 — 이 말에 붙을 반응의 크기(+ 반김, − 반감) */
+export function reactionScore(sc: Scenario, s: GameState, side: Side, tone: string | undefined, party: PartyRole = side): number {
+  return reactionEffects(sc, s, side, tone, party).reduce((n, e) => n + (e.delta ?? 0), 0);
 }

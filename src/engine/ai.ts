@@ -189,11 +189,12 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
 }
 
 /** 이벤트 선택지 AI: 자기 쪽 이득 − 상대 이득이 큰 것 */
-export function aiPickChoice(choices: { effects: { path: string; delta?: number }[] }[]): number {
+/** bonus: 선택지마다 더할 값 — 예: 오늘 여론이 그 말을 반기는지(양 진영 AI 같은 규칙) */
+export function aiPickChoice(choices: { effects: { path: string; delta?: number }[] }[], bonus?: (i: number) => number): number {
   let best = 0;
   let bestScore = -Infinity;
   choices.forEach((c, i) => {
-    const score = c.effects.reduce((sum, e) => sum + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0);
+    const score = c.effects.reduce((sum, e) => sum + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0) + (bonus?.(i) ?? 0);
     if (score > bestScore) { best = i; bestScore = score; }
   });
   return best;

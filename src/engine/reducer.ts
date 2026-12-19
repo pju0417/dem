@@ -19,7 +19,8 @@ import { chooseMeeting, openMeeting } from './meetings';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter, eventChoices } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
-import { applyReaction, planReaction } from './reaction';
+import { applyReaction, planReaction, reactionScore } from './reaction';
+import { hasOptions, pickOption, recordSaid } from './posts';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
@@ -380,10 +381,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       applyEffects(s, choice.effects, player);
       log(s, `[${ev.title}] ${choice.label}`, player);
       applyReaction(s, player, mineR);
+      recordSaid(s, ev.title, choice.label, choice.tone);
       const ai = otherSide(player);
       const theirs = ev.choices[ai];
       if (theirs?.length) {
-        const pick = theirs[aiPickChoice(theirs)];
+        const pick = theirs[aiPickChoice(theirs, (i) => reactionScore(sc, s, ai, theirs[i].tone))];
         const r = planReaction(sc, s, ai, pick.tone);
         applyEffects(s, pick.effects, ai);
         log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
@@ -411,14 +413,15 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (s.phase !== 'strategy') return prev;
       const action = sc.actions.find((a) => a.id === cmd.actionId);
       if (!action || !affordAction(sc, s, action) || !roleAllows(sc, s, action) || !canUse(sc, s, action, player, cmd.billId)) return prev;
+      if (hasOptions(action) && !pickOption(sc, s, action, player, cmd.option)) return prev;
       const from = s.log.length;
       if (sc.clock) {
         const cost = actionCost(sc, s, action);
-        performAction(sc, s, action, player, cmd.billId, rng);
+        performAction(sc, s, action, player, cmd.billId, rng, cmd.option);
         spend(sc, s, cost, from);
       } else {
         s.ap -= action.apCost;
-        performAction(sc, s, action, player, cmd.billId, rng);
+        performAction(sc, s, action, player, cmd.billId, rng, cmd.option);
       }
       break;
     }
