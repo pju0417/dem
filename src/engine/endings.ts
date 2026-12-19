@@ -37,7 +37,8 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side, party: Par
     if (side === 'ruling') {
       if (passed) got += st.amended ? w * 0.6 : w;
     } else {
-      if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
+      if (st.struck && !st.coPassed) got += w * (sc.struckCredit ?? 1); // 헌재에서 뒤집힌 법안
+      else if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
       else if (st.amended) got += w * 0.6;
     }
   }

@@ -4,8 +4,13 @@
     "days": 15,
     "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 7일짜리 임시회에 사법·국회 제도 개편과 민생 법안, 그리고 회기 후반 선거법까지 올라온다. 야당은 '입법 독재'를 외치며 필리버스터로 맞서고, 바른길당은 법안마다 몸값을 따진다. 예상 표는 원내 집계일 뿐 — 열어 보기 전엔 모른다.",
     "world": {
-      "filibusterTokens": 6
+      "filibusterTokens": 6,
+      "legitimacy": {
+        "ruling": 60,
+        "opposition": 60
+      }
     },
+    "struckCredit": 1,
     "sideIntro": {
       "ruling": {
         "goal": "7일 회기 안에 공약 법안과 선거법까지 처리하되, '독주' 프레임에 갇히지 않기"

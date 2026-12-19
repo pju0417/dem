@@ -2,6 +2,14 @@
   "mode": "student",
   "forceEffects": true,
   "set": {
+    "world": {
+      "legitimacy": {
+        "ruling": 60,
+        "opposition": 60
+      }
+    },
+    "oppositionPar": 0.6,
+    "struckCredit": 1,
     "days": 3,
     "summary": "국회 300석 가운데 한결당(여당)이 168석을 가진 국회예요. 여당은 3일 안에 법 세 개를 통과시키려 하고, 새솔당(야당)은 그중 하나가 공정하지 않다며 막으려 해요. 숫자로 밀어붙일까요, 대화로 설득할까요?",
     "sideIntro": {

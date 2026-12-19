@@ -551,6 +551,9 @@ const variants0 = scenarios.filter((s) => !process.env.SCEN || s.id.startsWith(p
   .map((sc) => (process.env.SOFTFLOOR ? { ...sc, softFloor: { from: Number(process.env.SOFTFLOOR), power: Number(process.env.SOFTFLOORPOW ?? 1) } } : sc))
   .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc))
   .map((sc) => (process.env.RPAR ? { ...sc, rulingPar: Number(process.env.RPAR) } : sc))
+  .map((sc) => (process.env.STRUCK ? { ...sc, struckCredit: Number(process.env.STRUCK) } : sc))
+  // LEGITR=50 LEGITO=60: 시작 정당성을 바꿔 비교
+  .map((sc) => (process.env.LEGITR || process.env.LEGITO ? { ...sc, world: { ...sc.world, legitimacy: { ruling: Number(process.env.LEGITR ?? sc.world.legitimacy.ruling), opposition: Number(process.env.LEGITO ?? sc.world.legitimacy.opposition) } } } : sc))
   .map((sc) => (process.env.NOCONTEST && sc.memberRules ? { ...sc, memberRules: { ...sc.memberRules, contested: false } } : sc));
 // NOCM=1: 상임위·서장을 끈 판과 비교
 const variants = process.env.NOCM ? variants0.map((v) => ({ ...v, committee: undefined, prologue: undefined })) : process.env.NOPRO ? variants0.map((v) => ({ ...v, prologue: undefined })) : process.env.NOCOMM ? variants0.map((v) => ({ ...v, committee: undefined })) : variants0;

@@ -53,8 +53,9 @@ describe('경로와 효과', () => {
     expect(s.parties.opposition.gauges.base).toBe(100);
     applyEffect(s, { path: 'other.gauges.unity', delta: -500 }, 'opposition');
     expect(s.parties.ruling.gauges.unity).toBe(0);
+    const legit0 = s.world.legitimacy.ruling;
     applyEffect(s, { path: 'world.legitimacy.self', delta: 5 }, 'ruling');
-    expect(getAt(s, 'world.legitimacy.ruling', 'ruling')).toBe(65);
+    expect(getAt(s, 'world.legitimacy.ruling', 'ruling')).toBe(legit0 + 5);
   });
 });
 

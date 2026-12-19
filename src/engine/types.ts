@@ -487,6 +487,8 @@ export interface Scenario {
   oppositionPar?: number;
   /** 여당 성과 만점 기준(법안 무게 합 대비), 기본 1. 1보다 크면 법안을 다 통과시켜야 만점에 가깝다 */
   rulingPar?: number;
+  /** 헌재에서 뒤집힌 법안을 야당 성과로 얼마나 치나(법안 무게 대비), 기본 1. 표결로 막은 것보다 낮게 둘 수 있다 */
+  struckCredit?: number;
   /** 예산 정국 (시간 모드 필요) */
   budget?: BudgetConfig;
   hearing?: HearingConfig;

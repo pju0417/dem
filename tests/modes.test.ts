@@ -177,8 +177,9 @@ describe('S01 심화판', () => {
   });
 
   it('상대 AI는 하루에 일반 행동을 더 쓴다', () => {
-    const count = (scn: typeof sc) => {
-      let s = createGame(scn, 'opposition', 11, { role: 'o_floor' });
+    const count = (scn: typeof sc) => [11, 12, 13, 14, 15].reduce((n, seed) => n + countOne(scn, seed), 0);
+    const countOne = (scn: typeof sc, seed: number) => {
+      let s = createGame(scn, 'opposition', seed, { role: 'o_floor' });
       for (let g = 0; s.phase === 'morning' && g < 10; g++) {
         s = !s.currentEventId && s.briefs?.length ? reduce(scn, s, { type: 'brief', billId: s.briefs[0], index: 0 }) : reduce(scn, s, { type: 'chooseEvent', index: 0 });
       }
