@@ -622,6 +622,7 @@ for (const sc of variants) {
         dist[`${e.quadrant} ${title}`] = (dist[`${e.quadrant} ${title}`] ?? 0) + 1;
         perf += e.performance;
         if (process.env.HHDIAG && s.impeachCase) { const k = `${e.quadrant} ${s.impeachCase.allyLine ?? '-'}/${s.impeachCase.court ?? s.impeachCase.stage}/${s.parties.ally.seats}석 p${e.performance} l${e.legitimacy}`; diag[k] = (diag[k] ?? 0) + 1; }
+        if (process.env.ELECDIAG && s.impeachCase) { const st = s.impeachCase.stage; const k = st === "passed" ? `passed·${s.impeachCase.court ?? "-"}` : st; const e2 = (s as any).election; (globalThis as any).ED ??= {}; const d = ((globalThis as any).ED[`${label}/${policy}/${k}`] ??= { n: 0, r: 0, o: 0, a: 0, ra: 0, oa: 0, rl: 0, ol: 0 }); d.n++; d.r += s.parties.ruling.seats; d.o += s.parties.opposition.seats; d.a += s.parties.ally.seats; d.ra += s.parties.ruling.gauges.approval; d.oa += s.parties.opposition.gauges.approval; d.rl += s.world.legitimacy.ruling; d.ol += s.world.legitimacy.opposition; }
         legit += e.legitimacy;
         passed += Object.values(s.bills).filter((b) => b.status === 'passed' && !b.struck).length;
       }
@@ -689,3 +690,4 @@ for (const sc of variants) {
     console.log(`HH 도달률(greedy) ${ka} ${(a * 100).toFixed(1)}% / ${kb} ${(b * 100).toFixed(1)}% → ${ratio > 2 ? '⚠ 불균형 (2배 초과)' : '✓ 균형 범위'}`);
   }
 }
+if (process.env.ELECDIAG) for (const [k, d] of Object.entries((globalThis as any).ED ?? {}) as [string, any][]) console.log('ED', k, d.n, `여 ${(d.r / d.n).toFixed(0)} 야 ${(d.o / d.n).toFixed(0)} 바 ${(d.a / d.n).toFixed(0)} | 지지율 여 ${(d.ra / d.n).toFixed(0)} 야 ${(d.oa / d.n).toFixed(0)} | 정당성 여 ${(d.rl / d.n).toFixed(0)} 야 ${(d.ol / d.n).toFixed(0)}`);
