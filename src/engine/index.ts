@@ -2,7 +2,7 @@ export * from './types';
 export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playerCanTalk, approvalPreview } from './reducer';
 export { issueById, mediaOn } from './media';
 export { seatTotal } from './rules';
-export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
+export { quorum, clotureVote, billVote, walkoutOpen, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
 export { actionLock, canUse, validTarget, actionOptions, hasOptions, optionUses, pickOption } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
@@ -25,7 +25,7 @@ export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';
 export { sceneById, scenesFor, delegateCount, delegationOf, sceneChoiceOpen } from './meetings';
 export { byElectionOn, campaignOpen, seatScore, rulingWinChance, seatOutlook, campaignCost, canCampaign, roleCanCampaign } from './byelection';
-export { budgetOn, budgetOpen, askById, used as budgetUsed, share as budgetShare, satisfied as budgetSatisfied, agreed as budgetAgreed, budgetCost, canPut, canMoveBudget, canNote } from './budget';
+export { budgetOn, budgetOpen, askById, used as budgetUsed, share as budgetShare, satisfied as budgetSatisfied, agreeShareOf as budgetAgreeShare, agreed as budgetAgreed, budgetCost, canPut, canMoveBudget, canNote } from './budget';
 export { budgetChoice } from './budget';
 export { hearingOn, hearingStep, nomineeById, knownTruth, canProbe, canFocus, canReport, canDecide, impeachOpen, impeachTargets, canImpeach, canInquire, inquiryOpen, canRally, impeachForecast, verdictWord, assemblyCost as hearingCost, focusOrder, probeNext, TARGET as HEARING_TARGET, ATTACKER as HEARING_ATTACKER } from './hearing';
 export {

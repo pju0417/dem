@@ -8,7 +8,7 @@ import { choosePrologue } from './prologue';
 import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, EventRecord, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
-import { billVote, clamp, clotureVote, isControversial } from './rules';
+import { billVote, clamp, clotureVote, isControversial, walkoutOpen } from './rules';
 import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, committeeMoves, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize, resolveChallenges } from './endings';
@@ -209,11 +209,18 @@ function passBill(sc: Scenario, s: GameState, id: string) {
 function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
   const bill = billById(sc, id);
   const st = s.bills[id];
-  const v = billVote(s, bill, sc.totalSeats, st.amended, rng);
+  // 퇴장 — 「저지」 법안 원안 표결에서 야당이 반대표 대신 본회의장을 떠난다 (플레이어는 법안 창에서 정하고, AI는 확률)
+  const wr = sc.walkout;
+  const walk = !!wr && walkoutOpen(s, bill) && (s.playerSide === 'opposition' ? !!st.walkout : rng.chance(wr.aiChance));
+  const v = billVote(s, bill, sc.totalSeats, st.amended, rng, walk ? wr!.leave : 0);
+  if (walk && v.walkedOut) {
+    applyEffects(s, wr!.effects, 'opposition');
+    log(s, `${s.parties.opposition.name} 의원 ${v.walkedOut}명, 「${bill.title}」 표결 직전 본회의장 퇴장 — "날치기 표결에 들러리 서지 않겠다"`, 'opposition');
+  }
   s.votes.push({ day: s.day, billId: id, kind: 'bill', yes: v.yes, needed: v.needed, passed: v.passed, breakdown: v.breakdown });
   if (v.passed) {
     passBill(sc, s, id);
-    log(s, `「${bill.title}」${st.amended ? '(수정안)' : ''} 가결 — 찬성 ${v.yes} / 반대 ${v.no}`, 'ruling', 'good');
+    log(s, `「${bill.title}」${st.amended ? '(수정안)' : ''} 가결 — ${v.present ? `재석 ${v.present}, ` : ''}찬성 ${v.yes} / 반대 ${v.no}`, 'ruling', 'good');
     crossPartyReaction(sc, s, bill, v.breakdown.opposition);
   } else {
     st.status = 'pending';
@@ -495,6 +502,12 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
     }
     case 'impeach': {
       if (!impeach(sc, s, cmd.nomineeId)) return prev;
+      break;
+    }
+    case 'walkout': {
+      const b = sc.bills.find((x) => x.id === cmd.billId);
+      if (!sc.walkout || s.playerSide !== 'opposition' || !b || !s.bills[b.id] || !walkoutOpen(s, b)) return prev;
+      s.bills[b.id].walkout = cmd.on;
       break;
     }
     case 'inquiry': {

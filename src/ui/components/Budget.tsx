@@ -1,7 +1,7 @@
 /** 예산 정국 — 증액 칸이 모자라는 협상 테이블, 법정 기한, 쪽지 예산 */
 import { useState } from 'react';
 import {
-  askById, budgetAgreed, memberById, budgetCost, budgetOn, budgetOpen, budgetSatisfied, budgetShare, budgetUsed, canMoveBudget, canNote,
+  askById, budgetAgreed, memberById, budgetCost, budgetAgreeShare, budgetOn, budgetOpen, budgetSatisfied, budgetShare, budgetUsed, canMoveBudget, canNote,
   type GameState, type Scenario, type Side,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -33,18 +33,21 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const toDeadline = cfg.deadlineDay - s.day;
   const status = (side: Side) => {
     const { got, total } = budgetShare(sc, s, side);
-    return { got, total, ok: budgetSatisfied(sc, s, side) };
+    return { got, total, ok: budgetSatisfied(sc, s, side), need: Math.round(budgetAgreeShare(sc, s, side) * 100) };
   };
   const header = b.result
-    ? b.result === 'agreed' ? '여야 합의 처리' : b.result === 'solo' ? '여당 주도 처리' : '부결 — 준예산'
-    : b.late ? `기한 넘김 — 정부 원안 자동 부의, 오늘 밤 표결` : toDeadline > 0 ? `법정 기한까지 ${toDeadline}일` : '오늘 밤이 법정 처리 기한';
+    ? b.result === 'agreed' ? (b.onTime ? '법정 기한 안 여야 합의 처리' : '기한 넘겨 여야 합의 처리') : b.result === 'solo' ? '여당 주도 처리' : '부결 — 준예산'
+    : b.late ? (cfg.lateTalks ? '기한 넘김 — 정기국회 마지막 날까지 협상, 오늘 밤 표결' : `기한 넘김 — 정부 원안 자동 부의, 오늘 밤 표결`) : toDeadline > 0 ? `법정 기한까지 ${toDeadline}일` : '오늘 밤이 법정 처리 기한';
   return (
     <section className="panel p-3" data-testid="budget" aria-label="예산 정국">
       <h3 className="mb-1 text-[12px] font-black tracking-[0.14em] text-lamp-dim">💰 예산안 협상 — {header}</h3>
       {!b.result && (
         <p className="mb-2 text-xs leading-relaxed text-ink-300">
           증액할 수 있는 칸은 {cfg.pool}칸. 정부 원안이 대부분을 차지하고 있어, 무엇을 넣으려면 무엇을 빼야 합니다. 양쪽 다 <b>자기 요구가 {Math.round(cfg.agreeShare * 100)}% 이상</b>(칸 기준) 반영되면 합의합니다.
-          {!b.late && ' 기한 밤까지 합의하지 못하면 정부 원안이 그대로 본회의에 올라가고, 원안에 없던 항목은 사라집니다.'}
+          {cfg.aiHoldout && !b.late && !b.onTime && ` 단, 기한 전에는 상대가 버팁니다 — 상대는 자기 요구가 ${Math.round((cfg.agreeShare + cfg.aiHoldout) * 100)}% 이상이어야 합의합니다. 기한 안 합의를 원하면 더 내줘야 합니다.`}
+          {!b.late && (cfg.lateTalks
+            ? ' 기한을 넘기면 책임 공방으로 양쪽이 조금씩 잃지만, 협상은 정기국회 마지막 날(표결 날)까지 이어집니다 — 실제로 가장 흔한 길.'
+            : ' 기한 밤까지 합의하지 못하면 정부 원안이 그대로 본회의에 올라가고, 원안에 없던 항목은 사라집니다.')}
         </p>
       )}
       {/* 칸 막대 */}
@@ -61,11 +64,12 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           return (
             <div key={side} className="rounded-lg bg-black/40 px-2 py-1.5" data-budget-side={side}>
               <span style={{ color: s.parties[side].color }}>{s.parties[side].name}</span> 요구 {x.got}/{x.total}칸 —{' '}
-              <span className={x.ok ? 'text-good' : 'text-bad'}>{x.ok ? '합의 가능' : '불만'}</span>
+              <span className={x.ok ? 'text-good' : 'text-bad'}>{x.ok ? '합의 가능' : `불만 (${x.need}% 필요)`}</span>
             </div>
           );
         })}
       </div>
+      {!b.result && budgetAgreed(sc, s) && b.late && <p className="mb-2 rounded-lg bg-good/15 px-2 py-1.5 text-xs font-bold text-good">지금 안이면 양쪽 다 합의합니다 — 기한은 넘겼지만 오늘 밤 합의 처리.</p>}
       {!b.result && budgetAgreed(sc, s) && !b.late && <p className="mb-2 rounded-lg bg-good/15 px-2 py-1.5 text-xs font-bold text-good">지금 안이면 양쪽 다 합의합니다 — 기한 밤까지 지키면 법정 기한 안 합의 처리.</p>}
       <ul className="space-y-1.5">
         {cfg.asks.map((a) => {

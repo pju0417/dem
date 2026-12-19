@@ -8444,6 +8444,18 @@
           "path": "self.gauges.unity",
           "delta": -2
         }
+      ],
+      "lateTalks": true,
+      "aiHoldout": 0.3,
+      "lateAgreedEffects": [
+        {
+          "path": "world.legitimacy.self",
+          "delta": 1
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": 1
+        }
       ]
     },
     "softCap": {
@@ -8894,6 +8906,20 @@
         }
       ],
       "echo": 2
+    },
+    "walkout": {
+      "aiChance": 0.5,
+      "leave": 0.6,
+      "effects": [
+        {
+          "path": "self.gauges.base",
+          "delta": 2
+        },
+        {
+          "path": "self.gauges.centrist",
+          "delta": -1
+        }
+      ]
     }
   },
   "patch": {

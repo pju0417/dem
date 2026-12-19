@@ -383,6 +383,19 @@ export interface RealityCard {
   asOf?: string;
 }
 
+/**
+ * 퇴장 — 야당이 「저지」 방침인 법안의 본회의 표결에서 반대표 대신 본회의장을 떠난다(실제로 잦은 항의 방식).
+ * 반대할 의원 중 leave 비율이 나가 재석이 줄고, 법안은 출석 과반으로 처리된다 — 막지는 못하고 항의만 남는다.
+ */
+export interface WalkoutRules {
+  /** 상대 AI 야당이 퇴장할 확률 */
+  aiChance: number;
+  /** 반대할 야당 의원 중 나가는 비율 */
+  leave: number;
+  /** 퇴장하면 야당에 (self = 야당) */
+  effects: Effect[];
+}
+
 export interface Scenario {
   id: string;
   title: string;
@@ -390,6 +403,8 @@ export interface Scenario {
   summary: string;
   motif: string;
   totalSeats: number;
+  /** 쟁점 법안 표결에서 야당 퇴장 */
+  walkout?: WalkoutRules;
   days: number;
   apPerDay: number;
   floorSlotsPerDay: number;
@@ -1337,6 +1352,14 @@ export interface BudgetConfig {
   /** 기한을 넘기면 양쪽에 (책임 공방) */
   lateEffects: Effect[];
   agreedEffects: Effect[];
+  /**
+   * 기한을 넘겨도 협상은 표결 날까지 이어진다 — 원안 자동 부의는 형식이고 테이블이 닫히지 않는다(실제로 가장 흔한 길).
+   * 그 끝에 합의하면 lateAgreedEffects(없으면 agreedEffects).
+   */
+  lateTalks?: boolean;
+  lateAgreedEffects?: Effect[];
+  /** 기한 전에는 상대 AI가 더 받아야 합의한다 — 문턱 agreeShare + aiHoldout (버티기). 기한이 지나면 agreeShare로 */
+  aiHoldout?: number;
   /** 여당 주도 처리 — 여당에 */
   soloEffects: Effect[];
   failedEffects: Effect[];
@@ -1348,7 +1371,7 @@ export interface BudgetState {
   /** 진영별 쪽지를 넣은 권역 */
   notes: Record<Side, string[]>;
   moves: Record<Side, number>;
-  /** 기한을 넘겨 원안이 자동 부의됨 — 테이블이 닫힌다 */
+  /** 기한을 넘겨 원안이 자동 부의됨 — 테이블이 닫힌다(lateTalks면 표결 날까지 협상 계속) */
   late?: boolean;
   onTime?: boolean;
   result?: 'agreed' | 'solo' | 'failed';
@@ -1691,6 +1714,8 @@ export interface BillState {
   used?: string[];
   /** 야당 다수가 찬성해 함께 처리했다 — 성과·중도 신뢰를 양쪽이 나눈다 */
   coPassed?: boolean;
+  /** 야당 플레이어가 정한 표결 방식 — true면 퇴장(`Scenario.walkout`) */
+  walkout?: boolean;
   /** 상임위에서 마지막으로 한 단계 나아간 날 (숙려: 하루 한 단계) */
   movedDay?: number;
   /** 지금 단계에서 묶이지 않고 보낸 밤 */
@@ -1850,6 +1875,7 @@ export type Command =
   | { type: 'hearingDecide'; nomineeId: string; appoint: boolean }
   | { type: 'impeach'; nomineeId: string }
   | { type: 'inquiry'; nomineeId: string }
+  | { type: 'walkout'; billId: string; on: boolean }
   | { type: 'impeachRally' }
   | { type: 'caseDraft'; groundId: string; on: boolean }
   | { type: 'caseProbe'; groundId: string }
