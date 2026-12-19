@@ -813,6 +813,8 @@ export interface ChapterConfig {
   intro: Record<Side, string>;
   rules?: ChapterRules;
   goals?: Partial<Record<Side, ChapterGoal[]>>;
+  /** 역할별 장 목표 — 플레이어가 이 역할이면 그 진영 목표 대신 쓴다(상대 AI는 진영 목표 그대로). 짝 역할은 같은 수 */
+  roleGoals?: Record<string, ChapterGoal[]>;
   /** 이 장이 끝난 뒤 다음 장의 방향 — 마지막 장에는 두지 않는다. 양 진영 같은 수 */
   transition?: Record<Side, { prompt: string; choices: ChapterChoice[] }>;
   /** 역할별 글 — 장 시작 글·막간 질문·선택지(label·desc, 순서대로)를 그 인물의 자리에 맞게. 효과는 그대로 */

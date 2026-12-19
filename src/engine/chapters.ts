@@ -63,6 +63,10 @@ export function atChapterBreak(sc: Scenario, s: GameState): boolean {
 export function chapterIntro(ch: ChapterConfig, side: Side, role?: string): string {
   return (role && ch.roleText?.[role]?.intro) || ch.intro[side];
 }
+/** 이 진영(플레이어면 그 역할)의 장 목표 — 역할 목표가 있으면 진영 목표 대신 */
+export function chapterGoals(ch: ChapterConfig, side: Side, role?: string) {
+  return (role && ch.roleGoals?.[role]) || ch.goals?.[side] || [];
+}
 export function chapterTransition(ch: ChapterConfig, side: Side, role?: string): { prompt: string; choices: ChapterChoice[] } | undefined {
   const tr = ch.transition?.[side];
   const rt = role ? ch.roleText?.[role] : undefined;
@@ -96,7 +100,7 @@ export function scoreChapter(sc: Scenario, s: GameState) {
   if (!ch) return;
   const report: ChapterReport = { index: s.chapter!.index, goals: { ruling: [], opposition: [] } };
   for (const side of SIDES) {
-    for (const g of ch.goals?.[side] ?? []) {
+    for (const g of chapterGoals(ch, side, side === s.playerSide ? s.playerRole : undefined)) {
       const met = checkAll(s, g.when, side);
       if (met) {
         applyEffects(s, g.reward, side);

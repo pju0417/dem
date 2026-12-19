@@ -44,6 +44,25 @@ describe.each(variants.map((s) => ({ ...s, label: `${s.id}[${s.mode}]` })))('장
       }
     }
   });
+  it('역할 목표는 있는 역할에만, 짝 역할(진영별 같은 순서)과 같은 수, 경로가 올바르다', () => {
+    const roles = sc.roles ?? [];
+    const [rs, os] = SIDES.map((side) => roles.filter((r) => r.side === side));
+    for (const c of chapters) {
+      for (const [id, goals] of Object.entries(c.roleGoals ?? {})) {
+        expect(roles.map((r) => r.id)).toContain(id);
+        for (const g of goals) {
+          expect(g.when.length).toBeGreaterThan(0);
+          for (const w of [...g.when, ...(g.reward ?? [])]) expect(PATH_ROOTS).toContain(w.path.split('.')[0]);
+          if (g.reward?.length) expect(g.rewardText).toBeTruthy();
+        }
+      }
+      rs.forEach((r, i) => {
+        const o = os[i];
+        if (!o) return;
+        expect(c.roleGoals?.[r.id]?.length ?? -1).toBe(c.roleGoals?.[o.id]?.length ?? -1);
+      });
+    }
+  });
 });
 
 /** 저녁이나 막간이 될 때까지 아침·전략을 넘긴다 */

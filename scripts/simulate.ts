@@ -265,7 +265,7 @@ function caseMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Command
 
 const DAYS: Record<number, string[]> = {};
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
-const CH: { dec: number[]; q: Record<string, number>[] } = { dec: [], q: [] };
+const CH: { dec: number[]; q: Record<string, number>[]; goals: Record<string, number>[] } = { dec: [], q: [], goals: [] };
 function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
@@ -277,6 +277,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       lastCh = ci;
       const q = quadrantOf(performanceOf(sc, s, side), legitimacyOf(s, side));
       (CH.q[ci] ??= {})[q] = (CH.q[ci][q] ?? 0) + 1;
+      for (const g of s.chapter?.report?.goals[side] ?? []) (CH.goals[ci] ??= {})[g.text] = (CH.goals[ci][g.text] ?? 0) + (g.met ? 1 : 0);
     }
     if (s.phase === 'prologue') {
       // 서장: greedy는 무거운 법안을, random은 아무거나 셋. 원 구성 태도는 둘 다 무작위(모든 결과를 재 보려고)
@@ -423,6 +424,10 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const n = sc.chapters![s.chapter!.index].transition![side].choices.length;
       s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
+  }
+  const last = (sc.chapters?.length ?? 0) - 1;
+  if (s.chapter?.report && s.chapter.index === last && lastCh !== last) {
+    for (const g of s.chapter.report.goals[side]) (CH.goals[last] ??= {})[g.text] = (CH.goals[last][g.text] ?? 0) + (g.met ? 1 : 0);
   }
   return s;
 }
@@ -596,8 +601,10 @@ for (const sc of variants) {
           const d = (CH.dec[i] ?? 0) / N;
           return `${i + 1}장 ${d.toFixed(0)}개 ≈${Math.round((d * 20) / 60)}분${i < last ? ` [${qs(i)}]` : ''}`;
         }).join(' · '));
+        if (process.env.GOALS) console.log('  장 목표 달성률: ' + CH.goals.map((g, i) => `${i + 1}장 ` + Object.entries(g ?? {}).map(([k, v]) => `「${k}」 ${Math.round((v / N) * 100)}%`).join(' ')).join(' · '));
         CH.dec = [];
         CH.q = [];
+        CH.goals = [];
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
       if (sc.budget) console.log(`  예산 ${Object.entries(budget).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

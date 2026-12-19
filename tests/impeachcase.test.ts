@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { previewEnding, reduce, type GameState, type Scenario, type Side } from '../src/engine';
+import { chapterGoals, otherSide, previewEnding, reduce, type GameState, type Scenario, type Side } from '../src/engine';
 import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, prosecutorOf } from '../src/engine/impeachCase';
 import { selectEnding } from '../src/engine/endings';
 import { CASE, canAskOn, canVisit, caseMemberSwing, playerVisits } from '../src/engine/members';
@@ -420,5 +420,52 @@ describe('탄핵 정국 — 의원 명부 (AP 모드)', () => {
     const m = sc.members![0];
     expect(canVisit(sc, s, m.id, 'chat')).toBe(false);
     expect(Object.values(s.members!).some((ms) => ms.metToday.includes('opposition'))).toBe(true);
+  });
+});
+
+describe('탄핵 정국 — 역할별 장 목표', () => {
+  const ch1 = sc.chapters![0];
+  const toInterlude = (role: string, seed = 7) => {
+    const r = sc.roles!.find((x) => x.id === role)!;
+    let s = toStrategy(sc, createGame(sc, r.side, seed, { role }));
+    for (let g = 0; g < 40 && s.phase !== 'interlude' && s.phase !== 'ended'; g++) {
+      if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
+      else if (s.phase === 'evening') s = reduce(sc, s, { type: 'nextDay' });
+      else if (s.currentEventId) s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+      else break;
+    }
+    expect(s.phase).toBe('interlude');
+    return s;
+  };
+  it('바른길당 대표·국무총리는 진영 목표 대신 역할 목표로 결산한다 — 상대 AI는 진영 목표', () => {
+    for (const role of ['a_leader', 'r_pm']) {
+      const s = toInterlude(role);
+      const side = s.playerSide;
+      expect(s.chapter!.report!.goals[side].map((g) => g.text)).toEqual(ch1.roleGoals![role].map((g) => g.text));
+      expect(s.chapter!.report!.goals[otherSide(side)].map((g) => g.text)).toEqual(ch1.goals![otherSide(side)]!.map((g) => g.text));
+    }
+  });
+  it('바른길당 대표에게는 새솔당의 「소추안 발의」 목표가 뜨지 않는다', () => {
+    for (const ch of sc.chapters!) {
+      const texts = chapterGoals(ch, 'opposition', 'a_leader').map((g) => g.text).join(' ');
+      expect(texts).not.toMatch(/소추안 (발의|가결)/);
+      expect(texts).toContain('바른길당');
+    }
+    // 역할 목표가 없는 역할은 진영 목표 그대로
+    expect(chapterGoals(ch1, 'opposition', 'o_floor')).toBe(ch1.goals!.opposition);
+  });
+  it('바른길당 대표가 당론을 정하면 1장 목표 달성이 결산과 기록에 남는다', () => {
+    let s = toStrategy(sc, createGame(sc, 'opposition', 7, { role: 'a_leader' }));
+    s = reduce(sc, s, { type: 'act', actionId: 'a_free' });
+    expect(s.impeachCase!.allyLine).toBe('free');
+    for (let g = 0; g < 40 && s.phase !== 'interlude' && s.phase !== 'ended'; g++) {
+      if (s.phase === 'strategy') s = reduce(sc, s, { type: 'endStrategy' });
+      else if (s.phase === 'evening') s = reduce(sc, s, { type: 'nextDay' });
+      else if (s.currentEventId) s = reduce(sc, s, { type: 'chooseEvent', index: 0 });
+      else break;
+    }
+    const goal = s.chapter!.report!.goals.opposition[0];
+    expect(goal.met).toBe(true);
+    expect(s.log.some((l) => l.text.includes(ch1.roleGoals!.a_leader[0].text))).toBe(true);
   });
 });
