@@ -261,6 +261,17 @@ describe('탄핵 정국 — 현실성 (5-4.18)', () => {
     expect(f.parts.defect).toBeGreaterThanOrEqual(Math.round(s.parties[P].seats * h.own!));
     expect(f.parts.ally).toBeLessThanOrEqual(Math.round(s.parties.ally.seats * (1 - h.ally!)));
   });
+  it('설득으로 움직이는 표는 양쪽 같은 상한까지', () => {
+    const cap = cfg.vote.pushCap!;
+    const s = clone(start(P));
+    s.impeachCase!.push = { yes: 0, no: 0 };
+    const base = caseForecast(sc, s).yes;
+    s.impeachCase!.push = { yes: cap + 20, no: 0 };
+    expect(caseForecast(sc, s).parts.push).toBe(cap);
+    s.impeachCase!.push = { yes: 0, no: cap + 20 };
+    expect(caseForecast(sc, s).parts.push).toBe(-cap);
+    expect(caseForecast(sc, s).yes).toBeGreaterThanOrEqual(base - cap);
+  });
   it('2004년 SNS는 없었다 — 글 올리기는 홈페이지·게시판', () => {
     for (const id of ['r_sns', 'o_sns']) expect(sc.actions.find((a) => a.id === id)!.label).toContain('홈페이지');
     expect(JSON.stringify(sc.actions) + JSON.stringify(sc.issues ?? [])).not.toMatch(/SNS|"sns"/);

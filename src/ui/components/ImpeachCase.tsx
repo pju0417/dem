@@ -119,6 +119,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             {(handsOn || showDetail) && <div className="text-[11px] leading-relaxed text-ink-300">
               {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally}{st.allyLine && <b className="text-paper" data-testid="case-ally-line">{` (당론: ${ALLY_LINE[st.allyLine]})`}</b>} · 무소속·기타 약 {f.parts.independent}
               {f.parts.push !== 0 && ` · 설득 ${f.parts.push > 0 ? '+' : ''}${f.parts.push}`}
+              {cfg.vote.pushCap !== undefined && (st.push.yes >= cfg.vote.pushCap || st.push.no >= cfg.vote.pushCap) && <b className="text-lamp">{` (설득은 한쪽에 ${cfg.vote.pushCap}표까지 — 더 움직이지 않음)`}</b>}
               {f.parts.members !== 0 && ` · 의원 명부 ${f.parts.members > 0 ? '+' : ''}${f.parts.members}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
             </div>}
             {st.stage === 'filed' && nightsLeft !== undefined && (

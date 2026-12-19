@@ -1333,9 +1333,10 @@
       "independentShare": 0.6,
       "noise": 3,
       "holdouts": {
-        "own": 0.03,
-        "ally": 0.2
-      }
+        "own": 0.05,
+        "ally": 0.25
+      },
+      "pushCap": 18
     },
     "delayChance": 0.55,
     "delayChances": [
@@ -1531,7 +1532,7 @@
       }
     },
     "allyLineShare": {
-      "yes": 0.8,
+      "yes": 0.75,
       "no": 0.1
     },
     "allyLineEffects": {

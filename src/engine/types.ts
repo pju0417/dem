@@ -1144,6 +1144,8 @@ export interface ImpeachCaseConfig {
     base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number;
     /** 당론이 찬성이어도 끝까지 찬성하지 않는(반대·불참) 최소 비율 — 소추 측 own, 협력정당 ally. 표 단속(⚠ crossed)이면 적용하지 않는다 */
     holdouts?: { own?: number; ally?: number };
+    /** 면담·설득으로 움직이는 표의 상한 — 찬성 쪽(push.yes)·반대 쪽(push.no) 각각, 진영 불문 같다 */
+    pushCap?: number;
   };
   /** 방어 측 합법 지연(의사진행발언 등)이 오늘 밤 표결을 미룰 확률 */
   delayChance: number;

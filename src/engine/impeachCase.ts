@@ -84,7 +84,8 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
     independent = 0;
     for (let i = 0; i < n; i++) if (rng.chance(v.independentShare)) independent++;
   }
-  const push = st.push.yes - st.push.no;
+  const cap = v.pushCap ?? Infinity;
+  const push = Math.min(st.push.yes, cap) - Math.min(st.push.no, cap);
   const members = caseMemberSwing(sc, s);
   const noise = rng && v.noise ? Math.round((rng.next() * 2 - 1) * v.noise) : 0;
   const max = p.seats + s.parties.ally.seats + n;

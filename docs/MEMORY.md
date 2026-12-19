@@ -23,6 +23,7 @@
 
 | 날짜 | 커밋 | 내용 |
 |---|---|---|
+| 2026-12-19 | (이번) | S04 설득 표 상한(5-4.21) — 공통: `impeachCase.vote.pushCap`. S04 상한 18표, 끝까지 찬성 안 하는 의원 5%·25%, 바른길당 찬성 당론 0.75, 시뮬 ELECDIAG에 찬성·설득 표 |
 | 2026-12-19 | `dec5893` | S04 현실성 4·5·6(5-4.20) — 공통: `impeachCase.vote.holdouts`(끝까지 찬성 안 하는 의원), `Scenario.dayLabels`(날짜에 실제 시기). S04 글 올리기를 「홈페이지·게시판」으로, 바른길당 찬성 당론 0.8 |
 | 2026-12-19 | `c3a0b1d` | S04 탄핵 역풍·표결 지연(5-4.19) — 공통: `election.caseSwing`(소추 결과별 총선 바람, relief·floor·maxLead), `impeachCase.delayChances`·`delayLastNight`. S04 가결 시 역풍 8%p, 지연 50→20%·마지막 밤 10%, 3장 새솔당 목표 110석 |
 | 2026-12-19 | `2aff5bc` | S04 SNS — 내가 고른 것·의견 올리기(5-4.17) — 공통: 행동 `options`·`recap`·`buzz`, `fitsPerDay`, AI가 여론이 꺼리는 말 피함. S04 SNS 카드, 아침 사건·돌발 선택지에 결 |

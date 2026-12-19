@@ -255,6 +255,7 @@
 - **소추 결과가 총선에 남기는 바람** `election.caseSwing {passed?, failed?, lapsed?, dropped?, relief[{when, by, label}], floor, cap, maxLead}`: 소추(`impeachCase`) 결과별로 소추 측 득표율을 방어 측으로 옮긴다(음수면 반대로). 배율 = 1 − Σ(맞는 relief의 `by`, 조건은 소추 측 기준 self), `[floor, cap]`으로 자른다 — 줄일 수는 있어도 없앨 수는 없다(`by` 음수는 키움). `maxLead`: 바람을 받는 쪽이 이미 앞서 있으면 그만큼 덜 분다. 총선 밤 기록에 「🌬 탄핵 가결의 바람 — …%p (까닭)」. `caseSwingOf`·`electionOutlook`.
 - **합법 지연의 한계** `impeachCase.delayChances[]`·`delayLastNight`: 지연이 n번 통했으면 다음 성공 확률은 n번째 값(마지막 값을 이어 씀), 표결 기한 마지막 밤에는 `delayLastNight`(의장 경호권). 없으면 늘 `delayChance`. `delayOdds`.
 - **끝까지 찬성하지 않는 의원** `impeachCase.vote.holdouts {own, ally}`: 당론이 찬성이어도 소추 측·협력정당에서 이 비율만큼은 찬성하지 않는다(표 단속 crossed면 미적용).
+- **설득 표 상한** `impeachCase.vote.pushCap`: 면담·설득으로 움직이는 표(`push.yes`·`push.no`)는 한쪽에 이 수까지, 진영 불문 같다.
 - **실제 시기 표시** `Scenario.dayLabels[]`(index = 날 − 1): 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 브리핑·저녁 뉴스·장 카드에 「3월 둘째 주」처럼 함께 보인다. `dayLabel(sc, day)`.
 
 ### 4.16 수정안과 헌재 — 역할 쌍 밸런스 (v0.6)
