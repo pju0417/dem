@@ -313,7 +313,13 @@
       },
       "flows": {
         "f_troops": {
-          "perMinute": 0.85
+          "perMinute": 0.89
+        },
+        "f_troops_late": {
+          "perMinute": 0.45
+        },
+        "f_troops_c": {
+          "perMinute": 0.23
         }
       },
       "beats": {
