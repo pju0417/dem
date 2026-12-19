@@ -51,6 +51,7 @@ export function createNight(cfg: NightConfig, side: Side, role?: string): NightS
     beatsSeen: [],
     pending: [],
     used: {},
+    lastAt: {},
   };
 }
 
@@ -182,7 +183,25 @@ export function nightCanAct(sc: Scenario, s: GameState, a: NightAction): boolean
   if (!n || n.result || n.pending.length || s.phase === 'ended') return false;
   if (!whoOk(a, s) || !a.places.includes(n.place)) return false;
   if (a.limit !== undefined && (n.used[a.id] ?? 0) >= a.limit) return false;
+  if (readyAt(a, n) > n.clock) return false;
   return checkAll(s, a.requires, s.playerSide);
+}
+
+/** 이 행동을 다시 쓸 수 있는 시각(분). cooldown이 없거나 아직 안 썼으면 0 */
+export function readyAt(a: NightAction, n: NightState): number {
+  const last = n.lastAt?.[a.id];
+  return a.cooldown && last !== undefined ? last + a.cooldown : 0;
+}
+
+/** 다시 쓰기까지 기다려야 하는 행동 — 화면에 흐리게 「HH:MM부터 다시」로 보인다 */
+export function nightCooling(sc: Scenario, s: GameState): { action: NightAction; at: number }[] {
+  const n = s.night;
+  if (!n || n.result) return [];
+  return (sc.night?.actions ?? [])
+    .filter((a) => readyAt(a, n) > n.clock && whoOk(a, s) && a.places.includes(n.place))
+    .filter((a) => a.limit === undefined || (n.used[a.id] ?? 0) < a.limit)
+    .filter((a) => checkAll(s, a.requires, s.playerSide))
+    .map((a) => ({ action: a, at: readyAt(a, n) }));
 }
 
 /** 이 역할(진영)이 자기 행동·선택으로 움직일 수 있는 트랙 — 화면에서 「내 손에 달린 흐름」과 「지켜볼 흐름」을 나눌 때 쓴다 */
@@ -199,6 +218,11 @@ export function nightLevers(sc: Scenario, s: GameState): Set<string> {
   for (const a of cfg.actions) if (whoOk(a, s)) { take(a.effects); take(a.failEffects); }
   for (const b of cfg.beats) if (whoOk(b, s)) for (const c of beatChoices(b, s)) take(c.effects);
   return out;
+}
+
+/** 지금 이 장소에서 「지켜본다」의 말 */
+export function waitLabel(cfg: NightConfig, n: NightState): string {
+  return cfg.places.find((p) => p.id === n.place)?.waitLabel ?? '상황을 지켜본다';
 }
 
 /** 지금 이 장소에서 할 수 있는 행동 */
@@ -222,6 +246,7 @@ function finishIfOver(sc: Scenario, s: GameState) {
 export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng) {
   const n = s.night!;
   n.used[a.id] = (n.used[a.id] ?? 0) + 1;
+  (n.lastAt ??= {})[a.id] = n.clock;
   const ok = rng.chance(nightOdds(a, n));
   if (ok) {
     applyEffects(s, a.effects, s.playerSide);
@@ -237,7 +262,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng) {
 }
 
 export function nightWait(sc: Scenario, s: GameState) {
-  nlog(s, '상황을 지켜본다', s.playerSide);
+  nlog(s, waitLabel(sc.night!, s.night!), s.playerSide);
   advance(sc, s, sc.night!.waitMinutes);
   finishIfOver(sc, s);
 }

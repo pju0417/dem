@@ -26,37 +26,43 @@
       "id": "road",
       "label": "국회 정문 앞",
       "glyph": "🚧",
-      "blurb": "경찰 버스가 정문을 막아섰다. 시민들이 하나둘 모여든다."
+      "blurb": "경찰 버스가 정문을 막아섰다. 시민들이 하나둘 모여든다.",
+      "waitLabel": "정문 앞에서 상황을 지켜본다"
     },
     {
       "id": "grounds",
       "label": "국회 경내",
       "glyph": "🌳",
-      "blurb": "어둠 속 잔디밭. 본청까지 뛰어야 한다."
+      "blurb": "어둠 속 잔디밭. 본청까지 뛰어야 한다.",
+      "waitLabel": "경내에서 상황을 지켜본다"
     },
     {
       "id": "chamber",
       "label": "본회의장",
       "glyph": "🏛",
-      "blurb": "불 켜진 본회의장. 의석이 하나둘 찬다."
+      "blurb": "불 켜진 본회의장. 의석이 하나둘 찬다.",
+      "waitLabel": "의석에서 자리를 지킨다"
     },
     {
       "id": "hq",
       "label": "새솔당 당사",
       "glyph": "🏢",
-      "blurb": "지도부가 모였다. 국회와는 길 하나 건너, 그러나 본회의장은 아니다."
+      "blurb": "지도부가 모였다. 국회와는 길 하나 건너, 그러나 본회의장은 아니다.",
+      "waitLabel": "당사 회의실에서 기다린다"
     },
     {
       "id": "safe",
       "label": "몸을 피한 곳",
       "glyph": "🌘",
-      "blurb": "체포조 소문에 잠시 몸을 숨겼다. 창밖으로 사이렌 소리가 지나간다."
+      "blurb": "체포조 소문에 잠시 몸을 숨겼다. 창밖으로 사이렌 소리가 지나간다.",
+      "waitLabel": "숨을 죽이고 소식을 기다린다"
     },
     {
       "id": "m_office",
       "label": "대통령실 대기실",
       "glyph": "🚪",
-      "blurb": "방금 끝난 국무회의. 복도 끝 집무실 문은 닫혀 있다. 비서관들이 바쁘게 오간다."
+      "blurb": "방금 끝난 국무회의. 복도 끝 집무실 문은 닫혀 있다. 비서관들이 바쁘게 오간다.",
+      "waitLabel": "대기실에서 기다린다"
     },
     {
       "id": "m_ministry",
@@ -68,7 +74,8 @@
       "id": "k_base",
       "label": "부대 상황실",
       "glyph": "📡",
-      "blurb": "서울 외곽의 부대. 상황실 텔레비전에 선포 장면이 나오고, 무전기가 울리기 시작한다."
+      "blurb": "서울 외곽의 부대. 상황실 텔레비전에 선포 장면이 나오고, 무전기가 울리기 시작한다.",
+      "waitLabel": "상황실에서 다음 명령을 기다린다"
     },
     {
       "id": "k_lawn",
@@ -1726,6 +1733,458 @@
       "roles": [
         "o_mp"
       ]
+    },
+    {
+      "id": "b_ch_seats",
+      "at": "00:10",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "본회의장 — 아직 모자란 자리",
+      "body": {
+        "o_mp": "사무처 직원이 들어온 의원 수를 센다. 과반까지는 아직 멀다. 원내 지도부가 '각자 할 수 있는 일을 하자'고 말한다.",
+        "r_mp": "새솔당 의석은 거의 비어 있다. 먼저 들어온 몇몇이 서로를 바라본다. 원내 지도부의 연락은 아직 없다."
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "본청 출입구로 내려가 들어오는 동료들을 맞는다",
+            "reply": "출입구 앞에서 한 사람씩 이름을 불렀다",
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 5
+              }
+            ],
+            "minutes": 10
+          },
+          {
+            "label": "의장실로 가 사무처와 개의 절차를 미리 맞춘다",
+            "reply": "의사일정 문안을 함께 확인했다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 8
+              }
+            ],
+            "minutes": 6
+          },
+          {
+            "label": "의석을 지킨다 — 들어온 사람이 흩어지지 않게",
+            "reply": "자리에 앉아 옆자리 동료와 숫자를 셌다",
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 1
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 2
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "본청 출입구로 내려가 새솔당 동료들을 맞는다",
+            "reply": "출입구 앞에서 같은 당 의원을 기다렸다",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 4
+              }
+            ],
+            "minutes": 10
+          },
+          {
+            "label": "의장실로 가 사무처와 개의 절차를 함께 맞춘다",
+            "reply": "여야 함께 의사일정 문안을 확인했다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 8
+              }
+            ],
+            "minutes": 6
+          },
+          {
+            "label": "새솔당 의석에 앉아 자리를 지킨다",
+            "reply": "빈 의석들 사이에 앉아 기다렸다",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 1
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 2
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "b_ch_glass",
+      "at": "00:36",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "복도 끝, 유리 깨지는 소리",
+      "body": {
+        "both": "보좌진들이 소파와 집기를 끌어 본회의장 출입문 앞에 쌓는다. 누군가 외친다. '의원님들은 자리에 계십시오!' 몇몇 의원이 일어섰다 앉았다 한다."
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "보좌진 곁에서 문을 함께 지킨다 — 손은 쓰지 않는다",
+            "reply": "문 앞에 나란히 섰다",
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 6
+          },
+          {
+            "label": "자리를 지키며 흔들리는 동료들을 붙잡는다",
+            "reply": "'나가면 안 됩니다, 앉으세요'",
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 4
+          },
+          {
+            "label": "휴대전화로 본회의장 안을 비춘다",
+            "reply": "화면 너머로 수만 명이 지켜봤다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 6
+              }
+            ],
+            "minutes": 3
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "보좌진 곁에서 문을 함께 지킨다 — 손은 쓰지 않는다",
+            "reply": "문 앞에 나란히 섰다",
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 6
+          },
+          {
+            "label": "자리를 지키며 흔들리는 동료들을 붙잡는다",
+            "reply": "'끝까지 있읍시다'",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 2
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 4
+          },
+          {
+            "label": "휴대전화로 본회의장 안을 비춘다",
+            "reply": "화면 너머로 수만 명이 지켜봤다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 6
+              }
+            ],
+            "minutes": 3
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "b_ch_press",
+      "at": "00:45",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "기자석에서 — '지금 몇 명입니까?'",
+      "body": {
+        "o_mp": "기자석의 한 기자가 몸을 숙여 묻는다. '지금 몇 명 들어왔습니까? 언제 개의합니까?'",
+        "r_mp": "기자석의 한 기자가 몸을 숙여 묻는다. '새솔당 의원은 몇 분입니까? 표결에 참여하십니까?'"
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "재석 숫자를 그대로 알려 준다 — 밖에 알려야 사람이 온다",
+            "reply": "숫자가 속보 자막으로 떴다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 5
+              }
+            ],
+            "minutes": 2
+          },
+          {
+            "label": "'정족수가 되는 대로 바로 개의합니다'라고만 답한다",
+            "reply": "짧게 답하고 의장석을 바라봤다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 3
+              }
+            ],
+            "minutes": 1
+          },
+          {
+            "label": "답 대신 자리로 돌아간다 — 지금은 숫자를 지킬 때",
+            "reply": "말없이 의석으로 돌아갔다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 1
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "'저는 찬성합니다'라고 말한다 — 이름을 걸고",
+            "reply": "발언이 속보 자막으로 떴다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ],
+            "minutes": 2
+          },
+          {
+            "label": "'당과 상관없이 표결에 참여합니다'라고 답한다",
+            "reply": "짧게 답하고 의장석을 바라봤다",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 2
+              }
+            ],
+            "minutes": 1
+          },
+          {
+            "label": "답 대신 자리로 돌아간다",
+            "reply": "말없이 의석으로 돌아갔다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 1
+              }
+            ],
+            "minutes": 1
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "b_m_press",
+      "at": "02:25",
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "기자들의 문자 — '국무위원 입장은?'",
+      "body": {
+        "m_min": "휴대전화에 기자들의 문자가 쌓인다. '국회 의결을 따르실 겁니까?' '국무회의는 언제 열립니까?'"
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "'국회 의결을 따라야 한다' — 이름을 걸고 답한다",
+            "reply": "답이 기사로 나갔다. 다른 국무위원들의 전화가 걸려 온다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ],
+            "minutes": 5
+          },
+          {
+            "label": "'곧 정리될 것'이라고 비공식으로만 답한다",
+            "reply": "익명 발언으로 기사가 나갔다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 1
+              }
+            ],
+            "minutes": 2
+          },
+          {
+            "label": "답하지 않는다",
+            "reply": "문자는 읽지 않은 채로 쌓였다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ]
+          }
+        ]
+      },
+      "roles": [
+        "m_min"
+      ]
+    },
+    {
+      "id": "b_ch_last",
+      "at": "00:53",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "chamber"
+        }
+      ],
+      "title": "전광판에 불이 들어온다 — 마지막 몇 분",
+      "body": {
+        "both": "의석마다 투표 단말이 켜진다. 출입구 쪽에서 숨을 몰아쉬며 들어오는 의원들이 보인다. 복도 저편의 소리는 아직 그치지 않았다."
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "출입구로 가 막 들어온 동료들을 자리로 이끈다",
+            "reply": "'여기, 이쪽 자리입니다'",
+            "effects": [
+              {
+                "path": "night.tracks.members",
+                "delta": 3
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "내 단말을 확인하고 자리에 앉는다",
+            "reply": "손가락을 찬성 버튼 위에 올려 두었다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 1
+          },
+          {
+            "label": "의장석에 '지금 몇 명인지' 다시 알린다",
+            "reply": "사무처가 숫자를 다시 셌다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 4
+              }
+            ],
+            "minutes": 2
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "출입구로 가 막 들어온 새솔당 동료들을 자리로 이끈다",
+            "reply": "'여기, 같이 앉읍시다'",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 2
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "내 단말을 확인하고 자리에 앉는다",
+            "reply": "손가락을 찬성 버튼 위에 올려 두었다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 1
+          },
+          {
+            "label": "의장석에 '새솔당 몇 명이 있다'고 알린다",
+            "reply": "사무처가 숫자를 다시 셌다",
+            "effects": [
+              {
+                "path": "night.tracks.procedure",
+                "delta": 4
+              }
+            ],
+            "minutes": 2
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
     }
   ],
   "actions": [
@@ -1797,7 +2256,8 @@
       "roles": [
         "r_mp",
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "enter_gate",
@@ -1878,7 +2338,8 @@
       "roles": [
         "r_mp",
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_go",
@@ -1926,7 +2387,8 @@
       "text": "'국회 앞으로' — 글을 올렸다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_call",
@@ -1974,7 +2436,8 @@
       "text": "구호가 담장을 넘어갔다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_lane",
@@ -1998,7 +2461,8 @@
       "text": "사람들 사이로 길이 열렸다 — 의원 몇이 정문 쪽으로 달려갔다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_lift",
@@ -2029,7 +2493,8 @@
       "text": "어깨를 밟고 의원 한 명이 담을 넘었다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_live",
@@ -2050,7 +2515,8 @@
       "text": "생중계 시청자가 빠르게 늘어난다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_supply",
@@ -2148,7 +2614,8 @@
       "text": "맨손으로 줄 앞에 섰다 — 병력의 걸음이 느려졌다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_talk",
@@ -2174,7 +2641,8 @@
       "failText": "대답은 없었다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_chain",
@@ -2205,7 +2673,8 @@
       "text": "팔짱 낀 줄이 본청 앞을 둘렀다",
       "roles": [
         "c_citizen"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "c_out",
@@ -2284,7 +2753,8 @@
       "failText": "문은 열리지 않았다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "m_calls_min",
@@ -2309,7 +2779,8 @@
       "text": "장관 몇이 '같은 생각'이라고 답했다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "m_calls_mp",
@@ -2343,7 +2814,8 @@
       "failText": "전화를 받지 않는다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "m_defense",
@@ -2512,7 +2984,8 @@
       "text": "총리실에 소집을 건의했다 — '정족수부터 확인하겠다'",
       "roles": [
         "m_min"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "m_push",
@@ -2551,7 +3024,8 @@
       "failText": "문은 열리지 않았다. 그래도 자리를 지켰다",
       "roles": [
         "m_min"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_ask",
@@ -2657,7 +3131,8 @@
       "text": "'정비 중'이라고 보고했다",
       "roles": [
         "k_cmd"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_go",
@@ -2708,7 +3183,8 @@
       "text": "부대가 제자리에 멈춰 섰다",
       "roles": [
         "k_cmd"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_radio",
@@ -2747,7 +3223,8 @@
       "failText": "'그냥 들어가라' — 무전이 끊겼다",
       "roles": [
         "k_cmd"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_follow",
@@ -2772,7 +3249,8 @@
       "text": "부대가 본청 쪽으로 속도를 냈다",
       "roles": [
         "k_cmd"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_to_door",
@@ -2819,7 +3297,8 @@
       "text": "문 안쪽에서 누군가 '고맙다'고 했다",
       "roles": [
         "k_cmd"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "k_withdraw",
@@ -2943,7 +3422,8 @@
       "text": "동료들이 알려 준 자리로 하나둘 넘어오기 시작했다",
       "roles": [
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "guide_r",
@@ -2964,7 +3444,8 @@
       "text": "몇몇 동료가 '가겠다'고 답했다",
       "roles": [
         "r_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "staff_door",
@@ -3017,7 +3498,8 @@
       "text": "명단이 채워진다 — 아직 오는 중인 의원들에게 길을 알렸다",
       "roles": [
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "whip_r",
@@ -3043,7 +3525,8 @@
       "failText": "'당 결정을 기다리겠다'는 답만 돌아왔다",
       "roles": [
         "r_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "cross_o",
@@ -3069,7 +3552,8 @@
       "failText": "전화를 받지 않는다",
       "roles": [
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "cross_r",
@@ -3093,7 +3577,8 @@
       "text": "양당 원내가 개의 절차를 맞췄다",
       "roles": [
         "r_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "resolution",
@@ -3174,7 +3659,8 @@
       "roles": [
         "r_mp",
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "live_chamber",
@@ -3196,7 +3682,8 @@
       "roles": [
         "r_mp",
         "o_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "fight",
@@ -3238,7 +3725,8 @@
       "text": "회의는 결론 없이 길어진다",
       "roles": [
         "r_mp"
-      ]
+      ],
+      "cooldown": 15
     },
     {
       "id": "hq_urge",
@@ -3290,21 +3778,21 @@
       ]
     },
     {
-      "id": "safe_sns",
+      "id": "safe_record",
       "places": [
         "safe"
       ],
-      "label": "숨은 곳에서 SNS로 알리기",
-      "description": "있는 자리에서라도 상황을 알린다.",
-      "minutes": 4,
-      "limit": 2,
+      "label": "지금까지의 일을 적어 둔다 — 받은 연락·체포조 소문",
+      "description": "무슨 연락을 언제 받았는지 하나하나 적는다. 나중에 증언이 될 기록이다.",
+      "minutes": 6,
+      "limit": 1,
       "effects": [
         {
-          "path": "night.tracks.crowd",
-          "delta": 6
+          "path": "night.tracks.conduct",
+          "delta": 4
         }
       ],
-      "text": "글이 빠르게 퍼진다",
+      "text": "휴대전화 메모장에 시각과 내용을 적었다",
       "roles": [
         "o_mp"
       ]

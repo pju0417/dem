@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, minuteOf, nightActions, nightLevers, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, minuteOf, nightActions, nightCooling, nightLevers, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -50,6 +50,19 @@ describe('시계 모드 — 흐름', () => {
     expect(ids).toContain('climb_fence');
     expect(ids).not.toContain('resolution');
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'resolution' })).toBe(s);
+  });
+
+  it('같은 카드는 잇달아 못 쓴다 — cooldown 동안 「다시 쓸 시각」으로만 보인다', () => {
+    let s = answer(start('opposition'));
+    expect(s.night!.place).toBe('road');
+    s = answer(reduce(sc, s, { type: 'nightAct', actionId: 'calm_crowd' }));
+    const used = s.night!.clock;
+    expect(nightActions(sc, s).map((a) => a.id)).not.toContain('calm_crowd');
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'calm_crowd' })).toBe(s);
+    const cooling = nightCooling(sc, s).find((c) => c.action.id === 'calm_crowd');
+    expect(cooling?.at).toBe(used - 8 + 15);
+    while (s.night!.clock < cooling!.at && s.phase !== 'ended') s = answer(reduce(sc, s, { type: 'nightWait' }));
+    if (s.night!.place === 'road' && s.phase !== 'ended') expect(nightActions(sc, s).map((a) => a.id)).toContain('calm_crowd');
   });
 
   it('진영 전용 행동은 그 진영만', () => {

@@ -1266,6 +1266,8 @@ export interface NightPlace {
   glyph: string;
   /** 이 장소의 분위기 한 줄 */
   blurb: string;
+  /** 이 장소에서 「지켜본다」 대신 쓰는 말 (예: 의석에서 자리를 지킨다). 없으면 「상황을 지켜본다」 */
+  waitLabel?: string;
 }
 
 export interface NightTrack {
@@ -1354,6 +1356,8 @@ export interface NightAction {
   text?: string;
   /** 한 판에 쓸 수 있는 횟수 */
   limit?: number;
+  /** 한 번 쓰면 이만큼(분) 지나야 다시 쓸 수 있다 — 같은 카드를 잇달아 누르지 않게 */
+  cooldown?: number;
   outOfProcedure?: boolean;
 }
 
@@ -1401,6 +1405,8 @@ export interface NightState {
   /** 시계를 멈추고 답을 기다리는 장면들 */
   pending: string[];
   used: Record<string, number>;
+  /** 행동을 마지막으로 쓴 시각(분) — cooldown 계산용. 예전 저장에는 없을 수 있다 */
+  lastAt?: Record<string, number>;
   /** passed · sealed · timeout, 또는 이어지는 역할의 목표 결과(extend.goal.result) */
   result?: string;
   /** 표결 시각(분) */
