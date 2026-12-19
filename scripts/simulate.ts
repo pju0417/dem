@@ -4,14 +4,14 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, reduce as reduce0 } from '../src/engine';
+import { actionOptions, hasOptions, optionUses, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, reduce as reduce0 } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
 type Policy = 'random' | 'greedy';
 const N = Number(process.argv[2] ?? 1000);
 
-type Move = { actionId: string; billId?: string } | { issueId: string; index: number } | { talkId: string; path: number[]; leaf: TalkChoice[] }
+type Move = { actionId: string; billId?: string; option?: string } | { issueId: string; index: number } | { talkId: string; path: number[]; leaf: TalkChoice[] }
   | { memberId: string; approach: string; billId?: string; promiseKind?: string } | { promiseId: string };
 
 /** 면담의 끝까지 가는 모든 길 */
@@ -69,7 +69,15 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     if (policy === 'greedy' && a.covert) continue; // greedy = 깨끗한 정공법
     if (a.target) {
       for (const b of sc.bills) if (playerCanUse(sc, s, a.id, b.id)) moves.push({ actionId: a.id, billId: b.id });
-    } else if (playerCanUse(sc, s, a.id)) moves.push({ actionId: a.id });
+    } else if (playerCanUse(sc, s, a.id)) {
+      // 고를 거리가 있으면 그중 반응이 클 내용 하나(피로 반영) — 카드마다 한 수는 그대로
+      if (hasOptions(a)) {
+        // random은 기본값(덜 쓴 내용)
+        const val = (o: ReturnType<typeof actionOptions>[number]) => effectValue(o.effects, s.playerSide) / (1 + 0.5 * optionUses(s, a, o));
+        const best = actionOptions(s, a, s.playerSide).reduce((x, o) => (val(o) > val(x) ? o : x));
+        moves.push(policy === 'greedy' ? { actionId: a.id, option: best.id } : { actionId: a.id });
+      } else moves.push({ actionId: a.id });
+    }
   }
   return moves;
 }

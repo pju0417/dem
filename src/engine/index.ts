@@ -3,7 +3,7 @@ export { createGame, reduce, resolveFloor, playerCanUse, playerCanRespond, playe
 export { issueById, mediaOn } from './media';
 export { seatTotal } from './rules';
 export { quorum, clotureVote, billVote, rulingDefectors, allyYesVotes, isControversial, forecastBill, swingOf, oppositionLine, oppositionYesShare, strikeChance } from './rules';
-export { actionLock, canUse, validTarget } from './actions';
+export { actionLock, canUse, validTarget, actionOptions, hasOptions, optionUses, pickOption } from './actions';
 export { performanceOf, legitimacyOf, quadrantOf, projectSeats, projectRegions, startSeats, currentSeats, seatTrend, previewEnding, epilogueOutcome, buildEpilogue, type EpilogueCut } from './endings';
 export { otherSide } from './paths';
 export { roleById, playerRole, playerParty, roleAllows, playerHandlesMedia, venueOf } from './roles';

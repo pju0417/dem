@@ -7115,7 +7115,702 @@
         ]
       }
     },
-    "actions": {}
+    "actions": {
+      "r_briefing": {
+        "options": [
+          {
+            "id": "bill",
+            "label": "쟁점 법안을 조목조목 설명한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "id": "blame",
+            "label": "상대 당의 책임을 짚는다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ],
+            "desc": "지지층은 반기지만 중도층은 피곤해한다."
+          },
+          {
+            "id": "people",
+            "label": "민생 현안부터 브리핑한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "label": "헌재 결정의 의미를 설명한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 8
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 11
+              }
+            ]
+          },
+          {
+            "id": "budget",
+            "label": "예산안 쟁점을 숫자로 공개한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 12
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "o_briefing": {
+        "options": [
+          {
+            "id": "bill",
+            "label": "쟁점 법안을 조목조목 설명한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "id": "blame",
+            "label": "상대 당의 책임을 짚는다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ],
+            "desc": "지지층은 반기지만 중도층은 피곤해한다."
+          },
+          {
+            "id": "people",
+            "label": "민생 현안부터 브리핑한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "court",
+            "label": "헌재 결정의 의미를 설명한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 8
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 11
+              }
+            ]
+          },
+          {
+            "id": "budget",
+            "label": "예산안 쟁점을 숫자로 공개한다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 12
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "r_field": {
+        "options": [
+          {
+            "id": "market",
+            "label": "전통시장 — 장바구니 물가",
+            "effects": []
+          },
+          {
+            "id": "factory",
+            "label": "산업단지 — 일자리 얘기",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "care",
+            "label": "돌봄 현장 — 아이 키우는 집",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "byelection",
+            "label": "재보궐 권역 — 지역 민원 청취",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ],
+            "desc": "선거를 앞둔 행보로 보이기도 한다.",
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 8
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 11
+              }
+            ]
+          }
+        ]
+      },
+      "o_field": {
+        "options": [
+          {
+            "id": "market",
+            "label": "전통시장 — 장바구니 물가",
+            "effects": []
+          },
+          {
+            "id": "factory",
+            "label": "산업단지 — 일자리 얘기",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "care",
+            "label": "돌봄 현장 — 아이 키우는 집",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "byelection",
+            "label": "재보궐 권역 — 지역 민원 청취",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ],
+            "desc": "선거를 앞둔 행보로 보이기도 한다.",
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 8
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 11
+              }
+            ]
+          }
+        ]
+      },
+      "r_tour": {
+        "options": [
+          {
+            "id": "price",
+            "label": "물가 현장 점검",
+            "effects": []
+          },
+          {
+            "id": "safety",
+            "label": "안전 현장 점검 — 공사장·공장",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "youth",
+            "label": "청년 일자리 간담회",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "budget",
+            "label": "예산이 닿을 현장 — 지역 사업장",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 12
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "o_tour": {
+        "options": [
+          {
+            "id": "price",
+            "label": "물가 현장 점검",
+            "effects": []
+          },
+          {
+            "id": "safety",
+            "label": "안전 현장 점검 — 공사장·공장",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "youth",
+            "label": "청년 일자리 간담회",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "budget",
+            "label": "예산이 닿을 현장 — 지역 사업장",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ],
+            "when": [
+              {
+                "path": "day",
+                "op": ">=",
+                "value": 12
+              },
+              {
+                "path": "day",
+                "op": "<=",
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "r_rally": {
+        "options": [
+          {
+            "id": "push",
+            "label": "법안 처리(저지)를 촉구한다",
+            "effects": []
+          },
+          {
+            "id": "people",
+            "label": "민생 구호로 바꾼다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -4
+              }
+            ],
+            "desc": "결집은 덜하지만 중도층 거부감도 덜하다."
+          },
+          {
+            "id": "harsh",
+            "label": "상대 규탄 수위를 높인다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      },
+      "o_rally": {
+        "options": [
+          {
+            "id": "push",
+            "label": "법안 처리(저지)를 촉구한다",
+            "effects": []
+          },
+          {
+            "id": "people",
+            "label": "민생 구호로 바꾼다",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -4
+              }
+            ],
+            "desc": "결집은 덜하지만 중도층 거부감도 덜하다."
+          },
+          {
+            "id": "harsh",
+            "label": "상대 규탄 수위를 높인다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      },
+      "r_caucus": {
+        "options": [
+          {
+            "id": "whip",
+            "label": "표결 단속 — 이탈을 막는다",
+            "effects": []
+          },
+          {
+            "id": "listen",
+            "label": "이견을 끝까지 듣는다",
+            "effects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "id": "plan",
+            "label": "다음 싸움의 전략을 공유한다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -1
+              }
+            ]
+          }
+        ]
+      },
+      "o_caucus": {
+        "options": [
+          {
+            "id": "whip",
+            "label": "표결 단속 — 이탈을 막는다",
+            "effects": []
+          },
+          {
+            "id": "listen",
+            "label": "이견을 끝까지 듣는다",
+            "effects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "id": "plan",
+            "label": "다음 싸움의 전략을 공유한다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -1
+              }
+            ]
+          }
+        ]
+      },
+      "r_cabinetmtg": {
+        "options": [
+          {
+            "id": "economy",
+            "label": "경제·민생 메시지",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "reform",
+            "label": "개혁 과제를 앞세운다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "together",
+            "label": "협치를 제안한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          }
+        ]
+      },
+      "o_vision": {
+        "options": [
+          {
+            "id": "economy",
+            "label": "경제·민생 메시지",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "reform",
+            "label": "개혁 과제를 앞세운다",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "id": "together",
+            "label": "협치를 제안한다",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          }
+        ]
+      }
+    }
   },
   "add": {
     "bills": [
@@ -10060,7 +10755,2365 @@
             "set": true
           }
         ]
+      },
+      {
+        "id": "r_post",
+        "side": "ruling",
+        "kind": "generic",
+        "venue": "media",
+        "roles": [
+          "r_floor",
+          "r_leader",
+          "r_president"
+        ],
+        "label": "SNS에 글 올리기",
+        "apCost": 1,
+        "minutes": 20,
+        "description": "오늘 겪은 일에서 내가 고른 것을 알리거나, 상대의 선택을 꼬집는다. 무슨 글이냐에 따라 반응이 다르다 — 여러 번 올려도 되지만 같은 글은 시든다.",
+        "effects": [],
+        "options": [
+          {
+            "id": "live",
+            "label": "지지층 채널에서 생방송",
+            "desc": "결집은 빠르지만 중도층에겐 「끼리끼리」로 보인다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          }
+        ],
+        "posts": {
+          "days": 2,
+          "max": 3,
+          "echo": 0.5,
+          "media": 1,
+          "jab": {
+            "hit": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ],
+            "miss": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ],
+            "even": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "o_post",
+        "side": "opposition",
+        "kind": "generic",
+        "venue": "media",
+        "roles": [
+          "o_floor",
+          "o_leader",
+          "o_hopeful"
+        ],
+        "label": "SNS에 글 올리기",
+        "apCost": 1,
+        "minutes": 20,
+        "description": "오늘 겪은 일에서 내가 고른 것을 알리거나, 상대의 선택을 꼬집는다. 무슨 글이냐에 따라 반응이 다르다 — 여러 번 올려도 되지만 같은 글은 시든다.",
+        "effects": [],
+        "options": [
+          {
+            "id": "live",
+            "label": "지지층 채널에서 생방송",
+            "desc": "결집은 빠르지만 중도층에겐 「끼리끼리」로 보인다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          }
+        ],
+        "posts": {
+          "days": 2,
+          "max": 3,
+          "echo": 0.5,
+          "media": 1,
+          "jab": {
+            "hit": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ],
+            "miss": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ],
+            "even": [
+              {
+                "path": "self.gauges.base",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          }
+        }
       }
+    ],
+    "talks": [
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QR_addr1",
+        "venue": "office",
+        "dayRange": [
+          2,
+          4
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "대통령비서실장",
+          "org": "대통령실"
+        },
+        "topic": "당에서 담화를 요청해 왔습니다 — 사법 법안 정국",
+        "atLabel": "대국민 담화 생중계",
+        "opening": [
+          "당 지도부가 오늘 밤 담화를 요청해 왔습니다. 사법 법안 표결을 앞두고 국민께 직접 말씀하셔야 한다는 겁니다.",
+          "무엇을 말씀하실지에 따라 반응이 전혀 다를 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "재판 지연으로 고통받는 국민 얘기로 법안의 필요성을 말하겠습니다.",
+            "reply": "숫자와 사연이 함께 가서 반응이 괜찮습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 4
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "「일방 통보식 담화」라는 평이 붙었습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "여야 협의체를 제안하겠습니다. 표결 전에 한 번 더 앉자고요.",
+            "reply": "중도층 반응이 좋습니다. 지지층 일부는 「왜 물러서냐」고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "짧게, 「표결로 결론 내자」고만 하겠습니다.",
+            "reply": "지지층은 결집했습니다. 다른 쪽에선 「힘으로 밀어붙인다」고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QO_addr1",
+        "venue": "office",
+        "dayRange": [
+          2,
+          4
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "캠프 비서실장",
+          "org": "대권주자 캠프"
+        },
+        "topic": "당에서 대국민 메시지를 요청해 왔습니다 — 사법 법안 정국",
+        "atLabel": "대국민 메시지 생중계",
+        "opening": [
+          "당 지도부가 오늘 밤 대국민 메시지를 요청해 왔습니다. 사법 법안 표결을 앞두고 대권주자가 직접 나서 달라는 겁니다.",
+          "무엇을 말씀하실지에 따라 반응이 전혀 다를 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "재판 지연으로 고통받는 국민 얘기로 법안의 필요성을 말하겠습니다.",
+            "reply": "숫자와 사연이 함께 가서 반응이 괜찮습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 4
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "「일방 통보식 담화」라는 평이 붙었습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "여야 협의체를 제안하겠습니다. 표결 전에 한 번 더 앉자고요.",
+            "reply": "중도층 반응이 좋습니다. 지지층 일부는 「왜 물러서냐」고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "짧게, 「표결로 결론 내자」고만 하겠습니다.",
+            "reply": "지지층은 결집했습니다. 다른 쪽에선 「힘으로 밀어붙인다」고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QR_addr2",
+        "venue": "office",
+        "dayRange": [
+          5,
+          7
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "대통령비서실장",
+          "org": "대통령실"
+        },
+        "topic": "선거법 정국 — 담화 요청",
+        "atLabel": "대국민 담화 생중계",
+        "opening": [
+          "선거법을 두고 「선수가 규칙을 바꾼다」는 말이 돕니다. 담화로 정리하자는 요청입니다.",
+          "어떤 방향으로 가시겠습니까?"
+        ],
+        "choices": [
+          {
+            "label": "선거 규칙은 합의로 정해야 한다고 분명히 하겠습니다.",
+            "reply": "「원칙을 지켰다」는 평입니다. 당내 강경파는 서운해합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번 개정은 대표성을 넓히는 개혁이라고 설명하겠습니다.",
+            "reply": "설명이 통한 곳도, 안 통한 곳도 있습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "「제 밥그릇 챙기기」라는 반응이 더 컸습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "손실보상 특별법 얘기로 화제를 돌리겠습니다.",
+            "reply": "민생 얘기에 반응이 나쁘지 않습니다. 「선거법은 피했다」는 기사도 나옵니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 1
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QO_addr2",
+        "venue": "office",
+        "dayRange": [
+          5,
+          7
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "캠프 비서실장",
+          "org": "대권주자 캠프"
+        },
+        "topic": "선거법 정국 — 대국민 메시지 요청",
+        "atLabel": "대국민 메시지 생중계",
+        "opening": [
+          "선거법을 두고 「선수가 규칙을 바꾼다」는 말이 돕니다. 대국민 메시지로 정리하자는 요청입니다.",
+          "어떤 방향으로 가시겠습니까?"
+        ],
+        "choices": [
+          {
+            "label": "선거 규칙은 합의로 정해야 한다고 분명히 하겠습니다.",
+            "reply": "「원칙을 지켰다」는 평입니다. 당내 강경파는 서운해합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번 개정은 대표성을 넓히는 개혁이라고 설명하겠습니다.",
+            "reply": "설명이 통한 곳도, 안 통한 곳도 있습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "「제 밥그릇 챙기기」라는 반응이 더 컸습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": -4
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "손실보상 특별법 얘기로 화제를 돌리겠습니다.",
+            "reply": "민생 얘기에 반응이 나쁘지 않습니다. 「선거법은 피했다」는 기사도 나옵니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 1
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QR_addr3",
+        "venue": "office",
+        "dayRange": [
+          8,
+          11
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "대통령비서실장",
+          "org": "대통령실"
+        },
+        "topic": "헌재 결정 뒤 — 담화 요청",
+        "atLabel": "대국민 담화 생중계",
+        "opening": [
+          "헌법재판소 결정이 나왔습니다. 결과에 대한 입장을 직접 밝혀 달라는 요청이 쏟아집니다.",
+          "재보궐을 앞두고 있어 말 한마디가 무겁습니다."
+        ],
+        "choices": [
+          {
+            "label": "결정을 존중한다 — 그 한 문장으로 시작하겠습니다.",
+            "reply": "「승복의 정치」라는 평입니다. 지지층 일부는 아쉬워합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "결정은 존중하되, 아쉬운 대목은 아쉽다고 말하겠습니다.",
+            "reply": "솔직하다는 평과 불복이냐는 평이 반반입니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "결정 얘기는 짧게, 재보궐 권역의 민생 약속을 길게 하겠습니다.",
+            "reply": "선거용 담화라는 비판이 따라붙었습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QO_addr3",
+        "venue": "office",
+        "dayRange": [
+          8,
+          11
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "캠프 비서실장",
+          "org": "대권주자 캠프"
+        },
+        "topic": "헌재 결정 뒤 — 대국민 메시지 요청",
+        "atLabel": "대국민 메시지 생중계",
+        "opening": [
+          "헌법재판소 결정이 나왔습니다. 결과에 대한 입장을 직접 밝혀 달라는 요청이 쏟아집니다.",
+          "재보궐을 앞두고 있어 말 한마디가 무겁습니다."
+        ],
+        "choices": [
+          {
+            "label": "결정을 존중한다 — 그 한 문장으로 시작하겠습니다.",
+            "reply": "「승복의 정치」라는 평입니다. 지지층 일부는 아쉬워합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "결정은 존중하되, 아쉬운 대목은 아쉽다고 말하겠습니다.",
+            "reply": "솔직하다는 평과 불복이냐는 평이 반반입니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "결정 얘기는 짧게, 재보궐 권역의 민생 약속을 길게 하겠습니다.",
+            "reply": "선거용 담화라는 비판이 따라붙었습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QR_addr4",
+        "venue": "office",
+        "dayRange": [
+          12,
+          15
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "대통령비서실장",
+          "org": "대통령실"
+        },
+        "topic": "예산 기한 앞 — 담화 요청",
+        "atLabel": "대국민 담화 생중계",
+        "opening": [
+          "예산 처리 기한이 다가옵니다. 국민께 예산 방향을 직접 설명하라는 요청입니다.",
+          "누구를 향해 말하느냐가 관건입니다."
+        ],
+        "choices": [
+          {
+            "label": "기한 안 처리를 약속하고, 상대 요구도 듣겠다고 하겠습니다.",
+            "reply": "「협치 예산」이라는 제목이 붙었습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "민생 예산 몇 가지를 콕 집어 꼭 지키겠다고 하겠습니다.",
+            "reply": "구체적이라 반응이 좋습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.65,
+            "failReply": "숫자 하나가 틀려 해명하느라 하루를 보냈습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "기한을 넘기면 상대 책임이라고 못 박겠습니다.",
+            "reply": "지지층은 박수, 중도층은 「또 남 탓」이라고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "apCost": 2,
+        "minutes": 30,
+        "at": 1200,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -2
+          }
+        ],
+        "id": "QO_addr4",
+        "venue": "office",
+        "dayRange": [
+          12,
+          15
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "캠프 비서실장",
+          "org": "대권주자 캠프"
+        },
+        "topic": "예산 기한 앞 — 대국민 메시지 요청",
+        "atLabel": "대국민 메시지 생중계",
+        "opening": [
+          "예산 처리 기한이 다가옵니다. 국민께 우리가 바라는 예산 방향을 직접 설명하라는 요청입니다.",
+          "누구를 향해 말하느냐가 관건입니다."
+        ],
+        "choices": [
+          {
+            "label": "기한 안 처리를 약속하고, 상대 요구도 듣겠다고 하겠습니다.",
+            "reply": "「협치 예산」이라는 제목이 붙었습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "민생 예산 몇 가지를 콕 집어 꼭 지키겠다고 하겠습니다.",
+            "reply": "구체적이라 반응이 좋습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.65,
+            "failReply": "숫자 하나가 틀려 해명하느라 하루를 보냈습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "기한을 넘기면 상대 책임이라고 못 박겠습니다.",
+            "reply": "지지층은 박수, 중도층은 「또 남 탓」이라고 합니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 당 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_press1",
+        "venue": "office",
+        "dayRange": [
+          3,
+          7
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 660,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "출입기자단 간사",
+          "org": "대통령실 출입기자단"
+        },
+        "topic": "출입기자단이 기자회견을 요청했습니다",
+        "atLabel": "대통령 기자회견",
+        "opening": [
+          "기자단입니다. 사전 질문 없이 받으시는 회견을 요청드립니다.",
+          "질문은 사법 법안과 선거법에 몰릴 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "각본 없이 다 받겠습니다.",
+            "reply": "날 선 질문도 있었지만, 「피하지 않는다」는 평이 남았습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": 5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "답변 하나가 논란으로 번졌습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "질문 다섯 개로 제한해 주십시오.",
+            "reply": "무난했습니다. 「짜인 회견」이라는 말이 조금 나옵니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_press1",
+        "venue": "office",
+        "dayRange": [
+          3,
+          7
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 660,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "정당 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "기자단이 간담회를 요청했습니다",
+        "atLabel": "대권주자 기자간담회",
+        "opening": [
+          "기자단입니다. 각본 없는 간담회를 요청드립니다.",
+          "질문은 사법 법안과 선거법에 몰릴 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "각본 없이 다 받겠습니다.",
+            "reply": "날 선 질문도 있었지만, 「피하지 않는다」는 평이 남았습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": 5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "답변 하나가 논란으로 번졌습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -5
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "질문 다섯 개로 제한해 주십시오.",
+            "reply": "무난했습니다. 「짜인 회견」이라는 말이 조금 나옵니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_press2",
+        "venue": "office",
+        "dayRange": [
+          11,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 660,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "roles": [
+          "r_president"
+        ],
+        "who": {
+          "title": "출입기자단 간사",
+          "org": "대통령실 출입기자단"
+        },
+        "topic": "출입기자단 — 예산·재보궐 회견 요청",
+        "atLabel": "대통령 기자회견",
+        "opening": [
+          "재보궐 결과와 예산을 두고 회견을 요청드립니다.",
+          "결과에 따라 질문 분위기가 다를 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "결과를 겸허히 받아들이는 말부터 하겠습니다.",
+            "reply": "「성찰」이라는 단어가 기사 제목이 됐습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "예산 얘기로만 가겠습니다.",
+            "reply": "정책 질문이 이어져 차분한 회견이 됐습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "「선거 얘기를 피했다」는 기사가 더 컸습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_press2",
+        "venue": "office",
+        "dayRange": [
+          11,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 660,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -3
+          }
+        ],
+        "roles": [
+          "o_hopeful"
+        ],
+        "who": {
+          "title": "정당 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "기자단 — 예산·재보궐 간담회 요청",
+        "atLabel": "대권주자 기자간담회",
+        "opening": [
+          "재보궐 결과와 예산을 두고 간담회를 요청드립니다.",
+          "결과에 따라 질문 분위기가 다를 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "결과를 겸허히 받아들이는 말부터 하겠습니다.",
+            "reply": "「성찰」이라는 단어가 기사 제목이 됐습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "예산 얘기로만 가겠습니다.",
+            "reply": "정책 질문이 이어져 차분한 회견이 됐습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "「선거 얘기를 피했다」는 기사가 더 컸습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_radio2",
+        "venue": "media",
+        "dayRange": [
+          5,
+          7
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 480,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "라디오 시사 프로그램 진행자",
+          "org": "방송사"
+        },
+        "topic": "내일 아침 라디오 인터뷰 요청 — 선거법",
+        "atLabel": "아침 라디오 생방송",
+        "opening": [
+          "내일 아침 생방송에 모시고 싶습니다. 선거법 얘기를 피할 수 없을 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "선거법은 합의가 먼저라고 말하겠습니다.",
+            "reply": "「원칙론」이라는 평. 청취자 반응이 차분합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 안의 허점을 조목조목 짚겠습니다.",
+            "reply": "시원하다는 반응과 날카롭다는 반응이 섞였습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ],
+            "odds": 0.65,
+            "failReply": "말꼬리가 잡혀 해명 자료를 냈습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "r_leader"
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_radio2",
+        "venue": "media",
+        "dayRange": [
+          5,
+          7
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 480,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "라디오 시사 프로그램 진행자",
+          "org": "방송사"
+        },
+        "topic": "내일 아침 라디오 인터뷰 요청 — 선거법",
+        "atLabel": "아침 라디오 생방송",
+        "opening": [
+          "내일 아침 생방송에 모시고 싶습니다. 선거법 얘기를 피할 수 없을 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "선거법은 합의가 먼저라고 말하겠습니다.",
+            "reply": "「원칙론」이라는 평. 청취자 반응이 차분합니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 안의 허점을 조목조목 짚겠습니다.",
+            "reply": "시원하다는 반응과 날카롭다는 반응이 섞였습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ],
+            "odds": 0.65,
+            "failReply": "말꼬리가 잡혀 해명 자료를 냈습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "o_leader"
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_tv3",
+        "venue": "media",
+        "dayRange": [
+          8,
+          11
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1320,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "시사 토론 프로그램 작가",
+          "org": "방송사"
+        },
+        "topic": "재보궐 앞 토론 출연 요청",
+        "atLabel": "시사 토론 생방송",
+        "opening": [
+          "재보궐을 앞두고 양당 대표 맞토론을 준비 중입니다.",
+          "상대 대표도 나온다고 했습니다."
+        ],
+        "choices": [
+          {
+            "label": "정책으로만 붙겠습니다.",
+            "reply": "토론이 끝나고 「품격 있었다」는 평이 나옵니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 3
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "토론에서 밀렸다는 평이 우세합니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -6
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 쪽 의혹부터 따지겠습니다.",
+            "reply": "지지층은 열광했지만, 토론이 진흙탕이 됐다는 평도 있습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "r_leader"
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_tv3",
+        "venue": "media",
+        "dayRange": [
+          8,
+          11
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1320,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "시사 토론 프로그램 작가",
+          "org": "방송사"
+        },
+        "topic": "재보궐 앞 토론 출연 요청",
+        "atLabel": "시사 토론 생방송",
+        "opening": [
+          "재보궐을 앞두고 양당 대표 맞토론을 준비 중입니다.",
+          "상대 대표도 나온다고 했습니다."
+        ],
+        "choices": [
+          {
+            "label": "정책으로만 붙겠습니다.",
+            "reply": "토론이 끝나고 「품격 있었다」는 평이 나옵니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 3
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "토론에서 밀렸다는 평이 우세합니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -6
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "상대 쪽 의혹부터 따지겠습니다.",
+            "reply": "지지층은 열광했지만, 토론이 진흙탕이 됐다는 평도 있습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "o_leader"
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_tv4",
+        "venue": "media",
+        "dayRange": [
+          12,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1140,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "경제 프로그램 진행자",
+          "org": "방송사"
+        },
+        "topic": "예산 정국 인터뷰 요청",
+        "atLabel": "경제 프로그램 인터뷰",
+        "opening": [
+          "예산 정국을 경제 시청자에게 설명해 주실 수 있겠습니까?"
+        ],
+        "choices": [
+          {
+            "label": "깎을 것과 늘릴 것을 숫자로 말하겠습니다.",
+            "reply": "구체적이라는 평입니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "숫자 하나가 틀려 정정 방송을 했습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "label": "우리 민생 예산이 왜 꼭 필요한지만 말하겠습니다.",
+            "reply": "지지층은 반겼습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "r_leader"
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_tv4",
+        "venue": "media",
+        "dayRange": [
+          12,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1140,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "경제 프로그램 진행자",
+          "org": "방송사"
+        },
+        "topic": "예산 정국 인터뷰 요청",
+        "atLabel": "경제 프로그램 인터뷰",
+        "opening": [
+          "예산 정국을 경제 시청자에게 설명해 주실 수 있겠습니까?"
+        ],
+        "choices": [
+          {
+            "label": "깎을 것과 늘릴 것을 숫자로 말하겠습니다.",
+            "reply": "구체적이라는 평입니다.",
+            "effects": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 3
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              }
+            ],
+            "odds": 0.7,
+            "failReply": "숫자 하나가 틀려 정정 방송을 했습니다.",
+            "failEffects": [
+              {
+                "path": "world.media.self",
+                "delta": -4
+              }
+            ]
+          },
+          {
+            "label": "우리 민생 예산이 왜 꼭 필요한지만 말하겠습니다.",
+            "reply": "지지층은 반겼습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 방송사 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "o_leader"
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_floor1",
+        "venue": "media",
+        "dayRange": [
+          2,
+          4
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1080,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "국회 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "원내 전략을 묻는 인터뷰 요청",
+        "atLabel": "출입기자단 인터뷰",
+        "opening": [
+          "원내대표님 인터뷰를 요청드립니다. 표결 전략을 묻는 질문이 많을 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "표 계산은 다 끝났다고 자신 있게 말하겠습니다.",
+            "reply": "결집 효과가 있었습니다. 상대는 「오만하다」고 받아칩니다.",
+            "effects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "하루 만에 이탈표 기사가 나와 머쓱해졌습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              },
+              {
+                "path": "world.media.self",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "마지막까지 상대와 협의하겠다고 하겠습니다.",
+            "reply": "「협상가」라는 평이 붙었습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "r_floor"
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_floor1",
+        "venue": "media",
+        "dayRange": [
+          2,
+          4
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1080,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "국회 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "원내 전략을 묻는 인터뷰 요청",
+        "atLabel": "출입기자단 인터뷰",
+        "opening": [
+          "원내대표님 인터뷰를 요청드립니다. 표결 전략을 묻는 질문이 많을 겁니다."
+        ],
+        "choices": [
+          {
+            "label": "표 계산은 다 끝났다고 자신 있게 말하겠습니다.",
+            "reply": "결집 효과가 있었습니다. 상대는 「오만하다」고 받아칩니다.",
+            "effects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": -2
+              }
+            ],
+            "odds": 0.6,
+            "failReply": "하루 만에 이탈표 기사가 나와 머쓱해졌습니다.",
+            "failEffects": [
+              {
+                "path": "self.gauges.unity",
+                "delta": -3
+              },
+              {
+                "path": "world.media.self",
+                "delta": -3
+              }
+            ]
+          },
+          {
+            "label": "마지막까지 상대와 협의하겠다고 하겠습니다.",
+            "reply": "「협상가」라는 평이 붙었습니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 3
+              },
+              {
+                "path": "self.gauges.centrist",
+                "delta": 1
+              },
+              {
+                "path": "self.gauges.base",
+                "delta": -1
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "o_floor"
+        ],
+        "side": "opposition"
+      },
+      {
+        "id": "QR_floor4",
+        "venue": "media",
+        "dayRange": [
+          12,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1080,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "국회 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "예산 협상 뒷얘기 인터뷰 요청",
+        "atLabel": "출입기자단 인터뷰",
+        "opening": [
+          "예산 협상이 어디까지 왔는지 듣고 싶습니다."
+        ],
+        "choices": [
+          {
+            "label": "협상 내용은 끝날 때까지 말하지 않겠습니다.",
+            "reply": "「신중하다」는 평. 기사는 짧게 나갑니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "상대가 무엇을 요구하는지 공개하겠습니다.",
+            "reply": "지지층은 반겼지만 상대가 협상장에서 냉랭해졌습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "r_floor"
+        ],
+        "side": "ruling"
+      },
+      {
+        "id": "QO_floor4",
+        "venue": "media",
+        "dayRange": [
+          12,
+          15
+        ],
+        "apCost": 1,
+        "minutes": 20,
+        "at": 1080,
+        "atMinutes": 60,
+        "noShow": [
+          {
+            "path": "world.media.self",
+            "delta": -4
+          },
+          {
+            "path": "self.gauges.centrist",
+            "delta": -1
+          }
+        ],
+        "who": {
+          "title": "국회 출입기자단 간사",
+          "org": "국회 출입기자단"
+        },
+        "topic": "예산 협상 뒷얘기 인터뷰 요청",
+        "atLabel": "출입기자단 인터뷰",
+        "opening": [
+          "예산 협상이 어디까지 왔는지 듣고 싶습니다."
+        ],
+        "choices": [
+          {
+            "label": "협상 내용은 끝날 때까지 말하지 않겠습니다.",
+            "reply": "「신중하다」는 평. 기사는 짧게 나갑니다.",
+            "effects": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 2
+              },
+              {
+                "path": "self.gauges.unity",
+                "delta": 1
+              }
+            ]
+          },
+          {
+            "label": "상대가 무엇을 요구하는지 공개하겠습니다.",
+            "reply": "지지층은 반겼지만 상대가 협상장에서 냉랭해졌습니다.",
+            "effects": [
+              {
+                "path": "self.gauges.base",
+                "delta": 3
+              },
+              {
+                "path": "world.media.self",
+                "delta": 2
+              },
+              {
+                "path": "world.legitimacy.self",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "이번엔 정중히 사양하겠습니다.",
+            "reply": "알겠습니다. 기자단 쪽엔 그렇게 전하겠습니다 — 「피한다」는 말이 조금 나올 수는 있습니다.",
+            "effects": [
+              {
+                "path": "world.media.self",
+                "delta": -1
+              }
+            ]
+          }
+        ],
+        "roles": [
+          "o_floor"
+        ],
+        "side": "opposition"
+      }
+    ]
+  },
+  "include": {
+    "actions": [
+      "r_schedule",
+      "r_ally",
+      "r_amend",
+      "r_caucus",
+      "r_briefing",
+      "r_speed",
+      "o_filibuster",
+      "o_amend",
+      "o_persuade",
+      "o_caucus",
+      "o_briefing",
+      "o_rally",
+      "o_split",
+      "o_challenge",
+      "r_smoke",
+      "r_fake",
+      "r_field",
+      "r_fund",
+      "o_smoke",
+      "o_fake",
+      "o_field",
+      "o_fund",
+      "r_rally",
+      "r_split",
+      "r_deal",
+      "o_deal",
+      "r_bribe",
+      "o_bribe",
+      "r_council",
+      "o_council",
+      "r_order",
+      "o_order",
+      "r_ask",
+      "o_ask",
+      "r_govparty",
+      "o_faction",
+      "r_reshuffle",
+      "o_coalition",
+      "r_cabinetseat",
+      "o_recruit",
+      "r_cabinetmtg",
+      "o_vision",
+      "r_speech",
+      "o_speech",
+      "r_hearing",
+      "o_hearing",
+      "r_whip",
+      "o_whip",
+      "r_summit",
+      "o_summit",
+      "r_tour",
+      "o_tour",
+      "r_leaders",
+      "o_leaders",
+      "o_hardline",
+      "r_solo",
+      "r_force",
+      "o_occupy"
     ]
   }
 }

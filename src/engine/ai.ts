@@ -1,7 +1,7 @@
 import { floorSlots, sessionEndDay } from './chapters';
 import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { canUse, log, performAction } from './actions';
+import { canUse, hasOptions, log, optionUses, performAction, pickOption } from './actions';
 
 const ORDER_SAY: Partial<Record<Action['kind'], string>> = {
   schedule: '오늘 본회의에 올립니다',
@@ -15,7 +15,9 @@ import { strikeChance } from './rules';
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
 export function scoreGeneric(s: GameState, a: Action, side: Side): number {
   let score = 0;
-  for (const e of a.effects) {
+  // 고를 거리가 있으면 기본으로 고를 내용(덜 쓴 것)까지 — 피로도 그 내용 기준
+  const opt = hasOptions(a) ? pickOption(s, a, side) : undefined;
+  for (const e of opt ? [...a.effects, ...opt.effects] : a.effects) {
     if (e.delta === undefined) continue;
     const cur = getAt(s, e.path, side);
     if (typeof cur !== 'number') continue;
@@ -25,7 +27,7 @@ export function scoreGeneric(s: GameState, a: Action, side: Side): number {
     score += e.delta * need * sign * isOppSide;
   }
   // 되풀이할수록 약해지고, 역풍 위험만큼 깎아서 본다
-  score *= 1 / (1 + 0.5 * (s.usedCount?.[a.id] ?? 0));
+  score *= 1 / (1 + 0.5 * (opt ? optionUses(s, a, opt) : s.usedCount?.[a.id] ?? 0));
   if (a.backfire) score -= a.backfire.chance * a.backfire.effects.reduce((sum, e) => sum + Math.abs(e.delta ?? 0), 0) * 0.5;
   return score;
 }

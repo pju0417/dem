@@ -142,6 +142,13 @@ export interface Action {
   cooldown?: number;
   /** 한 판에 이 횟수까지만 (사과·쇄신·선언처럼 한 번이면 되는 일) */
   maxUses?: number;
+  /**
+   * 고를 거리 — 같은 카드라도 무슨 내용으로 하느냐를 고른다(브리핑 주제, 현장 방문지 등).
+   * 효과는 카드 effects + 고른 것의 effects. 되풀이 피로는 카드가 아니라 내용별로 붙는다 — 같은 카드를 매일 써도 내용이 다르면 반응이 산다.
+   */
+  options?: ActionOption[];
+  /** SNS처럼 최근 사건에서 고를 거리를 만든다 — 내 선택을 알리거나 상대의 선택을 꼬집는다. 반응은 그 선택의 내용에 따라 다르다 */
+  posts?: PostRules;
   /** 무대. 없으면 assembly(국회) */
   venue?: Venue;
   /** 이 역할만 쓸 수 있는 행동(역할 id). 무대 통제와 무관하게 허용 */
@@ -157,6 +164,40 @@ export interface Action {
    * 효과는 미리 보이지 않으므로, 이득만 있는 카드가 없게 하는 장치.
    */
   backfire?: { chance: number; text: string; effects: Effect[] };
+}
+
+export interface ActionOption {
+  id: string;
+  label: string;
+  desc?: string;
+  effects: Effect[];
+  /** 이 조건일 때만 고를 수 있다 */
+  when?: Condition[];
+  /** 고른 뒤 기록에 붙는 반응 한 줄 */
+  text?: string;
+}
+
+/** 최근 사건으로 글 고를 거리 만들기 (행동 posts) */
+export interface PostRules {
+  /** 며칠 전 사건까지 (1이면 오늘·어제) */
+  days: number;
+  /** 사건 몇 개까지 (최근 것부터, 기본 3) */
+  max?: number;
+  /** 「내 선택을 알린다」 — 그 선택이 내 게이지에 준 변화를 이 배율로 한 번 더 (기본 0.6) */
+  echo?: number;
+  /** 글마다 붙는 언론 변화 (기본 +2) */
+  media?: number;
+  /** 「상대의 선택을 꼬집는다」 — 상대 선택이 중도·정당성을 잃은 것이면 hit, 얻은 것이면 miss, 그 사이면 even */
+  jab?: { hit: Effect[]; miss: Effect[]; even: Effect[] };
+}
+
+/** 아침 사건에서 고른 것 — 양 진영 (SNS 글감) */
+export interface EventRecord {
+  id: string;
+  title: string;
+  day: number;
+  /** 진영별로 고른 선택지 */
+  picks: Partial<Record<Side, { label: string; effects: Effect[] }>>;
 }
 
 export interface CovertSpec {
@@ -1642,6 +1683,8 @@ export interface GameState {
   usedToday: string[];
   /** 일반 행동을 지난 며칠 동안 쓴 횟수 — 되풀이하면 효과가 줄고 역풍 확률이 오른다 */
   usedCount?: Record<string, number>;
+  /** 아침 사건에서 고른 것 (최근 것부터 몇 개만 남긴다) */
+  eventsMade?: EventRecord[];
   /** 행동별 마지막으로 쓴 날·쓴 횟수 (cooldown·maxUses 판정, 일반 행동 외에도) */
   lastUsed?: Record<string, number>;
   uses?: Record<string, number>;
@@ -1708,7 +1751,7 @@ export interface GameState {
 
 export type Command =
   | { type: 'chooseEvent'; index: number }
-  | { type: 'act'; actionId: string; billId?: string }
+  | { type: 'act'; actionId: string; billId?: string; option?: string }
   | { type: 'respondIssue'; issueId: string; index: number }
   | { type: 'talk'; talkId: string; path: number[] }
   | { type: 'brief'; billId: string; index: number }

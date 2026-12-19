@@ -5,7 +5,7 @@ import { initCommittee, morningCommittee } from './committee';
 import { aiCaseDay, argue, call, caseNight, delay, draft, file, initCase, probe as caseProbe } from './impeachCase';
 import { electionNight } from './election';
 import { choosePrologue } from './prologue';
-import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
+import type { Action, IssueResponse, TalkCard, Bill, BriefChoice, Command, Effect, EventCard, EventRecord, GameState, Gauges, PartyRole, PartyState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { billVote, clamp, clotureVote, isControversial } from './rules';
@@ -379,11 +379,15 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       log(s, `[${ev.title}] ${choice.label}`, player);
       const ai = otherSide(player);
       const theirs = ev.choices[ai];
+      const rec: EventRecord = { id: ev.id, title: ev.title, day: s.day, picks: { [player]: { label: choice.label, effects: choice.effects } } };
       if (theirs?.length) {
         const pick = theirs[aiPickChoice(theirs)];
         applyEffects(s, pick.effects, ai);
         log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
+        rec.picks[ai] = { label: pick.label, effects: pick.effects };
       }
+      // SNS 글감 — 최근 것부터 6개만
+      s.eventsMade = [rec, ...(s.eventsMade ?? [])].slice(0, 6);
       s.currentEventId = undefined;
       maybeBeginStrategy(sc, s, rng);
       break;
@@ -409,11 +413,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       const from = s.log.length;
       if (sc.clock) {
         const cost = actionCost(sc, s, action);
-        performAction(sc, s, action, player, cmd.billId, rng);
+        performAction(sc, s, action, player, cmd.billId, rng, cmd.option);
         spend(sc, s, cost, from);
       } else {
         s.ap -= action.apCost;
-        performAction(sc, s, action, player, cmd.billId, rng);
+        performAction(sc, s, action, player, cmd.billId, rng, cmd.option);
       }
       break;
     }

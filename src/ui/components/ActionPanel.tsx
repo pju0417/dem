@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, actionLock, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, actionLock, actionOptions, hasOptions, optionUses, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -8,7 +8,7 @@ import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
-import { actionChips } from '../feedback';
+import { actionChips, effectChips } from '../feedback';
 import { CostTag, TimeWarnings } from './Clock';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
@@ -40,6 +40,7 @@ const glyphOf = (a: Action) => KIND_GLYPH[a.kind] ?? LABEL_GLYPH.find(([re]) => 
 export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [picking, setPicking] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ a: Action; billId?: string } | null>(null);
   const role = playerRole(sc, s);
   const [picked, setVenue] = useState<Venue | 'team'>(role?.controls[0] ?? 'assembly');
@@ -74,6 +75,10 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
     }
     dispatch({ type: 'act', actionId: a.id, billId });
     setPicking(null);
+  };
+  const say = (a: Action, option: string) => {
+    dispatch({ type: 'act', actionId: a.id, option });
+    setChoosing(null);
   };
 
   return (
@@ -193,7 +198,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <button
                 disabled={!ok}
                 data-action={a.id}
-                onClick={() => (a.target ? setPicking(a.id) : run(a))}
+                onClick={() => (a.target ? setPicking(a.id) : hasOptions(a) && !a.outOfProcedure && !a.covert ? setChoosing(a.id) : run(a))}
                 className={`flex w-full flex-1 text-left transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${oop ? 'flex-row' : 'flex-col'}`}
               >
                 <Art
@@ -221,6 +226,11 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <span className="mt-1 block text-xs leading-snug text-ink-300">{a.description}</span>
                   <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
                   {ok && <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} kind={a.kind} />}
+                  {hasOptions(a) && ok && (
+                    <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
+                      ▶ 무슨 내용으로 ({actionOptions(s, a, s.playerSide).length})
+                    </span>
+                  )}
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})
@@ -232,6 +242,14 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           );
         })}
       </div>
+      <OptionPicker
+        sc={sc}
+        s={s}
+        action={choosing ? sc.actions.find((a) => a.id === choosing) : undefined}
+        color={color}
+        onPick={say}
+        onClose={() => setChoosing(null)}
+      />
       <BillPicker
         sc={sc}
         s={s}
@@ -265,6 +283,48 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         }}
       />
     </>
+  );
+}
+
+/** 무슨 내용으로 — 같은 카드라도 내용에 따라 반응이 다르다. 같은 내용을 되풀이하면 시든다 */
+function OptionPicker({
+  sc, s, action, color, onPick, onClose,
+}: {
+  sc: Scenario; s: GameState; action?: Action; color: string;
+  onPick: (a: Action, option: string) => void; onClose: () => void;
+}) {
+  const side = s.playerSide;
+  const opts = action ? actionOptions(s, action, side) : [];
+  return (
+    <Modal open={!!action}>
+      {action && (
+        <>
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">무슨 내용으로</p>
+          <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
+          <p className="mt-1 text-sm text-ink-300">{action.description}</p>
+          <p className="mt-1 text-xs text-ink-400">같은 카드라도 내용에 따라 반응이 다릅니다. 같은 내용을 되풀이하면 반응이 시듭니다.</p>
+          <div className="mt-4 space-y-2">
+            {opts.map((o) => {
+              const used = optionUses(s, action, o);
+              return (
+                <button
+                  key={o.id}
+                  data-pick-option={o.id}
+                  onClick={() => onPick(action, o.id)}
+                  className="flex min-h-14 w-full flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:translate-x-1 hover:border-lamp/60 hover:bg-white/[0.07]"
+                  style={used ? undefined : { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
+                >
+                  <span className="font-black text-paper">{o.label}</span>
+                  {o.desc && <span className="text-xs text-ink-300">{o.desc}</span>}
+                  <EffectChips chips={[...effectChips([...action.effects, ...o.effects], action.side, side), ...(used ? [{ label: `같은 내용 ${used + 1}번째 — 반응 줄어듦`, good: false }] : [])]} />
+                </button>
+              );
+            })}
+          </div>
+          <Button variant="ghost" className="mt-5 w-full" onClick={onClose}>취소</Button>
+        </>
+      )}
+    </Modal>
   );
 }
 

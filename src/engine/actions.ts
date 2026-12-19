@@ -1,5 +1,5 @@
 import { chapterAllows, floorSlots } from './chapters';
-import type { Action, Bill, GameState, Scenario, Side } from './types';
+import type { Action, ActionOption, Bill, Effect, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll, otherSide } from './paths';
 import { clamp } from './rules';
@@ -40,6 +40,60 @@ export function validTarget(sc: Scenario, s: GameState, action: Action, billId?:
   }
 }
 
+/** 사건 선택에서 「내 쪽」에 해당하는 효과(경로가 self·…self) — SNS 글이 되울리는 것 */
+const ownPath = (path: string) => path.startsWith('self.') || /^world\.\w+\.self$/.test(path);
+const sum = (es: Effect[], re: RegExp) => es.reduce((n, e) => n + (re.test(e.path) ? e.delta ?? 0 : 0), 0);
+
+/** 최근 사건으로 만든 글 고를 거리 (posts) */
+function postOptions(s: GameState, a: Action, side: Side): ActionOption[] {
+  const r = a.posts;
+  if (!r) return [];
+  const echo = r.echo ?? 0.6;
+  const media: Effect[] = (r.media ?? 2) ? [{ path: 'world.media.self', delta: r.media ?? 2 }] : [];
+  const out: ActionOption[] = [];
+  for (const ev of (s.eventsMade ?? []).filter((x) => s.day - x.day <= r.days).slice(0, r.max ?? 3)) {
+    const mine = ev.picks[side];
+    if (mine) {
+      const fx = mine.effects.filter((e) => e.delta !== undefined && ownPath(e.path)).map((e) => ({ path: e.path, delta: fadeDelta(e.delta!, echo) })).filter((e) => e.delta);
+      const net = fx.reduce((n, e) => n + e.delta, 0);
+      out.push({
+        id: `ev.${ev.id}.mine`,
+        label: `「${ev.title}」 — 내 선택을 알린다`,
+        desc: `「${mine.label}」 — 그 선택이 남긴 반응을 한 번 더 키운다.`,
+        effects: [...fx, ...media],
+        text: net > 0 ? '지지 글이 퍼진다' : net < 0 ? '되레 논란을 키웠다' : '반응이 덤덤하다',
+      });
+    }
+    const theirs = ev.picks[otherSide(side)];
+    if (theirs && r.jab) {
+      // 상대가 그 선택으로 중도·정당성을 잃었으면 꼬집기가 먹히고, 얻었으면 트집으로 보인다
+      const score = sum(theirs.effects, /^(self\.gauges\.centrist|world\.legitimacy\.self)$/);
+      const [effects, text] = score < 0 ? [r.jab.hit, '상대의 무리수를 짚었다'] : score > 0 ? [r.jab.miss, '트집 잡기로 비쳤다'] : [r.jab.even, '공방으로 끝났다'];
+      out.push({ id: `ev.${ev.id}.jab`, label: `「${ev.title}」 — 상대의 선택을 꼬집는다`, desc: `상대는 「${theirs.label}」을 골랐다.`, effects, text });
+    }
+  }
+  return out;
+}
+
+/** 지금 고를 수 있는 내용 — 카드의 고를 거리(조건이 맞는 것) + 최근 사건 글 */
+export function actionOptions(s: GameState, a: Action, side: Side = a.side): ActionOption[] {
+  return [...(a.options ?? []).filter((o) => checkAll(s, o.when, side)), ...postOptions(s, a, side)];
+}
+
+/** 고를 거리가 있는 카드인가 */
+export const hasOptions = (a: Action) => !!(a.options?.length || a.posts);
+
+const optionKey = (a: Action, o: ActionOption) => `${a.id}#${o.id}`;
+/** 이 내용을 몇 번 썼나 (피로) */
+export const optionUses = (s: GameState, a: Action, o: ActionOption) => s.usedCount?.[optionKey(a, o)] ?? 0;
+
+/** 고른 내용 — id가 없으면 덜 쓴 것부터(같으면 앞의 것). AI·테스트 기본값 */
+export function pickOption(s: GameState, a: Action, side: Side, id?: string): ActionOption | undefined {
+  const open = actionOptions(s, a, side);
+  if (id !== undefined) return open.find((o) => o.id === id);
+  return open.reduce<ActionOption | undefined>((best, o) => (!best || optionUses(s, a, o) < optionUses(s, a, best) ? o : best), undefined);
+}
+
 /** 행동 사용 가능 여부 (AP 제외한 공통 조건) */
 export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, billId?: string): boolean {
   if (action.side !== side) return false;
@@ -49,6 +103,7 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
   if ((action.tokenCost ?? 0) > s.world.filibusterTokens) return false;
   if (action.kind === 'schedule' && s.agenda.length >= floorSlots(sc, s)) return false;
   if (!checkAll(s, action.requires, side)) return false;
+  if (hasOptions(action) && !actionOptions(s, action, side).length) return false;
   return validTarget(sc, s, action, billId);
 }
 
@@ -75,7 +130,7 @@ export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | '
 }
 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
-export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
+export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng, optionId?: string) {
   s.usedToday.push(action.id);
   (s.lastUsed ??= {})[action.id] = s.day;
   s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
@@ -150,11 +205,16 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
   }
   if (action.kind === 'generic') {
     // 되풀이 피로: 같은 말을 여러 날 하면 반응이 시든다 (1회째 100% → 67% → 50% …)
-    const used = (s.usedCount ??= {})[action.id] ?? 0;
-    s.usedCount[action.id] = used + 1;
+    // 고를 거리가 있는 카드는 내용별로 센다 — 같은 카드라도 다른 내용이면 새로 반응한다
+    const opt = hasOptions(action) ? pickOption(s, action, side, optionId) : undefined;
+    const key = opt ? optionKey(action, opt) : action.id;
+    const used = (s.usedCount ??= {})[key] ?? 0;
+    s.usedCount[key] = used + 1;
     const k = fatigue(used);
-    applyEffects(s, k === 1 ? action.effects : action.effects.map((e) => (e.delta !== undefined ? { ...e, delta: fadeDelta(e.delta, k) } : e)), side);
-    if (used > 0) log(s, `${who}, 「${action.label}」 — 되풀이에 반응이 시들하다`, side, 'bad');
+    const fx = opt ? [...action.effects, ...opt.effects] : action.effects;
+    applyEffects(s, k === 1 ? fx : fx.map((e) => (e.delta !== undefined ? { ...e, delta: fadeDelta(e.delta, k) } : e)), side);
+    if (opt) log(s, `${who}, 「${action.label}」 — ${opt.label}${opt.text ? ` → ${opt.text}` : ''}`, side);
+    if (used > 0) log(s, opt ? `${who}, 같은 내용이라 반응이 시들하다` : `${who}, 「${action.label}」 — 되풀이에 반응이 시들하다`, side, 'bad');
     const bf = action.backfire;
     if (bf && rng.chance(Math.min(0.9, bf.chance + 0.1 * used))) {
       applyEffects(s, bf.effects, side);

@@ -108,7 +108,21 @@ describe('S01 심화판', () => {
     expect(sc.issues!.length).toBeGreaterThan(base.issues!.length);
     for (const b of base.bills) expect(sc.bills.some((x) => x.id === b.id), b.id).toBe(true);
     expect(sc.roles).toEqual(base.roles);
-    expect(sc.talks).toEqual(base.talks);
+    // 기본 면담은 그대로, 담화·인터뷰 요청(Q…)이 더해진다
+    expect(sc.talks!.slice(0, base.talks!.length)).toEqual(base.talks);
+    expect(sc.talks!.slice(base.talks!.length).every((t) => t.id.startsWith('Q'))).toBe(true);
+  });
+
+  it('담화·기자회견·방송 출연은 카드가 아니라 요청으로 — 역할 짝마다 같은 수', () => {
+    for (const id of ['r_address', 'o_address', 'r_presser', 'o_presser', 'r_tv', 'o_tv']) expect(sc.actions.some((a) => a.id === id), id).toBe(false);
+    const req = sc.talks!.filter((t) => t.id.startsWith('Q'));
+    const pairs: [string, string][] = [['r_floor', 'o_floor'], ['r_leader', 'o_leader'], ['r_president', 'o_hopeful']];
+    for (const [r, o] of pairs) expect(req.filter((t) => t.roles?.includes(r)).length).toBe(req.filter((t) => t.roles?.includes(o)).length);
+    for (const t of req) {
+      expect(t.at, t.id).toBeDefined();
+      // 사양하는 길이 늘 있다
+      expect(t.choices.some((c) => c.label.includes('사양')), t.id).toBe(true);
+    }
   });
 
   it('새 법안은 회기 후반에 들어오고, 기한 안에 도착한다', () => {
