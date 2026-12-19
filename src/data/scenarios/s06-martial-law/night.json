@@ -165,6 +165,20 @@
       "max": 100,
       "hidden": true,
       "desc": "오늘 밤 당신이 한 선택들 — 엔딩에서 공개"
+    },
+    {
+      "id": "voice",
+      "label": "여론 — 내 말에 대한 반응",
+      "short": "여론",
+      "start": 50,
+      "max": 100,
+      "roles": [
+        "r_mp",
+        "o_mp",
+        "c_citizen",
+        "m_min"
+      ],
+      "desc": "내가 올린 글, 인터뷰·발언에 사람들이 보인 반응. 본 것을 사실대로 차분히 말하면 오르고, 확인 안 된 소문·거친 말·회피는 내린다. 50보다 높을수록 국회 앞에 사람이 더 모인다(국무위원은 해제 국무회의에 힘이 실린다)"
     }
   ],
   "flows": [
@@ -334,6 +348,44 @@
         {
           "path": "flags.votePassed",
           "op": "!=",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "f_voice_crowd",
+      "track": "crowd",
+      "perMinute": -0.3,
+      "mods": [
+        {
+          "track": "voice",
+          "coef": 0.006
+        }
+      ],
+      "from": "22:40",
+      "roles": [
+        "r_mp",
+        "o_mp",
+        "c_citizen"
+      ]
+    },
+    {
+      "id": "f_voice_lift",
+      "track": "lift",
+      "perMinute": -0.25,
+      "mods": [
+        {
+          "track": "voice",
+          "coef": 0.005
+        }
+      ],
+      "roles": [
+        "m_min"
+      ],
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
           "value": true
         }
       ]
@@ -1965,6 +2017,10 @@
               {
                 "path": "night.tracks.crowd",
                 "delta": 5
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 2
@@ -1976,6 +2032,10 @@
               {
                 "path": "night.tracks.procedure",
                 "delta": 3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 2
               }
             ],
             "minutes": 1
@@ -1987,6 +2047,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -1
               }
             ],
             "minutes": 1
@@ -2004,6 +2068,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 2
@@ -2014,6 +2082,10 @@
             "effects": [
               {
                 "path": "night.tracks.rulingIn",
+                "delta": 2
+              },
+              {
+                "path": "night.tracks.voice",
                 "delta": 2
               }
             ],
@@ -2026,6 +2098,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 1
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -1
               }
             ],
             "minutes": 1
@@ -2064,6 +2140,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 4
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 5
@@ -2075,6 +2155,10 @@
               {
                 "path": "night.tracks.lift",
                 "delta": 1
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 1
               }
             ],
             "minutes": 2
@@ -2085,6 +2169,10 @@
             "effects": [
               {
                 "path": "night.tracks.conduct",
+                "delta": -3
+              },
+              {
+                "path": "night.tracks.voice",
                 "delta": -3
               }
             ]
@@ -2214,6 +2302,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 4
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 5
               }
             ],
             "minutes": 5
@@ -2229,6 +2321,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 4
@@ -2244,6 +2340,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": -3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -2
               }
             ],
             "minutes": 3
@@ -2261,6 +2361,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 5
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 5
               }
             ],
             "minutes": 5
@@ -2276,6 +2380,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 4
@@ -2287,6 +2395,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 1
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -2
               }
             ],
             "minutes": 1
@@ -2326,6 +2438,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 5
               }
             ],
             "minutes": 3
@@ -2337,6 +2453,10 @@
               {
                 "path": "night.tracks.crowd",
                 "delta": 7
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 3
@@ -2346,8 +2466,8 @@
             "reply": "'나중에 하겠습니다'",
             "effects": [
               {
-                "path": "night.tracks.conduct",
-                "delta": 0
+                "path": "night.tracks.voice",
+                "delta": -3
               }
             ]
           }
@@ -2364,6 +2484,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 4
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 5
               }
             ],
             "minutes": 3
@@ -2375,6 +2499,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": -2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -4
               }
             ],
             "minutes": 2
@@ -2384,8 +2512,8 @@
             "reply": "'나중에 하겠습니다'",
             "effects": [
               {
-                "path": "night.tracks.conduct",
-                "delta": 0
+                "path": "night.tracks.voice",
+                "delta": -3
               }
             ]
           }
@@ -2426,6 +2554,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 5
               }
             ],
             "minutes": 3
@@ -2441,6 +2573,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 1
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 4
               }
             ],
             "minutes": 2
@@ -2450,8 +2586,8 @@
             "reply": "카메라는 다른 사람에게로 갔다",
             "effects": [
               {
-                "path": "night.tracks.conduct",
-                "delta": 0
+                "path": "night.tracks.voice",
+                "delta": -2
               }
             ]
           }
@@ -2488,6 +2624,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 5
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 6
               }
             ],
             "minutes": 8
@@ -2503,6 +2643,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": 2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 2
               }
             ],
             "minutes": 3
@@ -2514,6 +2658,10 @@
               {
                 "path": "night.tracks.conduct",
                 "delta": -2
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": -4
               }
             ]
           }
@@ -2597,6 +2745,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "사실 그대로의 글이 조용히 퍼진다"
@@ -2612,6 +2764,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "'그런 절차가 있었구나' — 설명 글이 널리 공유된다",
@@ -2634,6 +2790,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -2
             }
           ],
           "text": "공유는 빠르다. 그러나 '정치 공세'라는 반응도 붙는다",
@@ -2656,6 +2816,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "포고령 사진과 함께 글이 퍼진다",
@@ -2678,6 +2842,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 1
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "정문 앞으로 사람들이 더 몰려든다",
@@ -2700,6 +2868,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "'의원님 힘내세요' 답글이 이어진다",
@@ -2727,6 +2899,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "솔직한 글에 '조심해서 오라'는 답이 달린다",
@@ -2754,6 +2930,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -4
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -2
             }
           ],
           "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
@@ -2779,6 +2959,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -8
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -8
             }
           ]
         },
@@ -2797,6 +2981,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "같은 당 의원들이 글을 공유하기 시작한다",
@@ -2824,6 +3012,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -5
             }
           ],
           "text": "'왜 국회가 아니냐'는 답글이 쏟아진다",
@@ -2851,6 +3043,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 1
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 2
             }
           ],
           "text": "담 넘는 사진이 밤새 퍼진다",
@@ -2873,6 +3069,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 1
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 3
             }
           ],
           "text": "현장 영상과 함께 다시 퍼진다",
@@ -2992,6 +3192,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "사진 한 장이 조용히 퍼진다"
@@ -3007,6 +3211,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "'나도 같은 생각' — 공유가 이어진다",
@@ -3029,6 +3237,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -2
             }
           ],
           "text": "공유는 늘지만 댓글 창이 싸움터가 됐다",
@@ -3051,6 +3263,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 1
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "'저도 나갑니다' 답글이 달린다",
@@ -3076,6 +3292,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 3
             }
           ],
           "text": "소식을 모은 글이 길잡이가 된다",
@@ -3094,6 +3314,10 @@
             {
               "path": "night.tracks.crowd",
               "delta": 8
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 6
             }
           ],
           "text": "영상을 본 사람들이 집을 나선다",
@@ -3116,6 +3340,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "질문 하나가 많은 사람의 질문이 된다",
@@ -3138,6 +3366,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "'평화적으로 지키자'는 글이 퍼진다",
@@ -3160,6 +3392,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "긴 글이 조용히, 오래 공유된다",
@@ -3182,6 +3418,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": -4
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": -2
             }
           ],
           "text": "글이 폭발적으로 퍼졌다 — 그러나 출처를 묻는 댓글이 쌓인다",
@@ -3201,6 +3441,10 @@
             },
             {
               "path": "night.tracks.conduct",
+              "delta": -8
+            },
+            {
+              "path": "night.tracks.voice",
               "delta": -8
             }
           ]
@@ -3256,6 +3500,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 2
             }
           ],
           "text": "구호가 담장을 넘어갔다"
@@ -3271,6 +3519,10 @@
             {
               "path": "night.tracks.troops",
               "delta": -2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 3
             }
           ],
           "text": "구호에 망설이는 병사들의 걸음이 느려졌다"
@@ -3285,6 +3537,10 @@
             },
             {
               "path": "night.tracks.conduct",
+              "delta": -4
+            },
+            {
+              "path": "night.tracks.voice",
               "delta": -4
             }
           ],
@@ -3373,6 +3629,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "'우리도 가자' — 시청자 수가 꾸준히 는다"
@@ -3384,6 +3644,10 @@
             {
               "path": "night.tracks.crowd",
               "delta": 8
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 3
             }
           ],
           "text": "화면을 본 사람들이 집을 나선다 — 시청자가 폭발적으로 는다",
@@ -3407,6 +3671,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "'처음으로 무슨 일인지 알겠다'는 댓글이 달린다"
@@ -4712,6 +4980,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 2
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 4
             }
           ],
           "text": "'우리도 가자' — 시청자 수가 꾸준히 는다"
@@ -4723,6 +4995,10 @@
             {
               "path": "night.tracks.crowd",
               "delta": 8
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 3
             }
           ],
           "text": "화면을 본 사람들이 집을 나선다 — 시청자가 폭발적으로 는다",
@@ -4746,6 +5022,10 @@
             {
               "path": "night.tracks.conduct",
               "delta": 3
+            },
+            {
+              "path": "night.tracks.voice",
+              "delta": 5
             }
           ],
           "text": "'처음으로 무슨 일인지 알겠다'는 댓글이 달린다"
@@ -4931,5 +5211,13 @@
         "text": "해제 국무회의 — 비상계엄 해제안 의결"
       }
     }
-  ]
+  ],
+  "reaction": {
+    "track": "voice",
+    "also": [
+      "crowd",
+      "rulingIn",
+      "lift"
+    ]
+  }
 }

@@ -35,6 +35,34 @@ function clampTracks(cfg: NightConfig, n: NightState) {
   for (const t of cfg.tracks) n.tracks[t.id] = Math.max(0, Math.min(t.max, n.tracks[t.id] ?? 0));
 }
 
+/** 국민 반응을 볼 트랙 값들 — 말하기 전에 찍어 두고, 말한 뒤 차이를 기록한다 */
+function snapReaction(cfg: NightConfig, n: NightState): Record<string, number> | undefined {
+  const r = cfg.reaction;
+  if (!r || !cfg.tracks.some((t) => t.id === r.track)) return undefined;
+  const out: Record<string, number> = {};
+  for (const id of [r.track, ...(r.also ?? [])]) out[id] = n.tracks[id] ?? 0;
+  return out;
+}
+
+/** 여론이 움직였으면 「국민 반응 — …」 한 줄. 여론이 그대로면 아무것도 남기지 않는다 */
+export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState): { text: string; good: boolean } | undefined {
+  const r = cfg.reaction!;
+  const d = (id: string) => Math.round((n.tracks[id] ?? 0) - before[id]);
+  const main = d(r.track);
+  const nameOf = (id: string) => { const t = cfg.tracks.find((x) => x.id === id); return t?.short ?? t?.label ?? id; };
+  if (!main) return undefined;
+  const parts = [r.track, ...(r.also ?? [])]
+    .filter((id) => d(id))
+    .map((id) => `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`);
+  return { text: `국민 반응 — ${parts.join(' · ')}`, good: main > 0 };
+}
+
+function logReaction(cfg: NightConfig, s: GameState, before: Record<string, number> | undefined) {
+  if (!before) return;
+  const line = reactionLine(cfg, before, s.night!);
+  if (line) nlog(s, line.text, s.playerSide, line.good ? 'good' : 'bad');
+}
+
 const sideOk = (sides: Side[] | undefined, side: Side) => !sides || sides.includes(side);
 /** 진영·역할 필터를 함께 본다 */
 const whoOk = (x: { sides?: Side[]; roles?: string[] }, s: GameState) =>
@@ -281,6 +309,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   if (opt) n.used[optionKey(a, option!)] = (n.used[optionKey(a, option!)] ?? 0) + 1;
   (n.lastAt ??= {})[a.id] = n.clock;
   const src = opt ?? a;
+  const before = snapReaction(sc.night!, n);
   const ok = rng.chance(nightOdds(src, n));
   const head = opt ? `${opt.label} — ` : '';
   if (ok) {
@@ -294,6 +323,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   }
   if (a.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n);
+  logReaction(sc.night!, s, before);
   advance(sc, s, a.minutes);
   finishIfOver(sc, s);
   return true;
@@ -312,10 +342,12 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   if (!b || !c) return false;
   n.pending.shift();
   s.flags[`beat_${b.id}`] = index;
+  const before = snapReaction(sc.night!, n);
   applyEffects(s, c.effects, s.playerSide);
   if (c.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n);
   nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
+  logReaction(sc.night!, s, before);
   if (!n.pending.length) advance(sc, s, c.minutes ?? 0);
   finishIfOver(sc, s);
   return true;

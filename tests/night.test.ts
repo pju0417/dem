@@ -98,6 +98,31 @@ describe('시계 모드 — 흐름', () => {
     expect(open(s)).not.toContain(idx('\'잠시 몸을 피했습니다'));
   });
 
+  it('국민 반응 — 글·인터뷰의 내용에 따라 여론이 숫자로 움직이고, 기록에 남는다 (진영 불문 같은 규칙)', () => {
+    expect(cfg.reaction?.track).toBe('voice');
+    const voice = (x: GameState) => x.night!.tracks.voice;
+    for (const side of ['opposition', 'ruling'] as const) {
+      const s = answer(start(side));
+      expect(voice(s)).toBe(50);
+      const sns = cfg.actions.find((a) => a.id === 'sns_alert')!;
+      const idx = (label: string) => sns.options!.findIndex((o) => o.label.startsWith(label));
+      const calm = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'국회는') });
+      const angry = reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: idx('선포 담화에 대해 — \'반드시') });
+      expect(voice(calm)).toBe(55);
+      expect(voice(angry)).toBe(48);
+      expect(calm.log.some((l) => l.text.startsWith('국민 반응 — 여론 +5') && l.tone === 'good')).toBe(true);
+      expect(angry.log.some((l) => l.text.startsWith('국민 반응 — 여론 -2') && l.tone === 'bad')).toBe(true);
+    }
+    // 인터뷰 요청을 피하면 여론이 내려간다 — 양 진영 같은 크기
+    for (const r of ['o_mp', 'r_mp']) {
+      const b = cfg.beats.find((x) => x.id === 'b_interview')!;
+      const refuse = (b.choices as Record<string, { effects: { path: string; delta?: number }[] }[]>)[r][2];
+      expect(refuse.effects.find((e) => e.path === 'night.tracks.voice')?.delta).toBe(-3);
+    }
+    // 여론은 말하는 역할에게만 보인다 — 현장 지휘관에게는 없다
+    expect(cfg.tracks.find((t) => t.id === 'voice')!.roles).not.toContain('k_cmd');
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);

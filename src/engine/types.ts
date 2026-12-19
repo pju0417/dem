@@ -1277,6 +1277,8 @@ export interface NightTrack {
   max: number;
   /** 단위 (명·% 등). 없으면 게이지 */
   unit?: string;
+  /** 기록 한 줄에 쓸 짧은 이름 (예: 국민 반응 — 여론 +5) */
+  short?: string;
   /** 높을수록 플레이어에게 나쁜 트랙 */
   bad?: boolean;
   /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */
@@ -1414,6 +1416,12 @@ export interface NightConfig {
   extend?: { roles: string[]; end: string; timeoutText: string; goal: { when: Condition[]; result: string; text: string } }[];
   /** 시간이 다 됐을 때 기록 */
   timeoutText: string;
+  /**
+   * 국민 반응 — 플레이어의 말(글·인터뷰·발언)이 `track`(여론)을 움직이면 그 순간 기록에
+   * 「국민 반응 — 여론 +5 · 국회 앞 시민 +6」처럼 숫자로 남긴다. `also`는 함께 보여 줄 트랙.
+   * 같은 카드라도 무슨 말을 하느냐에 따라 반응이 다르다. 진영 불문 같은 규칙.
+   */
+  reaction?: { track: string; also?: string[] };
 }
 
 export interface NightState {

@@ -164,7 +164,8 @@
         "procedure",
         "pace",
         "lift",
-        "conduct"
+        "conduct",
+        "voice"
       ],
       "beats": [
         "b_decree",
@@ -196,7 +197,9 @@
       ],
       "flows": [
         "f_troops",
-        "f_troops_c"
+        "f_troops_c",
+        "f_voice_crowd",
+        "f_voice_lift"
       ],
       "actions": [
         "go_assembly",
@@ -298,6 +301,10 @@
         "conduct": {
           "label": "나의 밤",
           "desc": "오늘 밤 내가 한 선택들 — 마지막에 공개돼요"
+        },
+        "voice": {
+          "label": "여론 — 내 말에 대한 반응",
+          "desc": "내가 올린 글이나 인터뷰에서 한 말에 사람들이 보인 반응이에요. 본 것을 사실대로 차분히 말하면 오르고, 확인 안 된 소문이나 거친 말, 피하는 답은 내려가요. 50보다 높을수록 국회 앞에 사람이 더 모여요"
         }
       },
       "flows": {
