@@ -224,6 +224,9 @@ export function NightMain() {
                 if (!optionOpen(pick, i, s)) return null;
                 const odds = nightOdds(o, n);
                 const faded = optionScale(pick, i, n) < 1;
+                // S04와 같은 말 — 이 말을 지금 여론이 반기는지(여론 트랙이 보이는 역할만)
+                const voiceTrack = cfg.reaction && cfg.tracks.find((t) => t.id === cfg.reaction!.track);
+                const voice = voiceTrack && !voiceTrack.hidden && (!voiceTrack.roles || (!!s.playerRole && voiceTrack.roles.includes(s.playerRole))) ? o.effects.find((e) => e.path === `night.tracks.${cfg.reaction!.track}`)?.delta : undefined;
                 return (
                   <button
                     key={i}
@@ -236,11 +239,16 @@ export function NightMain() {
                   >
                     <span className="font-bold text-paper">{o.label}</span>
                     {o.description && <span className="text-xs text-ink-300">{o.description}</span>}
+                    {typeof voice === 'number' && voice !== 0 && (
+                      <span className={`mt-1 w-fit rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${voice > 0 ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`} data-testid="night-option-mood">
+                        🧭 {voice > 0 ? '지금 여론이 반긴다' : '지금 여론이 꺼린다'}
+                      </span>
+                    )}
                     {sc.forceEffects && <Chips chips={trackChips(cfg, o.effects)} />}
                     {(o.odds !== undefined || faded) && (
                       <span className="text-xs font-bold text-ink-400">
                         {o.odds !== undefined && <>반응을 얻을 가능성 <b className={oddsLabel(odds).cls}>{oddsLabel(odds).text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span></>}
-                        {faded && <span className="text-lamp-dim">{o.odds !== undefined ? ' · ' : ''}이미 올린 글 — 반응이 덜하다</span>}
+                        {faded && <span className="text-lamp-dim">{o.odds !== undefined ? ' · ' : ''}또 같은 말 — 반응이 덜하다</span>}
                       </span>
                     )}
                   </button>

@@ -328,7 +328,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   if (ok) {
     s.flags[`did_${a.id}`] = true;
     applyEffects(s, scaled(src.effects, k), s.playerSide);
-    const faded = k < 1 ? ' (같은 글이라 반응이 덜하다)' : '';
+    const faded = k < 1 ? ' (또 같은 말이라 반응이 덜하다)' : '';
     nlog(s, opt ? `${head}${opt.text ?? a.text ?? a.label}${faded}` : (a.text ?? a.label), s.playerSide, a.outOfProcedure ? 'bad' : 'neutral');
   } else {
     applyEffects(s, src.failEffects, s.playerSide);
