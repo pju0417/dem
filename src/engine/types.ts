@@ -1141,6 +1141,10 @@ export interface ImpeachCaseConfig {
   vote: { base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number };
   /** 방어 측 합법 지연(의사진행발언 등)이 오늘 밤 표결을 미룰 확률 */
   delayChance: number;
+  /** 지연이 이미 n번 성공했을 때 다음 지연의 성공 확률 [첫 번째, 두 번째, …] — 마지막 값을 이어 쓴다. 없으면 늘 delayChance */
+  delayChances?: number[];
+  /** 표결 기한 마지막 밤의 지연 성공 확률 — 의장이 경호권으로 표결을 강행한다. 없으면 위 확률 */
+  delayLastNight?: number;
   /** 결과 효과 (prosecutor/defender 기준 self) */
   filed: { prosecutor: Effect[]; defender: Effect[] };
   passed: { prosecutor: Effect[]; defender: Effect[] };
@@ -1184,6 +1188,8 @@ export interface CaseState {
   callTonight?: boolean;
   /** 오늘 밤 합법 지연 */
   delayTonight?: boolean;
+  /** 합법 지연이 성공한 밤 수 */
+  delayed?: number;
   /** 의장석 점거로 막힌 밤 수 (경호권 이후에는 못 막는다) */
   blocked?: number;
   /** 선 넘는 카드를 쓴 진영 (경로 impeachCase.crossed.self) */
@@ -1211,8 +1217,29 @@ export interface ElectionConfig {
   /** 정당성 축(엔딩 정당성)이 50에서 1 벗어날 때 득표율 변화, 지지율이 시작보다 1 오를 때 */
   k: { legit: number; approval: number };
   gamma: number;
+  /** 소추(impeachCase) 결과가 총선에 남기는 바람 — 소추 측 득표율에서 방어 측으로 옮긴다(음수면 반대로) */
+  caseSwing?: CaseSwing;
+}
+/**
+ * 소추 결과별 총선 바람. 크기 = 결과별 기본값 × 배율, 배율 = 1 − Σ(맞는 relief의 by), [floor, cap]으로 자른다.
+ * by가 음수면 바람이 커진다(예: 사과했는데도 가결). 조건 경로는 소추 측(prosecutor) 기준 self.
+ */
+export interface CaseSwing {
+  passed?: number;
+  failed?: number;
+  lapsed?: number;
+  dropped?: number;
+  relief?: { when: Condition[]; by: number; label: string }[];
+  /** 배율 하한 — 줄일 수는 있어도 없앨 수는 없다 */
+  floor?: number;
+  /** 배율 상한 */
+  cap?: number;
+  /** 바람이 방어 측(음수면 소추 측) 득표율 앞섬을 이 폭 넘게 벌리지 못한다 — 이미 크게 앞선 쪽에는 덜 분다 */
+  maxLead?: number;
 }
 export interface ElectionState {
+  /** 소추 결과가 옮긴 득표율(방어 측으로 +)과 그 까닭 */
+  swing?: { amount: number; notes: string[] };
   before: Record<PartyRole, number>;
   after: Record<PartyRole, number>;
   share: Record<PartyRole, number>;

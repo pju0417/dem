@@ -190,6 +190,16 @@ export function call(sc: Scenario, s: GameState): boolean {
   return true;
 }
 
+/** 오늘 밤 합법 지연이 통할 확률 — 성공할수록 줄고, 기한 마지막 밤에는 의장이 경호권으로 강행한다 */
+export function delayOdds(sc: Scenario, s: GameState): number {
+  const cfg = sc.impeachCase!;
+  const st = s.impeachCase;
+  if (cfg.delayLastNight !== undefined && s.day >= (lastVoteNight(sc, s) ?? Infinity)) return cfg.delayLastNight;
+  const list = cfg.delayChances;
+  if (!list?.length) return cfg.delayChance;
+  return list[Math.min(st?.delayed ?? 0, list.length - 1)];
+}
+
 export function canDelay(sc: Scenario, s: GameState): boolean {
   const cfg = sc.impeachCase;
   if (!cfg || !caseOn(sc, s) || !strategyOf(s, defenderOf(cfg)) || !playerDoes(sc, s, 'delay')) return false;
@@ -326,9 +336,13 @@ export function caseNight(sc: Scenario, s: GameState, rng: Rng) {
       if (st.crossed?.[D] && !st.blocked) {
         st.blocked = 1;
         log(s, `의장석 점거로 오늘 밤 표결 무산 — 의장, 내일은 경호권을 쓰겠다고 밝혀`, D, 'bad');
-      } else if (st.delayTonight && !st.blocked && rng.chance(cfg.delayChance)) {
-        log(s, `의사진행발언이 이어지며 오늘 밤 표결이 차수 변경 끝에 미뤄졌다`, D, 'good');
-      } else vote(sc, s, rng);
+      } else if (st.delayTonight && !st.blocked && rng.chance(delayOdds(sc, s))) {
+        st.delayed = (st.delayed ?? 0) + 1;
+        log(s, `의사진행발언이 이어지며 오늘 밤 표결이 차수 변경 끝에 미뤄졌다 — 의장, 「다음엔 더 미루지 않겠다」`, D, 'good');
+      } else {
+        if (st.delayTonight && !st.blocked) log(s, `의장, 의사진행발언을 끊고 표결을 선포했다`, P, 'good');
+        vote(sc, s, rng);
+      }
     }
     if (st.stage === 'filed' && s.day >= lastVoteNight(sc, s)!) {
       st.stage = 'lapsed';

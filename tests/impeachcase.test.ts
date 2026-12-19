@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import { chapterGoals, otherSide, previewEnding, reduce, type GameState, type Scenario, type Side } from '../src/engine';
-import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, prosecutorOf } from '../src/engine/impeachCase';
+import { caseForecast, caseNight, casePerformance, caseTruth, decideCourt, defenderOf, delayOdds, lastVoteNight, prosecutorOf } from '../src/engine/impeachCase';
 import { selectEnding } from '../src/engine/endings';
 import { CASE, canAskOn, canVisit, caseMemberSwing, playerVisits } from '../src/engine/members';
-import { electionNight, electionSeats, electionShares } from '../src/engine/election';
+import { caseSwingOf, electionNight, electionOutlook, electionSeats, electionShares } from '../src/engine/election';
 import { Rng } from '../src/engine/rng';
 import { createGame } from './start';
 
@@ -117,7 +117,7 @@ describe('탄핵 정국 — 발의·표결', () => {
     expect(s.impeachCase!.stage).toBe('filed');
   });
   it('지연 확률이 1이면 표결 요구가 미뤄진다', () => {
-    const on: Scenario = { ...sc, impeachCase: { ...cfg, delayChance: 1 } };
+    const on: Scenario = { ...sc, impeachCase: { ...cfg, delayChance: 1, delayChances: undefined } };
     const s = clone(filed());
     s.day += 1;
     s.impeachCase!.callTonight = true;
@@ -125,6 +125,25 @@ describe('탄핵 정국 — 발의·표결', () => {
     caseNight(on, s, new Rng(1));
     expect(s.impeachCase!.stage).toBe('filed');
     expect(s.impeachCase!.voteDay).toBeUndefined();
+  });
+  it('합법 지연은 통할수록 약해지고, 마지막 밤에는 의장이 표결을 강행한다', () => {
+    const s = clone(filed());
+    s.day += 1;
+    const first = delayOdds(sc, s);
+    s.impeachCase!.delayed = 1;
+    expect(delayOdds(sc, s)).toBeLessThan(first);
+    s.day = lastVoteNight(sc, s)!;
+    expect(delayOdds(sc, s)).toBe(cfg.delayLastNight);
+    expect(cfg.delayLastNight!).toBeLessThanOrEqual(0.15);
+  });
+  it('지연이 통하면 센다', () => {
+    const on: Scenario = { ...sc, impeachCase: { ...cfg, delayChances: [1], delayLastNight: undefined } };
+    const s = clone(filed());
+    s.day += 1;
+    s.impeachCase!.callTonight = true;
+    s.impeachCase!.delayTonight = true;
+    caseNight(on, s, new Rng(1));
+    expect(s.impeachCase!.delayed).toBe(1);
   });
   it('방어 측의 ⚠ 의장석 점거는 표결을 한 번만 막는다', () => {
     const s = clone(filed());
@@ -238,6 +257,49 @@ describe('탄핵 정국 — 총선', () => {
     expect(s.election).toBeDefined();
     const total = (['ruling', 'opposition', 'ally', 'independent'] as const).reduce((n, r) => n + s.parties[r].seats, 0);
     expect(total).toBe(e.totalSeats);
+  });
+  it('가결되면 탄핵 역풍 — 방어 측 득표율이 오르고, 부결이면 거꾸로 조금', () => {
+    const s = clone(start(D));
+    s.impeachCase!.stage = 'filed';
+    const none = electionShares(sc, s);
+    s.impeachCase!.stage = 'passed';
+    const passed = electionShares(sc, s);
+    expect(passed[D]).toBeGreaterThan(none[D] + 0.03);
+    expect(passed[P]).toBeLessThan(none[P] - 0.03);
+    s.impeachCase!.stage = 'failed';
+    expect(electionShares(sc, s)[D]).toBeLessThan(none[D]);
+  });
+  it('역풍은 명분으로 줄일 수 있어도 없앨 수는 없고, 사과 뒤 가결이면 커진다', () => {
+    const cs = sc.election!.caseSwing!;
+    const s = clone(start(D));
+    s.impeachCase!.stage = 'passed';
+    const plain = caseSwingOf(sc, s).amount;
+    expect(plain).toBe(cs.passed);
+    s.world.legitimacy[P] = 90;
+    s.uses = { ...(s.uses ?? {}), o_offramp: 1 };
+    const eased = caseSwingOf(sc, s);
+    expect(eased.amount).toBeLessThan(plain);
+    expect(eased.amount).toBeGreaterThanOrEqual(cs.passed! * cs.floor!);
+    expect(eased.notes.length).toBe(2);
+    s.world.legitimacy[P] = 40;
+    s.uses = { p_apology: 1 };
+    expect(caseSwingOf(sc, s).amount).toBeGreaterThan(plain);
+  });
+  it('이미 크게 앞선 쪽에는 역풍이 덜 분다 (maxLead)', () => {
+    const s = clone(start(D));
+    s.impeachCase!.stage = 'passed';
+    s.parties[D].gauges.approval = 100;
+    s.world.legitimacy[D] = 100;
+    s.parties[D].gauges.centrist = 100;
+    expect(Math.abs(electionOutlook(sc, s).swing.amount)).toBeLessThan(caseSwingOf(sc, s).amount);
+  });
+  it('총선 밤 기록에 역풍이 남는다', () => {
+    const s = clone(start(D));
+    s.impeachCase!.stage = 'passed';
+    s.day = sc.election!.day;
+    electionNight(sc, s);
+    expect(s.election!.swing!.amount).toBeGreaterThan(0);
+    expect(s.log.some((l) => l.text.includes('탄핵 가결의 바람'))).toBe(true);
   });
   it('정당성이 높은 쪽이 더 많은 득표율을 얻는다', () => {
     const s = clone(start(D));
