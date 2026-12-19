@@ -262,12 +262,12 @@
             "rewardText": "당내 결속 +4"
           },
           {
-            "text": "정당성 55 이상 지키기",
+            "text": "지지율 36 이상으로 올리기",
             "when": [
               {
-                "path": "world.legitimacy.self",
+                "path": "self.gauges.approval",
                 "op": ">=",
-                "value": 55
+                "value": 36
               }
             ],
             "reward": [
@@ -298,12 +298,12 @@
             "rewardText": "당내 결속 +4"
           },
           {
-            "text": "정당성 55 이상 지키기",
+            "text": "지지율 36 이상으로 올리기",
             "when": [
               {
-                "path": "world.legitimacy.self",
+                "path": "self.gauges.approval",
                 "op": ">=",
-                "value": 55
+                "value": 36
               }
             ],
             "reward": [
@@ -313,6 +313,84 @@
               }
             ],
             "rewardText": "중도 신뢰 +2"
+          }
+        ]
+      },
+      "roleGoals": {
+        "r_pm": [
+          {
+            "text": "바른길당과의 관계 40 이상 — 중재 통로 열어 두기",
+            "when": [
+              {
+                "path": "world.allyRelation",
+                "op": ">=",
+                "value": 40
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "여당 결속 +4"
+          },
+          {
+            "text": "국정 지지율 40 이상 지키기",
+            "when": [
+              {
+                "path": "self.gauges.approval",
+                "op": ">=",
+                "value": 40
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "a_leader": [
+          {
+            "text": "1장 안에 당론 정하기 — 찬성·불참·자유 투표",
+            "when": [
+              {
+                "path": "impeachCase.allyLine",
+                "op": "in",
+                "value": [
+                  "yes",
+                  "no",
+                  "free"
+                ]
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "바른길당 결속 +4"
+          },
+          {
+            "text": "바른길당 중도 신뢰 50 이상 지키기",
+            "when": [
+              {
+                "path": "ally.gauges.centrist",
+                "op": ">=",
+                "value": 50
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "바른길당 중도 신뢰 +2"
           }
         ]
       },
@@ -582,6 +660,80 @@
           }
         ]
       },
+      "roleGoals": {
+        "r_pm": [
+          {
+            "text": "바른길당과의 관계 50 이상",
+            "when": [
+              {
+                "path": "world.allyRelation",
+                "op": ">=",
+                "value": 50
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.base",
+                "delta": 4
+              }
+            ],
+            "rewardText": "지지층 결집 +4"
+          },
+          {
+            "text": "중도 신뢰 45 이상",
+            "when": [
+              {
+                "path": "self.gauges.centrist",
+                "op": ">=",
+                "value": 45
+              }
+            ],
+            "reward": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ],
+            "rewardText": "정당성 +1"
+          }
+        ],
+        "a_leader": [
+          {
+            "text": "표결까지 바른길당 결속 55 이상 — 갈라섬 막기",
+            "when": [
+              {
+                "path": "ally.gauges.unity",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.base",
+                "delta": 4
+              }
+            ],
+            "rewardText": "바른길당 지지층 +4"
+          },
+          {
+            "text": "바른길당 중도 신뢰 55 이상",
+            "when": [
+              {
+                "path": "ally.gauges.centrist",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "world.legitimacy.self",
+                "delta": 1
+              }
+            ],
+            "rewardText": "정당성 +1"
+          }
+        ]
+      },
       "transition": {
         "ruling": {
           "prompt": "표결 정국이 지나갔다. 총선까지 한 달 — 어떤 선거를 치를까?",
@@ -814,6 +966,80 @@
           }
         ]
       },
+      "roleGoals": {
+        "r_pm": [
+          {
+            "text": "선거 중립 — 정당성 55 이상 지키기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "여당 결속 +4"
+          },
+          {
+            "text": "중도 신뢰 45 이상",
+            "when": [
+              {
+                "path": "self.gauges.centrist",
+                "op": ">=",
+                "value": 45
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "a_leader": [
+          {
+            "text": "총선에서 바른길당 20석 이상",
+            "when": [
+              {
+                "path": "ally.seats",
+                "op": ">=",
+                "value": 20
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.unity",
+                "delta": 4
+              }
+            ],
+            "rewardText": "바른길당 결속 +4"
+          },
+          {
+            "text": "바른길당 지지층 결집 50 이상 지키기",
+            "when": [
+              {
+                "path": "ally.gauges.base",
+                "op": ">=",
+                "value": 50
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "바른길당 중도 신뢰 +2"
+          }
+        ]
+      },
       "transition": {
         "ruling": {
           "prompt": "개표가 끝났다. 새 국회를 앞두고 어떤 얼굴로 설까?",
@@ -962,6 +1188,46 @@
               }
             ],
             "rewardText": "중도 신뢰 +2"
+          }
+        ]
+      },
+      "roleGoals": {
+        "r_pm": [
+          {
+            "text": "정당성 55 이상으로 마치기",
+            "when": [
+              {
+                "path": "world.legitimacy.self",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "self.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "중도 신뢰 +2"
+          }
+        ],
+        "a_leader": [
+          {
+            "text": "바른길당 중도 신뢰 55 이상으로 마치기",
+            "when": [
+              {
+                "path": "ally.gauges.centrist",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "reward": [
+              {
+                "path": "ally.gauges.centrist",
+                "delta": 2
+              }
+            ],
+            "rewardText": "바른길당 중도 신뢰 +2"
           }
         ]
       }

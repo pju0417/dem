@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario } from '../../engine';
+import { apPerDay, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario, chapterGoals } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
@@ -28,7 +28,7 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
   const open = !!ch && card === idx && !tutorialOpen && (s.phase === 'morning' || s.phase === 'strategy');
   const side = s.playerSide;
   const color = s.parties[side].color;
-  const goals = ch?.goals?.[side] ?? [];
+  const goals = ch ? chapterGoals(ch, side, s.playerRole) : [];
   const ap = apPerDay(sc, s);
   const [title, sub] = (ch?.title ?? '').split('·').map((x) => x.trim());
   return (

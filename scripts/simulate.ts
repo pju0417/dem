@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice } from '../src/engine';
+import { canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, whereKnown, memberPlace, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, reduce as reduce0 } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -273,12 +273,30 @@ function caseMove(sc: Scenario, s: GameState, policy: Policy, rng: Rng): Command
 }
 
 const DAYS: Record<number, string[]> = {};
+/** FEEL=1: 한 판에 플레이어가 내린 명령(종류·카드별)과 새로 뜬 기록 글자 수 — 플레이 시간·되풀이 점검 */
+const FEEL: { cmds: Record<string, number>; perGame: Record<string, number>[]; chars: number; logs: number; events: number; eventChars: number } = { cmds: {}, perGame: [], chars: 0, logs: 0, events: 0, eventChars: 0 };
+let feelGame: Record<string, number> = {};
+function reduce(sc: Scenario, s: GameState, c: Command): GameState {
+  const n = reduce0(sc, s, c);
+  if (!process.env.FEEL || n === s) return n;
+  const c2 = c as Command & { actionId?: string; talkId?: string; memberId?: string; approach?: string };
+  const key = c.type === 'act' ? `act:${c2.actionId}` : c.type === 'talk' ? `talk:${c2.talkId}` : c.type === 'visit' ? `visit:${c2.approach}` : c.type;
+  feelGame[key] = (feelGame[key] ?? 0) + 1;
+  for (const l of n.log.slice(s.log.length)) { FEEL.chars += l.text.length; FEEL.logs++; }
+  if (n.currentEventId && n.currentEventId !== s.currentEventId) {
+    const ev = sc.events.find((e) => e.id === n.currentEventId);
+    FEEL.events++;
+    FEEL.eventChars += (ev?.body[n.playerSide] ?? '').length + (ev?.choices[n.playerSide] ?? []).reduce((a, x) => a + x.label.length, 0);
+  }
+  return n;
+}
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
-const CH: { dec: number[]; q: Record<string, number>[] } = { dec: [], q: [] };
+const CH: { dec: number[]; q: Record<string, number>[]; goals: Record<string, number>[] } = { dec: [], q: [], goals: [] };
 function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?: string) {
   const rng = new Rng(seed * 7919);
   let s = createGame(sc, side, seed, { role });
   let lastCh = -1;
+  feelGame = {};
   for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
     const ci = s.chapter?.index ?? 0;
     if (s.phase !== 'evening') CH.dec[ci] = (CH.dec[ci] ?? 0) + 1;
@@ -286,6 +304,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       lastCh = ci;
       const q = quadrantOf(performanceOf(sc, s, side), legitimacyOf(s, side));
       (CH.q[ci] ??= {})[q] = (CH.q[ci][q] ?? 0) + 1;
+      for (const g of s.chapter?.report?.goals[side] ?? []) (CH.goals[ci] ??= {})[g.text] = (CH.goals[ci][g.text] ?? 0) + (g.met ? 1 : 0);
     }
     if (s.phase === 'prologue') {
       // 서장: greedy는 무거운 법안을, random은 아무거나 셋. 원 구성 태도는 둘 다 무작위(모든 결과를 재 보려고)
@@ -441,6 +460,11 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const n = sc.chapters![s.chapter!.index].transition![side].choices.length;
       s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
+  }
+  if (process.env.FEEL) FEEL.perGame.push(feelGame);
+  const last = (sc.chapters?.length ?? 0) - 1;
+  if (s.chapter?.report && s.chapter.index === last && lastCh !== last) {
+    for (const g of s.chapter.report.goals[side]) (CH.goals[last] ??= {})[g.text] = (CH.goals[last][g.text] ?? 0) + (g.met ? 1 : 0);
   }
   return s;
 }
@@ -615,8 +639,21 @@ for (const sc of variants) {
           const d = (CH.dec[i] ?? 0) / N;
           return `${i + 1}장 ${d.toFixed(0)}개 ≈${Math.round((d * 20) / 60)}분${i < last ? ` [${qs(i)}]` : ''}`;
         }).join(' · '));
+        if (process.env.GOALS) console.log('  장 목표 달성률: ' + CH.goals.map((g, i) => `${i + 1}장 ` + Object.entries(g ?? {}).map(([k, v]) => `「${k}」 ${Math.round((v / N) * 100)}%`).join(' ')).join(' · '));
         CH.dec = [];
         CH.q = [];
+        CH.goals = [];
+      }
+      if (process.env.FEEL) {
+        const G = FEEL.perGame;
+        const total: Record<string, number> = {};
+        let maxRep: Record<string, number> = {};
+        for (const g of G) for (const [k, v] of Object.entries(g)) { total[k] = (total[k] ?? 0) + v; maxRep[k] = Math.max(maxRep[k] ?? 0, v); }
+        const decisions = Object.entries(total).filter(([k]) => k !== 'nextDay').reduce((a, [, v]) => a + v, 0) / G.length;
+        const kinds = G.reduce((a, g) => a + Object.keys(g).length, 0) / G.length;
+        console.log(`  [감도] 한 판 결정 ${decisions.toFixed(0)}개 · 서로 다른 명령 ${kinds.toFixed(0)}종 · 새 기록 ${(FEEL.logs / G.length).toFixed(0)}줄 ${(FEEL.chars / G.length).toFixed(0)}자 · 아침 사건 ${(FEEL.events / G.length).toFixed(1)}장 ${(FEEL.eventChars / G.length).toFixed(0)}자`);
+        console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
+        FEEL.perGame = []; FEEL.chars = 0; FEEL.logs = 0; FEEL.events = 0; FEEL.eventChars = 0; maxRep = {};
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
       if (sc.budget) console.log(`  예산 ${Object.entries(budget).map(([k, v]) => `${k} ${Math.round((v / N) * 100)}%`).join(' / ')}`);

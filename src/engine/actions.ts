@@ -138,7 +138,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
     const used = (s.usedCount ??= {})[action.id] ?? 0;
     s.usedCount[action.id] = used + 1;
     const k = fatigue(used);
-    applyEffects(s, k === 1 ? action.effects : action.effects.map((e) => (e.delta !== undefined ? { ...e, delta: Math.round(e.delta * k) } : e)), side);
+    applyEffects(s, k === 1 ? action.effects : action.effects.map((e) => (e.delta !== undefined ? { ...e, delta: fadeDelta(e.delta, k) } : e)), side);
     if (used > 0) log(s, `${who}, 「${action.label}」 — 되풀이에 반응이 시들하다`, side, 'bad');
     const bf = action.backfire;
     if (bf && rng.chance(Math.min(0.9, bf.chance + 0.1 * used))) {
@@ -147,6 +147,15 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
     }
   } else applyEffects(s, action.effects, side);
   applyActionMedia(sc, s, action, side);
+}
+
+/**
+ * 피로가 붙은 효과 크기 — 이득과 손해를 같은 방식으로 반올림한다(0.5는 0에서 먼 쪽으로).
+ * Math.round만 쓰면 +0.5는 1, −0.5는 0이 되어 많이 되풀이한 카드가 대가 없이 이득만 남았다.
+ */
+export function fadeDelta(delta: number, k: number): number {
+  const x = delta * k;
+  return Math.sign(x) * Math.round(Math.abs(x)) || 0;
 }
 
 /** 같은 일반 행동을 n번 쓴 뒤의 효과 배율 */

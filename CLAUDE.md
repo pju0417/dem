@@ -1,6 +1,10 @@
 # 정족수 — Claude Code 작업 지침
 
-한국 정치사 사건을 시나리오로 플레이하는 턴제 정치 시뮬레이션(웹, 2D). 전체 설계는 `docs/DESIGN.md`. 작업 전 해당 장을 먼저 읽을 것.
+한국 정치사 사건을 시나리오로 플레이하는 턴제 정치 시뮬레이션(웹, 2D). 작업 전 해당 문서를 먼저 읽을 것.
+- 공통 설계(원칙·엔진·화면·스키마): `docs/DESIGN.md`
+- 시나리오별 설계·작업 안내·남은 일: `docs/scenarios/<id>.md` (S01 `s01-majority`, S04 `s04-impeachment`, S06 `s06-martial-law`)
+- 채팅은 시나리오별로 나눈다. 공통 파일과 시나리오 전용 파일의 경계, 여러 채팅이 동시에 돌 때의 브랜치·배포 순서: `docs/SESSIONS.md`
+- 현황 요약: `docs/MEMORY.md`
 
 ## 명령어
 - `npm run dev` 개발 서버

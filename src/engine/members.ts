@@ -423,7 +423,7 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     ms.stance[id] = to;
     ms.rel[side] = clamp(ms.rel[side] + (a.rel ?? 0));
     const turn = to === 'line' ? '당론으로 돌아섬' : to === 'yes' ? '찬성으로 돌아섬' : '반대로 돌아섬';
-    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${turn}`, side, side === s.playerSide ? 'good' : 'bad');
+    log(s, `${a.outOfProcedure ? '⚠ ' : ''}${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${turn}`, side, 'good'); // 기록 어조는 찾아간 진영 기준 — 화면(toneFor)이 플레이어 기준으로 뒤집는다
     if (a.kind === 'promise') {
       const k = promiseKindsFor(sc, side).find((x) => x.id === promiseKind)!;
       const entry: PromiseEntry = {
@@ -434,7 +434,7 @@ function meet(sc: Scenario, s: GameState, side: Side, m: MemberConfig, a: Member
     }
   } else {
     ms.rel[side] = clamp(ms.rel[side] - 3);
-    log(s, `${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${a.remote ? '확답 없이 통화를 끊음' : '확답 없이 돌아옴'}`, side, side === s.playerSide ? 'bad' : 'neutral');
+    log(s, `${who} ${a.remote ? '의원에게 📞' : '의원 찾아가'} ${a.label} — 「${title}」 ${a.remote ? '확답 없이 통화를 끊음' : '확답 없이 돌아옴'}`, side, 'bad');
   }
   return ok;
 }
@@ -593,7 +593,12 @@ export function startMembersDay(sc: Scenario, s: GameState, rng: Rng) {
   }
   aiVisits(sc, s, otherSide(s.playerSide), rng);
   // AP 모드에서 플레이어가 그 무대를 맡지 않으면 동료가 찾아간다
-  if (!playerVisits(sc, s)) aiVisits(sc, s, s.playerSide, rng);
+  if (!playerVisits(sc, s)) {
+    const from = s.log.length;
+    aiVisits(sc, s, s.playerSide, rng);
+    // 결과 창에서 「나」가 아니라 「우리 편 동료」가 한 일로 보이게
+    for (const l of s.log.slice(from)) l.byTeammate = true;
+  }
 }
 
 /** 상대 AI의 찾아가기 — 자기에게 중요한 법안에서, 가장 넘어올 것 같은 의원부터 */
