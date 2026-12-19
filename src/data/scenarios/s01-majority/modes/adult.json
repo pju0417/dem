@@ -8462,7 +8462,7 @@
       "from": 45,
       "power": 2
     },
-    "oppositionPar": 0.8,
+    "oppositionPar": 0.9,
     "rulingPar": 1.15,
     "hearing": {
       "decider": "r_president",
