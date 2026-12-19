@@ -547,6 +547,8 @@ const variants0 = scenarios.filter((s) => !process.env.SCEN || s.id.startsWith(p
   .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc))
   // SOFTCAP=40: 높을수록 오르기 어렵다 기준을 바꿔 비교
   .map((sc) => (process.env.SOFTCAP ? { ...sc, softCap: { from: Number(process.env.SOFTCAP), power: Number(process.env.SOFTPOW ?? 1) } } : sc))
+  // SOFTFLOOR=30 SOFTFLOORPOW=2: 낮을수록 덜 떨어진다 바닥을 바꿔 비교
+  .map((sc) => (process.env.SOFTFLOOR ? { ...sc, softFloor: { from: Number(process.env.SOFTFLOOR), power: Number(process.env.SOFTFLOORPOW ?? 1) } } : sc))
   .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc))
   .map((sc) => (process.env.NOCONTEST && sc.memberRules ? { ...sc, memberRules: { ...sc.memberRules, contested: false } } : sc));
 // NOCM=1: 상임위·서장을 끈 판과 비교

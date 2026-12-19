@@ -8920,6 +8920,18 @@
           "delta": -1
         }
       ]
+    },
+    "autoAgenda": {
+      "idleDays": 2,
+      "who": "원내수석부대표"
+    },
+    "softFloor": {
+      "from": 40,
+      "power": 2
+    },
+    "coreAmend": {
+      "accept": 0.1,
+      "exhausted": 0.15
     }
   },
   "patch": {
@@ -9706,6 +9718,11 @@
           }
         ]
       }
+    },
+    "bills": {
+      "B1": {
+        "core": true
+      }
     }
   },
   "add": {
@@ -9814,7 +9831,8 @@
             "path": "world.allyRelation",
             "delta": 10
           }
-        ]
+        ],
+        "core": true
       }
     ],
     "events": [

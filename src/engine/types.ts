@@ -75,6 +75,8 @@ export interface Effect {
 export type BillCategory = 'judicial' | 'procedural' | 'economic' | 'welfare';
 
 export interface Bill {
+  /** 핵심 쟁점 — 양 진영의 정체성이 걸린 법안. 수정 합의가 드물다(`Scenario.coreAmend`) */
+  core?: boolean;
   id: string;
   title: string;
   summary: string;
@@ -405,6 +407,13 @@ export interface Scenario {
   totalSeats: number;
   /** 쟁점 법안 표결에서 야당 퇴장 */
   walkout?: WalkoutRules;
+  /**
+   * 당이 알아서 하는 몫 — 플레이어 진영의 법안이 본회의에 올릴 수 있는 채로 idleDays일을 넘게 묵으면
+   * 원내 실무(who)가 아침에 하루 한 건 상정한다. 지도부가 손을 놓아도 다수당 법안이 멈추지는 않는다. 「보류」 방침 법안은 건드리지 않는다
+   */
+  autoAgenda?: { idleDays: number; who: string };
+  /** 핵심 쟁점(`Bill.core`) 법안의 수정안을 상대가 받아들일 확률 — 기본 규칙 대신. 저지 수단이 무너졌으면 +exhausted */
+  coreAmend?: { accept: number; exhausted: number };
   days: number;
   apPerDay: number;
   floorSlotsPerDay: number;
@@ -472,6 +481,8 @@ export interface Scenario {
    * 내리는 효과는 그대로. 엔딩의 정당성 축이 판 내내 쌓기만 하면 되는 축이 되지 않게.
    */
   softCap?: { from: number; power?: number };
+  /** 낮을수록 덜 떨어진다 — 중도 신뢰·정당성이 from 아래면 깎이는 폭이 (지금 값/from)^power로 준다(콘크리트 지지층). softCap의 반대 */
+  softFloor?: { from: number; power?: number };
   /** 야당 성과 만점 기준(법안 무게 합 대비). 의석 열세를 감안한 값, 기본 0.6 */
   oppositionPar?: number;
   /** 예산 정국 (시간 모드 필요) */
@@ -1716,6 +1727,8 @@ export interface BillState {
   coPassed?: boolean;
   /** 야당 플레이어가 정한 표결 방식 — true면 퇴장(`Scenario.walkout`) */
   walkout?: boolean;
+  /** 본회의에 올릴 수 있는 채로 아침을 맞은 날 수 (`Scenario.autoAgenda`) */
+  readyDays?: number;
   /** 상임위에서 마지막으로 한 단계 나아간 날 (숙려: 하루 한 단계) */
   movedDay?: number;
   /** 지금 단계에서 묶이지 않고 보낸 밤 */
@@ -1843,6 +1856,9 @@ export interface GameState {
   softCap?: number;
   /** softCap 곡선 지수(기본 1) */
   softCapPower?: number;
+  /** 시나리오 softFloor.from (판 시작 때 복사) */
+  softFloor?: number;
+  softFloorPower?: number;
   /** softCap으로 줄어든 효과의 소수점 이월분(경로별) */
   softCarry?: Record<string, number>;
   dayStart?: Record<Side, Gauges>;

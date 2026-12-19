@@ -1,7 +1,7 @@
 import { chapterAllows, floorSlots } from './chapters';
 import type { Action, ActionOption, Bill, Effect, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { applyEffects, checkAll, otherSide } from './paths';
+import { applyEffects, checkAll, nudge, otherSide } from './paths';
 import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
@@ -109,9 +109,12 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
   return validTarget(sc, s, action, billId);
 }
 
-function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
+function amendmentAccepted(sc: Scenario, s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
   const accepter = otherSide(proposer);
   const a = s.parties[accepter];
+  const exhausted = accepter === 'ruling' ? s.world.allyRelation < 50 : s.world.filibusterTokens <= 0;
+  // 핵심 쟁점은 정체성이 걸려 웬만해서는 수정 합의가 안 된다 (양 진영 같은 기준)
+  if (bill.core && sc.coreAmend) return rng.chance(sc.coreAmend.accept + (exhausted ? sc.coreAmend.exhausted : 0));
   // 양 진영 같은 기준: 받는 쪽에 덜 중요한 법안이거나 중도층이 떠나는 중이면 받아들인다.
   // 저지 수단이 무너지면(여당은 종결선, 야당은 필리버스터 토큰) 더 쉽게 받는다.
   let p = bill.weight[accepter] <= 2 || a.gauges.centrist < 40 ? 0.75 : 0.35;
@@ -158,7 +161,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       break;
     case 'amend': {
       (st!.amendTried ??= []).push(side);
-      if (amendmentAccepted(s, bill!, side, rng)) {
+      if (amendmentAccepted(sc, s, bill!, side, rng)) {
         st!.amended = true;
         if (s.filibusterTargets.includes(billId!)) {
           s.filibusterTargets = s.filibusterTargets.filter((x) => x !== billId);
@@ -181,7 +184,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
         s.world.allyRelation = clamp(s.world.allyRelation - 15);
         log(s, `${s.parties.ally.name}, 여당과 거리 두기 — 협력 관계 흔들려`, side, 'good');
       } else {
-        s.world.legitimacy[side] = clamp(s.world.legitimacy[side] - 3);
+        nudge(s, `world.legitimacy.${side}`, -3);
         log(s, `${s.parties[side].name}, ${s.parties.ally.name} 설득 실패 — "정치 공작" 비판 받아`, side, 'bad');
       }
       break;
