@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, actionLock, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, actionLock, availableTalks, playerParty, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -8,7 +8,7 @@ import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
-import { actionChips } from '../feedback';
+import { actionChips, moodLine } from '../feedback';
 import { CostTag, TimeWarnings } from './Clock';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
@@ -76,8 +76,12 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
     setPicking(null);
   };
 
+  const mood = moodLine(sc, s, s.playerSide, playerParty(sc, s));
   return (
     <>
+      {mood && s.phase === 'strategy' && (
+        <p className="mb-2 rounded-lg bg-lamp/10 px-3 py-2 text-xs font-bold leading-snug text-lamp" data-testid="mood-line">🧭 오늘 여론: {mood}</p>
+      )}
       {(media || role) && (
         <>
           {/* 무대 선택 */}

@@ -6,6 +6,7 @@ import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
 import { floorReady, performCommittee, validCommittee } from './committee';
+import { actorParty, applyReaction, planReaction } from './reaction';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -76,6 +77,8 @@ export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | '
 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng) {
+  // 여론의 결 — 말하는 순간의 분위기로 판정하고, 행동 효과 뒤에 더한다
+  const reaction = planReaction(sc, s, side, action.tone, actorParty(sc, side, action.roles));
   s.usedToday.push(action.id);
   (s.lastUsed ??= {})[action.id] = s.day;
   s.uses = { ...s.uses, [action.id]: (s.uses?.[action.id] ?? 0) + 1 };
@@ -161,6 +164,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       log(s, `${who}, 「${action.label}」 역풍 — ${bf.text}`, side, 'bad');
     }
   } else applyEffects(s, action.effects, side);
+  applyReaction(s, side, reaction);
   applyActionMedia(sc, s, action, side);
 }
 

@@ -352,10 +352,6 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-o_legal.webp` | 480×320 | 행동 카드 — 법률 검토 회의 (야당) | 사유마다 법 조문과 사실관계를 따져 소추 논리를 다듬는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_apology.webp` | 480×320 | 행동 카드 — 대통령에게 사과 건의 (여당) | 「유감 표명만으로도 소추 명분은 꺾인다」 — 대통령실에 건의한다. 지지층은 굴복으로 볼 수 있다. 직무가 정지되면 쓸 수 없다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-o_offramp.webp` | 480×320 | 행동 카드 — 「사과하면 거둔다」 조건 제시 (야당) | 출구를 열어 둔다. 중도는 반기지만 강경 지지층은 「흥정」이라 본다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-r_address.webp` | 480×320 | 행동 카드 — 대국민 호소 — 「다수의 횡포」 (여당) | 소추는 총선을 앞둔 다수의 힘자랑이라고 말한다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-r_debate.webp` | 480×320 | 행동 카드 — TV 토론 출연 (여당) | 상대 원내 지도부와 생방송 토론. 이기면 크고, 지면 크다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-o_address.webp` | 480×320 | 행동 카드 — 대국민 설명 — 「법 위반을 묻는 절차」 (야당) | 소추는 헌법이 정한 절차라고 조문을 들어 설명한다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-o_debate.webp` | 480×320 | 행동 카드 — TV 토론 출연 (야당) | 상대 원내 지도부와 생방송 토론. 이기면 크고, 지면 크다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_distance.webp` | 480×320 | 행동 카드 — 집회와 거리 두기 (여당) | 거리의 촛불에 고마워하되 당이 앞장서지는 않는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-o_distance.webp` | 480×320 | 행동 카드 — 장외 집회 자제 선언 (야당) | 「국회 일은 국회에서」 — 맞불 집회를 열지 않는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_rally.webp` | 480×320 | 행동 카드 — 집회 연단에 서기 (여당) | 지도부가 직접 집회 연단에 올라 「탄핵 반대」를 외친다. |
@@ -366,14 +362,12 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-o_ballot.webp` | 480×320 | 행동 카드 — 투표지 확인 지시 (야당) | 기표한 투표지를 서로 보여 주게 해 이탈을 막는다. 비밀투표 침해 — 절차 밖의 선택, 되돌릴 수 없다. (절차 밖 행동 — 위험·불안한 분위기, 붉은 경고 조명 대신 어두운 그림자) |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_apology.webp` | 480×320 | 행동 카드 — 대국민 사과 (여당) | 「선거법 위반 결정을 무겁게 받아들인다」고 고개를 숙인다. 소추 명분은 꺾이지만 지지층은 굴복으로 본다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_refuse.webp` | 480×320 | 행동 카드 — 사과 거부 — 「법 해석의 차이」 (여당) | 위반이 아니라 해석의 차이라고 맞선다. 지지층은 뭉치지만 소추 쪽에 명분을 준다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-p_address.webp` | 480×320 | 행동 카드 — 대국민 담화 (여당) | 국정 현안을 직접 설명한다. 직무가 정지되면 할 수 없다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_cabinet.webp` | 480×320 | 행동 카드 — 국무회의 주재 — 민생 점검 (여당) | 정쟁과 거리를 두고 민생 현안을 챙긴다. 직무가 정지되면 할 수 없다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_counsel.webp` | 480×320 | 행동 카드 — 대리인단 회의 (여당) | 직무 정지 중 할 수 있는 몇 안 되는 일 — 탄핵심판 변론 전략을 대리인단과 맞춘다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_restraint.webp` | 480×320 | 행동 카드 — 공개 일정 자제 (여당) | 직무 정지 중 관저에 머문다. 「조용한 대통령」은 중도를 얻지만 지지층은 답답해한다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-p_reshuffle.webp` | 480×320 | 행동 카드 — 국정 쇄신 — 내각 일부 교체 (여당) | 소추가 무산된 뒤, 「이겼다」 대신 쇄신을 말한다. 중도는 반기지만 측근들은 서운해한다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-l_whip.webp` | 480×320 | 행동 카드 — 소추 당론 확정 (야당) | 최고위원회에서 소추 찬성을 당론으로 못 박는다. 표는 모이지만 「밀어붙이기」 인상이 남는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-l_free.webp` | 480×320 | 행동 카드 — 자유 투표 허용 (야당) | 「양심에 맡기겠다」 — 중도는 반기지만 지지층은 흔들리고 표는 줄어든다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-l_press.webp` | 480×320 | 행동 카드 — 대표 기자회견 (야당) | 당의 입장을 대표가 직접 설명한다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-l_reform.webp` | 480×320 | 행동 카드 — 공천 혁신 — 심사 결과 발표 (야당) | 총선을 앞두고 물갈이 심사 결과를 차례로 내놓는다. 5일째부터, 하루 걸러. |
 | ⬜ | `src/assets/art/s04-impeachment/action-l_counsel.webp` | 480×320 | 행동 카드 — 소추위원 지원 회의 (야당) | 가결 뒤 — 법사위원장이 맡는 소추위원과 변론 전략을 맞춘다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-l_tent.webp` | 480×320 | 행동 카드 — 당사를 내놓고 천막으로 (야당) | 가결 뒤 역풍 속에 당사를 내놓고 천막에서 다시 시작한다. 중도는 눈여겨보지만 지지층은 「왜 우리가 사과하나」. |
@@ -381,14 +375,12 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_mediate.webp` | 480×320 | 행동 카드 — 여야 원로 중재 주선 (여당) | 양쪽 원로를 한자리에 모아 「표결 전 숨 고르기」를 제안한다. 지도부와 지지층은 총리가 나선다며 불편해한다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_ally.webp` | 480×320 | 행동 카드 — 바른길당 지도부 접촉 (여당) | 옛 동료들을 직접 찾아가 「표결만은 다시 생각해 달라」고 청한다. 하루를 거의 다 쓴다. 지지층은 굴신으로 본다. 바른길당과의 관계가 70 미만일 때. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_economy.webp` | 480×320 | 행동 카드 — 경제 상황 점검 회의 (여당) | 정쟁과 별개로 시장 불안을 다잡는다. 당에서는 「한가한 소리」라는 말이 나온다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-pm_press.webp` | 480×320 | 행동 카드 — 총리 담화 — 「국정은 멈추지 않는다」 (여당) | 정부가 흔들리지 않는다고 말한다. 여당 편을 든다는 비판도 있다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_neutral.webp` | 480×320 | 행동 카드 — 선거 중립 관리 지시 (여당) | 총선을 앞두고 공무원 선거 중립을 거듭 지시한다. 지지층은 섭섭해한다. 5일째부터. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_acting.webp` | 480×320 | 행동 카드 — 권한대행 — 첫 국무회의 (여당) | 직무 정지된 대통령을 대신해 국무회의를 연다. 절제된 권한 행사가 관건이다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_normal.webp` | 480×320 | 행동 카드 — 국정 정상화 회의 (여당) | 소추가 무산된 뒤 밀린 국정 현안을 챙긴다. 「아무 일 없었다는 듯」이라는 비판도 따른다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_yes.webp` | 480×320 | 행동 카드 — 당론: 소추 찬성 (야당) | 소추에 당의 이름을 건다. 바른길당 표 대부분이 찬성으로 간다. 가결 뒤 역풍은 우리 몫이 된다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_no.webp` | 480×320 | 행동 카드 — 당론: 소추 불참 (야당) | 「탄핵까지는 아니다」 — 의원총회를 열어 표결 불참을 설득한다. 소추 연대와 강경 지지층은 등을 돌리고, 당 안에서도 반발이 인다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_free.webp` | 480×320 | 행동 카드 — 당론 없이 자유 투표 (야당) | 의원 각자의 판단에 맡긴다. 중도는 반기지만 당은 갈라진다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-a_press.webp` | 480×320 | 행동 카드 — 대표 기자회견 (야당) | 작은 당의 목소리를 「양쪽 다 아니다」로 키운다. 강경 지지층은 줄타기라며 떠난다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_home.webp` | 480×320 | 행동 카드 — 텃밭 권역 순회 (야당) | 총선을 앞두고 우리 당이 강한 권역을 다진다. 「지역 정당」이라는 꼬리표가 짙어진다. 5일째부터. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_sorry.webp` | 480×320 | 행동 카드 — 표결 뒤 대국민 입장 발표 (야당) | 가결 뒤 역풍 속에서 「우리의 판단」을 설명한다. 중도는 귀를 열지만 강경파는 「왜 물러서나」. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_unite.webp` | 480×320 | 행동 카드 — 당 수습 — 갈라섬 막기 (야당) | 소추가 무산된 뒤 갈라진 의원들을 다시 묶는다. 바깥에서는 「집안싸움」으로 본다. |
@@ -410,7 +402,7 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-a_elders.webp` | 480×320 | 행동 카드 — 당 원로 의견 청취 (야당) | 옛 동지를 칠 것인지, 원로들의 말을 듣는다. 1장에만. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_visit.webp` | 480×320 | 행동 카드 — 새솔당 대표 예방 (여당) | 총리가 야당 대표를 찾아가 「국정만은 함께」를 청한다. 소추안이 살아 있을 때. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_meet.webp` | 480×320 | 행동 카드 — 새솔당 대표와 비공개 회동 (야당) | 소추의 조건을 직접 듣는다. 「야합」이라는 말도 따라온다. 소추안이 살아 있을 때. |
-| ⬜ | `src/assets/art/s04-impeachment/action-pm_eve.webp` | 480×320 | 행동 카드 — 표결 앞 담화 — 「결과를 존중한다」 (여당) | 정부는 표결 결과를 그대로 받겠다고 말한다. 여당은 서운하다. 발의된 뒤에. |
+| ⬜ | `src/assets/art/s04-impeachment/action-pm_eve.webp` | 480×320 | 행동 카드 — 표결 앞 국무위원 당부 — 「결과를 존중한다」 (여당) | 국무위원들에게 표결 결과를 그대로 받들라고 당부한다. 여당은 서운하다. 발의된 뒤에. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_eve.webp` | 480×320 | 행동 카드 — 표결 앞 의원총회 — 마지막 설득 (야당) | 당론이든 자유 투표든, 표결 전 마지막으로 의원들과 마주 앉는다. 발의된 뒤에. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_safety.webp` | 480×320 | 행동 카드 — 재난·치안 점검 현장 방문 (여당) | 선거 기간에도 정부가 할 일을 한다는 모습. 여당 행사로 비친다는 말도 있다. 3장(7~9일째)에. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_launch.webp` | 480×320 | 행동 카드 — 텃밭 후보 출정식 (야당) | 강한 권역 후보들과 함께 선다. 당은 뭉치지만 「지역 정당」 꼬리표도 짙어진다. 3장(7~9일째)에. |
@@ -426,6 +418,10 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-a_rank.webp` | 480×320 | 행동 카드 — 의원 개별 면담 — 표심 듣기 (야당) | 62명을 하나하나 만나 무엇을 원하는지 듣는다. 소추안이 살아 있을 때. |
 | ⬜ | `src/assets/art/s04-impeachment/action-pm_appeal.webp` | 480×320 | 행동 카드 — 「국정 공백만은 막자」 국회 호소 (여당) | 표결을 앞두고 국회에 국정 공백의 무게를 호소한다. 정부가 한쪽 편에 선다는 비판을 감수한다. 발의된 뒤에. |
 | ⬜ | `src/assets/art/s04-impeachment/action-a_terms.webp` | 480×320 | 행동 카드 — 소추 참여 조건 공개 (야당) | 우리 당이 무엇을 보고 표를 정할지 미리 밝힌다. 발의된 뒤에. |
+| ⬜ | `src/assets/art/s04-impeachment/action-r_comment.webp` | 480×320 | 행동 카드 — 대변인 논평 — 소추 반박 (여당) | 대변인이 오늘의 반박 논평을 낸다. 날 선 말은 지지층을 모으지만 중도는 등을 돌릴 수 있다. |
+| ⬜ | `src/assets/art/s04-impeachment/action-o_comment.webp` | 480×320 | 행동 카드 — 대변인 논평 — 책임 추궁 (야당) | 대변인이 오늘의 추궁 논평을 낸다. 날 선 말은 지지층을 모으지만 중도는 등을 돌릴 수 있다. |
+| ⬜ | `src/assets/art/s04-impeachment/action-r_policybrief.webp` | 480×320 | 행동 카드 — 정책 브리핑 — 민생 현안 (여당) | 정책위가 민생 현안 브리핑을 연다. 정쟁에서 한발 떨어진 말. |
+| ⬜ | `src/assets/art/s04-impeachment/action-o_policybrief.webp` | 480×320 | 행동 카드 — 정책 브리핑 — 민생 현안 (야당) | 정책위가 민생 현안 브리핑을 연다. 정쟁에서 한발 떨어진 말. |
 | ⬜ | `src/assets/art/s04-impeachment/talk-TR_ally.webp` | 512×512 | 면담 창·면담 요청 목록 초상 — 바른길당(#7B5EA7) 바른길당 중진 의원 (원형으로 잘림) | 바른길당(#7B5EA7) 바른길당 중진 의원의 상반신 초상. 「「표결만은 다시 생각해 달라」」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. 배지·넥타이 등 소품에만 정당 색. |
 | ⬜ | `src/assets/art/s04-impeachment/talk-TO_ally.webp` | 512×512 | 면담 창·면담 요청 목록 초상 — 바른길당(#7B5EA7) 바른길당 원내 지도부 (원형으로 잘림) | 바른길당(#7B5EA7) 바른길당 원내 지도부의 상반신 초상. 「「공동 발의, 끝까지 함께 갑니까」」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. 배지·넥타이 등 소품에만 정당 색. |
 | ⬜ | `src/assets/art/s04-impeachment/talk-TR_counsel.webp` | 512×512 | 면담 창·면담 요청 목록 초상 — 대리인단 대통령 대리인단 변호사 (원형으로 잘림) | 대리인단 대통령 대리인단 변호사의 상반신 초상. 「헌재 변론 전략」 건으로 마주 앉은 장면의 표정. 실존 인물을 닮지 않은 가상의 얼굴, 또는 얼굴이 드러나지 않는 구도. 정당 색 없이 중립 톤. |
@@ -442,6 +438,10 @@
 | ⬜ | `src/assets/art/s04-impeachment/surprise-X_defect.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 내분 · 바른길당 의원 탈당 조짐 | 「바른길당 의원 탈당 조짐」 속보 장면. 바른길당 의원 몇이 탈당을 저울질한다는 보도다. 받아들이면 표가 움직이지만 「의원 빼 가기」라는 말을 듣는다.… 인물은 실루엣·뒷모습, 긴박한 조명. |
 | ⬜ | `src/assets/art/s04-impeachment/surprise-X_gaffe.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 여론 · 유세장 막말 — 양쪽에서 터졌다 | 「유세장 막말 — 양쪽에서 터졌다」 속보 장면. 총선 유세장에서 양당 후보의 막말이 하루에 함께 터졌다. 먼저 사과하는 쪽이 점수를 딸 수도, 약해 보일 수도 있다.… 인물은 실루엣·뒷모습, 긴박한 조명. |
 | ⬜ | `src/assets/art/s04-impeachment/surprise-X_court.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 사법 · 헌재, 양측에 추가 자료 요청 | 「헌재, 양측에 추가 자료 요청」 속보 장면. 헌법재판소가 양측에 추가 자료를 요청했다. 「결정이 늦어진다」 「한쪽이 불리하다」는 해석이 돈다. 해석은 헌재 판단에 아무 영… 인물은 실루엣·뒷모습, 긴박한 조명. |
+| ⬜ | `src/assets/art/s04-impeachment/surprise-Q_address.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 생중계 · 대국민 메시지 요청 | 「대국민 메시지 요청」 속보 장면. 방송사들이 오늘 저녁 생중계로 여권의 대국민 메시지를 내 달라고 요청해 왔습니다. 무슨 말을 하시겠습니까?… 인물은 실루엣·뒷모습, 긴박한 조명. |
+| ⬜ | `src/assets/art/s04-impeachment/surprise-Q_interview.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 방송 · 방송 인터뷰 요청 | 「방송 인터뷰 요청」 속보 장면. 저녁 뉴스가 단독 인터뷰를 요청했습니다. 질문은 탄핵 정국과 민생입니다.… 인물은 실루엣·뒷모습, 긴박한 조명. |
+| ⬜ | `src/assets/art/s04-impeachment/surprise-Q_debate.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 방송 · 방송 토론 출연 요청 | 「방송 토론 출연 요청」 속보 장면. 공영방송 심야 토론이 양측 대표 토론자를 부릅니다. 상대도 나옵니다.… 인물은 실루엣·뒷모습, 긴박한 조명. |
+| ⬜ | `src/assets/art/s04-impeachment/surprise-Q_press.webp` | 1200×675 | 돌발 이벤트 창 맨 위 — 기자단 · 기자간담회 요청 | 「기자간담회 요청」 속보 장면. 출입기자단이 간담회를 요청했습니다. 비보도 전제지만 말은 퍼지기 마련입니다.… 인물은 실루엣·뒷모습, 긴박한 조명. |
 | ⬜ | `src/assets/art/s04-impeachment/member-m_o1.webp` | 512×512 | 의원 명부·찾아가기 창 초상 — 새솔당 3선 의원 (국방위) (원형으로 잘림) | 새솔당(#D98E04) 3선 국회의원의 상반신 초상. 이 인물의 한마디: "부산·경남에서 탄핵은 「역풍」이라는 말부터 나옵니다." — 그 말투가 느껴지는 표정. 실존 인물을 닮지 않은 가상의 얼굴. 배지·넥타이 등 소품에만 정당 색. |
 | ⬜ | `src/assets/art/s04-impeachment/member-m_o2.webp` | 512×512 | 의원 명부·찾아가기 창 초상 — 새솔당 초선 의원 (법사위) (원형으로 잘림) | 새솔당(#D98E04) 초선 국회의원의 상반신 초상. 이 인물의 한마디: "헌재가 판단할 수 있는 사유인지, 법사위원으로서 묻고 싶습니다." — 그 말투가 느껴지는 표정. 실존 인물을 닮지 않은 가상의 얼굴. 배지·넥타이 등 소품에만 정당 색. |
 | ⬜ | `src/assets/art/s04-impeachment/member-m_o3.webp` | 512×512 | 의원 명부·찾아가기 창 초상 — 새솔당 2선 의원 (행안위) (원형으로 잘림) | 새솔당(#D98E04) 2선 국회의원의 상반신 초상. 이 인물의 한마디: "지역에선 「대통령을 끌어내린다」로만 들립니다." — 그 말투가 느껴지는 표정. 실존 인물을 닮지 않은 가상의 얼굴. 배지·넥타이 등 소품에만 정당 색. |

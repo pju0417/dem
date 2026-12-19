@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { actionLock, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { actionLock, actorParty, moodOf, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -80,6 +80,8 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
   if (a.spawnIssue) chips.push({ label: `상대에게 이슈: ${issueById(sc, a.spawnIssue)?.title ?? ''}`, good: true });
   if (a.covert) chips.push({ label: `발각 위험 ${Math.round(a.covert.risk * 100)}%/일`, good: false });
   if (a.backfire) chips.push({ label: '역풍 가능', good: false });
+  const tc = toneChip(sc, s, a.side, a.tone, actorParty(sc, a.side, a.roles));
+  if (tc) chips.unshift(tc);
   const used = s?.usedCount?.[a.id] ?? 0;
   if (used > 0) chips.push({ label: `되풀이 ${used + 1}번째 — 효과 줄어듦`, good: false });
   // 되풀이 제한 — 걸리지 않았을 때만 미리 알려 준다(걸렸으면 카드 머리에 「n일째부터 다시」)
@@ -89,6 +91,26 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
     if (a.cooldown) chips.push({ label: a.cooldown === 1 ? '하루 걸러 한 번' : `${a.cooldown + 1}일에 한 번`, good: false });
   }
   return chips;
+}
+
+/** 말의 결 칩 — 지금 여론이 이 말을 반기는지 (시나리오 publicMood가 있을 때만) */
+export function toneChip(sc: Scenario, s: GameState | undefined, side: Side, tone: string | undefined, party?: PartyRole): Chip | undefined {
+  if (!sc.publicMood || !tone) return undefined;
+  const name = `「${toneLabel(sc, tone)}」의 말`;
+  if (!s) return { label: name, good: true };
+  const v = verdictOf(sc, s, side, tone, party ?? side);
+  if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다`, good: true };
+  if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다`, good: false };
+  if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상`, good: false };
+  return { label: `${name} — 무난`, good: true };
+}
+
+/** 지금 여론의 분위기 한 줄 */
+export function moodLine(sc: Scenario, s: GameState, side: Side, party?: PartyRole): string | undefined {
+  const m = sc.publicMood ? moodOf(sc, s, side, party ?? side) : undefined;
+  if (!m) return undefined;
+  const t = (xs: string[]) => xs.map((x) => `「${toneLabel(sc, x)}」`).join('·');
+  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}`;
 }
 
 /** 플레이어 관점의 핵심 수치 스냅샷 (중요한 순서대로) */
@@ -194,7 +216,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     if (s.clock.now >= dayEnd(sc, s)) return [{ text: `${hhmm(s.clock.now)} — 밤샘 중입니다. 더 일할수록 내일 늦게 시작해요. 「오늘 일 마치기」로 하루를 닫으세요.`, tone: 'done' }];
   } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
   const live = s.director?.live ? sc.surprises?.find((x) => x.id === s.director!.live!.id) : undefined;
-  if (live) out.push({ text: `⚡ 돌발 「${live.title}」 — ${hhmm(s.director!.live!.deadline)}까지 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
+  if (live) out.push({ text: `${live.request ? '📨 요청' : '⚡ 돌발'} 「${live.title}」 — ${sc.clock ? `${hhmm(s.director!.live!.deadline)}까지` : '오늘 안에'} 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
   const hot = (s.scandals ?? []).find((x) => x.target === me && x.stage !== 'done' && x.stage !== 'tip' && !x.picks[me] && !x.covered);
   if (hot) out.push({ text: `🕵 우리 쪽 의혹이 ${x2(hot.stage)} 단계입니다 — 상황 칸의 의혹 카드에서 사실 확인 후 대응하세요. 침묵하면 사실일 때 더 크게 다칩니다.`, tone: 'urgent' });
   if (sc.committee && !sessionClosed(s)) {

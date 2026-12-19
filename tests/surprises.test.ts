@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { playerCanUse, reduce, type GameState, type Scenario } from '../src/engine';
+import { answerEffects, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
@@ -36,7 +36,7 @@ describe.each(withSurprises.map((x) => ({ x, label: `${x.id}${x.mode ? `[${x.mod
     for (const c of cards) {
       expect(c.choices.ruling.length).toBe(c.choices.opposition.length);
       expect(c.choices.ruling.length).toBeGreaterThanOrEqual(2);
-      expect(c.choices.ruling.length).toBeLessThanOrEqual(3);
+      expect(c.choices.ruling.length).toBeLessThanOrEqual(c.request ? 4 : 3); // 요청은 결이 다른 말 셋 + 사양
       expect(c.choices.ruling[c.silence.ruling]).toBeDefined();
       expect(c.choices.opposition[c.silence.opposition]).toBeDefined();
       expect(c.body.ruling && c.body.opposition).toBeTruthy();
@@ -226,5 +226,71 @@ describe('돌발 — AP 모드(S04 탄핵 정국)', () => {
       }
     }
     expect(fired).toBeGreaterThan(10);
+  });
+});
+
+describe('여론의 결·요청 (S04)', () => {
+  const s4 = getScenario('s04-impeachment');
+  const pm = s4.publicMood!;
+  const play = (seed: number, role = 'r_floor') => toStrategy(createGame(s4, s4.roles!.find((r) => r.id === role)!.side, seed, { role }), s4);
+
+  it('말의 결은 모두 정의돼 있고, 요청은 양 진영이 같은 결의 말을 고른다', () => {
+    const tones = [
+      ...s4.actions.map((a) => a.tone),
+      ...s4.surprises!.flatMap((c) => [...c.choices.ruling, ...c.choices.opposition].map((x) => x.tone)),
+    ].filter((t): t is string => !!t);
+    for (const t of tones) expect(pm.tones[t], t).toBeDefined();
+    for (const m of pm.moods) for (const t of [...m.wants, ...m.dislikes]) expect(pm.tones[t], `${m.id}:${t}`).toBeDefined();
+    expect(pm.moods[pm.moods.length - 1].when).toBeUndefined();
+    const reqs = s4.surprises!.filter((c) => c.request);
+    expect(reqs.length).toBeGreaterThanOrEqual(3);
+    for (const c of reqs) expect(c.choices.ruling.map((x) => x.tone)).toEqual(c.choices.opposition.map((x) => x.tone));
+  });
+
+  it('담화·기자회견·방송 토론은 고르는 카드가 아니라 요청으로 온다', () => {
+    expect(s4.actions.some((a) => /담화|기자회견|토론 출연/.test(a.label))).toBe(false);
+    let reqs = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = play(seed);
+      for (let d = 0; d < 9 && s.phase !== 'ended'; d++) {
+        const c = liveSurprise(s4, s);
+        if (c?.request) reqs++;
+        s = toStrategy(reduce(s4, reduce(s4, s, { type: 'endStrategy' }), { type: 'nextDay' }), s4);
+      }
+      // 요청은 돌발 목록(seen)에 남지 않는다 — 같은 요청이 다시 올 수 있다
+      expect(s.director!.seen.every((id) => !s4.surprises!.find((x) => x.id === id)!.request)).toBe(true);
+    }
+    expect(reqs).toBeGreaterThan(20);
+  });
+
+  it('여론이 반기는 말은 통하고, 꺼리는 말은 반감, 곧바로 같은 말을 되풀이하면 식상', () => {
+    const s = play(5);
+    const mood = moodOf(s4, s, 'ruling')!;
+    const want = mood.wants[0];
+    expect(verdictOf(s4, s, 'ruling', want)).toBe('fit');
+    if (mood.dislikes[0]) expect(verdictOf(s4, s, 'ruling', mood.dislikes[0])).toBe('miss');
+    const again = { ...s, lastTone: { ruling: { tone: want, day: s.day } } };
+    expect(verdictOf(s4, again, 'ruling', want)).toBe('stale');
+    // 같은 카드라도 말을 바꾸면 식상하지 않다
+    const other = Object.keys(pm.tones).find((t) => t !== want)!;
+    expect(verdictOf(s4, again, 'ruling', other)).not.toBe('stale');
+  });
+
+  it('반응은 기록에 남고 게이지가 움직인다 — 양 진영 같은 크기', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      const s = play(7, side === 'ruling' ? 'r_floor' : 'o_floor');
+      const tone = moodOf(s4, s, side)!.wants[0];
+      const r = planReaction(s4, s, side, tone)!;
+      expect(r.good).toBe(true);
+      expect(r.effects.map((e) => `${e.path}:${e.delta}`)).toEqual(pm.fit.map((e) => `${e.path}:${e.delta}`));
+    }
+  });
+
+  it('바른길당 대표가 받은 요청의 답과 반응은 바른길당 게이지에 붙는다', () => {
+    const req = s4.surprises!.find((c) => c.request)!;
+    const s = play(9, 'a_leader');
+    const ch = req.choices.opposition.find((x) => x.tone)!;
+    expect(answerEffects(s4, s, req, ch).every((e) => !e.path.startsWith('self.'))).toBe(true);
+    expect(reactionEffects(s4, s, 'opposition', moodOf(s4, s, 'opposition', 'ally')!.wants[0], 'ally').every((e) => e.path.startsWith('ally.'))).toBe(true);
   });
 });

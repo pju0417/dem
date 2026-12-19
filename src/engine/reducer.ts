@@ -13,12 +13,13 @@ import { billById, canUse, log, performAction } from './actions';
 import { aiPickChoice, committeeMoves, oppositionAiTurn, rulingAiTurn, teammateTurn as runTeammate } from './ai';
 import { finalize, resolveChallenges } from './endings';
 import { canRespond, drawIssues, eveningMedia, respondIssue } from './media';
-import { playerHandlesMedia, playerRole, roleAllows, roleById, teammateAllows } from './roles';
+import { playerHandlesMedia, playerParty, playerRole, roleAllows, roleById, teammateAllows } from './roles';
 import { availableTalks, followPath, runTalk } from './talks';
 import { chooseMeeting, openMeeting } from './meetings';
 import { apPerDay, atChapterBreak, chooseTransition, closeChapter, currentChapter, floorSlots, initChapters, inWindow, scoreChapter, eventChoices } from './chapters';
 import { actionCost, attend, canAttend, canBook, canSpend, closeClock, issueCost, slotsFor, spend, startClock, talkCost, talkSlot, hhmm } from './clock';
 import { advanceScandals, aiScandals, eveningScandals, finalScandals, initScandals, playerScandal } from './scandals';
+import { applyReaction, planReaction } from './reaction';
 import { answerSurprise, closeSurprise, coolDown, initDirector, planSurprise, tickSurprise } from './surprises';
 import { expirePromises, initMembers, keepPromise, startMembersDay, visit } from './members';
 import { nightAct, nightActionById, nightCanAct, nightChoose, nightWait, startNight } from './night';
@@ -375,14 +376,18 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       const choice = mine[cmd.index];
       if (!choice) return prev;
       s.dayStart = snapshot(s);
+      const mineR = planReaction(sc, s, player, choice.tone, playerParty(sc, s));
       applyEffects(s, choice.effects, player);
       log(s, `[${ev.title}] ${choice.label}`, player);
+      applyReaction(s, player, mineR);
       const ai = otherSide(player);
       const theirs = ev.choices[ai];
       if (theirs?.length) {
         const pick = theirs[aiPickChoice(theirs)];
+        const r = planReaction(sc, s, ai, pick.tone);
         applyEffects(s, pick.effects, ai);
         log(s, `[${ev.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
+        applyReaction(s, ai, r);
       }
       s.currentEventId = undefined;
       maybeBeginStrategy(sc, s, rng);
