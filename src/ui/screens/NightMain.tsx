@@ -316,13 +316,16 @@ function ActionCard({ a, odds, color, onPick, chips }: { a: NightAction; odds: n
   const risky = a.odds !== undefined;
   const o = oddsLabel(odds);
   return (
+    // 자리 이동(layout) 애니메이션은 쓰지 않는다 — 카드 목록이 바뀔 때 옛 자리에서 미끄러져 와 서로 겹쳐 보였다.
+    // 새 카드는 제자리에서 흐려졌다 나타나기만 한다. 떠오르는 효과는 CSS transform과 부딪히지 않게 motion으로.
     <motion.button
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
+      whileHover={{ y: -2 }}
       data-action={a.id}
       onClick={onPick}
-      className={`panel flex min-h-24 flex-col gap-1 p-4 text-left transition hover:-translate-y-0.5 ${a.outOfProcedure ? 'border-bad/50' : ''}`}
+      className={`panel flex min-h-24 flex-col gap-1 p-4 text-left transition-colors ${a.outOfProcedure ? 'border-bad/50' : ''}`}
       style={a.outOfProcedure ? { background: 'linear-gradient(180deg, rgb(224 87 107 / 0.12), transparent)' } : { boxShadow: `inset 3px 0 0 ${color}` }}
     >
       <div className="flex items-start justify-between gap-2">
