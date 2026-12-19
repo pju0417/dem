@@ -1279,6 +1279,8 @@ export interface NightTrack {
   unit?: string;
   /** 기록 한 줄에 쓸 짧은 이름 (예: 국민 반응 — 여론 +5) */
   short?: string;
+  /** 이 값(from)을 넘어 늘어나는 몫은 scale배만 — 현실적인 상한(예: 당사에 남은 여당 의원) */
+  softCap?: { from: number; scale: number };
   /** 높을수록 플레이어에게 나쁜 트랙 */
   bad?: boolean;
   /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */

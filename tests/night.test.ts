@@ -148,6 +148,25 @@ describe('시계 모드 — 흐름', () => {
     expect(o.night!.beatsSeen.includes('b_speaker_open') || o.flags.votePassed).toBe(true);
   });
 
+  it('여당 의원은 24명을 넘으면 잘 늘지 않고, 계엄군이 90에 닿으면 보좌진이 문을 막는 장면이 온다', () => {
+    expect(cfg.tracks.find((t) => t.id === 'rulingIn')!.softCap).toEqual({ from: 24, scale: 0.25 });
+    let s = structuredClone(answer(start('ruling')));
+    s.night!.place = 'chamber';
+    s.night!.tracks.rulingIn = 22;
+    const whip = cfg.actions.find((a) => a.id === 'whip_r')!;
+    const i = whip.options!.findIndex((o) => o.effects.some((e) => e.path === 'night.tracks.rulingIn' && e.delta === 6));
+    s = reduce(sc, s, { type: 'nightAct', actionId: 'whip_r', option: i });
+    expect([22, 25]).toContain(Math.round(s.night!.tracks.rulingIn)); // 실패면 그대로, 성공이면 22 + 2 + 4×0.25
+    for (const side of ['opposition', 'ruling'] as const) {
+      let t = structuredClone(answer(start(side)));
+      t.night!.tracks.troops = 89.5;
+      t.night!.clock = minuteOf(cfg, '00:40');
+      t.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= t.night!.clock).map((b) => b.id);
+      t = reduce(sc, t, { type: 'nightWait' });
+      expect(t.night!.pending).toContain('b_aides');
+    }
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);
@@ -175,7 +194,7 @@ describe('시계 모드 — 끝', () => {
     let s = structuredClone(answer(start('ruling')));
     s.night!.tracks.troops = 99.9;
     s.night!.clock = minuteOf(cfg, '00:40');
-    s.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= s.night!.clock).map((b) => b.id);
+    s.night!.beatsSeen = cfg.beats.filter((b) => b.at && minuteOf(cfg, b.at) <= s.night!.clock).map((b) => b.id).concat('b_aides');
     s = reduce(sc, s, { type: 'nightWait' });
     expect(s.night!.result).toBe('sealed');
     expect(s.ending!.endingId).toBe('n_sealed');

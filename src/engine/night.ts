@@ -31,8 +31,18 @@ function nlog(s: GameState, text: string, side?: Side, tone: 'good' | 'bad' | 'n
   s.log.push({ day: s.day, at: s.night!.clock, side, text, tone });
 }
 
-function clampTracks(cfg: NightConfig, n: NightState) {
-  for (const t of cfg.tracks) n.tracks[t.id] = Math.max(0, Math.min(t.max, n.tracks[t.id] ?? 0));
+/** 0–max로 자르고, before가 있으면 softCap 위로 늘어난 몫을 줄인다 */
+function clampTracks(cfg: NightConfig, n: NightState, before?: Record<string, number>) {
+  for (const t of cfg.tracks) {
+    let v = n.tracks[t.id] ?? 0;
+    const b = before?.[t.id];
+    if (t.softCap && b !== undefined && v > b && v > t.softCap.from) {
+      const gain = v - b;
+      const free = Math.min(gain, Math.max(0, t.softCap.from - b));
+      v = b + free + (gain - free) * t.softCap.scale;
+    }
+    n.tracks[t.id] = Math.max(0, Math.min(t.max, v));
+  }
 }
 
 /** 국민 반응을 볼 트랙 값들 — 말하기 전에 찍어 두고, 말한 뒤 차이를 기록한다 */
@@ -106,8 +116,9 @@ function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
   const n = s.night!;
   n.beatsSeen.push(b.id);
   s.flags[`seen_${b.id}`] = true;
+  const before = { ...n.tracks };
   applyEffects(s, b.effects, s.playerSide);
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, before);
   nlog(s, `${b.breaking ? '[속보] ' : ''}${b.title}`, undefined, b.breaking ? 'bad' : 'neutral');
   if (beatChoices(b, s).length) {
     n.pending.push(b.id);
@@ -120,6 +131,7 @@ function fireBeat(sc: Scenario, s: GameState, b: NightBeat): boolean {
 function flowMinute(cfg: NightConfig, s: GameState) {
   const n = s.night!;
   const delta: Record<string, number> = {};
+  const before = { ...n.tracks };
   for (const f of cfg.flows) {
     if (!whoOk(f, s)) continue;
     if (f.from && n.clock < minuteOf(cfg, f.from)) continue;
@@ -131,7 +143,7 @@ function flowMinute(cfg: NightConfig, s: GameState) {
     delta[f.track] = (delta[f.track] ?? 0) + rate;
   }
   for (const [k, v] of Object.entries(delta)) n.tracks[k] = (n.tracks[k] ?? 0) + v;
-  clampTracks(cfg, n);
+  clampTracks(cfg, n, before);
 }
 
 export const presentOf = (cfg: NightConfig, n: NightState) => cfg.vote.present.reduce((sum, id) => sum + Math.floor(n.tracks[id] ?? 0), 0);
@@ -310,6 +322,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   (n.lastAt ??= {})[a.id] = n.clock;
   const src = opt ?? a;
   const before = snapReaction(sc.night!, n);
+  const was = { ...n.tracks };
   const ok = rng.chance(nightOdds(src, n));
   const head = opt ? `${opt.label} — ` : '';
   if (ok) {
@@ -322,7 +335,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
     nlog(s, `${head}${src.failText ?? `${opt?.label ?? a.label} — 뜻대로 되지 않았다`}`, s.playerSide, 'bad');
   }
   if (a.outOfProcedure) s.flags.crossedLine = true;
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, was);
   logReaction(sc.night!, s, before);
   advance(sc, s, a.minutes);
   finishIfOver(sc, s);
@@ -349,9 +362,10 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   n.pending.shift();
   s.flags[`beat_${b.id}`] = index;
   const before = snapReaction(sc.night!, n);
+  const was = { ...n.tracks };
   applyEffects(s, c.effects, s.playerSide);
   if (c.outOfProcedure) s.flags.crossedLine = true;
-  clampTracks(sc.night!, n);
+  clampTracks(sc.night!, n, was);
   nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
   logReaction(sc.night!, s, before);
   if (!n.pending.length) advance(sc, s, c.minutes ?? 0);

@@ -105,7 +105,11 @@
       "start": 0,
       "max": 108,
       "unit": "명",
-      "desc": "대통령 소속 여당 의원 가운데 본회의장에 들어온 의원"
+      "desc": "대통령 소속 여당 의원 가운데 본회의장에 들어온 의원. 지도부의 엇갈린 지시로 많은 의원이 당사에 남아, 20명대를 넘기기는 점점 어렵다",
+      "softCap": {
+        "from": 24,
+        "scale": 0.25
+      }
     },
     {
       "id": "troops",
@@ -3121,6 +3125,258 @@
         "r_mp",
         "o_mp"
       ]
+    },
+    {
+      "id": "b_aides",
+      "breaking": true,
+      "roles": [
+        "r_mp",
+        "o_mp",
+        "c_citizen"
+      ],
+      "when": [
+        {
+          "path": "night.tracks.troops",
+          "op": ">=",
+          "value": 90
+        },
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "title": "보좌진이 문을 막는다",
+      "body": {
+        "o_mp": "본회의장 앞 복도. 보좌진과 당직자들이 소파와 책상을 쌓고, 소화기를 들고 문 앞에 섰다. '의원님은 안에 계십시오. 문은 저희가 막겠습니다.'",
+        "r_mp": "본회의장 앞 복도. 어느 당 보좌진인지 가릴 것 없이 사람들이 집기를 쌓고 소화기를 들었다. 누군가 외친다. '안에서 표결만 해 주십시오!'",
+        "c_citizen": "본청 안에서 소식이 들려온다. 보좌진과 당직자들이 집기를 쌓고 소화기를 뿌리며 계엄군의 진입을 막고 있다고. 밖의 시민들이 함성을 지른다."
+      },
+      "effects": [],
+      "choices": {
+        "o_mp": [
+          {
+            "label": "자리를 지킨다 — 지금은 숫자가 먼저",
+            "reply": "의석에 앉아 문 쪽을 바라봤다",
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.procedure",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "문 앞으로 가서 함께 막는다",
+            "reply": "소파 한쪽을 붙잡았다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -11
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "의장석으로 가 표결을 재촉한다",
+            "reply": "'문이 버티는 동안 표결해야 합니다'",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.procedure",
+                "delta": 6
+              }
+            ]
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "자리를 지킨다 — 지금은 숫자가 먼저",
+            "reply": "의석에 앉아 문 쪽을 바라봤다",
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.procedure",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "문 앞으로 가서 함께 막는다",
+            "reply": "소파 한쪽을 붙잡았다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -11
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ]
+          },
+          {
+            "label": "의장석으로 가 표결을 재촉한다",
+            "reply": "'문이 버티는 동안 표결해야 합니다'",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.procedure",
+                "delta": 6
+              }
+            ]
+          }
+        ],
+        "c_citizen": [
+          {
+            "label": "본청 앞에서 함성으로 힘을 보탠다",
+            "reply": "함성이 본청 벽에 부딪혀 울렸다",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 4
+              }
+            ]
+          },
+          {
+            "label": "물과 수건을 안으로 들여보낸다",
+            "reply": "창문 틈으로 생수 상자가 넘어갔다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ]
+          },
+          {
+            "label": "이 장면을 생중계로 알린다",
+            "reply": "분말 가루 속의 문이 화면에 떴다",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.voice",
+                "delta": 3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b_k_aides",
+      "breaking": true,
+      "roles": [
+        "k_cmd"
+      ],
+      "when": [
+        {
+          "path": "night.tracks.troops",
+          "op": ">=",
+          "value": 90
+        },
+        {
+          "path": "flags.votePassed",
+          "op": "!=",
+          "value": true
+        }
+      ],
+      "title": "보좌진이 문을 막는다",
+      "body": {
+        "k_cmd": "본회의장 앞 복도. 사람들이 집기를 쌓고 소화기를 뿌린다. 분말 가루 속에서 부하들이 당신을 돌아본다. 무전기에서는 '빨리 들어가라'는 말이 반복된다."
+      },
+      "effects": [
+        {
+          "path": "night.tracks.troops",
+          "delta": -6
+        }
+      ],
+      "choices": {
+        "k_cmd": [
+          {
+            "label": "부하들을 멈춰 세운다",
+            "reply": "'멈춰. 더 밀지 마.'",
+            "minutes": 3,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": -6
+              },
+              {
+                "path": "night.tracks.pace",
+                "delta": -8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 5
+              }
+            ]
+          },
+          {
+            "label": "다른 출입구를 찾아보라고 한다",
+            "reply": "부하 몇 명이 복도 끝으로 갔다",
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.pace",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ]
+          },
+          {
+            "label": "⚠ 밀어붙이라고 지시한다",
+            "reply": "고성과 몸싸움이 이어졌다",
+            "outOfProcedure": true,
+            "minutes": 5,
+            "effects": [
+              {
+                "path": "night.tracks.troops",
+                "delta": 12
+              },
+              {
+                "path": "night.tracks.pace",
+                "delta": 10
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -35
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "actions": [
