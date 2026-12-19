@@ -1608,7 +1608,6 @@
     "gamma": 1.6,
     "caseSwing": {
       "passed": 0.08,
-      "lapsed": -0.03,
       "relief": [
         {
           "when": [
