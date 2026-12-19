@@ -42,7 +42,7 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side, party: Par
     }
   }
   // 야당은 의석 열세를 감안해 만점 기준을 낮춰 둔다(기본 60%, 시나리오가 정함)
-  const denom = side === 'ruling' ? total : total * (sc.oppositionPar ?? 0.6);
+  const denom = side === 'ruling' ? total * (sc.rulingPar ?? 1) : total * (sc.oppositionPar ?? 0.6);
   return Math.round(Math.min(100, (got / Math.max(1, denom)) * 100));
 }
 

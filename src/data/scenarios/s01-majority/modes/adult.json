@@ -8463,6 +8463,7 @@
       "power": 2
     },
     "oppositionPar": 0.8,
+    "rulingPar": 1.15,
     "hearing": {
       "decider": "r_president",
       "nominateDay": 8,

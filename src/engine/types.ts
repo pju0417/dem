@@ -485,6 +485,8 @@ export interface Scenario {
   softFloor?: { from: number; power?: number };
   /** 야당 성과 만점 기준(법안 무게 합 대비). 의석 열세를 감안한 값, 기본 0.6 */
   oppositionPar?: number;
+  /** 여당 성과 만점 기준(법안 무게 합 대비), 기본 1. 1보다 크면 법안을 다 통과시켜야 만점에 가깝다 */
+  rulingPar?: number;
   /** 예산 정국 (시간 모드 필요) */
   budget?: BudgetConfig;
   hearing?: HearingConfig;
