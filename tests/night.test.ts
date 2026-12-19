@@ -52,23 +52,28 @@ describe('시계 모드 — 흐름', () => {
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'resolution' })).toBe(s);
   });
 
-  it('같은 카드는 잇달아 못 쓴다 — cooldown 동안 「다시 쓸 시각」으로만 보인다', () => {
-    let s = answer(start('opposition'));
-    expect(s.night!.place).toBe('road');
-    s = answer(reduce(sc, s, { type: 'nightAct', actionId: 'calm_crowd' }));
-    const used = s.night!.clock;
-    expect(nightActions(sc, s).map((a) => a.id)).not.toContain('calm_crowd');
-    expect(reduce(sc, s, { type: 'nightAct', actionId: 'calm_crowd' })).toBe(s);
-    const cooling = nightCooling(sc, s).find((c) => c.action.id === 'calm_crowd');
-    expect(cooling?.at).toBe(used - 8 + 15);
-    while (s.night!.clock < cooling!.at && s.phase !== 'ended') s = answer(reduce(sc, s, { type: 'nightWait' }));
-    if (s.night!.place === 'road' && s.phase !== 'ended') expect(nightActions(sc, s).map((a) => a.id)).toContain('calm_crowd');
+  it('다시 쓰기 간격(cooldown)을 준 카드는 그동안 「다시 쓸 시각」으로만 보인다', () => {
+    // S06 데이터는 간격을 쓰지 않는다(되풀이는 고를 거리·fade로) — 엔진 장치만 검사
+    const sc2 = { ...sc, night: { ...cfg, actions: cfg.actions.map((a) => (a.id === 'call_staff' ? { ...a, limit: undefined, cooldown: 15 } : a)) } };
+    let s = answer(createGame(sc2, 'opposition', 1, { role: 'o_mp' }));
+    s = answer(reduce(sc2, s, { type: 'nightAct', actionId: 'call_staff' }));
+    expect(nightActions(sc2, s).map((a) => a.id)).not.toContain('call_staff');
+    expect(reduce(sc2, s, { type: 'nightAct', actionId: 'call_staff' })).toBe(s);
+    const cooling = nightCooling(sc2, s).find((c) => c.action.id === 'call_staff')!;
+    expect(cooling.at).toBeGreaterThan(s.night!.clock);
+    while (s.night!.clock < cooling.at && s.phase !== 'ended') s = answer(reduce(sc2, s, { type: 'nightWait' }));
+    if (['home', 'road'].includes(s.night!.place)) expect(nightActions(sc2, s).map((a) => a.id)).toContain('call_staff');
+  });
+
+  it('담화·인터뷰는 고르는 카드가 아니라 요청으로 온다', () => {
+    expect(cfg.actions.find((a) => a.id === 'calm_crowd' || a.id === 'm_statement')).toBeUndefined();
+    for (const id of ['b_mic', 'b_interview', 'b_c_interview', 'b_m_interview']) expect(cfg.beats.find((b) => b.id === id), id).toBeTruthy();
   });
 
   it('SNS는 되풀이해도 되지만, 올리는 글에 따라 반응이 다르고 같은 글은 반응이 줄어든다', () => {
     let s = answer(start('opposition'));
     expect(s.night!.place).toBe('road');
-    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert' })).toBe(s); // 무엇을 올릴지 골라야 한다
+    expect(reduce(sc, s, { type: 'nightAct', actionId: 'sns_alert', option: 9 })).toBe(s); // 없는 글은 못 올린다
     const crowd = (x: GameState) => x.night!.tracks.crowd;
     const conduct = (x: GameState) => x.night!.tracks.conduct;
     // 사실대로 두 번 — 두 번째는 반응이 절반

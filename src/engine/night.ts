@@ -259,7 +259,8 @@ function finishIfOver(sc: Scenario, s: GameState) {
 
 export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, option?: number) {
   const n = s.night!;
-  const opt = a.options ? a.options[option ?? -1] : undefined;
+  // 고를 거리를 안 고르면 첫 번째 (AI·테스트용 기본값)
+  const opt = a.options ? a.options[option ?? 0] : undefined;
   if (a.options && !opt) return false;
   const k = opt ? optionScale(a, option!, n) : 1;
   n.used[a.id] = (n.used[a.id] ?? 0) + 1;

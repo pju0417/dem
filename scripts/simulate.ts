@@ -449,9 +449,10 @@ function playNight(sc: Scenario, side: Side, policy: Policy, seed: number, role?
       const a = acts[Math.floor(rng.next() * acts.length)];
       s = !acts.length || rng.chance(0.15) ? reduce(sc, s, { type: 'nightWait' }) : reduce(sc, s, { type: 'nightAct', actionId: a.id, option: a.options ? Math.floor(rng.next() * a.options.length) : undefined });
     } else {
-      const a = acts.sort((x, y) => rank(x.id) - rank(y.id))[0];
-      // 고를 거리는 사실대로(0) → 호소(1) 순으로 — 선을 넘지 않는 플레이
-      const opt = a?.options ? (optionScale(a, 0, s.night!) < 1 ? 1 : 0) : undefined;
+      // 고를 거리가 있는 카드는 아직 덜 쓴 글(반응 배율이 가장 큰 것)로, 다 시들었으면(배율 < 0.5) 건너뛴다
+      const best = (x: (typeof acts)[number]) => (x.options ? Math.max(...x.options.map((_, i) => optionScale(x, i, s.night!))) : 1);
+      const a = acts.filter((x) => best(x) >= 0.5).sort((x, y) => rank(x.id) - rank(y.id))[0];
+      const opt = a?.options ? a.options.map((_, i) => i).sort((i, j) => optionScale(a, j, s.night!) - optionScale(a, i, s.night!))[0] : undefined;
       s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id, option: opt }) : reduce(sc, s, { type: 'nightWait' });
     }
   }

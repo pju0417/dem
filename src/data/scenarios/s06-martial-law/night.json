@@ -272,7 +272,7 @@
     {
       "id": "f_troops_c",
       "track": "troops",
-      "perMinute": 0.23,
+      "perMinute": 0.25,
       "from": "23:48",
       "roles": [
         "c_citizen"
@@ -2185,6 +2185,343 @@
         "r_mp",
         "o_mp"
       ]
+    },
+    {
+      "id": "b_mic",
+      "at": "23:10",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "==",
+          "value": "road"
+        }
+      ],
+      "title": "정문 앞 — 시민들이 마이크를 건넨다",
+      "body": {
+        "o_mp": "누군가 휴대용 확성기를 내민다. '의원님, 한마디 해 주세요!' 수백 개의 눈이 당신을 본다.",
+        "r_mp": "누군가 당신을 알아보고 확성기를 내민다. '새솔당 의원이죠? 한마디 해 보세요!' 야유와 박수가 섞인다."
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "'평화적으로 지켜 주십시오' — 충돌 없이",
+            "reply": "시민들이 팔짱을 끼고 정문 앞에 섰다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ],
+            "minutes": 5
+          },
+          {
+            "label": "지금 국회 안 상황을 그대로 전한다",
+            "reply": "'몇 명이 들어갔고, 몇 명이 더 필요합니다'",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 4
+          },
+          {
+            "label": "'저 문을 열어야 합니다!' — 격하게",
+            "reply": "함성이 커졌다. 경찰 저지선이 술렁인다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 8
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": -3
+              }
+            ],
+            "minutes": 3
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "'저도 표결하러 왔습니다'",
+            "reply": "야유가 박수로 바뀌었다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 5
+              }
+            ],
+            "minutes": 5
+          },
+          {
+            "label": "지금 국회 안 상황을 그대로 전한다",
+            "reply": "'여야가 함께 들어가고 있습니다'",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 5
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 4
+          },
+          {
+            "label": "확성기를 돌려준다 — '지금은 들어가는 게 먼저입니다'",
+            "reply": "고개를 숙이고 정문으로 향했다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 1
+              }
+            ],
+            "minutes": 1
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "b_interview",
+      "at": "23:25",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "!=",
+          "value": "chamber"
+        }
+      ],
+      "title": "방송사의 전화 — '생방송으로 연결해도 될까요?'",
+      "body": {
+        "o_mp": "뉴스 특보 중인 방송사 기자다. '지금 어디 계십니까? 30초만 연결하겠습니다.'",
+        "r_mp": "뉴스 특보 중인 방송사 기자다. '새솔당 의원으로서 입장을 듣고 싶습니다. 30초면 됩니다.'"
+      },
+      "choices": {
+        "o_mp": [
+          {
+            "label": "본 것만 사실대로 — '지금 국회로 가고 있습니다'",
+            "reply": "차분한 목소리가 전파를 탔다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "'국민 여러분, 국회로 와 주십시오'",
+            "reply": "호소가 자막으로 반복해 나갔다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 7
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "거절한다 — 지금은 움직일 때",
+            "reply": "'나중에 하겠습니다'",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 0
+              }
+            ]
+          }
+        ],
+        "r_mp": [
+          {
+            "label": "'당과 상관없이 표결에 참여하겠습니다'",
+            "reply": "첫 여당 의원의 공개 입장 — 자막이 떴다",
+            "effects": [
+              {
+                "path": "night.tracks.rulingIn",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 4
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "'당의 공식 입장을 기다리고 있습니다'",
+            "reply": "말을 아꼈다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ],
+            "minutes": 2
+          },
+          {
+            "label": "거절한다 — 지금은 움직일 때",
+            "reply": "'나중에 하겠습니다'",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 0
+              }
+            ]
+          }
+        ]
+      },
+      "roles": [
+        "r_mp",
+        "o_mp"
+      ]
+    },
+    {
+      "id": "b_c_interview",
+      "at": "00:20",
+      "when": [
+        {
+          "path": "night.place",
+          "op": "in",
+          "value": [
+            "road",
+            "grounds"
+          ]
+        }
+      ],
+      "title": "외신 기자가 마이크를 내민다",
+      "body": {
+        "c_citizen": "외국 방송사 카메라가 다가온다. 통역이 묻는다. '왜 이 밤에 여기 오셨습니까?'"
+      },
+      "choices": {
+        "c_citizen": [
+          {
+            "label": "본 것을 차분히 말한다",
+            "reply": "짧은 인터뷰가 세계로 나갔다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 4
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 3
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "'민주주의를 지키러 왔습니다'",
+            "reply": "그 한마디가 여러 나라 화면에 떴다",
+            "effects": [
+              {
+                "path": "night.tracks.crowd",
+                "delta": 6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 1
+              }
+            ],
+            "minutes": 2
+          },
+          {
+            "label": "얼굴을 가리고 거절한다",
+            "reply": "카메라는 다른 사람에게로 갔다",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": 0
+              }
+            ]
+          }
+        ]
+      },
+      "roles": [
+        "c_citizen"
+      ]
+    },
+    {
+      "id": "b_m_interview",
+      "at": "01:20",
+      "when": [
+        {
+          "path": "flags.votePassed",
+          "op": "==",
+          "value": true
+        }
+      ],
+      "title": "방송사 — 생방송 인터뷰 요청",
+      "body": {
+        "m_min": "가결 직후, 방송사에서 연락이 왔다. '정부 안에서 처음으로 입장을 밝혀 주실 수 있습니까?'"
+      },
+      "choices": {
+        "m_min": [
+          {
+            "label": "응한다 — '국회의 요구를 따라야 한다'",
+            "reply": "생방송으로 나갔다. 다른 국무위원들의 전화가 울리기 시작한다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 6
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 5
+              }
+            ],
+            "minutes": 8
+          },
+          {
+            "label": "짧은 서면 입장만 낸다",
+            "reply": "'정부는 헌법과 법률에 따라…' — 한 줄이 기사로 나갔다",
+            "effects": [
+              {
+                "path": "night.tracks.lift",
+                "delta": 3
+              },
+              {
+                "path": "night.tracks.conduct",
+                "delta": 2
+              }
+            ],
+            "minutes": 3
+          },
+          {
+            "label": "거절한다",
+            "reply": "'지금은 말씀드릴 수 없습니다'",
+            "effects": [
+              {
+                "path": "night.tracks.conduct",
+                "delta": -2
+              }
+            ]
+          }
+        ]
+      },
+      "roles": [
+        "m_min"
+      ]
     }
   ],
   "actions": [
@@ -2395,32 +2732,6 @@
       ]
     },
     {
-      "id": "calm_crowd",
-      "places": [
-        "road"
-      ],
-      "label": "시민들 앞에서 — '평화적으로 지켜 주십시오'",
-      "description": "모인 시민들에게 상황을 알리고, 충돌 없이 국회를 지켜 달라고 말한다.",
-      "minutes": 8,
-      "limit": 2,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 6
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 4
-        }
-      ],
-      "text": "시민들이 팔짱을 끼고 정문 앞에 섰다",
-      "roles": [
-        "r_mp",
-        "o_mp"
-      ],
-      "cooldown": 15
-    },
-    {
       "id": "c_go",
       "label": "국회로 간다 — 택시를 잡는다",
       "description": "여의도까지 20분. 이 시간에 국회로 가는 택시가 줄을 섰다.",
@@ -2572,28 +2883,64 @@
     },
     {
       "id": "c_chant",
-      "label": "'계엄 해제' — 함께 구호를 외친다",
-      "description": "목소리가 모이면 숫자가 된다. 담장 안에도 들린다.",
+      "label": "함께 구호를 외친다",
+      "description": "어떤 구호냐에 따라 담장 안팎의 반응이 다르다.",
       "minutes": 8,
       "places": [
         "road"
       ],
-      "limit": 3,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 4
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 2
-        }
-      ],
-      "text": "구호가 담장을 넘어갔다",
+      "effects": [],
       "roles": [
         "c_citizen"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "'계엄 해제!'",
+          "description": "목소리가 모이면 숫자가 된다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "구호가 담장을 넘어갔다"
+        },
+        {
+          "label": "'국회를 지키자!'",
+          "description": "지키러 왔다는 것을 분명히 한다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.troops",
+              "delta": -2
+            }
+          ],
+          "text": "구호에 망설이는 병사들의 걸음이 느려졌다"
+        },
+        {
+          "label": "욕설 섞인 구호",
+          "description": "화난 마음을 그대로 외친다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -4
+            }
+          ],
+          "text": "목소리는 커졌다. 옆 사람들 몇이 고개를 돌린다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "c_lane",
@@ -2617,8 +2964,7 @@
       "text": "사람들 사이로 길이 열렸다 — 의원 몇이 정문 쪽으로 달려갔다",
       "roles": [
         "c_citizen"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "c_lift",
@@ -2649,30 +2995,73 @@
       "text": "어깨를 밟고 의원 한 명이 담을 넘었다",
       "roles": [
         "c_citizen"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "c_live",
       "label": "현장을 생중계한다",
-      "description": "화면 너머의 사람들이 지금 여기를 본다.",
+      "description": "무엇을 비추느냐에 따라 화면 너머의 반응이 다르다.",
       "minutes": 6,
       "places": [
         "road",
         "grounds"
       ],
-      "limit": 2,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 6
-        }
-      ],
-      "text": "생중계 시청자가 빠르게 늘어난다",
+      "effects": [],
       "roles": [
         "c_citizen"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "모여드는 사람들을 비춘다",
+          "description": "하나둘 자리가 차는 모습.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "'우리도 가자' — 시청자 수가 꾸준히 는다"
+        },
+        {
+          "label": "계엄군의 움직임을 비춘다",
+          "description": "헬기와 병력, 깨진 유리.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 8
+            }
+          ],
+          "text": "화면을 본 사람들이 집을 나선다 — 시청자가 폭발적으로 는다",
+          "odds": 0.75,
+          "failText": "화면이 흔들리고 끊겼다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "해설을 붙여 — '지금 이 장면이 왜 중요한지'",
+          "description": "무슨 일이 일어나는지 차분히 설명한다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "'처음으로 무슨 일인지 알겠다'는 댓글이 달린다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "c_supply",
@@ -2770,35 +3159,80 @@
       "text": "맨손으로 줄 앞에 섰다 — 병력의 걸음이 느려졌다",
       "roles": [
         "c_citizen"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "c_talk",
-      "label": "군인에게 말을 건다 — '우리도 국민입니다'",
-      "description": "헬멧 아래 얼굴이 어리다. 대답이 돌아올지는 모른다.",
+      "label": "군인에게 말을 건다",
+      "description": "무슨 말을 하느냐에 따라 돌아오는 것이 다르다.",
       "minutes": 6,
       "places": [
         "grounds"
       ],
-      "limit": 2,
-      "odds": 0.6,
-      "effects": [
-        {
-          "path": "night.tracks.troops",
-          "delta": -5
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 3
-        }
-      ],
-      "text": "군인 하나가 눈을 피하며 한 걸음 물러섰다",
-      "failText": "대답은 없었다",
+      "effects": [],
       "roles": [
         "c_citizen"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "'우리도 국민입니다'",
+          "description": "헬멧 아래 얼굴이 어리다.",
+          "effects": [
+            {
+              "path": "night.tracks.troops",
+              "delta": -5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "군인 하나가 눈을 피하며 한 걸음 물러섰다",
+          "odds": 0.6,
+          "failText": "대답은 없었다"
+        },
+        {
+          "label": "'당신 가족도 지금 뉴스를 보고 있어요'",
+          "description": "명령이 아니라 사람에게 말한다.",
+          "effects": [
+            {
+              "path": "night.tracks.troops",
+              "delta": -7
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "한참을 서 있던 군인이 총구를 내렸다",
+          "odds": 0.45,
+          "failText": "'물러서십시오' — 대답은 그것뿐이었다"
+        },
+        {
+          "label": "'비켜!' — 소리친다",
+          "description": "화가 먼저 나간다.",
+          "effects": [
+            {
+              "path": "night.tracks.troops",
+              "delta": -2
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -3
+            }
+          ],
+          "text": "군인들이 방패를 고쳐 잡았다",
+          "odds": 0.8,
+          "failText": "분위기가 험해졌다",
+          "failEffects": [
+            {
+              "path": "night.tracks.conduct",
+              "delta": -2
+            }
+          ]
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "c_chain",
@@ -2829,8 +3263,7 @@
       "text": "팔짱 낀 줄이 본청 앞을 둘렀다",
       "roles": [
         "c_citizen"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "c_out",
@@ -2909,8 +3342,7 @@
       "failText": "문은 열리지 않았다",
       "roles": [
         "m_min"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "m_calls_min",
@@ -2935,8 +3367,7 @@
       "text": "장관 몇이 '같은 생각'이라고 답했다",
       "roles": [
         "m_min"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "m_calls_mp",
@@ -2970,8 +3401,7 @@
       "failText": "전화를 받지 않는다",
       "roles": [
         "m_min"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "m_defense",
@@ -3061,38 +3491,6 @@
       ]
     },
     {
-      "id": "m_statement",
-      "label": "기자들에게 — '국회의 요구를 따라야 한다'",
-      "description": "가결 뒤에도 정부는 말이 없다. 누군가는 공개적으로 말해야 한다.",
-      "minutes": 8,
-      "places": [
-        "m_ministry",
-        "m_office"
-      ],
-      "limit": 1,
-      "requires": [
-        {
-          "path": "flags.votePassed",
-          "op": "==",
-          "value": true
-        }
-      ],
-      "effects": [
-        {
-          "path": "night.tracks.lift",
-          "delta": 6
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 5
-        }
-      ],
-      "text": "'헌법대로, 지체 없이 해제해야 한다' — 기사 속보가 떴다",
-      "roles": [
-        "m_min"
-      ]
-    },
-    {
       "id": "m_to_office",
       "label": "대통령실로 간다",
       "description": "해제는 결국 그곳에서 결정된다.",
@@ -3140,8 +3538,7 @@
       "text": "총리실에 소집을 건의했다 — '정족수부터 확인하겠다'",
       "roles": [
         "m_min"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "m_push",
@@ -3180,8 +3577,7 @@
       "failText": "문은 열리지 않았다. 그래도 자리를 지켰다",
       "roles": [
         "m_min"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "k_ask",
@@ -3287,8 +3683,7 @@
       "text": "'정비 중'이라고 보고했다",
       "roles": [
         "k_cmd"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "k_go",
@@ -3339,48 +3734,87 @@
       "text": "부대가 제자리에 멈춰 섰다",
       "roles": [
         "k_cmd"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "k_radio",
-      "label": "상급 부대에 보고 — '시민이 많아 진입이 어렵다'",
-      "description": "사실을 보고한다. 그 보고가 명령을 바꿀 수도 있다.",
+      "label": "상급 부대에 보고한다",
+      "description": "무엇을 어떻게 보고하느냐에 따라 위에서 내려오는 말이 다르다.",
       "minutes": 6,
       "places": [
         "k_lawn",
         "k_door"
       ],
-      "limit": 2,
-      "odds": 0.5,
-      "oddsMods": [
-        {
-          "track": "crowd",
-          "coef": 0.004
-        }
-      ],
-      "effects": [
-        {
-          "path": "night.tracks.pace",
-          "delta": -10
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 2
-        }
-      ],
-      "failEffects": [
-        {
-          "path": "night.tracks.pace",
-          "delta": 3
-        }
-      ],
-      "text": "무전 너머가 잠시 조용해졌다 — '현장 판단에 맡긴다'",
-      "failText": "'그냥 들어가라' — 무전이 끊겼다",
+      "effects": [],
       "roles": [
         "k_cmd"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "사실대로 — '시민이 많아 진입이 어렵다'",
+          "description": "본 것을 그대로 올린다.",
+          "effects": [
+            {
+              "path": "night.tracks.pace",
+              "delta": -10
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "무전 너머가 잠시 조용해졌다 — '현장 판단에 맡긴다'",
+          "odds": 0.5,
+          "failText": "'그냥 들어가라' — 무전이 끊겼다",
+          "failEffects": [
+            {
+              "path": "night.tracks.pace",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "label": "부풀려서 — '진입하면 큰 사고가 난다'",
+          "description": "사실보다 크게 말한다. 명령은 멈출지 모른다.",
+          "effects": [
+            {
+              "path": "night.tracks.pace",
+              "delta": -14
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -2
+            }
+          ],
+          "text": "'일단 대기하라'",
+          "odds": 0.6,
+          "failText": "'과장하지 마라' — 오히려 독촉이 왔다",
+          "failEffects": [
+            {
+              "path": "night.tracks.pace",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": -2
+            }
+          ]
+        },
+        {
+          "label": "짧게 — '현재 대기 중'",
+          "description": "아무것도 덧붙이지 않는다.",
+          "effects": [
+            {
+              "path": "night.tracks.pace",
+              "delta": -4
+            }
+          ],
+          "text": "'알았다' — 짧은 답이 왔다",
+          "odds": 0.9,
+          "failText": "답이 없다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "k_follow",
@@ -3405,8 +3839,7 @@
       "text": "부대가 본청 쪽으로 속도를 냈다",
       "roles": [
         "k_cmd"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "k_to_door",
@@ -3453,8 +3886,7 @@
       "text": "문 안쪽에서 누군가 '고맙다'고 했다",
       "roles": [
         "k_cmd"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "k_withdraw",
@@ -3578,8 +4010,7 @@
       "text": "동료들이 알려 준 자리로 하나둘 넘어오기 시작했다",
       "roles": [
         "o_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "guide_r",
@@ -3600,8 +4031,7 @@
       "text": "몇몇 동료가 '가겠다'고 답했다",
       "roles": [
         "r_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "staff_door",
@@ -3637,52 +4067,142 @@
       "places": [
         "chamber"
       ],
-      "label": "의원 단체방 — '본회의장 집결', 명단 확인",
-      "description": "누가 들어왔고 누가 오고 있는지 하나하나 확인한다.",
+      "label": "의원 단체방에 쓴다 — 본회의장 집결",
+      "description": "무엇을 쓰느냐에 따라 동료들의 움직임이 다르다.",
       "minutes": 8,
-      "limit": 3,
-      "effects": [
-        {
-          "path": "night.tracks.members",
-          "delta": 8
-        },
-        {
-          "path": "night.tracks.procedure",
-          "delta": 4
-        }
-      ],
-      "text": "명단이 채워진다 — 아직 오는 중인 의원들에게 길을 알렸다",
+      "effects": [],
       "roles": [
         "o_mp"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "명단을 올리고 하나하나 확인한다",
+          "description": "누가 들어왔고 누가 오는 중인지 이름으로 확인한다.",
+          "effects": [
+            {
+              "path": "night.tracks.members",
+              "delta": 8
+            },
+            {
+              "path": "night.tracks.procedure",
+              "delta": 4
+            }
+          ],
+          "text": "명단이 채워진다 — 오는 중인 의원들에게 길을 알렸다"
+        },
+        {
+          "label": "'담을 넘어서라도 들어오십시오'",
+          "description": "절박하게 쓴다. 망설이던 동료들을 움직일 수 있다.",
+          "effects": [
+            {
+              "path": "night.tracks.members",
+              "delta": 11
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "'지금 넘어갑니다' 답이 줄줄이 달린다",
+          "odds": 0.6,
+          "failText": "읽음 표시만 늘어난다",
+          "failEffects": [
+            {
+              "path": "night.tracks.members",
+              "delta": 3
+            }
+          ]
+        },
+        {
+          "label": "들어오는 길을 정리해 올린다 — 열린 문, 경비가 덜한 담",
+          "description": "실제로 쓸 수 있는 정보를 모아 올린다.",
+          "effects": [
+            {
+              "path": "night.tracks.members",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "동료들이 그 길로 들어오기 시작한다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "whip_r",
       "places": [
         "chamber"
       ],
-      "label": "새솔당 의원들에게 전화 — '본회의장으로 와 달라'",
-      "description": "당사에 있는 동료들에게 직접 전화를 건다.",
+      "label": "새솔당 의원들에게 전화한다 — 본회의장으로",
+      "description": "무슨 말을 하느냐에 따라 답이 다르다.",
       "minutes": 8,
-      "limit": 3,
-      "odds": 0.7,
-      "effects": [
-        {
-          "path": "night.tracks.rulingIn",
-          "delta": 4
-        },
-        {
-          "path": "night.tracks.conduct",
-          "delta": 2
-        }
-      ],
-      "text": "'지금 가겠다'는 답이 돌아왔다",
-      "failText": "'당 결정을 기다리겠다'는 답만 돌아왔다",
+      "effects": [],
       "roles": [
         "r_mp"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "'본회의장으로 와 달라' — 같이 표결하자",
+          "description": "당사에 있는 동료에게 직접 부탁한다.",
+          "effects": [
+            {
+              "path": "night.tracks.rulingIn",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "'지금 가겠다'는 답이 돌아왔다",
+          "odds": 0.7,
+          "failText": "'당 결정을 기다리겠다'는 답만 돌아왔다"
+        },
+        {
+          "label": "'당 결정과 상관없이, 헌법의 일이다'",
+          "description": "당론보다 앞서는 일이라고 설득한다.",
+          "effects": [
+            {
+              "path": "night.tracks.rulingIn",
+              "delta": 6
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "'맞다, 가겠다' — 망설이던 목소리가 바뀌었다",
+          "odds": 0.5,
+          "failText": "'당을 등지라는 거냐'며 전화가 끊겼다",
+          "failEffects": [
+            {
+              "path": "night.tracks.conduct",
+              "delta": -1
+            }
+          ]
+        },
+        {
+          "label": "'들어오는 길만이라도 알려 주겠다'",
+          "description": "오겠다는 사람에게 길을 알려 준다.",
+          "effects": [
+            {
+              "path": "night.tracks.rulingIn",
+              "delta": 3
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 1
+            }
+          ],
+          "text": "'그 문으로 가 보겠다'",
+          "odds": 0.85,
+          "failText": "신호가 끊겼다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "cross_o",
@@ -3708,8 +4228,7 @@
       "failText": "전화를 받지 않는다",
       "roles": [
         "o_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "cross_r",
@@ -3733,8 +4252,7 @@
       "text": "양당 원내가 개의 절차를 맞췄다",
       "roles": [
         "r_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "resolution",
@@ -3815,8 +4333,7 @@
       "roles": [
         "r_mp",
         "o_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "live_chamber",
@@ -3824,22 +4341,66 @@
         "grounds",
         "chamber"
       ],
-      "label": "지금 국회 안을 생중계한다",
-      "description": "본청 안의 상황을 휴대전화로 생중계한다.",
+      "label": "생중계한다",
+      "description": "무엇을 비추느냐에 따라 화면 너머의 반응이 다르다.",
       "minutes": 4,
-      "limit": 2,
-      "effects": [
-        {
-          "path": "night.tracks.crowd",
-          "delta": 6
-        }
-      ],
-      "text": "생중계 시청자가 빠르게 늘어난다",
+      "effects": [],
       "roles": [
         "r_mp",
         "o_mp"
       ],
-      "cooldown": 15
+      "options": [
+        {
+          "label": "모여드는 의원들을 비춘다",
+          "description": "하나둘 자리가 차는 모습.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 5
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 2
+            }
+          ],
+          "text": "'우리도 가자' — 시청자 수가 꾸준히 는다"
+        },
+        {
+          "label": "계엄군의 움직임을 비춘다",
+          "description": "헬기와 병력, 깨진 유리.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 8
+            }
+          ],
+          "text": "화면을 본 사람들이 집을 나선다 — 시청자가 폭발적으로 는다",
+          "odds": 0.75,
+          "failText": "화면이 흔들리고 끊겼다",
+          "failEffects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 2
+            }
+          ]
+        },
+        {
+          "label": "해설을 붙여 — '지금 이 장면이 왜 중요한지'",
+          "description": "무슨 일이 일어나는지 차분히 설명한다.",
+          "effects": [
+            {
+              "path": "night.tracks.crowd",
+              "delta": 4
+            },
+            {
+              "path": "night.tracks.conduct",
+              "delta": 3
+            }
+          ],
+          "text": "'처음으로 무슨 일인지 알겠다'는 댓글이 달린다"
+        }
+      ],
+      "fade": 0.5
     },
     {
       "id": "fight",
@@ -3881,8 +4442,7 @@
       "text": "회의는 결론 없이 길어진다",
       "roles": [
         "r_mp"
-      ],
-      "cooldown": 15
+      ]
     },
     {
       "id": "hq_urge",
