@@ -1445,6 +1445,8 @@ export interface BudgetState {
   late?: boolean;
   onTime?: boolean;
   result?: 'agreed' | 'solo' | 'failed';
+  /** 본회의 표결 — 그날(밤) 찬성·반대 (표결 장면용) */
+  vote?: { day: number; yes: number; no: number };
 }
 
 /** 장 진행 상태 */

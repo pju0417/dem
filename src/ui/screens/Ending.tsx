@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
 import { otherSide, projectRegions, STAGE_WORD, type GameState, type Scenario } from '../../engine';
 import { ElectionBox } from '../components/ImpeachCase';
@@ -9,6 +9,7 @@ import { identity } from '../identity';
 import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
+import { endingShots, markShown, VoteScene } from '../components/VoteScene';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 import { Questions } from '../components/Modes';
 import { JourneyChoices } from '../components/Choices';
@@ -50,16 +51,30 @@ const GRADE: Record<string, { label: string; color: string }> = {
   LL: { label: '최악의 결말', color: '#E0576B' },
 };
 
-export function Ending() {
+export function Ending({ live = false }: { live?: boolean }) {
+  const { game: s, scenarioId, mode } = useGame();
+  const sc = getScenario(scenarioId, mode);
+  // 판이 끝난 그 표결(S06 결의안, 마지막 밤의 탄핵소추안·예산안)을 결말·에필로그보다 먼저
+  const [votes, setVotes] = useState(() => (live && s ? endingShots(sc, s) : []));
+  const doneVotes = () => {
+    if (s) markShown(s, votes);
+    setVotes([]);
+  };
+  const layer = <AnimatePresence>{votes.length > 0 && <VoteScene shots={votes} onDone={doneVotes} />}</AnimatePresence>;
+  if (sc.night) return <><NightEnding />{layer}</>;
+  return <><EndingBody hold={votes.length > 0} />{layer}</>;
+}
+
+function EndingBody({ hold }: { hold: boolean }) {
   const { game: s, scenarioId, mode, pickSide, goTitle } = useGame();
   const sc = getScenario(scenarioId, mode);
   const hasFilm = !!sc.epilogue?.length;
   // 에필로그 장면을 먼저 전체 화면으로 보여 주고, 끝나면 결과 화면
   const [film, setFilm] = useState(hasFilm);
   const closeFilm = useCallback(() => { setFilm(false); window.scrollTo(0, 0); }, []);
-  if (sc.night) return <NightEnding />;
   if (!s?.ending) return null;
-  if (film) return <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
+  // 표결 장면이 끝날 때까지 에필로그를 틀지 않는다
+  if (film) return hold ? null : <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
   const e = s.ending;
   const ending = sc.endings.find((x) => x.id === e.endingId)!;
   const me = s.parties[s.playerSide];

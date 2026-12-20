@@ -9,13 +9,11 @@ import { NightMain } from './ui/screens/NightMain';
 import { getScenario } from './data/scenarios';
 import { SavesModal } from './ui/components/Saves';
 import { UpdateToast } from './ui/components/Pwa';
-import { EndingVoteScene } from './ui/components/VoteScene';
 
 export default function App() {
   const screen = useGame((s) => s.screen);
-  const sc = useGame((s) => getScenario(s.scenarioId, s.mode));
-  const night = !!sc.night;
-  // 판을 하다가 결말로 넘어온 순간인가 — 그때만 결말 앞 표결 장면을 튼다
+  const night = useGame((s) => !!getScenario(s.scenarioId, s.mode).night);
+  // 판을 하다가 결말로 넘어온 순간인가 — 그때만 결말에서 표결 장면을 튼다(불러온 결말에서는 안 튼다)
   const prev = useRef(screen);
   const live = prev.current === 'game' && screen === 'ending';
   useEffect(() => {
@@ -31,8 +29,7 @@ export default function App() {
       {screen === 'side' && <SideSelect />}
       {screen === 'role' && <RoleSelect />}
       {screen === 'game' && (night ? <NightMain /> : <Main />)}
-      {screen === 'ending' && <Ending />}
-      {screen === 'ending' && <EndingVoteScene sc={sc} live={live} />}
+      {screen === 'ending' && <Ending live={live} />}
       <SavesModal />
       <UpdateToast />
     </div>

@@ -96,6 +96,18 @@ describe('예산 정국 진행', () => {
     expect(lateDeal.world.legitimacy.ruling).toBeGreaterThan(solo.world.legitimacy.ruling);
   });
 
+  it('표결 장면용으로 찬성·반대를 남긴다 — 처리되면 과반, 합의 처리는 반대 없음', () => {
+    const half = Math.floor(sc.totalSeats / 2) + 1;
+    const onTime = finish('r_floor', ['R1', 'O1', 'O2']);
+    expect(onTime.budget!.vote).toMatchObject({ day: bc.voteDay, no: 0 });
+    expect(onTime.budget!.vote!.yes).toBeGreaterThanOrEqual(half);
+    const solo = finish('r_floor', ['R1', 'R2', 'R3']);
+    const v = solo.budget!.vote!;
+    expect(v.yes).toBeGreaterThanOrEqual(half);
+    expect(v.no).toBeGreaterThan(0);
+    expect(v.yes + v.no).toBeLessThanOrEqual(sc.totalSeats);
+  });
+
   it('기한을 넘겨도 협상은 표결 날까지 — 테이블이 열려 있고, 상대 AI의 문턱이 내려온다', () => {
     let s = toDay(sc, 'r_floor', bc.deadlineDay);
     s.budget!.table = ['R1', 'R2', 'R3'];

@@ -6,8 +6,7 @@
 import { animate, AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import type { GameState, Scenario } from '../../engine';
-import { clockLabel, prosecutorOf } from '../../engine';
-import { useGame } from '../../store/gameStore';
+import { clockLabel, HEARING_ATTACKER, nomineeById, prosecutorOf, seatTotal } from '../../engine';
 import { Art } from '../art/Art';
 import { Hemicycle } from './Hemicycle';
 
@@ -92,6 +91,60 @@ export function caseShot(sc: Scenario, s: GameState): VoteShot | undefined {
   };
 }
 
+/** 예산안 표결 (S01 심화판) — 밤사이 열린다 */
+export function budgetShot(sc: Scenario, s: GameState): VoteShot | undefined {
+  const b = s.budget;
+  if (!sc.budget || !b?.vote || !b.result) return undefined;
+  const total = seatTotal(sc, s);
+  const needed = Math.floor(total / 2) + 1;
+  const passed = b.result !== 'failed';
+  const ruling = s.parties.ruling.name;
+  const opp = s.parties.opposition.name;
+  return {
+    key: `budget-${b.vote.day}`,
+    kicker: '예산안 표결',
+    title: '내년도 예산안',
+    yes: b.vote.yes,
+    no: b.vote.no,
+    needed,
+    total,
+    passed,
+    // 합의 처리는 양쪽 모두에게, 단독 처리는 여당에게, 부결(준예산)은 모두에게 나쁜 일
+    good: b.result === 'agreed' ? true : b.result === 'solo' ? s.playerSide === 'ruling' : false,
+    note:
+      b.result === 'agreed'
+        ? b.onTime ? '여야 합의 처리 — 법정 기한 안에' : '여야 합의 처리 — 기한은 넘겼지만'
+        : b.result === 'solo'
+          ? `${opp} 반대 속 ${ruling} 주도 처리`
+          : `과반 ${needed}에 ${needed - b.vote.yes}표 모자라 — 준예산 편성`,
+  };
+}
+
+/** 국무위원 탄핵소추안 표결 (S01 심화판 청문회) — 발의 다음 날 밤 */
+export function hearingShot(sc: Scenario, s: GameState): VoteShot | undefined {
+  const i = sc.hearing?.impeachment;
+  const imp = s.hearing?.impeach;
+  if (!i || !imp || imp.yes === undefined || (imp.result !== 'passed' && imp.result !== 'failed')) return undefined;
+  const office = (nomineeById(sc, imp.nomineeId)?.office ?? '').replace(' 후보자', '');
+  const total = seatTotal(sc, s);
+  const passed = imp.result === 'passed';
+  return {
+    key: `hearing-impeach-${imp.day + 1}`,
+    kicker: '국무위원 탄핵소추안 표결',
+    title: `${office} 탄핵소추안`,
+    yes: imp.yes,
+    no: total - imp.yes,
+    needed: i.passSeats,
+    total,
+    passed,
+    good: passed === (s.playerSide === HEARING_ATTACKER),
+    note: passed ? `${office} 직무 정지 — 헌법재판소 심판으로` : `과반 ${i.passSeats}에 ${i.passSeats - imp.yes}표 모자라`,
+  };
+}
+
+/** 밤사이 열린 표결 — 다음 날 아침 앞에 튼다(탄핵소추안·예산안·국무위원 탄핵소추안) */
+export const overnightShots = (sc: Scenario, s: GameState): (VoteShot | undefined)[] => [caseShot(sc, s), budgetShot(sc, s), hearingShot(sc, s)];
+
 /** 계엄 해제 요구 결의안 표결 (S06 밤 모드) — 재석 전원 찬성 */
 export function nightShot(sc: Scenario, s: GameState): VoteShot | undefined {
   const cfg = sc.night;
@@ -120,23 +173,11 @@ export const notShown = (s: GameState, shots: (VoteShot | undefined)[]): VoteSho
   shots.filter((x): x is VoteShot => !!x && !shown.has(shownKey(s, x.key)));
 
 /**
- * 결말로 바로 넘어가는 표결 — 해제 결의안(S06)이나 마지막 밤의 탄핵소추안(S04)은
- * 표결과 함께 판이 끝나 결말 화면이 먼저 뜬다. 그 위에 아직 못 튼 장면을 한 번 튼다.
- * live가 아니면(결말 상태로 불러온 판) 틀지 않는다.
+ * 결말로 바로 넘어가는 표결 — 해제 결의안(S06)이나 마지막 밤의 표결(S04 탄핵소추안, S01 예산안)은
+ * 표결과 함께 판이 끝나 결말 화면이 먼저 뜬다. 결말(에필로그 영상보다 먼저) 위에 아직 못 튼 장면을 한 번 튼다.
+ * 판을 하는 동안 이미 튼 표결은 shown에 있어 빠진다.
  */
-export function EndingVoteScene({ sc, live }: { sc: Scenario; live: boolean }) {
-  const s = useGame((x) => x.game);
-  const [shots, setShots] = useState<VoteShot[]>(() => {
-    if (!live || !s) return [];
-    const kase = s.impeachCase?.voteDay === s.day ? caseShot(sc, s) : undefined;
-    return notShown(s, [nightShot(sc, s), kase]);
-  });
-  const done = () => {
-    if (s) markShown(s, shots);
-    setShots([]);
-  };
-  return <AnimatePresence>{shots.length > 0 && <VoteScene shots={shots} onDone={done} />}</AnimatePresence>;
-}
+export const endingShots = (sc: Scenario, s: GameState): VoteShot[] => notShown(s, [nightShot(sc, s), ...overnightShots(sc, s)]);
 
 export function VoteScene({ shots, onDone }: { shots: VoteShot[]; onDone: () => void }) {
   const [idx, setIdx] = useState(0);
@@ -281,4 +322,19 @@ function Shot({ shot, onNext }: { shot: VoteShot; onNext: () => void }) {
       <p className="mt-4 text-xs text-ink-400">{stamped ? '화면을 누르면 다음' : '화면을 누르면 결과 바로 보기'}</p>
     </motion.button>
   );
+}
+
+/**
+ * 밤사이 표결 장면 — 아침이 밝으면 지난밤 표결을 한 번 튼다.
+ * 처음 그릴 때 이미 있던 표결(불러온 판)은 튼 것으로 치고 넘어간다.
+ */
+export function OvernightVoteScene({ sc, s }: { sc: Scenario; s: GameState }) {
+  const [, setTick] = useState(0);
+  useState(() => markShown(s, notShown(s, overnightShots(sc, s))));
+  const shots = notShown(s, overnightShots(sc, s));
+  const done = () => {
+    markShown(s, shots);
+    setTick((x) => x + 1);
+  };
+  return <AnimatePresence>{shots.length > 0 && <VoteScene key={shots[0].key} shots={shots} onDone={done} />}</AnimatePresence>;
 }

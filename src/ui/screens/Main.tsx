@@ -10,7 +10,7 @@ import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { AgendaHub, BriefModal } from '../components/Briefing';
 import { TodayChoices } from '../components/Choices';
-import { billShots, caseShot, markShown, VoteScene } from '../components/VoteScene';
+import { billShots, OvernightVoteScene, VoteScene } from '../components/VoteScene';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
 import { MeetingModal } from '../components/Meeting';
@@ -330,17 +330,6 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
 }
 
 /** 탄핵소추안 표결 장면 — 표결 결과가 새로 생긴 순간 한 번(불러온 판에 이미 있던 결과는 다시 틀지 않는다) */
-function CaseVoteScene({ sc, s }: { sc: Scenario; s: GameState }) {
-  const voteDay = s.impeachCase?.voteDay;
-  const [seen, setSeen] = useState(voteDay);
-  const shot = voteDay !== undefined && voteDay !== seen ? caseShot(sc, s) : undefined;
-  const done = () => {
-    if (shot) markShown(s, [shot]);
-    setSeen(voteDay);
-  };
-  return <AnimatePresence>{shot && <VoteScene shots={[shot]} onDone={done} />}</AnimatePresence>;
-}
-
 function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const last = s.day >= sc.days;
@@ -860,7 +849,7 @@ export function Main() {
       <EventModal sc={sc} s={s} />
       <BriefModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
-      <CaseVoteScene sc={sc} s={s} />
+      <OvernightVoteScene sc={sc} s={s} />
       <ChapterCard sc={sc} s={s} />
       <ChapterInterlude sc={sc} s={s} />
       <PrologueModal sc={sc} s={s} />

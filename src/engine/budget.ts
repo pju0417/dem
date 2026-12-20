@@ -242,6 +242,12 @@ export function budgetVote(sc: Scenario, s: GameState, rng: Rng) {
     lean[a.region] = (lean[a.region] ?? 0) + (a.owner === 'ruling' ? 1 : -1) * (a.lean ?? 1);
   }
   b.result = result;
+  // 표결 장면용 — 합의 처리면 세 정당이 함께 찬성, 아니면 협력정당 나머지와 상대 진영이 반대(무소속은 기권)
+  const allyYes = yes - s.parties.ruling.seats;
+  b.vote =
+    result === 'agreed'
+      ? { day: s.day, yes: s.parties.ruling.seats + s.parties.opposition.seats + s.parties.ally.seats, no: 0 }
+      : { day: s.day, yes, no: s.parties.opposition.seats + s.parties.ally.seats - allyYes };
   s.flags.budgetAgreed = result === 'agreed';
   for (const side of SIDES) if (satisfied(sc, s, side)) s.flags[`budgetMet_${side}`] = true;
   s.headlines.push(result === 'agreed' ? (b.onTime ? '예산안 법정 기한 안 여야 합의 처리' : '예산안 여야 합의 처리 — 기한은 넘겨') : result === 'solo' ? '예산안 여당 주도 처리 — 야당 "날치기"' : '예산안 부결 — 준예산 사태');
