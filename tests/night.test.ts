@@ -111,7 +111,7 @@ describe('시계 모드 — 흐름', () => {
       expect(voice(calm)).toBe(55);
       expect(voice(angry)).toBe(48);
       expect(calm.log.some((l) => l.text.startsWith('국민 반응 — 여론 +5') && l.tone === 'good')).toBe(true);
-      expect(angry.log.some((l) => l.text.startsWith('국민 반응 — 여론 -2') && l.tone === 'bad')).toBe(true);
+      expect(angry.log.some((l) => l.text.startsWith('국민 반응 — 여론 −2') && l.tone === 'bad')).toBe(true);
     }
     // 인터뷰 요청을 피하면 여론이 내려간다 — 양 진영 같은 크기
     for (const r of ['o_mp', 'r_mp']) {
@@ -484,3 +484,16 @@ describe('행동 카드 한 줄 설명 (brief)', () => {
   });
 });
 
+
+describe('학생용 말투', () => {
+  it('학생용 역할이 보는 장면의 선택 뒤 문장(reply)은 해요체 — 평서체(…다)로 끝나지 않는다', () => {
+    const stu = getScenario('s06-martial-law', 'student');
+    const roles = (stu.roles ?? []).map((r) => r.id);
+    const bad: string[] = [];
+    for (const b of stu.night!.beats) for (const [who, cs] of Object.entries(b.choices ?? {})) {
+      if (!roles.includes(who) && who !== 'ruling' && who !== 'opposition') continue;
+      for (const c of cs ?? []) if (c.reply && /[가-힣]다\.?$/.test(c.reply.replace(/'[^']*'/g, '').trim())) bad.push(`${b.id}.${who}: ${c.reply}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
