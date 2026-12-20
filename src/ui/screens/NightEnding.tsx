@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { clockLabel, playerRole } from '../../engine';
+import { clockLabel, nightImpact, nightShortfall, playerRole, type NightChip } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleCardName, roleColor } from '../identity';
@@ -36,6 +36,8 @@ export function NightEnding() {
   const special = !!ending.when;
   const good = n.result !== 'sealed' && n.result !== 'timeout';
   const timeline = s.log.filter((l) => l.at !== undefined && (l.side === s.playerSide || l.tone !== 'neutral'));
+  const impact = nightImpact(sc, s);
+  const short = good ? [] : nightShortfall(sc, s);
 
   return (
     <div className="relative min-h-screen">
@@ -71,7 +73,52 @@ export function NightEnding() {
       </Art>
 
       <div className="mx-auto max-w-4xl px-5 pb-12">
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {/* 내 선택 → 결과 — 엔딩 바로 아래 맨 먼저 */}
+        <section className="mt-6" data-testid="night-impact">
+          <SectionTitle>당신의 선택이 바꾼 것</SectionTitle>
+          {impact.totals.length ? (
+            <>
+              <div className="mt-3 flex flex-wrap gap-2" data-testid="night-impact-total">
+                {impact.totals.map((c) => <BigChip key={c.id} c={c} />)}
+              </div>
+              <p className="mt-2 text-xs text-ink-400">흐름과 다른 사람들의 움직임은 빼고, 당신이 고른 것만 더한 값입니다.</p>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-ink-300">당신이 고른 것은 밤의 흐름을 거의 움직이지 못했습니다. 결과는 다른 사람들과 시간이 만들었습니다.</p>
+          )}
+          {short.length > 0 && (
+            <p className="mt-3 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-sm font-bold text-bad" data-testid="night-shortfall">
+              {n.result === 'sealed' ? '문이 닫힌 그때 ' : '끝난 그때 '}
+              {short.map((x) => `${x.label} ${x.value}/${x.target}${x.unit === '명' ? '명' : ''}`).join(' · ')} — 여기까지였습니다.
+            </p>
+          )}
+          {impact.key.length > 0 && (
+            <div className="mt-5" data-testid="night-impact-key">
+              <div className="text-[12px] font-black tracking-[0.2em] text-lamp-dim">가장 크게 움직인 선택</div>
+              <ol className="mt-2 space-y-2">
+              {impact.key.map(({ pick: p, chips }, i) => (
+                <motion.li
+                  key={i}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 + i * 0.12 }}
+                  className={`panel flex flex-col gap-1.5 p-3 sm:flex-row sm:items-center sm:justify-between ${p.line ? 'border-bad/50' : ''}`}
+                >
+                  <div className={`text-sm font-bold ${p.line ? 'text-bad' : 'text-paper'}`}>
+                    <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, p.at)}</span>
+                    {p.label}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-1">
+                    {chips.map((c) => <SmallChip key={c.id} c={c} />)}
+                  </div>
+                </motion.li>
+              ))}
+              </ol>
+            </div>
+          )}
+        </section>
+
+        <div className="mt-8 grid gap-3 sm:grid-cols-3">
           <Panel ornate className="p-4 text-center">
             <div className="text-xs font-bold tracking-widest text-ink-400">{n.result === 'lifted' ? '해제 시각' : n.result === 'passed' ? '표결 시각' : '끝난 시각'}</div>
             <div className="mt-1 font-mono text-3xl font-black tabular-nums text-lamp">{clockLabel(cfg, n.result === 'lifted' ? n.clock : n.votedAt ?? n.clock)}</div>
@@ -91,8 +138,12 @@ export function NightEnding() {
           </Panel>
         </div>
 
-        <section className="mt-10">
-          <SectionTitle>그날 밤, 당신의 시간</SectionTitle>
+
+        <details className="group mt-10" data-testid="night-timeline">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between">
+            <SectionTitle className="flex-1">그날 밤 전체 기록</SectionTitle>
+            <span className="ml-3 text-sm font-black text-ink-400 transition group-open:rotate-180">▾</span>
+          </summary>
           <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
             {timeline.map((l, i) => (
               <li key={i} className={`relative ${l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}`}>
@@ -101,7 +152,7 @@ export function NightEnding() {
               </li>
             ))}
           </ol>
-        </section>
+        </details>
 
         <Questions sc={sc} />
 
@@ -131,5 +182,23 @@ export function NightEnding() {
         </div>
       </div>
     </div>
+  );
+}
+
+const fmt = (c: NightChip) => `${c.delta > 0 ? '+' : ''}${c.delta}${c.unit === '명' ? '명' : ''}`;
+
+function BigChip({ c }: { c: NightChip }) {
+  return (
+    <span className={`rounded-xl border px-3 py-2 text-sm font-bold ${c.good ? 'border-good/40 bg-good/10 text-good' : 'border-bad/40 bg-bad/10 text-bad'}`}>
+      {c.label} <b className="ml-0.5 text-lg tabular-nums">{fmt(c)}</b>
+    </span>
+  );
+}
+
+function SmallChip({ c }: { c: NightChip }) {
+  return (
+    <span className={`rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}>
+      {c.label} <b className="tabular-nums">{fmt(c)}</b>
+    </span>
   );
 }

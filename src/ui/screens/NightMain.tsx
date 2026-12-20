@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
-import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightWaitMinutes, nightLevers, nightOdds, optionOpen, optionScale, presentOf, type Effect, type NightAction, type NightConfig } from '../../engine';
+import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightWaitMinutes, nightLevers, nightOdds, nightPickChips, optionOpen, optionScale, presentOf, type Effect, type NightAction, type NightChip, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity, roleColor } from '../identity';
@@ -11,7 +11,7 @@ import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
 import { HelpModal } from '../components/Guide';
 
-type Tab = 'act' | 'status' | 'log';
+type Tab = 'act' | 'status';
 
 /** 시계 모드 메인 — 시계가 흐르는 하룻밤 */
 export function NightMain() {
@@ -22,8 +22,10 @@ export function NightMain() {
   const [confirm, setConfirm] = useState<NightAction | null>(null);
   const [pick, setPick] = useState<NightAction | null>(null);
   const [quit, setQuit] = useState(false);
-  // 방금 한 행동 이후 쌓인 기록 — 「방금 일어난 일」
+  const [logOpen, setLogOpen] = useState(false);
+  // 방금 한 행동 이후 쌓인 기록·고른 것 — 「방금 한 일」
   const since = useRef(0);
+  const sincePick = useRef(0);
   if (!s?.night) return null;
   const n = s.night;
   const color = roleColor(sc, playerRole(sc, s), s.playerSide);
@@ -32,11 +34,15 @@ export function NightMain() {
   const actions = nightActions(sc, s);
   const cooling = nightCooling(sc, s);
   const pendingBeat = n.pending.length ? cfg.beats.find((b) => b.id === n.pending[0]) : undefined;
-  const recent = s.log.slice(since.current).filter((l) => l.at !== undefined);
+  const fog = !!sc.difficulty?.nightFog;
+  const justPicked = (n.picks ?? []).slice(sincePick.current);
+  // 내 선택의 결과는 위 카드가 보여 주니, 여기엔 그 사이 바깥에서 일어난 일만
+  const recent = s.log.slice(since.current).filter((l) => l.at !== undefined && l.side !== s.playerSide);
   const deadline = nightEnd(cfg, s);
 
   const run = (fn: () => void) => {
     since.current = s.log.length;
+    sincePick.current = n.picks?.length ?? 0;
     fn();
     setTab('act');
   };
@@ -45,14 +51,13 @@ export function NightMain() {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'act', label: '🕯 행동' },
     { id: 'status', label: '🏛 상황' },
-    { id: 'log', label: '🕰 기록' },
   ];
 
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden">
       {/* 머리 — 시계 */}
       <header className="z-30 shrink-0 border-b border-white/10 bg-ink-950">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
           <button className="btn-ghost min-h-11 min-w-11 shrink-0 px-3 text-sm" aria-label="나가기" onClick={() => setQuit(true)}>←<span className="hidden sm:inline"> 나가기</span></button>
           <div className="min-w-0 flex-1">
             <div className="hidden truncate text-xs font-black tracking-[0.2em] text-lamp-dim sm:block">{sc.title}</div>
@@ -75,6 +80,7 @@ export function NightMain() {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <GlossaryButton sc={sc} className="hidden sm:flex" />
+            <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open" className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-white/15 bg-black/40 px-3 text-sm font-black text-lamp hover:border-lamp/60">🕰<span className="hidden sm:inline">기록</span></button>
             <SavesButton className="flex" />
             {sc.tutorial && (
               <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
@@ -82,7 +88,7 @@ export function NightMain() {
           </div>
         </div>
         {/* 태블릿·폰: 탭 */}
-        <nav className="mx-auto grid max-w-7xl grid-cols-3 gap-1 px-3 pb-2 lg:hidden" role="tablist">
+        <nav className="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-3 pb-2 lg:hidden" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -97,7 +103,7 @@ export function NightMain() {
         </nav>
       </header>
 
-      <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[minmax(0,1fr)] gap-4 px-4 lg:grid-cols-[18rem_1fr_18rem]">
+      <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-rows-[minmax(0,1fr)] gap-4 px-4 lg:grid-cols-[19rem_1fr]">
         {/* 왼쪽 — 상황 */}
         <aside className={`${tab === 'status' ? 'block' : 'hidden'} min-h-0 space-y-4 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-status">
           <StatusPanel />
@@ -106,54 +112,70 @@ export function NightMain() {
         {/* 가운데 — 장소와 행동 */}
         <main className={`${tab === 'act' ? 'block' : 'hidden'} min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-act">
           <Panel className="overflow-hidden">
-            <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[12/5] w-full">
+            <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[3/1] w-full lg:aspect-[4/1]">
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
               <div className="absolute bottom-3 left-4 right-4">
                 <div className="text-xs font-black tracking-[0.25em] text-lamp-dim">지금 있는 곳</div>
                 <h1 className="text-2xl font-black text-paper sm:text-3xl" style={{ textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>
                   {place.glyph} {place.label}
                 </h1>
-                <p className="mt-0.5 text-sm text-ink-300">{place.blurb}</p>
+                <p className="mt-0.5 line-clamp-1 text-sm text-ink-300">{place.blurb}</p>
               </div>
             </Art>
           </Panel>
 
-          {/* 방금 일어난 일 — 모바일은 여기서 */}
-          {recent.length > 0 && (
-            <Panel className="p-4">
-              <SectionTitle>방금 일어난 일</SectionTitle>
-              <ul className="mt-2 space-y-1 text-sm">
-                {recent.slice(-6).map((l, i) => (
+          {/* 방금 한 일 — 내가 고른 것이 무엇을 움직였는지, 그리고 그 사이 바깥에서 일어난 일 */}
+          {(justPicked.length > 0 || recent.length > 0) && (
+            <div data-testid="night-recent"><Panel className="p-4">
+              <SectionTitle>방금</SectionTitle>
+              <ul className="mt-2 space-y-2">
+                {justPicked.map((p, i) => {
+                  const chips = nightPickChips(cfg, s, p.deltas);
+                  return (
+                    <motion.li key={`p${sincePick.current}-${i}`} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} data-testid="night-pick">
+                      <div className={`text-sm font-bold ${p.line ? 'text-bad' : 'text-paper'}`}>
+                        <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, p.at)}</span>
+                        {p.label.replace(/^\[[^\]]*\] /, '')}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1 pl-12">
+                        {!p.ok ? (
+                          <span className="rounded-md border border-bad/30 bg-bad/10 px-1.5 py-0.5 text-[12px] font-bold text-bad">뜻대로 되지 않았다</span>
+                        ) : chips.length ? (
+                          <PickChips chips={chips} fog={fog} />
+                        ) : (
+                          <span className="text-[12px] font-bold text-ink-400">눈에 띄는 변화는 없었다</span>
+                        )}
+                      </div>
+                    </motion.li>
+                  );
+                })}
+                {recent.slice(-3).map((l, i) => (
                   <motion.li
                     key={`${since.current}-${i}`}
                     initial={{ opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}
+                    transition={{ delay: 0.1 + i * 0.05 }}
+                    className={`text-sm ${l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : 'text-ink-300'}`}
                   >
                     <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, l.at!)}</span>{l.text}
                   </motion.li>
                 ))}
               </ul>
-            </Panel>
+            </Panel></div>
           )}
 
           <section>
             <SectionTitle>무엇을 하겠습니까?</SectionTitle>
             <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="night-actions">
               {actions.map((a) => (
-                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} fog={!!sc.difficulty?.nightFog} />
+                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} fog={fog} />
               ))}
             </div>
             {cooling.length > 0 && (
-              <ul className="mt-3 space-y-1.5" data-testid="night-cooling">
-                {cooling.map(({ action: a, at }) => (
-                  <li key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-ink-400">
-                    <span className="min-w-0 truncate font-bold">{a.label}</span>
-                    <span className="shrink-0 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, at)}부터 다시</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-3 text-xs leading-relaxed text-ink-400" data-testid="night-cooling">
+                <b className="text-ink-300">잠시 뒤 다시</b>{' '}
+                {cooling.map(({ action: a, at }) => `${a.label} ${clockLabel(cfg, at)}`).join(' · ')}
+              </p>
             )}
             <Button variant="ghost" className="mt-3 w-full" data-testid="night-wait" onClick={() => run(() => dispatch({ type: 'nightWait' }))}>
               ⏳ {waitLabel(cfg, n)} <span className="ml-1 text-ink-400">({nightWaitMinutes(sc, s)}분)</span>
@@ -161,20 +183,22 @@ export function NightMain() {
           </section>
         </main>
 
-        {/* 오른쪽 — 기록 */}
-        <aside className={`${tab === 'log' ? 'block' : 'hidden'} min-h-0 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-log">
-          <Panel className="p-4">
-            <SectionTitle>오늘 밤의 기록</SectionTitle>
-            <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-3 text-sm">
-              {[...s.log].reverse().filter((l) => l.at !== undefined).map((l, i) => (
-                <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : l.side === s.playerSide ? 'text-paper' : 'text-ink-300'}>
-                  <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, l.at!)}</span>{l.text}
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        </aside>
       </div>
+
+      {/* 오늘 밤의 기록 — 한 화면에 늘 띄우지 않고 필요할 때 연다 */}
+      <Modal open={logOpen} flush>
+        <div className="p-5 sm:p-6" data-testid="night-log">
+          <SectionTitle>오늘 밤의 기록</SectionTitle>
+          <ol className="mt-3 max-h-[60vh] space-y-1.5 overflow-y-auto border-l-2 border-lamp/30 pl-3 text-sm">
+            {[...s.log].reverse().filter((l) => l.at !== undefined).map((l, i) => (
+              <li key={i} className={l.tone === 'bad' ? 'text-bad' : l.tone === 'good' ? 'text-good' : l.side === s.playerSide ? 'text-paper' : 'text-ink-300'}>
+                <span className="mr-2 font-mono text-xs font-black text-lamp-dim">{clockLabel(cfg, l.at!)}</span>{l.text}
+              </li>
+            ))}
+          </ol>
+          <Button variant="ghost" className="mt-3 w-full" onClick={() => setLogOpen(false)}>닫기</Button>
+        </div>
+      </Modal>
 
       {/* 장면 — 시계가 멈추고 묻는다 */}
       <Modal open={!!pendingBeat} wide flush>
@@ -320,6 +344,20 @@ function Chips({ chips }: { chips: TrackChip[] }) {
   );
 }
 
+/** 방금 고른 것이 움직인 것 — 심화(fog)에서는 숫자 대신 ▲▼ */
+function PickChips({ chips, fog }: { chips: NightChip[]; fog?: boolean }) {
+  return (
+    <>
+      {chips.map((c) => (
+        <span key={c.id} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}>
+          {c.label}{' '}
+          <b className="tabular-nums">{fog ? (c.delta > 0 ? '▲' : '▼') : `${c.delta > 0 ? '+' : ''}${c.delta}${c.unit === '명' ? '명' : ''}`}</b>
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** 심화(nightFog) — 숫자 대신 말로 */
 function fogWord(pct: number) {
   return pct < 15 ? '거의 없음' : pct < 35 ? '낮음' : pct < 60 ? '중간' : pct < 85 ? '높음' : '아주 높음';
@@ -417,12 +455,22 @@ function StatusPanel() {
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
                 <motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
               </div>
-              <p className="mt-0.5 text-[12px] leading-snug text-ink-400">{t.desc}</p>
             </div>
           );
         })}
+        {/* 설명과 내 손 밖의 흐름은 접어 둔다 — 늘 보이는 건 내가 움직일 수 있는 막대만 */}
+        <details className="group border-t border-white/10 pt-2.5" data-testid="night-more">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-black text-ink-400 hover:text-lamp">
+            <span>막대 설명{watch.length ? ` · 내 손 밖의 흐름 ${watch.length}개` : ''}</span>
+            <span className="transition group-open:rotate-180">▾</span>
+          </summary>
+          <ul className="mt-1 space-y-1.5 text-[12px] leading-snug text-ink-400">
+            {mine.map((t) => (
+              <li key={t.id}><b className="text-ink-300">{t.label}</b> — {t.desc}</li>
+            ))}
+          </ul>
         {watch.length > 0 && (
-          <div className="space-y-1.5 border-t border-white/10 pt-2.5" data-testid="night-watch">
+          <div className="mt-3 space-y-1.5" data-testid="night-watch">
             <div className="text-[11px] font-black tracking-[0.14em] text-ink-400">지켜볼 흐름 — 내 손 밖</div>
             {watch.map((t) => {
               const { pct, color } = tone(t);
@@ -438,6 +486,7 @@ function StatusPanel() {
             })}
           </div>
         )}
+        </details>
       </Panel>
     </>
   );

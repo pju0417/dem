@@ -1564,6 +1564,21 @@ export interface NightState {
   /** 표결 시각(분) */
   votedAt?: number;
   vote?: { yes: number; needed: number };
+  /** 플레이어가 고른 것과 그 자리에서 움직인 트랙 — 「방금 한 일」과 엔딩의 「내 선택이 바꾼 것」. 예전 저장에는 없을 수 있다 */
+  picks?: NightPick[];
+}
+
+/** 행동 하나 또는 장면 선택 하나 — 흐름(flows)이 아니라 그 선택 자체가 움직인 몫만 */
+export interface NightPick {
+  /** 고른 시각(분) */
+  at: number;
+  label: string;
+  /** 트랙 id → 변화량 (0은 뺀다) */
+  deltas: Record<string, number>;
+  /** 행동이 뜻대로 됐는지 (장면 선택은 늘 true) */
+  ok: boolean;
+  /** 선 넘는 선택 */
+  line?: boolean;
 }
 
 /** 법안에 대한 진영의 방침 — 당 대표·대통령일 때 동료(원내)는 이 방침대로만 움직인다 */
