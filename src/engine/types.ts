@@ -465,8 +465,6 @@ export interface Scenario {
   venueBlurbs?: Partial<Record<Venue, string>>;
   /** 날마다 실제로 치면 언제쯤인지 (index = 날 − 1, 예: 「3월 둘째 주」) — 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 보고에 함께 보인다 */
   dayLabels?: string[];
-  /** 아침 창 조간 신문 머리 — session: 날짜 앞 회기 이름(없으면 「임시회」), opening: 1일째 머리기사(없으면 임시회 개회 문구) */
-  newspaper?: { session?: string; opening?: string };
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
@@ -501,6 +499,8 @@ export interface Scenario {
   oppositionPar?: number;
   /** 여당 성과 만점 기준(법안 무게 합 대비), 기본 1. 1보다 크면 법안을 다 통과시켜야 만점에 가깝다 */
   rulingPar?: number;
+  /** 아침 신문 머리 — session은 날짜 앞 말(「임시회」), opening은 첫날 1면 문구. 없으면 날짜만·시나리오 제목으로 */
+  newspaper?: { session?: string; opening?: string };
   /** 헌재에서 뒤집힌 법안을 야당 성과로 얼마나 치나(법안 무게 대비), 기본 1. 표결로 막은 것보다 낮게 둘 수 있다 */
   struckCredit?: number;
   /** 예산 정국 (시간 모드 필요) */

@@ -1,3 +1,4 @@
+import { josa } from './josa';
 import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, PartyRole, Quadrant, Scenario, SeatTier, SeatTrend, Side } from './types';
 import { Rng } from './rng';
 import { checkAll } from './paths';
@@ -199,16 +200,8 @@ export function epilogueOutcome(seats: Record<Side | 'others', number>, total = 
 export const seatTrend = (delta: number): SeatTrend => (delta > 2 ? 'up' : delta < -2 ? 'down' : 'same');
 
 /** 받침에 따라 조사 고르기 — `은`→은/는, `이`→이/가, `을`→을/를, `과`→과/와, `으로`→으로/로 */
-const JOSA: Record<string, [string, string]> = { 은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 으로: ['으로', '로'], 이다: ['이다', '다'] };
 function withJosa(word: string, j?: string) {
-  if (!j) return word;
-  const pair = JOSA[j];
-  if (!pair) return word + j;
-  const c = word.charCodeAt(word.length - 1);
-  const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-  const rieul = has && (c - 0xac00) % 28 === 8;
-  if (j === '으로' && rieul) return word + '로';
-  return word + (has ? pair[0] : pair[1]);
+  return j ? josa(word, j) : word;
 }
 
 function epilogueMatch(w: EpilogueWhen | undefined, ctx: { me: Side; out: EpilogueOutcome; quadrant: Quadrant; nonpartisan: boolean; trend: SeatTrend }) {

@@ -7,6 +7,7 @@ import type { Action, ActionKind, ClockRules, FixedSlot, GameState, IssueRespons
 import { applyEffects } from './paths';
 import { log } from './actions';
 import { roleById } from './roles';
+import { josa } from './josa';
 
 export interface TimeCost {
   /** 일하는 분 */
@@ -225,7 +226,7 @@ export function walk(sc: Scenario, s: GameState, place: string): boolean {
   if (!canWalk(sc, s, place)) return false;
   const from = s.log.length;
   const p = placeOf(sc, s, place);
-  log(s, `${p.glyph} ${p.name}(으)로 이동`, s.playerSide);
+  log(s, `${p.glyph} ${josa(p.name, '로')} 이동`, s.playerSide);
   s.log[s.log.length - 1].offRecord = true;
   spend(sc, s, walkCost(sc, s, place), from);
   return true;

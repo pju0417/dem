@@ -10,6 +10,7 @@ import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
 import { actionChips, effectChips, moodLine, toneChip } from '../feedback';
 import { CostTag, TimeWarnings } from './Clock';
+import { josa } from '../../engine/josa';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
   { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
@@ -130,10 +131,10 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           </div>
           {onTeam && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
-              <div className="font-black text-paper">🤝 {teamVenues.map((x) => `${x.glyph} ${x.label}`).join(' · ')} — {mateName}가 맡습니다</div>
-              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. 당신은 맡은 무대에 집중하세요.</p>
+              <div className="font-black text-paper">🤝 {teamVenues.map((x) => `${x.glyph} ${x.label}`).join(' · ')} — {josa(mateName, '가')} 맡습니다</div>
+              <p className="mt-0.5 text-ink-400">{josa(role.nonpartisan ? role.teammate : '동료', '는')} 매일 아침 먼저 움직입니다. 당신은 맡은 무대에 집중하세요.</p>
               <ul className="mt-2 space-y-0.5 text-ink-300">
-                <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                <li className="text-[12px] font-black text-lamp-dim">오늘 {josa(role.teammate, '가')} 한 일</li>
                 {teamToday.length === 0 && <li className="text-ink-400">아직 없음</li>}
                 {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
               </ul>
@@ -143,7 +144,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <IssueBoard sc={sc} s={s} />
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-ink-400">📰 언론 이슈 {s.issues.length}건 — 대응은 {mateName}가 합니다.</p>
+                <p className="mt-2 text-xs text-ink-400">📰 언론 이슈 {s.issues.length}건 — 대응은 {josa(mateName, '가')} 합니다.</p>
               ))}
             </div>
           )}
@@ -156,11 +157,11 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>}
           {!onTeam && !controlled && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
-              <div className="font-black text-paper">🤝 이 무대는 {role.nonpartisan ? role.teammate : `${role.teammate}(동료)`}가 맡고 있습니다</div>
-              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
+              <div className="font-black text-paper">🤝 이 무대는 {josa(role.nonpartisan ? role.teammate : `${role.teammate}(동료)`, '가')} 맡고 있습니다</div>
+              <p className="mt-0.5 text-ink-400">{josa(role.nonpartisan ? role.teammate : '동료', '는')} 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
               {teamToday.length > 0 && (
                 <ul className="mt-2 space-y-0.5 text-ink-300">
-                  <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                  <li className="text-[12px] font-black text-lamp-dim">오늘 {josa(role.teammate, '가')} 한 일</li>
                   {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
                 </ul>
               )}

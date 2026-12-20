@@ -3,6 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
+import { josa } from '../engine/josa';
 import { arcById, optionsFor, optionText, CHECK, nomineeById, askById, chapterTransition, currentChapter, promiseKindsFor, sceneById } from '../engine';
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
@@ -117,7 +118,7 @@ export function moodLine(sc: Scenario, s: GameState, side: Side, party?: PartyRo
   const t = (xs: string[]) => xs.map((x) => `「${toneLabel(sc, x)}」`).join('·');
   const b = baseMoodOf(sc, s, side, party ?? side);
   const base = b && b.dislikes.length ? ` / 지지층은 ${b.label} — ${t(b.dislikes)}에 실망` : '';
-  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}${base}`;
+  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${josa(t(m.dislikes), '은')} 반감을 산다` : ''}${base}`;
 }
 
 /** 플레이어 관점의 핵심 수치 스냅샷 (중요한 순서대로) */
@@ -234,10 +235,10 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
       .sort((a, b) => mineFirst(a.id) - mineFirst(b.id) || b.weight[me] - a.weight[me]);
     if (me === sc.committee.autoFor) {
       const held = inCommittee.find((b) => (s.bills[b.id].hold ?? 0) > 0);
-      if (held) out.push({ text: `🏛 「${held.title}」이(가) 상임위에서 묶여 있습니다 — 국회 무대의 위원장 직권 상정·조정위 맞불·신속처리로 풀 수 있지만, 대부분 정당성이 듭니다.`, tone: 'tip' });
+      if (held) out.push({ text: `🏛 ${josa(`「${held.title}」`, '이')} 상임위에서 묶여 있습니다 — 국회 무대의 위원장 직권 상정·조정위 맞불·신속처리로 풀 수 있지만, 대부분 정당성이 듭니다.`, tone: 'tip' });
     } else {
       const next = inCommittee.find((b) => { const st = s.bills[b.id]; return !st.hold && st.stage === N - 1; });
-      if (next) out.push({ text: `🏛 「${next.title}」이(가) 법사위 마지막 관문에 있습니다 — 묶지 않으면 곧 본회의로 갑니다. 묶을수록 「발목 잡기」 비판도 쌓입니다.`, tone: 'tip' });
+      if (next) out.push({ text: `🏛 ${josa(`「${next.title}」`, '이')} 법사위 마지막 관문에 있습니다 — 묶지 않으면 곧 본회의로 갑니다. 묶을수록 「발목 잡기」 비판도 쌓입니다.`, tone: 'tip' });
     }
   }
   const dueToday = (s.promises ?? []).filter((p) => p.side === me && p.state === 'open' && p.dueDay <= s.day);
@@ -279,7 +280,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     const pros = me === prosecutorOf(cfg);
     const f = caseForecast(sc, s);
     if ((st.stage === 'draft' || st.stage === 'filed') && !casePlayerDoes(sc, s, 'file')) {
-      out.push({ text: `⚖ ${st.stage === 'draft' ? '발의 전' : `표결 기한 ${lastVoteNight(sc, s)}일째 밤`} — 예상 찬성 ${f.yes} / 가결 ${cfg.passSeats}. 국회 일은 ${mate || '동료'}가 합니다. ${role?.home?.label ?? '집무실'}에서 ${pros ? '당론을 정해 표를 모으거나 출구를 여세요' : '사과할지 맞설지 정해 표를 움직이세요'}.`, tone: 'tip' });
+      out.push({ text: `⚖ ${st.stage === 'draft' ? '발의 전' : `표결 기한 ${lastVoteNight(sc, s)}일째 밤`} — 예상 찬성 ${f.yes} / 가결 ${cfg.passSeats}. 국회 일은 ${josa(mate || '동료', '가')} 합니다. ${role?.home?.label ?? '집무실'}에서 ${pros ? '당론을 정해 표를 모으거나 출구를 여세요' : '사과할지 맞설지 정해 표를 움직이세요'}.`, tone: 'tip' });
     } else if (st.stage === 'draft') {
       if (pros) {
         const n = draftedGrounds(sc, s).length;
@@ -306,36 +307,36 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     if (sched && s.agenda.length + carried < sc.floorSlotsPerDay && pending.length > 0)
       out.push({
         text: s.agenda.length === 0
-          ? `아직 오늘 올린 법안이 없습니다. ${where(sched)}로 올려야 오늘 표결합니다${deadline(sched)}. (성과는 법안 통과로 쌓여요)`
-          : `본회의 자리가 하나 남았습니다. ${where(sched)}로 한 건 더 올릴 수 있어요.`,
+          ? `아직 오늘 올린 법안이 없습니다. ${josa(where(sched), '로')} 올려야 오늘 표결합니다${deadline(sched)}. (성과는 법안 통과로 쌓여요)`
+          : `본회의 자리가 하나 남았습니다. ${josa(where(sched), '로')} 한 건 더 올릴 수 있어요.`,
         tone: s.agenda.length === 0 ? 'urgent' : 'tip',
       });
     const ally = raising('world.allyRelation');
-    if (s.world.allyRelation < 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래면 바른길당 표가 절반만 옵니다. 필리버스터 종결(180)이 위험해요.${ally ? ` ${ally}로 끌어올리세요.` : ''}`, tone: 'urgent' });
+    if (s.world.allyRelation < 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래면 바른길당 표가 절반만 옵니다. 필리버스터 종결(180)이 위험해요.${ally ? ` ${josa(ally, '로')} 끌어올리세요.` : ''}`, tone: 'urgent' });
   } else {
     const hot = s.agenda.filter((id) => !s.filibusterTargets.includes(id) && !s.bills[id].amended);
     const fil = mine.find((a) => a.kind === 'filibuster');
     if (hot.length && fil && s.world.filibusterTokens > 0) {
       const t = sc.bills.find((b) => b.id === hot[0])!;
-      out.push({ text: `여당이 「${t.title}」 상정 — ${where(fil)}로 오늘 표결을 막을 수 있어요${deadline(fil)}. (통과되면 우리 성과가 깎여요)`, tone: 'urgent' });
+      out.push({ text: `여당이 「${t.title}」 상정 — ${josa(where(fil), '로')} 오늘 표결을 막을 수 있어요${deadline(fil)}. (통과되면 우리 성과가 깎여요)`, tone: 'urgent' });
     }
     const shake = mine.filter((a) => a.kind === 'persuadeAlly' || a.effects.some((e) => e.path === 'world.allyRelation' && (e.delta ?? 0) < 0)).slice(0, 2).map(where).join(' 또는 ');
-    if (s.world.allyRelation >= 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래로 떨어뜨리면 여당의 종결선(180)이 무너집니다.${shake ? ` ${shake}로 흔드세요.` : ''}`, tone: 'tip' });
+    if (s.world.allyRelation >= 50) out.push({ text: `협력정당 관계 ${s.world.allyRelation} — 50 아래로 떨어뜨리면 여당의 종결선(180)이 무너집니다.${shake ? ` ${josa(shake, '로')} 흔드세요.` : ''}`, tone: 'tip' });
   }
   const unity = raising('self.gauges.unity');
-  if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 표결에서 ${np ? '여당' : '우리 쪽'} 이탈표가 나옵니다.${unity ? ` ${unity}로 다잡으세요.` : ''}`, tone: 'urgent' });
+  if (g.unity < 60) out.push({ text: `당내 결속 ${g.unity} — 60 아래면 쟁점 표결에서 ${np ? '여당' : '우리 쪽'} 이탈표가 나옵니다.${unity ? ` ${josa(unity, '로')} 다잡으세요.` : ''}`, tone: 'urgent' });
   if (against.length) {
     out.push(playerHandlesMedia(sc, s)
-      ? { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.${handOff}`, tone: 'urgent' }
-      : { text: `${camp}${np ? '을' : '를'} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${mate}가 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
+      ? { text: `${josa(camp, '을')} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 탭에서 대응하지 않으면 저녁마다 중도 신뢰가 깎입니다.${handOff}`, tone: 'urgent' }
+      : { text: `${josa(camp, '을')} 겨냥한 뉴스 이슈 ${against.length}건 — 언론 대응은 ${josa(mate, '가')} 맡습니다. 남은 이슈는 저녁마다 중도 신뢰를 깎아요.`, tone: 'tip' });
   }
   const centrist = raising('self.gauges.centrist');
   if (s.softCap !== undefined && g.centrist >= s.softCap + 20 && g.centrist < 90) out.push({ text: `중도 신뢰 ${g.centrist} — 높을수록 더 올리기 어렵습니다(같은 일도 효과가 줄어요). 지금은 지키는 쪽에 시간을 쓰는 게 낫습니다.`, tone: 'tip' });
-  if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요.${centrist ? ` ${centrist}가 도움이 됩니다.` : ''}`, tone: 'tip' });
+  if (g.centrist < 40) out.push({ text: `중도 신뢰 ${g.centrist} — 정당성 축이 떨어지고 있어요.${centrist ? ` ${josa(centrist, '가')} 도움이 됩니다.` : ''}`, tone: 'tip' });
   const talks = availableTalks(sc, s).filter((t) => affordTalk(sc, s, t));
   if (talks.length && out.length < 2) {
     const t = talks.find((x) => x.bill) ?? talks[0];
-    out.push({ text: `${venueName(t.venue, role)}에 면담 요청이 ${talks.length}건 있습니다. ${josa(t.who.title, '이', '가')} 만나자고 합니다 — 「${t.topic}」`, tone: 'tip' });
+    out.push({ text: `${venueName(t.venue, role)}에 면담 요청이 ${talks.length}건 있습니다. ${josa(t.who.title, '이')} 만나자고 합니다 — 「${t.topic}」`, tone: 'tip' });
   }
   if (out.length < 2 && s.members) {
     const close = sc.bills.find((b) => {
@@ -352,12 +353,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
   return out.slice(0, 2);
 }
 
-/** 받침에 따라 조사 고르기 */
-export function josa(word: string, withFinal: string, without: string) {
-  const c = word.charCodeAt(word.length - 1);
-  const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-  return word + (has ? withFinal : without);
-}
+
 
 const VENUE_NAME: Record<string, string> = { assembly: '국회', media: '언론', street: '광장', backroom: '회동·밀실', office: '집무실' };
 function venueName(v: string, role?: Role) {

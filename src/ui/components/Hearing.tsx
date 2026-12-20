@@ -7,6 +7,7 @@ import {
 import { useGame } from '../../store/gameStore';
 import { ConfirmModal } from './common';
 import { CostTag } from './Clock';
+import { josa } from '../../engine/josa';
 
 const STAGE: Record<string, string> = { nominated: '청문 대기', heard: '청문 끝', appointed: '임명', withdrawn: '물러남' };
 
@@ -144,7 +145,7 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                 {!attacker && canDecide(sc, s, n.id, false) && (
                   <button
                     onClick={() => setAsk({
-                      title: st.stage === 'appointed' ? `${office(n)}을(를) ${ask_('경질') === '경질' ? '경질할까요?' : '경질하자고 건의할까요?'}` : `${n.office} 지명을 ${ask_('지명 철회') === '지명 철회' ? '철회할까요?' : '철회하자고 건의할까요?'}`,
+                      title: st.stage === 'appointed' ? `${josa(office(n), '을')} ${ask_('경질') === '경질' ? '경질할까요?' : '경질하자고 건의할까요?'}` : `${n.office} 지명을 ${ask_('지명 철회') === '지명 철회' ? '철회할까요?' : '철회하자고 건의할까요?'}`,
                       body: st.stage === 'appointed'
                         ? '「인사 검증 실패」 책임론으로 당내 결속과 지지층이 흔들립니다. 진행 중인 탄핵소추안은 폐기됩니다.'
                         : '「인사 검증 실패」 책임론으로 당내 결속과 지지층이 흔들립니다. 대신 흠이 큰 후보를 끝까지 끌고 가는 비용은 피합니다.',

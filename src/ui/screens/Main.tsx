@@ -30,6 +30,7 @@ import { BudgetPanel } from '../components/Budget';
 import { HearingPanel } from '../components/Hearing';
 import { CasePanel, CaseSteps } from '../components/ImpeachCase';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
+import { josa } from '../../engine/josa';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -261,18 +262,18 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <div className="relative px-5 py-3" data-testid="newspaper">
               <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
                 <span className="font-serif text-xl font-black tracking-[0.25em] text-[#efe4cc]">조간 일보</span>
-                <span className="text-xs font-bold text-[#d8cbb0]">{sc.newspaper?.session ?? '임시회'} DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침</span>
+                <span className="text-xs font-bold text-[#d8cbb0]">{sc.newspaper?.session ? `${sc.newspaper.session} ` : ''}DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침</span>
               </div>
               {s.day > 1 && s.headlines.length > 0 ? (
                 <ul className="mt-1.5 space-y-0.5 font-serif text-[13px] leading-snug text-[#efe4cc]">
                   {s.headlines.slice(0, 3).map((h, i) => <li key={h} className={i === 0 ? 'text-[15px] font-black' : 'opacity-85'}>{i === 0 ? '' : '▸ '}{h}</li>)}
                 </ul>
               ) : (
-                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">{sc.newspaper?.opening ?? '임시회 개회 — 여야, 회기 첫날부터 정면 충돌 예고'}</p>
+                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">{sc.newspaper?.opening ?? `${sc.title} — 첫날 아침`}</p>
               )}
             </div>
           </Art>
-          <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
+          <Art id={[`${sc.id}/event-${ev.id}`, 'bg-chamber']} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
             <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
             <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-black tracking-[0.2em] text-lamp backdrop-blur">
               DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침 브리핑
@@ -406,7 +407,7 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
   return (
     <div className="p-5 sm:p-7" data-testid="day-summary">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">📋 DAY {s.day} 결산</span>
+        <span className="shrink-0 whitespace-nowrap text-xs font-black tracking-[0.2em] text-lamp-dim">📋 DAY {s.day} 결산</span>
         <DayTrack day={s.day} days={sc.days} color={color} />
       </div>
       <motion.div initial={{ scale: 1.4, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="stamp mt-3 inline-flex px-3 py-1" style={{ color: verdict.c, fontSize: '1.5rem' }}>
@@ -448,7 +449,7 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       <div className="mt-6 flex gap-2">
         <Button variant="ghost" className="flex-1" onClick={onBack}>◀ 뉴스</Button>
         <Button className="flex-[2] text-base" shine color={color} data-testid="next-day" onClick={onNext}>
-          {last ? '회기 종료 — 결과 보기' : atChapterBreak(sc, s) ? `📕 ${sc.chapters![s.chapter!.index].title.split('·')[0].trim()} 결산 보기 ▶` : `DAY ${s.day + 1}로 ▶`}
+          {last ? '회기 종료 — 결과 보기' : atChapterBreak(sc, s) ? `📕 ${sc.chapters![s.chapter!.index].title.split('·')[0].trim()} 결산 보기 ▶` : `${josa(`DAY ${s.day + 1}`, '로')} ▶`}
         </Button>
       </div>
     </div>
@@ -459,8 +460,21 @@ function ReportHead({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">{children}</h3>;
 }
 
-/** 회기 날짜 — 지난 날 ✓, 오늘, 남은 날 */
+/** 회기 날짜 — 지난 날 ✓, 오늘, 남은 날. 7일 넘는 회기는 점으로 줄여 한 줄에 다 보이게 */
 function DayTrack({ day, days, color }: { day: number; days: number; color: string }) {
+  if (days > 7)
+    return (
+      <span className="flex min-w-0 items-center gap-[3px]" aria-label={`회기 ${day}/${days}일`}>
+        {Array.from({ length: days }).map((_, i) => {
+          const d = i + 1;
+          return d === day ? (
+            <span key={d} className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-black text-white" style={{ background: color, boxShadow: `0 0 10px ${color}` }}>{d}</span>
+          ) : (
+            <span key={d} className={`h-2 w-2 shrink-0 rounded-full ${d < day ? 'bg-white/40' : 'border border-white/25'}`} />
+          );
+        })}
+      </span>
+    );
   return (
     <span className="flex items-center gap-1" aria-label={`회기 ${day}/${days}일`}>
       {Array.from({ length: days }).map((_, i) => {
