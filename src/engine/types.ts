@@ -1881,7 +1881,7 @@ export interface VoteRecord {
 export interface ChoiceNote {
   day: number;
   /** 아침 사건 / 법안 보고 / 행동 / 이슈 대응 / 면담 / 탄핵소추(사유·발의·표결·변론) / 돌발·요청 / 의원 접촉 / 유세 */
-  kind: 'event' | 'brief' | 'act' | 'issue' | 'talk' | 'case' | 'surprise' | 'visit' | 'campaign';
+  kind: 'event' | 'brief' | 'act' | 'issue' | 'talk' | 'case' | 'surprise' | 'visit' | 'campaign' | 'meeting' | 'budget' | 'hearing' | 'scandal' | 'promise' | 'plan';
   /** 고른 것 */
   title: string;
   /** 무엇에 대한 선택이었나 (사건 제목·법안 이름·면담 상대) */

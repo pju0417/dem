@@ -7,35 +7,46 @@ import { CHOICE_KIND } from '../feedback';
 import { EffectChips } from './Guide';
 import { STATUS_LABEL } from './common';
 
-/** 법안의 지금 상태 — 끝났으면 「처리 못 함」처럼 결말 말투로 */
+const GOOD = '#4fbf8f';
+const BAD = '#e0576b';
+
+/**
+ * 법안의 지금 상태 — 끝났으면 「처리 못 함」처럼 결말 말투로.
+ * 색은 나에게 좋은 결과인가로 — 여당은 가결이 좋고, 야당은 가결이 나쁘다(성과 계산과 같은 기준).
+ */
 export function billFate(sc: Scenario, s: GameState, billId: string, final: boolean): { text: string; color: string } | undefined {
   const st = s.bills[billId];
   if (!st || !sc.bills.some((b) => b.id === billId)) return undefined;
-  if (st.status === 'passed' && st.struck) return { text: '가결 → 헌재 무효', color: '#e0576b' };
-  if (final && st.status !== 'passed' && st.status !== 'withheld') return { text: '처리 못 함', color: '#a3aab7' };
+  const passGood = s.playerSide === 'ruling';
+  if (st.status === 'passed' && st.struck) return { text: '가결 → 헌재 무효', color: passGood ? BAD : GOOD };
+  if (st.status === 'passed') return { text: STATUS_LABEL.passed.text, color: passGood ? GOOD : BAD };
+  if (final) return { text: st.status === 'withheld' ? STATUS_LABEL.withheld.text : '처리 못 함', color: passGood ? BAD : GOOD };
   return STATUS_LABEL[st.status];
 }
 
 function ChoiceRow({ sc, s, n, final, showDay, compact }: { sc: Scenario; s: GameState; n: ChoiceNote; final: boolean; showDay?: boolean; compact?: boolean }) {
   const fate = n.billId ? billFate(sc, s, n.billId, final) : undefined;
   const color = s.parties[s.playerSide].color;
+  const fateTag = fate && (
+    <span className="ml-auto shrink-0 text-xs font-black" style={{ color: fate.color }}>
+      ⟶ {final ? '결국' : '지금'} {fate.text}
+    </span>
+  );
   return (
-    <li className="rounded-xl border border-white/10 bg-black/25 px-3 py-2">
+    <li className={`rounded-xl border border-white/10 bg-black/25 px-3 ${compact ? 'py-1.5' : 'py-2'}`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="shrink-0 rounded px-1.5 text-[12px] font-black text-white" style={{ background: color }}>
           {showDay ? `D${n.day} · ` : ''}{CHOICE_KIND[n.kind]}
         </span>
         {n.about && <span className="text-xs text-ink-400">{n.about} —</span>}
         <b className="text-sm text-paper">{n.title}</b>
+        {/* 법안 목록은 한 줄로 — 판단과 그 끝만 */}
+        {compact && fateTag}
       </div>
-      {(n.chips.length > 0 || fate) && (
+      {!compact && (n.chips.length > 0 || fate) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          {compact ? null : n.chips.length > 0 ? <EffectChips chips={n.chips} always /> : <span className="text-[12px] text-ink-400">당장 바뀐 수치 없음</span>}
-          {fate && (
-            <span className="ml-auto text-xs font-black" style={{ color: fate.color }}>
-              ⟶ {final ? '결국' : '지금'} {fate.text}
-            </span>
-          )}
+          {n.chips.length > 0 ? <EffectChips chips={n.chips} always /> : <span className="text-[12px] text-ink-400">당장 바뀐 수치 없음</span>}
+          {fateTag}
         </div>
       )}
     </li>
@@ -63,11 +74,13 @@ export function TodayChoices({ sc, s }: { sc: Scenario; s: GameState }) {
 export function JourneyChoices({ sc, s }: { sc: Scenario; s: GameState }) {
   const all = s.journal ?? [];
   if (all.length === 0) return null;
-  const best = [...all].filter((n) => n.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
-  const worst = [...all].filter((n) => n.score < 0).sort((a, b) => a.score - b.score).slice(0, 2);
   // 법안마다 마지막으로 내린 판단 하나
   const byBill = new Map<string, ChoiceNote>();
   for (const n of all) if (n.billId && (n.kind === 'brief' || n.kind === 'act')) byBill.set(n.billId, n);
+  // 법안 목록에 이미 나온 판단은 「도움/대가」에서 되풀이하지 않는다
+  const rest = all.filter((n) => !(n.billId && byBill.get(n.billId) === n));
+  const best = rest.filter((n) => n.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+  const worst = rest.filter((n) => n.score < 0).sort((a, b) => a.score - b.score).slice(0, 2);
   return (
     <div className="mt-3 space-y-5" data-testid="journey-choices">
       {byBill.size > 0 && (
