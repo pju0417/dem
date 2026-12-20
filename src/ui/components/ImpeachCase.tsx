@@ -84,19 +84,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <h3 className="text-[12px] font-black tracking-[0.14em] text-lamp-dim">⚖ {cfg.office} 탄핵소추안</h3>
           <span className="text-xs font-black text-paper" data-testid="case-stage">{STAGE_WORD[st.stage]}{st.court && ` → ${st.court === 'upheld' ? '인용(파면)' : '기각'}`}</span>
         </div>
-        <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-bold">
-          {[
-            { k: '발의', d: st.filedDay ? `${st.filedDay}일째` : `~${cfg.fileTo}일째`, on: st.stage === 'draft' },
-            { k: '표결', d: st.voteDay ? `${st.voteDay}일째` : st.filedDay ? `~${lastNight}일째` : '보고+3일', on: st.stage === 'filed' },
-            { k: '총선', d: `${sc.election?.day ?? '-'}일째`, on: !!sc.election && s.day <= sc.election.day && !['draft', 'filed'].includes(st.stage) },
-            { k: '헌재', d: `${cfg.court.day}일째`, on: st.stage === 'passed' && !st.court },
-          ].map((x) => (
-            <li key={x.k} className={`rounded-lg px-1 py-1.5 ${x.on ? 'bg-lamp/15 text-lamp' : 'bg-white/[0.03] text-ink-400'}`}>
-              <div className="font-black">{x.k}</div>
-              <div>{x.d}</div>
-            </li>
-          ))}
-        </ol>
+        <CaseSteps sc={sc} s={s} />
         {!delegatedNote && <p className="mt-2 text-xs leading-relaxed text-ink-300">{guide}</p>}
         {delegatedNote && <p className="mt-1.5 rounded-lg border border-lamp/25 bg-lamp/[0.06] px-2 py-1.5 text-xs font-bold leading-relaxed text-paper" data-testid="case-delegated">🤝 {delegatedNote}</p>}
 
@@ -261,6 +249,30 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
 const ROLES: PartyRole[] = ['ruling', 'opposition', 'ally', 'independent'];
 
 /** 장 중간 총선 결과 — 개표 전에는 날짜만 */
+/** 탄핵 일정 네 칸 — 발의·표결·총선·헌재 (지금 단계는 밝게). 서류철과 하루 결산이 같이 쓴다 */
+export function CaseSteps({ sc, s }: { sc: Scenario; s: GameState }) {
+  const cfg = sc.impeachCase;
+  const st = s.impeachCase;
+  if (!cfg || !st) return null;
+  const lastNight = lastVoteNight(sc, s);
+  const steps = [
+    { k: '발의', d: st.filedDay ? `${st.filedDay}일째` : `~${cfg.fileTo}일째`, on: st.stage === 'draft' },
+    { k: '표결', d: st.voteDay ? `${st.voteDay}일째` : st.filedDay ? `~${lastNight}일째` : '보고+3일', on: st.stage === 'filed' },
+    { k: '총선', d: `${sc.election?.day ?? '-'}일째`, on: !!sc.election && s.day <= sc.election.day && !['draft', 'filed'].includes(st.stage) },
+    { k: '헌재', d: `${cfg.court.day}일째`, on: st.stage === 'passed' && !st.court },
+  ];
+  return (
+    <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-bold" data-testid="case-steps">
+      {steps.map((x) => (
+        <li key={x.k} className={`rounded-lg px-1 py-1.5 ${x.on ? 'bg-lamp/15 text-lamp' : 'bg-white/[0.03] text-ink-400'}`}>
+          <div className="font-black">{x.k}</div>
+          <div>{x.d}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function ElectionBox({ sc, s }: { sc: Scenario; s: GameState }) {
   if (!sc.election) return null;
   const e = s.election;

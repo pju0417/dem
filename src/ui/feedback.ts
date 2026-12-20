@@ -437,7 +437,9 @@ export function noteChoice(sc: Scenario, before: GameState, after: GameState, cm
   const me = before.playerSide;
   const day = before.day;
   const diff = () => diffChips(metrics(sc, before), metrics(sc, after));
-  const make = (kind: ChoiceNote['kind'], title: string, chips: Chip[], extra: Partial<ChoiceNote> = {}): ChoiceNote => ({ day, kind, title, chips: rankChips(chips), score: chipScore(chips), ...extra });
+  // 탄핵소추 결정은 상대가 결집하는 것이 당연한 반응이라 유리·불리를 셀 때 상대 수치는 뺀다 — 발의가 「대가가 컸던 선택」으로 잡히지 않게
+  const scoreOf = (kind: ChoiceNote['kind'], chips: Chip[]) => chipScore(kind === 'case' ? chips.filter((c) => !c.label.startsWith('상대')) : chips);
+  const make = (kind: ChoiceNote['kind'], title: string, chips: Chip[], extra: Partial<ChoiceNote> = {}): ChoiceNote => ({ day, kind, title, chips: rankChips(chips), score: scoreOf(kind, chips), ...extra });
   switch (cmd.type) {
     case 'chooseEvent': {
       const ev = sc.events.find((e) => e.id === before.currentEventId);

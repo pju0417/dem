@@ -156,4 +156,21 @@ describe('나의 선택 기록 — 심화판 장치', () => {
     const n = noteChoice(adult, s, reduce(adult, s, { type: 'meeting', index: 0 }), { type: 'meeting', index: 0 })!;
     expect(n).toMatchObject({ kind: 'meeting', title: x.choices[0].label, about: x.speaker });
   });
+
+  it('S04: 발의는 상대가 결집해도 「대가가 컸던 선택」(score < 0)으로 잡히지 않는다', () => {
+    const s4 = getScenario('s04-impeachment');
+    let s: GameState = createGame(s4, 'opposition', 5, { role: 'o_floor' });
+    const go = (c: Command) => { const n = reduce(s4, s, c); s = withNote(n, noteChoice(s4, s, n, c)); };
+    for (let g = 0; g < 40 && !(s.phase === 'strategy' && s.day >= 3); g++) {
+      if (s.phase === 'morning' && s.currentEventId) go({ type: 'chooseEvent', index: 0 });
+      else if (s.phase === 'strategy') { if (s.day === 2) for (const gr of s4.impeachCase!.grounds.slice(0, 3)) go({ type: 'caseDraft', groundId: gr.id, on: true }); go({ type: 'endStrategy' }); }
+      else if (s.phase === 'evening') go({ type: 'nextDay' });
+      else if (s.phase === 'interlude') go({ type: 'chooseTransition', index: 0 });
+      else break;
+    }
+    go({ type: 'caseFile' });
+    const n = s.journal!.find((x) => x.title === '탄핵소추안 발의');
+    expect(n).toBeTruthy();
+    expect(n!.score).toBeGreaterThanOrEqual(0);
+  });
 });

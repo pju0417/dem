@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, dayLabel, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, dayLabel, STAGE_WORD, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -28,7 +28,7 @@ import { ScandalBoard } from '../components/Scandals';
 import { ByElectionPanel } from '../components/ByElection';
 import { BudgetPanel } from '../components/Budget';
 import { HearingPanel } from '../components/Hearing';
-import { CasePanel } from '../components/ImpeachCase';
+import { CasePanel, CaseSteps } from '../components/ImpeachCase';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
 import { josa } from '../../engine/josa';
 
@@ -50,7 +50,11 @@ function DayChip({ s, days, color, when }: { s: GameState; days: number; color: 
   const phase = PHASES.find((p) => p.key === s.phase)?.label ?? '';
   return (
     <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days}${when ? ` ${when}` : ''} ${phase}`} title={when}>
-      <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+      {/* 폰: 날짜 아래 줄에 실제 시기(앞부분만) — 넓은 화면은 한 줄로 */}
+      <span className="flex flex-col items-center leading-tight sm:block">
+        <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+        {when && <span className="text-[12px] font-bold opacity-85 sm:hidden" data-testid="day-when-short">{when.split(' · ')[0]}</span>}
+      </span>
       {when && <span className="hidden font-bold opacity-85 sm:inline">· {when}</span>}
       <span className="hidden font-bold opacity-85 lg:inline">· {phase}</span>
     </span>
@@ -513,6 +517,13 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
   return (
     <section className="mt-5 rounded-xl border border-lamp/25 bg-black/30 p-3" data-testid="session-progress">
       <ReportHead>🏁 회기 진행 — {left > 0 ? `남은 날 ${left}일` : '오늘이 마지막 날'}</ReportHead>
+      {/* 탄핵 판(S04)은 법안이 아니라 소추 일정으로 */}
+      {s.impeachCase ? (
+        <>
+          <CaseSteps sc={sc} s={s} />
+          <p className="mt-1.5 text-xs text-ink-400">탄핵소추안 — {STAGE_WORD[s.impeachCase.stage]}{s.impeachCase.court ? ` → ${s.impeachCase.court === 'upheld' ? '인용(파면)' : '기각'}` : ''}</p>
+        </>
+      ) : (<>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {sc.bills.map((b) => {
           const st = s.bills[b.id];
@@ -527,6 +538,7 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
         })}
       </div>
       <p className="mt-1.5 text-xs text-ink-400">{summary}</p>
+      </>)}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <ScoreLine label="성과" from={base?.perf?.value ?? m.perf.value} to={m.perf.value} color={color} />
         <ScoreLine label="정당성" from={base?.legit?.value ?? m.legit.value} to={m.legit.value} color={color} />
@@ -574,6 +586,7 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
     }
     if (sc.election && !s.election) {
       const left = sc.election.day - s.day;
+      if (left === 0) items.unshift('오늘 밤 총선 개표 — 결과는 다음 화면에서 나옵니다.');
       if (left === 1) items.push('내일 밤 총선 개표 — 지지율과 정당성이 득표를 가릅니다.');
       else if (left > 1 && left <= 3) items.push(`총선 개표까지 ${left}일.`);
     }
