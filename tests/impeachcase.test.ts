@@ -249,6 +249,9 @@ describe('탄핵 정국 — 현실성 (5-4.18)', () => {
   it('날마다 실제 시기 표시가 있고, 총선·선고 날과 맞는다', () => {
     expect(sc.dayLabels).toHaveLength(sc.days);
     expect(sc.dayLabels![sc.election!.day - 1]).toContain('총선');
+    // 아침 신문 머리는 S01의 「임시회」 문구가 아니라 이 판의 것
+    expect(sc.newspaper?.session).toBeTruthy();
+    expect(sc.newspaper?.opening).not.toContain('임시회');
     expect(sc.dayLabels![cfg.court.day - 1]).toContain('선고');
   });
   it('당론이 찬성이어도 끝까지 찬성하지 않는 의원이 남는다 (표 단속이 없으면)', () => {

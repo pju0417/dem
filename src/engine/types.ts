@@ -465,6 +465,8 @@ export interface Scenario {
   venueBlurbs?: Partial<Record<Venue, string>>;
   /** 날마다 실제로 치면 언제쯤인지 (index = 날 − 1, 예: 「3월 둘째 주」) — 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 보고에 함께 보인다 */
   dayLabels?: string[];
+  /** 아침 창 조간 신문 머리 — session: 날짜 앞 회기 이름(없으면 「임시회」), opening: 1일째 머리기사(없으면 임시회 개회 문구) */
+  newspaper?: { session?: string; opening?: string };
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */

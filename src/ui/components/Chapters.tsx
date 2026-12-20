@@ -7,6 +7,7 @@ import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
 import { Button, Modal } from './common';
 import { ChangeRows } from './Guide';
 import { ChapterChoices } from './Choices';
+import { ElectionBox } from './ImpeachCase';
 
 /** 헤더용: 「1장」 */
 export function ChapterTag({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -117,6 +118,9 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
               </div>
             ))}
           </section>
+
+          {/* 이 장의 마지막 밤에 총선이 있었으면 그 결과를 장 결산 맨 위 가까이에 (S04 3장) */}
+          {sc.election && s.election && chapterEndDay(sc, idx) === sc.election.day && <div className="mt-5"><ElectionBox sc={sc} s={s} /></div>}
 
           <ChapterChoices sc={sc} s={s} fromDay={idx > 0 ? chapterEndDay(sc, idx - 1) + 1 : 1} />
 
