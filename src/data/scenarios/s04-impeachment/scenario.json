@@ -3606,25 +3606,8 @@
           "livelihood"
         ],
         "dislikes": [
-          "attack"
-        ]
-      },
-      {
-        "id": "m_base",
-        "label": "지지층이 흔들린다 — 분명한 말을 기다린다",
-        "when": [
-          {
-            "path": "self.gauges.base",
-            "op": "<=",
-            "value": 45
-          }
-        ],
-        "wants": [
-          "principle",
-          "attack"
-        ],
-        "dislikes": [
-          "apology"
+          "attack",
+          "principle"
         ]
       },
       {
@@ -3658,7 +3641,8 @@
           "livelihood"
         ],
         "dislikes": [
-          "attack"
+          "attack",
+          "principle"
         ]
       },
       {
@@ -3686,7 +3670,8 @@
           "unity"
         ],
         "dislikes": [
-          "attack"
+          "attack",
+          "principle"
         ]
       }
     ],
@@ -3698,15 +3683,51 @@
     ],
     "miss": [
       {
-        "path": "self.gauges.approval",
-        "delta": -1
-      },
-      {
         "path": "self.gauges.centrist",
         "delta": -1
       }
     ],
     "echo": 2,
-    "fitsPerDay": 1
+    "fitsPerDay": 1,
+    "base": {
+      "moods": [
+        {
+          "id": "b_shaken",
+          "label": "흔들리며 「물러서지 말라」고 한다",
+          "when": [
+            {
+              "path": "self.gauges.base",
+              "op": "<=",
+              "value": 55
+            }
+          ],
+          "wants": [
+            "principle",
+            "attack"
+          ],
+          "dislikes": [
+            "apology",
+            "unity",
+            "livelihood"
+          ]
+        },
+        {
+          "id": "b_firm",
+          "label": "「굽히지만 말라」고 한다",
+          "wants": [
+            "principle"
+          ],
+          "dislikes": [
+            "apology"
+          ]
+        }
+      ],
+      "miss": [
+        {
+          "path": "self.gauges.base",
+          "delta": -2
+        }
+      ]
+    }
   }
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import { reduce } from '../src/engine';
 import { createGame } from './start';
-import { actionChips, advise, describePath, diffChips, effectChips, metrics } from '../src/ui/feedback';
+import { actionChips, advise, describePath, diffChips, effectChips, metrics, noteChoice, withNote } from '../src/ui/feedback';
+import type { Command, GameState } from '../src/engine';
 
 const sc = getScenario('s01-majority');
 
@@ -28,5 +29,67 @@ describe('선택 결과 표시', () => {
       expect(diffChips(metrics(sc, g0), metrics(sc, g1)).length).toBeGreaterThan(0);
       expect(advise(sc, g1).length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('나의 선택 기록 (결산·결말의 「내 선택 → 결과」)', () => {
+  const play = (side: 'ruling' | 'opposition') => {
+    let s: GameState = createGame(sc, side, 5);
+    const go = (c: Command) => { const n = reduce(sc, s, c); s = withNote(n, noteChoice(sc, s, n, c)); };
+    go({ type: 'chooseEvent', index: 0 });
+    while (s.phase === 'morning' && s.briefs?.length) go({ type: 'brief', billId: s.briefs[0], index: 0 });
+    return { s: () => s, go };
+  };
+
+  it('아침 사건·법안 보고가 그날 기록으로 남고, 법안 보고는 그 법안을 가리킨다', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      const { s } = play(side);
+      const j = s().journal!;
+      expect(j[0]).toMatchObject({ day: 1, kind: 'event' });
+      expect(j[0].about).toBeTruthy();
+      const briefs = j.filter((n) => n.kind === 'brief');
+      expect(briefs.length, side).toBeGreaterThan(0);
+      for (const b of briefs) expect(sc.bills.some((x) => x.id === b.billId)).toBe(true);
+    }
+  });
+
+  it('행동은 그 결정 직후 바뀐 수치로 남고, 칩은 많아야 넷', () => {
+    const { s, go } = play('ruling');
+    const a = sc.actions.find((x) => x.side === 'ruling' && x.kind === 'generic' && x.apCost > 0 && !x.outOfProcedure && reduce(sc, s(), { type: 'act', actionId: x.id }) !== s())!;
+    go({ type: 'act', actionId: a.id });
+    const n = s().journal!.at(-1)!;
+    expect(n.kind).toBe('act');
+    expect(n.chips.length).toBeLessThanOrEqual(4);
+    expect(Math.sign(n.score)).toBe(Math.sign(n.chips.reduce((x, c) => x + (c.good ? 1 : -1) * Math.abs(c.delta) * (/성과|정당성/.test(c.label) ? 2 : 1), 0)));
+  });
+
+  it('받아들여지지 않은 명령은 기록하지 않는다', () => {
+    const { s } = play('ruling');
+    const before = s();
+    const n = reduce(sc, before, { type: 'brief', billId: 'NOPE', index: 0 });
+    expect(noteChoice(sc, before, n, { type: 'brief', billId: 'NOPE', index: 0 })).toBeUndefined();
+  });
+});
+
+describe('나의 선택 기록 — S04 탄핵소추 결정', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('소추 사유 넣기·사실 확인은 「탄핵소추」 기록으로, 사유 이름과 함께 남는다', () => {
+    let s: GameState = createGame(s4, 'opposition', 5, { role: 'o_floor' });
+    for (let g = 0; g < 10 && s.phase === 'morning'; g++) {
+      const c: Command = { type: 'chooseEvent', index: 0 };
+      const n = reduce(s4, s, c);
+      if (n === s) break;
+      s = withNote(n, noteChoice(s4, s, n, c));
+    }
+    const ground = s4.impeachCase!.grounds[0];
+    for (const c of [{ type: 'caseDraft', groundId: ground.id, on: true }, { type: 'caseProbe', groundId: ground.id }] as Command[]) {
+      const n = reduce(s4, s, c);
+      expect(n).not.toBe(s);
+      s = withNote(n, noteChoice(s4, s, n, c));
+    }
+    const notes = s.journal!.filter((x) => x.kind === 'case');
+    expect(notes.map((x) => x.title)).toEqual([`소추 사유에 넣기 — ${ground.label}`, `사실 확인 — ${ground.label}`]);
+    // 사유를 넣으면 예상 찬성이 바뀐다 — 소추하는 쪽(야당)에게 늘면 유리
+    expect(notes[0].chips.find((c) => c.label === '예상 찬성')).toMatchObject({ good: true });
   });
 });

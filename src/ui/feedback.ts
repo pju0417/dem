@@ -3,8 +3,8 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { actionLock, actorParty, buried, moodOf, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
-import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -100,11 +100,13 @@ export function toneChip(sc: Scenario, s: GameState | undefined, side: Side, ton
   const name = `「${toneLabel(sc, tone)}」의 말`;
   if (!s) return { label: name, good: true };
   const v = verdictOf(sc, s, side, tone, party ?? side, amplify);
-  if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다`, good: true };
-  if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다`, good: false };
-  if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상`, good: false };
-  if (v === 'spent') return { label: `${name} — 여론이 반기지만 오늘 반응은 이미 받았다`, good: true };
-  return { label: `${name} — 무난`, good: true };
+  const b = baseMiss(sc, s, side, tone, party ?? side);
+  const tail = b ? ' · 지지층은 실망' : '';
+  if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다${tail}`, good: !b };
+  if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다${tail}`, good: false };
+  if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상${tail}`, good: false };
+  if (v === 'spent') return { label: `${name} — 여론이 반기지만 오늘 반응은 이미 받았다${tail}`, good: !b };
+  return b ? { label: `${name} — 지지층이 실망한다`, good: false } : { label: `${name} — 무난`, good: true };
 }
 
 /** 지금 여론의 분위기 한 줄 */
@@ -112,7 +114,9 @@ export function moodLine(sc: Scenario, s: GameState, side: Side, party?: PartyRo
   const m = sc.publicMood ? moodOf(sc, s, side, party ?? side) : undefined;
   if (!m) return undefined;
   const t = (xs: string[]) => xs.map((x) => `「${toneLabel(sc, x)}」`).join('·');
-  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}`;
+  const b = baseMoodOf(sc, s, side, party ?? side);
+  const base = b && b.dislikes.length ? ` / 지지층은 ${b.label} — ${t(b.dislikes)}에 실망` : '';
+  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}${base}`;
 }
 
 /** 플레이어 관점의 핵심 수치 스냅샷 (중요한 순서대로) */
@@ -401,3 +405,104 @@ export function toneFor(s: GameState, l: { tone?: 'good' | 'bad' | 'neutral'; si
   if (!l.side || l.side === s.playerSide || !l.tone || l.tone === 'neutral') return l.tone;
   return l.tone === 'good' ? 'bad' : 'good';
 }
+
+/** 큰 것부터: 지지율·성과·정당성을 먼저, 나머지는 크기순 */
+function rankChips(chips: Chip[]): ChoiceNote['chips'] {
+  const key = (c: Chip) => (/^(지지율|예상 성과|예상 정당성)$/.test(c.label) ? 100 : 0) + Math.abs(c.delta ?? 0);
+  return chips
+    .filter((c): c is Chip & { delta: number } => !!c.delta)
+    .sort((a, b) => key(b) - key(a))
+    .slice(0, 4)
+    .map((c) => ({ label: c.label, delta: c.delta, good: c.good }));
+}
+
+/** 나에게 유리한 정도 — 성과·정당성은 결말을 가르니 두 배 */
+function chipScore(chips: Chip[]): number {
+  return chips.reduce((n, c) => n + (c.good ? 1 : -1) * Math.abs(c.delta ?? 0) * (/성과|정당성/.test(c.label) ? 2 : 1), 0);
+}
+
+/** 탄핵소추 결정으로 바뀐 예상 찬성표 — 소추하는 쪽이면 늘수록, 막는 쪽이면 줄수록 유리 */
+function caseYesChip(sc: Scenario, before: GameState, after: GameState): Chip[] {
+  if (!sc.impeachCase || !before.impeachCase || !after.impeachCase) return [];
+  const d = caseForecast(sc, after).yes - caseForecast(sc, before).yes;
+  if (!d) return [];
+  const mine = before.playerSide === prosecutorOf(sc.impeachCase);
+  return [{ label: '예상 찬성', delta: d, good: mine ? d > 0 : d < 0 }];
+}
+
+/**
+ * 플레이어 결정 하나를 「나의 선택」 기록으로.
+ * 아침 사건·법안 보고는 고른 것의 효과로 센다 — 마지막 보고 뒤엔 동료가 바로 움직여 전후 차이에 남의 몫이 섞이므로.
+ * 행동·이슈 대응·면담은 그 결정 직후의 수치 차이로 센다(여론 반응까지 포함).
+ */
+export function noteChoice(sc: Scenario, before: GameState, after: GameState, cmd: Command): ChoiceNote | undefined {
+  if (after === before) return undefined;
+  const me = before.playerSide;
+  const day = before.day;
+  const diff = () => diffChips(metrics(sc, before), metrics(sc, after));
+  const make = (kind: ChoiceNote['kind'], title: string, chips: Chip[], extra: Partial<ChoiceNote> = {}): ChoiceNote => ({ day, kind, title, chips: rankChips(chips), score: chipScore(chips), ...extra });
+  switch (cmd.type) {
+    case 'chooseEvent': {
+      const ev = sc.events.find((e) => e.id === before.currentEventId);
+      const c = ev ? eventChoices(ev, me, before.playerRole)[cmd.index] : undefined;
+      return c && ev ? make('event', c.label, effectChips(c.effects, me, me, sc), { about: ev.title }) : undefined;
+    }
+    case 'brief': {
+      const c = sc.briefing?.[me].choices[cmd.index];
+      const bill = sc.bills.find((b) => b.id === cmd.billId);
+      return c && bill ? make('brief', c.label, effectChips(briefEffects(c, bill), me, me, sc), { about: bill.title, billId: bill.id }) : undefined;
+    }
+    case 'act': {
+      const a = sc.actions.find((x) => x.id === cmd.actionId);
+      if (!a) return undefined;
+      const opt = cmd.option ? a.options?.find((o) => o.id === cmd.option)?.label : undefined;
+      const bill = cmd.billId ? sc.bills.find((b) => b.id === cmd.billId) : undefined;
+      return make('act', a.label.replace('⚠ ', '') + (opt ? ` — ${opt}` : ''), diff(), { about: bill?.title, billId: bill?.id });
+    }
+    case 'respondIssue': {
+      const iss = sc.issues?.find((i) => i.id === cmd.issueId);
+      const r = iss?.responses[me][cmd.index];
+      return r && iss ? make('issue', r.label, diff(), { about: iss.title }) : undefined;
+    }
+    case 'talk': {
+      const t = sc.talks?.find((x) => x.id === cmd.talkId);
+      return t ? make('talk', t.topic, diff(), { about: t.who.title, billId: t.bill }) : undefined;
+    }
+    // 탄핵소추(S04) — 사유 고르기·사실 확인·발의·표결 요구·지연·변론
+    case 'caseDraft':
+    case 'caseProbe':
+    case 'caseArgue': {
+      const g = sc.impeachCase?.grounds.find((x) => x.id === cmd.groundId);
+      if (!g) return undefined;
+      const verb = cmd.type === 'caseDraft' ? (cmd.on ? '소추 사유에 넣기' : '소추 사유에서 빼기') : cmd.type === 'caseProbe' ? '사실 확인' : '헌재 변론';
+      return make('case', `${verb} — ${g.label}`, [...diff(), ...caseYesChip(sc, before, after)]);
+    }
+    case 'caseFile':
+    case 'caseCall':
+    case 'caseDelay': {
+      const title = cmd.type === 'caseFile' ? '탄핵소추안 발의' : cmd.type === 'caseCall' ? '표결을 요구' : '표결을 미루려 함';
+      return make('case', title, [...diff(), ...caseYesChip(sc, before, after)]);
+    }
+    case 'answerSurprise': {
+      const c = liveSurprise(sc, before);
+      const ch = c ? eventChoices(c, me, before.playerRole)[cmd.index] : undefined;
+      return c && ch ? make('surprise', ch.label, diff(), { about: c.title }) : undefined;
+    }
+    case 'visit': {
+      const m = memberById(sc, cmd.memberId);
+      const a = approachById(sc, cmd.approach);
+      return m && a ? make('visit', a.label, diff(), { about: `${memberLabel(sc, m)} 의원`, billId: cmd.billId }) : undefined;
+    }
+    case 'campaign':
+      return make('campaign', `${regionName(sc, cmd.region)} 유세`, diff(), { about: '총선' });
+    default:
+      return undefined;
+  }
+}
+
+/** 기록에 덧붙인다 (같은 결정을 두 번 넣지 않게 새 배열로) */
+export function withNote(s: GameState, note: ChoiceNote | undefined): GameState {
+  return note ? { ...s, journal: [...(s.journal ?? []), note] } : s;
+}
+
+export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담', case: '탄핵소추', surprise: '돌발', visit: '의원', campaign: '유세' };
