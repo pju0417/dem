@@ -40,6 +40,10 @@ export interface VoteResult {
   no: number;
   passed: boolean;
   needed: number;
+  /** 재석 (퇴장이 있으면 재적보다 적다) */
+  present?: number;
+  /** 퇴장한 야당 의원 수 */
+  walkedOut?: number;
   breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing: number };
 }
 
@@ -100,6 +104,11 @@ export function oppositionLine(state: GameState, bill: Bill): 'block' | 'amend' 
   return bill.centristStance > 0 ? 'support' : 'watch';
 }
 
+/** 이 법안 표결에서 야당이 퇴장할 수 있나 — 「저지」 방침, 수정안이 아닌 원안 */
+export function walkoutOpen(state: GameState, bill: Bill): boolean {
+  return !state.bills[bill.id]?.amended && oppositionLine(state, bill) === 'block';
+}
+
 /** 야당 의석 중 찬성 비율 */
 export function oppositionYesShare(state: GameState, bill: Bill, amended: boolean): number {
   const base = bill.crossVote ?? 0;
@@ -117,6 +126,8 @@ export function billVote(
   totalSeats: number,
   amended: boolean,
   rng?: Rng,
+  /** 야당 퇴장 — 반대할 야당 의원 중 이 비율이 나간다 */
+  walkLeave = 0,
 ): VoteResult {
   const r = state.parties.ruling;
   const defectors = isControversial(bill) && !amended ? rulingDefectors(r.gauges.unity) : 0;
@@ -128,21 +139,27 @@ export function billVote(
   const oppYes = Math.floor(state.parties.opposition.seats * oppositionYesShare(state, bill, amended));
   const swing = swingOf(state, bill.id);
   const yes = Math.max(0, Math.min(totalSeats, rulingYes + ally + indep + oppYes + swing));
-  const needed = Math.floor(totalSeats / 2) + 1;
+  // 퇴장: 반대할 야당 의원 일부가 나간다 — 재적 과반 출석이면 출석 과반으로 의결
+  const walkedOut = walkLeave > 0 ? Math.round((state.parties.opposition.seats - oppYes) * walkLeave) : 0;
+  const present = totalSeats - walkedOut;
+  const quorum = Math.floor(totalSeats / 2) + 1;
+  const needed = Math.floor(present / 2) + 1;
   return {
     yes,
-    no: totalSeats - yes,
-    passed: yes >= needed,
+    no: Math.max(0, present - yes),
+    passed: present >= quorum && yes >= needed,
     needed,
+    ...(walkedOut ? { present, walkedOut } : {}),
     breakdown: { ruling: rulingYes, ally, independent: indep, opposition: oppYes, defectors, swing },
   };
 }
 
 /** UI용 예상 표 계산 — 지금 표결하면 (무소속은 기댓값) */
-export function forecastBill(state: GameState, bill: Bill, totalSeats: number) {
+/** walkLeave: 야당 플레이어가 퇴장을 정했을 때 나가는 비율(시나리오 walkout.leave) */
+export function forecastBill(state: GameState, bill: Bill, totalSeats: number, walkLeave = 0) {
   const st = state.bills[bill.id];
   return {
-    vote: billVote(state, bill, totalSeats, st.amended),
+    vote: billVote(state, bill, totalSeats, st.amended, undefined, st.walkout && walkoutOpen(state, bill) ? walkLeave : 0),
     cloture: clotureVote(state, totalSeats, undefined, bill.id),
   };
 }

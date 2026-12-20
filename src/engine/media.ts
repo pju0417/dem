@@ -8,7 +8,7 @@
 import { inWindow } from './chapters';
 import type { Action, Effect, GameState, IssueCard, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { applyEffects, checkAll, otherSide } from './paths';
+import { applyEffects, checkAll, nudge, otherSide } from './paths';
 import { clamp } from './rules';
 import { log } from './actions';
 
@@ -143,8 +143,8 @@ export function eveningMedia(sc: Scenario, s: GameState, rng: Rng) {
   const gap = media.ruling - media.opposition;
   const drift = Math.max(-m.maxDrift, Math.min(m.maxDrift, Math.round(gap / m.driftDivisor)));
   if (drift !== 0) {
-    s.parties.ruling.gauges.centrist = clamp(s.parties.ruling.gauges.centrist + drift);
-    s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist - drift);
+    nudge(s, 'ruling.gauges.centrist', drift);
+    nudge(s, 'opposition.gauges.centrist', -drift);
     const lead: Side = drift > 0 ? 'ruling' : 'opposition';
     if (Math.abs(drift) >= 2) log(s, `여론전 우위 — ${s.parties[lead].name}의 프레임이 저녁 뉴스를 장악`, lead, 'good');
   }

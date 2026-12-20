@@ -4,7 +4,7 @@
  */
 import { committeeScore, selfCost } from '../src/engine/ai';
 import { legitimacyOf, performanceOf, quadrantOf } from '../src/engine/endings';
-import { caseMemberSwing, reactionEffects, verdictOf, actorParty, actionOptions, hasOptions, buried, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce as reduce0, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, optionScale, openOptions } from '../src/engine';
+import { caseMemberSwing, reactionEffects, verdictOf, actorParty, whereKnown, memberPlace, actionOptions, hasOptions, actionOptionUses, buried, canDraft, canCaseProbe, canArgue, canFile, canCall, canDelay, caseTruth, caseForecast, playerParty, askTargets, canAskOn, CASE, draftedGrounds, lastVoteNight, hearingStep, canProbe, canFocus, canReport, canDecide, canImpeach, canRally, impeachForecast, probeNext, focusOrder, budgetChoice, canMoveBudget, canCampaign, rulingWinChance, sceneById, sceneChoiceOpen, delegateCount, floorReady, aiPriorities, priorityCandidates, priorityMissed, activeScandals, canScandal, optionsFor, roleIn, CHECK, forecastBill, canVisit, canKeep, canAsk, visitChance, visitCost, keepCost, liveBill, membersOn, promiseKindsFor, promiseKindsOn, openPromises, deadlineOf, hhmm, actionCost, canAttend, issueCost, talkCost, upcomingSlots, wouldMiss, availableTalks, beatChoices, choiceOpen, clockLabel, createGame, nightActions, playerCanRespond, playerCanTalk, playerCanUse, reduce as reduce0, type Command, type TimeCost, type Effect, type GameMode, type GameState, type Scenario, type Side, type TalkChoice, optionScale, openOptions } from '../src/engine';
 import { Rng } from '../src/engine/rng';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 
@@ -56,12 +56,14 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     for (const p of openPromises(s, s.playerSide)) if (canKeep(sc, s, p.id)) moves.push({ promiseId: p.id });
     for (const m of sc.members!) {
       if (s.members![m.id].metToday.includes(s.playerSide)) continue;
-      if (canVisit(sc, s, m.id, 'chat') && policy === 'random') moves.push({ memberId: m.id, approach: 'chat' });
+      if (canVisit(sc, s, m.id, 'chat', undefined, undefined, true) && policy === 'random') moves.push({ memberId: m.id, approach: 'chat' });
+      if (canVisit(sc, s, m.id, 'call') && policy === 'random') moves.push({ memberId: m.id, approach: 'call' });
       for (const b of askTargets(sc, s)) {
         if (!canAskOn(sc, s, s.playerSide, m.id, b.id)) continue;
-        if (canVisit(sc, s, m.id, 'persuade', b.id)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
+        if (canVisit(sc, s, m.id, 'persuade', b.id, undefined, true)) moves.push({ memberId: m.id, approach: 'persuade', billId: b.id });
+        if (canVisit(sc, s, m.id, 'call_persuade', b.id)) moves.push({ memberId: m.id, approach: 'call_persuade', billId: b.id });
         const k = promiseKindsOn(sc, s, s.playerSide, m).find((x) => x.want === m.wants);
-        if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
+        if (k && canVisit(sc, s, m.id, 'promise', b.id, k.id, true)) moves.push({ memberId: m.id, approach: 'promise', billId: b.id, promiseKind: k.id });
       }
     }
   }
@@ -70,9 +72,17 @@ function legalMoves(sc: Scenario, s: GameState, policy: Policy): Move[] {
     if (policy === 'greedy' && a.covert) continue; // greedy = 깨끗한 정공법
     if (a.target) {
       for (const b of sc.bills) if (playerCanUse(sc, s, a.id, b.id)) moves.push({ actionId: a.id, billId: b.id });
-    } else if (hasOptions(a)) {
+    } else if (hasOptions(a) && a.recap) {
+      // 「내 선택 알리기」 카드(S04 SNS) — 고를 거리마다 따로 한 수
       if (playerCanUse(sc, s, a.id)) for (const o of actionOptions(sc, s, a, s.playerSide)) moves.push({ actionId: a.id, option: o.id });
-    } else if (playerCanUse(sc, s, a.id)) moves.push({ actionId: a.id });
+    } else if (playerCanUse(sc, s, a.id)) {
+      // 그 밖의 고를 거리(S01 브리핑 주제·SNS 글) — 카드마다 한 수, greedy는 반응이 클 내용 하나(피로 반영), random은 기본값(덜 쓴 내용)
+      if (hasOptions(a)) {
+        const val = (o: ReturnType<typeof actionOptions>[number]) => (effectValue(o.effects, s.playerSide) + effectValue(reactionEffects(sc, s, s.playerSide, o.tone ?? a.tone, actorParty(sc, s.playerSide, a.roles, s)), s.playerSide)) / (1 + 0.5 * actionOptionUses(s, a, o));
+        const best = actionOptions(sc, s, a, s.playerSide).reduce((x, o) => (val(o) > val(x) ? o : x));
+        moves.push(policy === 'greedy' ? { actionId: a.id, option: best.id } : { actionId: a.id });
+      } else moves.push({ actionId: a.id });
+    }
   }
   return moves;
 }
@@ -89,8 +99,15 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
       if (!m.billId) return rng.next() * 0.5;
       const member = sc.members!.find((x) => x.id === m.memberId)!;
       const a = sc.memberRules!.approaches.find((x) => x.id === m.approach)!;
-      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind);
-      const travel = visitCost(sc, s, member, a).travel;
+      // 엇갈린 방문이면 넘어와도 고민 중에 그친다
+      const torn = sc.memberRules!.contested && s.members![member.id].metToday.some((x) => x !== side);
+      // 전화: 받을지 모른다 — 관계가 멀면 안 받고, 어디 있는지 알면 회의 중인지도 안다
+      const ph = sc.memberRules!.phone;
+      const known = whereKnown(sc, s, member);
+      const answer = !a.remote || !ph ? 1 : s.members![member.id].rel[side] < ph.minRel ? 0 : known && ph.busyPlaces.includes(memberPlace(sc, s, member, s.clock?.now ?? 0)) ? 0 : known ? 1 : 0.7;
+      const p = visitChance(sc, s, side, member, a, m.billId, m.promiseKind) * (torn ? 0.25 : 1) * answer;
+      // 어디 있는지 모르면 보좌진에게 먼저 묻는다(그 시간까지)
+      const travel = visitCost(sc, s, member, a, true).travel + (known || a.remote ? 0 : sc.memberRules!.annex!.askMinutes);
       if (m.billId === CASE) {
         const gap = Math.abs(caseForecast(sc, s).yes - sc.impeachCase!.passSeats);
         return rng.next() + p * 4 * (gap <= 6 ? 1 : gap <= 15 ? 0.4 : 0.05) - (a.kind === 'promise' ? 1 : 0);
@@ -121,8 +138,8 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     // 여론의 결 — 지금 반기는 말이면 더, 꺼리는 말이면 덜
     const opt = m.option ? actionOptions(sc, s, a, side).find((o) => o.id === m.option) : undefined;
     if (buried(s, a)) v -= 5;
-    if (opt) v += effectValue(opt.effects, side) / 2 + effectValue(reactionEffects(sc, s, side, opt.tone, actorParty(sc, side, a.roles, s), !!opt.recap), side) / 2;
-    else v += effectValue(reactionEffects(sc, s, side, a.tone, actorParty(sc, side, a.roles, s)), side) / 2;
+    if (opt && a.recap) v += effectValue(opt.effects, side) / 2 + effectValue(reactionEffects(sc, s, side, opt.tone, actorParty(sc, side, a.roles, s), !!opt.recap), side) / 2;
+    else v += effectValue(reactionEffects(sc, s, side, opt?.tone ?? a.tone, actorParty(sc, side, a.roles, s)), side) / 2;
     // 역풍 위험은 되풀이할수록 커진다 — 사람처럼 그만큼 망설인다
     if (a.backfire) {
       const used = s.usedCount?.[a.id] ?? 0;
@@ -279,6 +296,9 @@ const DAYS: Record<number, string[]> = {};
 /** FEEL=1: 한 판에 플레이어가 내린 명령(종류·카드별)과 새로 뜬 기록 글자 수 — 플레이 시간·되풀이 점검 */
 const FEEL: { cmds: Record<string, number>; perGame: Record<string, number>[]; chars: number; logs: number; events: number; eventChars: number; apLeft: number } = { cmds: {}, perGame: [], chars: 0, logs: 0, events: 0, eventChars: 0, apLeft: 0 };
 let feelGame: Record<string, number> = {};
+/** FEEL: 판마다 화면에 뜬 사건·회의 장면 — 같은 글을 몇 번 보나 */
+let feelSeen: Record<string, number> = {};
+const FEEL_SEEN: Record<string, number>[] = [];
 function reduce(sc: Scenario, s: GameState, c: Command): GameState {
   if (process.env.FEEL && c.type === 'endStrategy' && s.phase === 'strategy') FEEL.apLeft += s.ap;
   const n = reduce0(sc, s, c);
@@ -290,8 +310,10 @@ function reduce(sc: Scenario, s: GameState, c: Command): GameState {
   if (n.currentEventId && n.currentEventId !== s.currentEventId) {
     const ev = sc.events.find((e) => e.id === n.currentEventId);
     FEEL.events++;
+    feelSeen[`사건 ${n.currentEventId}`] = (feelSeen[`사건 ${n.currentEventId}`] ?? 0) + 1;
     FEEL.eventChars += (ev?.body[n.playerSide] ?? '').length + (ev?.choices[n.playerSide] ?? []).reduce((a, x) => a + x.label.length, 0);
   }
+  if (n.meeting && n.meeting.sceneId !== s.meeting?.sceneId) feelSeen[`장면 ${n.meeting.sceneId}`] = (feelSeen[`장면 ${n.meeting.sceneId}`] ?? 0) + 1;
   return n;
 }
 /** 장별 측정: 결정 수(저녁 넘기기 제외), 장이 끝난 때의 4분면 */
@@ -301,6 +323,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
   let s = createGame(sc, side, seed, { role });
   let lastCh = -1;
   feelGame = {};
+  feelSeen = {};
   for (let guard = 0; guard < 600 && s.phase !== 'ended'; guard++) {
     const ci = s.chapter?.index ?? 0;
     if (s.phase !== 'evening') CH.dec[ci] = (CH.dec[ci] ?? 0) + 1;
@@ -429,7 +452,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
         // 시간 모드: 마감이 있는 일(상정·필버)을 이 일 뒤로 미루면 못 하게 될 때, greedy는 마감 일부터
         const costOf = (x: Move): TimeCost => 'talkId' in x ? talkCost(sc, s, sc.talks!.find((t) => t.id === x.talkId)!)
           : 'issueId' in x ? issueCost(sc, s, sc.issues!.find((i) => i.id === x.issueId)!.responses[side][x.index])
-          : 'memberId' in x ? visitCost(sc, s, sc.members!.find((mm) => mm.id === x.memberId)!, sc.memberRules!.approaches.find((a) => a.id === x.approach)!)
+          : 'memberId' in x ? (() => { const mm = sc.members!.find((y) => y.id === x.memberId)!; const c = visitCost(sc, s, mm, sc.memberRules!.approaches.find((a) => a.id === x.approach)!, true); const ask = whereKnown(sc, s, mm) || sc.memberRules!.approaches.find((a) => a.id === x.approach)!.remote ? 0 : sc.memberRules!.annex!.askMinutes; return { ...c, total: c.total + ask }; })()
           : 'promiseId' in x ? (() => { const p = s.promises!.find((y) => y.id === x.promiseId)!; return keepCost(sc, s, promiseKindsFor(sc, side).find((k) => k.id === p.kind)!); })()
           : actionCost(sc, s, sc.actions.find((a) => a.id === x.actionId)!);
         const dl = (x: Move) => ('actionId' in x ? deadlineOf(sc, sc.actions.find((a) => a.id === x.actionId)!.kind) : undefined);
@@ -450,6 +473,15 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       }
       const cmd: Command = 'talkId' in m ? { type: 'talk', talkId: m.talkId, path: m.path } : 'issueId' in m ? { type: 'respondIssue', ...m }
         : 'memberId' in m ? { type: 'visit', ...m } : 'promiseId' in m ? { type: 'keepPromise', promiseId: m.promiseId } : { type: 'act', ...m };
+      // 어디 있는지 모르는 의원: 보좌진에게 먼저 묻고 찾아간다. 둘 다 안 되면 오늘은 접는다
+      if ('memberId' in m && !sc.memberRules!.approaches.find((x) => x.id === m.approach)!.remote && !whereKnown(sc, s, sc.members!.find((x) => x.id === m.memberId)!)) {
+        const asked = reduce(sc, s, { type: 'askAide', memberId: m.memberId });
+        if (asked === s) {
+          s = reduce(sc, s, { type: 'endStrategy' });
+          continue;
+        }
+        s = asked;
+      }
       s = reduce(sc, s, cmd);
     } else if (s.phase === 'evening') {
       if (process.env.DAYS) (DAYS[s.day] ??= []).push(`${s.parties[side].gauges.centrist}|${s.world.legitimacy[side]}|${Object.values(s.bills).filter((b) => b.status === 'passed').length}`);
@@ -460,7 +492,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       s = reduce(sc, s, { type: 'chooseTransition', index: Math.floor(rng.next() * n) });
     }
   }
-  if (process.env.FEEL) FEEL.perGame.push(feelGame);
+  if (process.env.FEEL) { FEEL.perGame.push(feelGame); FEEL_SEEN.push(feelSeen); }
   const last = (sc.chapters?.length ?? 0) - 1;
   if (s.chapter?.report && s.chapter.index === last && lastCh !== last) {
     for (const g of s.chapter.report.goals[side]) (CH.goals[last] ??= {})[g.text] = (CH.goals[last][g.text] ?? 0) + (g.met ? 1 : 0);
@@ -532,7 +564,14 @@ const variants0 = scenarios.filter((s) => !process.env.SCEN || s.id.startsWith(p
   .map((sc) => (process.env.NO_SURPRISES ? { ...sc, director: undefined } : sc))
   // SOFTCAP=40: 높을수록 오르기 어렵다 기준을 바꿔 비교
   .map((sc) => (process.env.SOFTCAP ? { ...sc, softCap: { from: Number(process.env.SOFTCAP), power: Number(process.env.SOFTPOW ?? 1) } } : sc))
-  .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc));
+  // SOFTFLOOR=30 SOFTFLOORPOW=2: 낮을수록 덜 떨어진다 바닥을 바꿔 비교
+  .map((sc) => (process.env.SOFTFLOOR ? { ...sc, softFloor: { from: Number(process.env.SOFTFLOOR), power: Number(process.env.SOFTFLOORPOW ?? 1) } } : sc))
+  .map((sc) => (process.env.OPAR ? { ...sc, oppositionPar: Number(process.env.OPAR) } : sc))
+  .map((sc) => (process.env.RPAR ? { ...sc, rulingPar: Number(process.env.RPAR) } : sc))
+  .map((sc) => (process.env.STRUCK ? { ...sc, struckCredit: Number(process.env.STRUCK) } : sc))
+  // LEGITR=50 LEGITO=60: 시작 정당성을 바꿔 비교
+  .map((sc) => (process.env.LEGITR || process.env.LEGITO ? { ...sc, world: { ...sc.world, legitimacy: { ruling: Number(process.env.LEGITR ?? sc.world.legitimacy.ruling), opposition: Number(process.env.LEGITO ?? sc.world.legitimacy.opposition) } } } : sc))
+  .map((sc) => (process.env.NOCONTEST && sc.memberRules ? { ...sc, memberRules: { ...sc.memberRules, contested: false } } : sc));
 // NOCM=1: 상임위·서장을 끈 판과 비교
 const variants = process.env.NOCM ? variants0.map((v) => ({ ...v, committee: undefined, prologue: undefined })) : process.env.NOPRO ? variants0.map((v) => ({ ...v, prologue: undefined })) : process.env.NOCOMM ? variants0.map((v) => ({ ...v, committee: undefined })) : variants0;
 
@@ -564,6 +603,7 @@ for (const sc of variants) {
       let legit = 0;
       let passed = 0;
       let surprises = 0;
+      let requests = 0;
       let scand = 0;
       let covered = 0;
       let missed = 0;
@@ -601,6 +641,7 @@ for (const sc of variants) {
             add(st.stage === 'withdrawn' ? '철회·경질' : st.forced ? '보고서 없이 임명' : '임명');
             hear['흠'] = (hear['흠'] ?? 0) + (st.verdict ?? 0);
           }
+          if (s.hearing.inquiry) add('국정조사 요구');
           if (s.hearing.impeach) add(`탄핵 ${s.hearing.impeach.result}${s.hearing.impeach.court ? `·${s.hearing.impeach.court}` : ''}`);
         }
         if (s.impeachCase) {
@@ -620,6 +661,7 @@ for (const sc of variants) {
         }
         const n = s.director?.seen.length ?? 0;
         surprises += n;
+        requests += Object.keys(s.director?.requestSeen ?? {}).length;
         const bucket = n ? byHit.with : byHit.without;
         bucket[1]++;
         if (e.quadrant === 'HH') bucket[0]++;
@@ -657,7 +699,15 @@ for (const sc of variants) {
         const decisions = Object.entries(total).filter(([k]) => k !== 'nextDay').reduce((a, [, v]) => a + v, 0) / G.length;
         const kinds = G.reduce((a, g) => a + Object.keys(g).length, 0) / G.length;
         console.log(`  [감도] 한 판 결정 ${decisions.toFixed(0)}개 · 서로 다른 명령 ${kinds.toFixed(0)}종 · 새 기록 ${(FEEL.logs / G.length).toFixed(0)}줄 ${(FEEL.chars / G.length).toFixed(0)}자 · 아침 사건 ${(FEEL.events / G.length).toFixed(1)}장 ${(FEEL.eventChars / G.length).toFixed(0)}자 · 남긴 행동력 ${(FEEL.apLeft / G.length).toFixed(1)}`);
-        console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
+        console.log('  [감도] 판당 평균 횟수 상위: ' + Object.entries(total).sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.FEELN ?? 14)).map(([k, v]) => `${k} ${(v / G.length).toFixed(1)}`).join(' · '));
+        // 한 판에 2번 넘게 보는 사건·장면, 3번 넘게 쓰는 카드(행동)
+        const seenTot: Record<string, number> = {};
+        for (const g of FEEL_SEEN) for (const [k, v] of Object.entries(g)) seenTot[k] = (seenTot[k] ?? 0) + v;
+        const rep = Object.entries(seenTot).map(([k, v]) => [k, v / G.length] as const).filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]);
+        console.log('  [감도] 판당 2번 넘게 본 글: ' + (rep.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ') || '없음'));
+        const cards = Object.entries(total).filter(([k]) => k.startsWith('act:') || k.startsWith('talk:')).map(([k, v]) => [k, v / G.length] as const).filter(([, v]) => v >= 3).sort((a, b) => b[1] - a[1]);
+        console.log('  [감도] 판당 3번 넘게 쓴 카드: ' + (cards.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ') || '없음'));
+        FEEL_SEEN.length = 0;
         FEEL.perGame = []; FEEL.apLeft = 0; FEEL.chars = 0; FEEL.logs = 0; FEEL.events = 0; FEEL.eventChars = 0; maxRep = {};
       }
       if (process.env.DIAG) console.log('  ' + Object.entries(diag).filter(([, v]) => v).map(([k, v]) => `${k} ${(v / N).toFixed(1)}`).join(' · '));
@@ -677,7 +727,7 @@ for (const sc of variants) {
       if (sc.scandalRules) console.log(`  의혹 평균 ${(scand / N).toFixed(2)}건${covered ? ` · 은폐 발각 ${covered}건` : ''}`);
       if (sc.director) {
         const r = ([h, n]: number[]) => (n ? `${((h / n) * 100).toFixed(1)}%(${n}판)` : '-');
-        console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);
+        console.log(`  돌발 평균 ${(surprises / N).toFixed(2)}번 · 요청(종류) ${(requests / N).toFixed(2)} · HH 돌발 있음 ${r(byHit.with)} / 없음 ${r(byHit.without)}`);
       }
       for (const [k, v] of Object.entries(dist).sort((a, b) => b[1] - a[1])) {
         console.log(`  ${k.padEnd(20)} ${((v / N) * 100).toFixed(1)}%`);

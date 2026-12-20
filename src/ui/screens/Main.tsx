@@ -567,7 +567,7 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
     }
     if (sc.budget && !s.budget?.result && s.day + 1 >= sc.budget.fromDay) {
       const b = s.budget!;
-      if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push('내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
+      if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push(sc.budget.lateTalks ? '내일 밤이 예산안 법정 처리 기한입니다 — 넘기면 책임 공방, 협상은 표결 날까지 이어집니다.' : '내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
       if (s.day + 1 === sc.budget.voteDay) items.push('내일 밤 예산안 본회의 표결 — 판의 마지막 장면입니다.');
     }
     if (sc.byElection && !s.byElection?.results) {

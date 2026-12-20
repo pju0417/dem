@@ -2,6 +2,7 @@ import { floorSlots, sessionEndDay } from './chapters';
 import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { canUse, log, performAction } from './actions';
+import { hasOptions, optionUses, pickOption } from './posts';
 
 const ORDER_SAY: Partial<Record<Action['kind'], string>> = {
   schedule: '오늘 본회의에 올립니다',
@@ -13,9 +14,11 @@ import { canRespond, issueById, respondIssue } from './media';
 import { strikeChance } from './rules';
 
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
-export function scoreGeneric(s: GameState, a: Action, side: Side): number {
+export function scoreGeneric(sc: Scenario, s: GameState, a: Action, side: Side): number {
   let score = 0;
-  for (const e of a.effects) {
+  // 고를 거리가 있으면 기본으로 고를 내용(덜 쓴 것)까지 — 피로도 그 내용 기준
+  const opt = hasOptions(a) ? pickOption(sc, s, a, side) : undefined;
+  for (const e of opt ? [...a.effects, ...opt.effects] : a.effects) {
     if (e.delta === undefined) continue;
     const cur = getAt(s, e.path, side);
     if (typeof cur !== 'number') continue;
@@ -25,7 +28,7 @@ export function scoreGeneric(s: GameState, a: Action, side: Side): number {
     score += e.delta * need * sign * isOppSide;
   }
   // 되풀이할수록 약해지고, 역풍 위험만큼 깎아서 본다
-  score *= 1 / (1 + 0.5 * (s.usedCount?.[a.id] ?? 0));
+  score *= 1 / (1 + 0.5 * (opt ? optionUses(s, a, opt) : s.usedCount?.[a.id] ?? 0));
   if (a.backfire) score -= a.backfire.chance * a.backfire.effects.reduce((sum, e) => sum + Math.abs(e.delta ?? 0), 0) * 0.5;
   return score;
 }
@@ -70,7 +73,7 @@ export function committeeMoves(sc: Scenario, s: GameState, side: Side, allow: Al
   for (let n = 0; n < max; n++) {
     let best: { a: Action; id: string; score: number } | undefined;
     for (const a of sc.actions) {
-      if (a.side !== side || (a.kind !== 'advance' && a.kind !== 'hold') || a.outOfProcedure || !allow(a)) continue;
+      if (a.side !== side || (a.kind !== 'advance' && a.kind !== 'hold') || a.outOfProcedure || a.aiSkip || !allow(a)) continue;
       for (const b of sc.bills) {
         if (!canUse(sc, s, a, side, b.id)) continue;
         const score = committeeScore(sc, s, a, side, b.id) + rng.next() * 0.5;
@@ -83,11 +86,11 @@ export function committeeMoves(sc: Scenario, s: GameState, side: Side, allow: Al
 }
 
 function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Action | undefined {
-  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && allow(a) && canUse(sc, s, a, side));
+  const cands = sc.actions.filter((a) => a.kind === 'generic' && !a.outOfProcedure && !a.covert && !a.aiSkip && allow(a) && canUse(sc, s, a, side));
   let best: Action | undefined;
   let bestScore = 4;
   for (const a of cands) {
-    const sc2 = scoreGeneric(s, a, side);
+    const sc2 = scoreGeneric(sc, s, a, side);
     if (sc2 > bestScore) { best = a; bestScore = sc2; }
   }
   return best;
@@ -122,7 +125,7 @@ export function mediaAiTurn(sc: Scenario, s: GameState, side: Side, rng: Rng, op
   }
   // 비공개 행동: 상대 AP(플레이어 AP)를 건드리는 행동은 제외
   const covert = opts.covert === false ? [] : sc.actions.filter(
-    (a) => a.side === side && a.covert && allow(a) && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
+    (a) => a.side === side && a.covert && !a.aiSkip && allow(a) && !a.effects.some((e) => e.path === 'ap') && canUse(sc, s, a, side),
   );
   if (covert.length && rng.chance(0.1)) {
     const a = covert[Math.floor(rng.next() * covert.length)];
@@ -297,7 +300,7 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
           } });
         }
       } else if (canUse(sc, s, a, side)) {
-        const score = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
+        const score = a.kind === 'generic' ? scoreGeneric(sc, s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
         if (score > 0) cands.push({ score, cost: a.apCost, run: () => {
           if (a.kind === 'generic') log(s, `${s.parties[side].name}, ${a.label}`, side);
           performAction(sc, s, a, side, undefined, rng);

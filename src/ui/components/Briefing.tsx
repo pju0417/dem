@@ -166,7 +166,7 @@ export function aideProposals(sc: Scenario, s: GameState, venue: Venue, max = 3)
       }
       if (best) out.push(best);
     } else if (playerCanUse(sc, s, a.id)) {
-      const base = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' ? 4 : 2;
+      const base = a.kind === 'generic' ? scoreGeneric(sc, s, a, side) : a.kind === 'persuadeAlly' ? 4 : 2;
       out.push({ a, score: base - (a.covert ? 3 : 0) });
     }
   }

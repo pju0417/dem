@@ -1,13 +1,13 @@
 import { chapterAllows, floorSlots } from './chapters';
-import type { Action, Bill, GameState, Scenario, Side } from './types';
+import type { Action, ActionOption, Bill, Effect, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { applyEffects, checkAll, otherSide } from './paths';
+import { applyEffects, checkAll, nudge, otherSide } from './paths';
 import { clamp } from './rules';
 import { applyActionMedia } from './media';
 import { noteTension } from './surprises';
 import { floorReady, performCommittee, validCommittee } from './committee';
 import { actorParty, applyReaction, asParty, planReaction } from './reaction';
-import { hasOptions, pickOption } from './posts';
+import { hasOptions, optionKey, pickOption } from './posts';
 
 export const billById = (sc: Scenario, id: string): Bill => {
   const b = sc.bills.find((x) => x.id === id);
@@ -55,9 +55,12 @@ export function canUse(sc: Scenario, s: GameState, action: Action, side: Side, b
   return validTarget(sc, s, action, billId);
 }
 
-function amendmentAccepted(s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
+function amendmentAccepted(sc: Scenario, s: GameState, bill: Bill, proposer: Side, rng: Rng): boolean {
   const accepter = otherSide(proposer);
   const a = s.parties[accepter];
+  const exhausted = accepter === 'ruling' ? s.world.allyRelation < 50 : s.world.filibusterTokens <= 0;
+  // 핵심 쟁점은 정체성이 걸려 웬만해서는 수정 합의가 안 된다 (양 진영 같은 기준)
+  if (bill.core && sc.coreAmend) return rng.chance(sc.coreAmend.accept + (exhausted ? sc.coreAmend.exhausted : 0));
   // 양 진영 같은 기준: 받는 쪽에 덜 중요한 법안이거나 중도층이 떠나는 중이면 받아들인다.
   // 저지 수단이 무너지면(여당은 종결선, 야당은 필리버스터 토큰) 더 쉽게 받는다.
   let p = bill.weight[accepter] <= 2 || a.gauges.centrist < 40 ? 0.75 : 0.35;
@@ -79,7 +82,8 @@ export function actionLock(s: GameState, action: Action): { kind: 'cooldown' | '
 
 /** 행동 실행 (플레이어·AI 공용). 검증은 호출 측 책임 */
 export function performAction(sc: Scenario, s: GameState, action: Action, side: Side, billId: string | undefined, rng: Rng, optionId?: string) {
-  // 고를 거리가 있는 카드(SNS 등) — 고른 글의 효과·결로 바꿔 친다. 되풀이 피로는 글마다 따로
+  // 고를 거리가 있는 카드(SNS·브리핑 주제 등) — 효과는 카드 effects + 고른 것의 effects, 결은 고른 것(없으면 카드).
+  // 되풀이 피로는 고른 것마다 따로 센다(카드 id:고른 것 id)
   const opt = hasOptions(action) ? pickOption(sc, s, action, side, optionId) : undefined;
   const base = action;
   const party = actorParty(sc, side, action.roles, s);
@@ -91,13 +95,13 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
     return;
   }
   // 고른 글의 self는 글쓴이의 당 (협력정당 대표면 그 당)
-  if (opt) action = { ...action, id: `${action.id}:${opt.id}`, effects: asParty(opt.effects, party, side), tone: opt.tone, label: opt.label };
+  if (opt) action = { ...action, id: optionKey(base, opt), effects: [...base.effects, ...asParty(opt.effects, party, side)], tone: opt.tone ?? base.tone, label: opt.label };
   // 여론의 결 — 말하는 순간의 분위기로 판정하고, 행동 효과 뒤에 더한다
   const reaction = planReaction(sc, s, side, action.tone, party, !!opt?.recap);
   s.usedToday.push(base.id);
   (s.lastUsed ??= {})[base.id] = s.day;
   s.uses = { ...s.uses, [base.id]: (s.uses?.[base.id] ?? 0) + 1 };
-  if (opt) log(s, `${s.parties[side].name}, ${base.label} — ${opt.label}`, side);
+  if (opt) log(s, `${s.parties[side].name}, ${base.label} — ${opt.label}${opt.text ? ` → ${opt.text}` : ''}`, side);
   noteTension(sc, s, action);
   if (action.tokenCost) s.world.filibusterTokens -= action.tokenCost;
   const bill = billId ? billById(sc, billId) : undefined;
@@ -116,7 +120,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
       break;
     case 'amend': {
       (st!.amendTried ??= []).push(side);
-      if (amendmentAccepted(s, bill!, side, rng)) {
+      if (amendmentAccepted(sc, s, bill!, side, rng)) {
         st!.amended = true;
         if (s.filibusterTargets.includes(billId!)) {
           s.filibusterTargets = s.filibusterTargets.filter((x) => x !== billId);
@@ -139,7 +143,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
         s.world.allyRelation = clamp(s.world.allyRelation - 15);
         log(s, `${s.parties.ally.name}, 여당과 거리 두기 — 협력 관계 흔들려`, side, 'good');
       } else {
-        s.world.legitimacy[side] = clamp(s.world.legitimacy[side] - 3);
+        nudge(s, `world.legitimacy.${side}`, -3);
         log(s, `${s.parties[side].name}, ${s.parties.ally.name} 설득 실패 — "정치 공작" 비판 받아`, side, 'bad');
       }
       break;
@@ -169,6 +173,7 @@ export function performAction(sc: Scenario, s: GameState, action: Action, side: 
   }
   if (action.kind === 'generic') {
     // 되풀이 피로: 같은 말을 여러 날 하면 반응이 시든다 (1회째 100% → 67% → 50% …)
+    // 고를 거리가 있으면 action.id가 「카드:고른 것」이라 내용별로 센다 — 같은 카드라도 다른 내용이면 새로 반응한다
     const used = (s.usedCount ??= {})[action.id] ?? 0;
     s.usedCount[action.id] = used + 1;
     const k = fatigue(used);

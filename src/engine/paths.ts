@@ -50,10 +50,34 @@ export function applyEffect(state: GameState, effect: Effect, side: Side): void 
       delta = Math.floor(exact);
       carry[key] = exact - delta;
     }
+    // 낮을수록 덜 떨어진다 (softFloor) — 같은 두 게이지. 바닥 아래에서 깎이는 몫이 (지금 값/기준)만큼 준다
+    if (state.softFloor !== undefined && capped && delta < 0 && prev < state.softFloor) {
+      const carry = (state.softCarry ??= {});
+      const key = `${keys.join('.')}-`;
+      const exact = delta * Math.max(0, prev / state.softFloor) ** (state.softFloorPower ?? 1) + (carry[key] ?? 0);
+      delta = Math.ceil(exact);
+      carry[key] = exact - delta;
+    }
     const next = prev + delta;
     // 법안별 표 이동은 음수(이탈표)도 가능, ±30표로 제한
     cur[last] = isGaugeLike(keys) ? clamp(next) : keys[0] === 'bills' && last === 'support' ? clamp(next, -30, 30) : Math.max(0, next);
   }
+}
+
+/**
+ * 엔진 코드가 게이지를 직접 깎을 때 — 효과와 같은 길(바닥·클램프)로. 올릴 때는 예전처럼 바로 더한다(softCap을 새로 걸지 않게)
+ * path는 효과 경로(self/other 없이 절대 경로, 예: world.legitimacy.ruling · ruling.gauges.centrist)
+ */
+export function nudge(state: GameState, path: string, delta: number): void {
+  if (delta >= 0) {
+    const keys = resolvePath(path, 'ruling');
+    let cur: Record<string, unknown> = state as unknown as Record<string, unknown>;
+    for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]] as Record<string, unknown>;
+    const last = keys[keys.length - 1];
+    cur[last] = clamp((cur[last] as number) + delta);
+    return;
+  }
+  applyEffect(state, { path, delta }, 'ruling');
 }
 
 export function applyEffects(state: GameState, effects: Effect[] | undefined, side: Side): void {
