@@ -55,7 +55,7 @@ function snapReaction(cfg: NightConfig, n: NightState): Record<string, number> |
 }
 
 /** 여론이 움직였으면 「국민 반응 — …」 한 줄. 여론이 그대로면 아무것도 남기지 않는다 */
-export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState): { text: string; good: boolean } | undefined {
+export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState, fog = false): { text: string; good: boolean } | undefined {
   const r = cfg.reaction!;
   const d = (id: string) => Math.round((n.tracks[id] ?? 0) - before[id]);
   const main = d(r.track);
@@ -63,13 +63,17 @@ export function reactionLine(cfg: NightConfig, before: Record<string, number>, n
   if (!main) return undefined;
   const parts = [r.track, ...(r.also ?? [])]
     .filter((id) => d(id))
-    .map((id) => `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`);
+    .map((id) =>
+      !fog ? `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`
+      : id === r.track ? (d(id) > 0 ? '여론이 반겼다' : '여론이 꺼렸다')
+      : `${nameOf(id)} ${d(id) > 0 ? '늘어남' : '줄어듦'}`);
   return { text: `국민 반응 — ${parts.join(' · ')}`, good: main > 0 };
 }
 
-function logReaction(cfg: NightConfig, s: GameState, before: Record<string, number> | undefined) {
+function logReaction(sc: Scenario, s: GameState, before: Record<string, number> | undefined) {
   if (!before) return;
-  const line = reactionLine(cfg, before, s.night!);
+  const cfg = sc.night!;
+  const line = reactionLine(cfg, before, s.night!, !!sc.difficulty?.nightFog);
   if (line) nlog(s, line.text, s.playerSide, line.good ? 'good' : 'bad');
 }
 
@@ -336,7 +340,7 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   }
   if (a.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n, was);
-  logReaction(sc.night!, s, before);
+  logReaction(sc, s, before);
   advance(sc, s, a.minutes);
   finishIfOver(sc, s);
   return true;
@@ -367,7 +371,7 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   if (c.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n, was);
   nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
-  logReaction(sc.night!, s, before);
+  logReaction(sc, s, before);
   if (!n.pending.length) advance(sc, s, c.minutes ?? 0);
   finishIfOver(sc, s);
   return true;

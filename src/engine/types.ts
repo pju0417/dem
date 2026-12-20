@@ -1316,6 +1316,12 @@ export interface Difficulty {
   forecastFog?: number;
   /** 선택지 효과 미리보기를 끈다 — 설정 토글도 숨김 */
   lockEffects?: boolean;
+  /**
+   * 시계 모드 안개 — 흐름 막대의 숫자 대신 「낮음·중간·높음」, 성공 가능성은 말로만(%) 없이,
+   * 말을 고를 때 「지금 여론이 반긴다/꺼린다」 칩을 숨기고, 국민 반응 기록도 숫자 없이 말로.
+   * 의석 수(재석)는 그대로 보인다 — 그 밤에도 셀 수 있던 것.
+   */
+  nightFog?: boolean;
 }
 
 /** ── 난이도 모드 ── student(초등 6학년 눈높이) / standard(기본) / adult(심화) */

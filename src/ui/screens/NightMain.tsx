@@ -142,7 +142,7 @@ export function NightMain() {
             <SectionTitle>무엇을 하겠습니까?</SectionTitle>
             <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="night-actions">
               {actions.map((a) => (
-                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} />
+                <ActionCard key={a.id} a={a} odds={nightOdds(a, n)} color={color} onPick={() => act(a)} chips={sc.forceEffects ? trackChips(cfg, a.effects) : undefined} fog={!!sc.difficulty?.nightFog} />
               ))}
             </div>
             {cooling.length > 0 && (
@@ -226,7 +226,7 @@ export function NightMain() {
                 const faded = optionScale(pick, i, n) < 1;
                 // S04와 같은 말 — 이 말을 지금 여론이 반기는지(여론 트랙이 보이는 역할만)
                 const voiceTrack = cfg.reaction && cfg.tracks.find((t) => t.id === cfg.reaction!.track);
-                const voice = voiceTrack && !voiceTrack.hidden && (!voiceTrack.roles || (!!s.playerRole && voiceTrack.roles.includes(s.playerRole))) ? o.effects.find((e) => e.path === `night.tracks.${cfg.reaction!.track}`)?.delta : undefined;
+                const voice = !sc.difficulty?.nightFog && voiceTrack && !voiceTrack.hidden && (!voiceTrack.roles || (!!s.playerRole && voiceTrack.roles.includes(s.playerRole))) ? o.effects.find((e) => e.path === `night.tracks.${cfg.reaction!.track}`)?.delta : undefined;
                 return (
                   <button
                     key={i}
@@ -247,7 +247,7 @@ export function NightMain() {
                     {sc.forceEffects && <Chips chips={trackChips(cfg, o.effects)} />}
                     {(o.odds !== undefined || faded) && (
                       <span className="text-xs font-bold text-ink-400">
-                        {o.odds !== undefined && <>반응을 얻을 가능성 <b className={oddsLabel(odds).cls}>{oddsLabel(odds).text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span></>}
+                        {o.odds !== undefined && <>반응을 얻을 가능성 <b className={oddsLabel(odds).cls}>{oddsLabel(odds).text}</b> {!sc.difficulty?.nightFog && <span className="tabular-nums">({Math.round(odds * 100)}%)</span>}</>}
                         {faded && <span className="text-lamp-dim">{o.odds !== undefined ? ' · ' : ''}또 같은 말 — 반응이 덜하다</span>}
                       </span>
                     )}
@@ -320,7 +320,12 @@ function Chips({ chips }: { chips: TrackChip[] }) {
   );
 }
 
-function ActionCard({ a, odds, color, onPick, chips }: { a: NightAction; odds: number; color: string; onPick: () => void; chips?: TrackChip[] }) {
+/** 심화(nightFog) — 숫자 대신 말로 */
+function fogWord(pct: number) {
+  return pct < 15 ? '거의 없음' : pct < 35 ? '낮음' : pct < 60 ? '중간' : pct < 85 ? '높음' : '아주 높음';
+}
+
+function ActionCard({ a, odds, color, onPick, chips, fog }: { a: NightAction; odds: number; color: string; onPick: () => void; chips?: TrackChip[]; fog?: boolean }) {
   const risky = a.odds !== undefined;
   const o = oddsLabel(odds);
   return (
@@ -344,7 +349,7 @@ function ActionCard({ a, odds, color, onPick, chips }: { a: NightAction; odds: n
       {chips && <Chips chips={chips} />}
       {risky && (
         <p className="mt-auto pt-1 text-xs font-bold text-ink-400">
-          성공 가능성 <b className={o.cls}>{o.text}</b> <span className="tabular-nums">({Math.round(odds * 100)}%)</span>
+          성공 가능성 <b className={o.cls}>{o.text}</b> {!fog && <span className="tabular-nums">({Math.round(odds * 100)}%)</span>}
         </p>
       )}
     </motion.button>
@@ -357,6 +362,7 @@ function StatusPanel() {
   const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   const n = s!.night!;
+  const fog = !!sc.difficulty?.nightFog;
   const present = presentOf(cfg, n);
   const ruling = s!.parties.ruling;
   const opp = s!.parties.opposition;
@@ -406,7 +412,7 @@ function StatusPanel() {
             <div key={t.id} data-track={t.id}>
               <div className="flex items-baseline justify-between text-sm">
                 <span className="font-bold text-paper">{t.label}</span>
-                <span className="font-mono text-xs font-black tabular-nums" style={{ color }}>{Math.floor(v)}{t.unit ?? ''}</span>
+                <span className="font-mono text-xs font-black tabular-nums" style={{ color }}>{fog ? fogWord(pct) : `${Math.floor(v)}${t.unit ?? ''}`}</span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
                 <motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
@@ -426,7 +432,7 @@ function StatusPanel() {
                   <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
                     <motion.div className="h-full rounded-full" style={{ background: color }} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />
                   </div>
-                  <span className="w-8 shrink-0 text-right font-mono font-black tabular-nums" style={{ color }}>{Math.floor(n.tracks[t.id] ?? 0)}{t.unit ?? ''}</span>
+                  <span className={`${fog ? 'w-14' : 'w-8'} shrink-0 text-right font-mono font-black tabular-nums`} style={{ color }}>{fog ? fogWord(pct) : `${Math.floor(n.tracks[t.id] ?? 0)}${t.unit ?? ''}`}</span>
                 </div>
               );
             })}

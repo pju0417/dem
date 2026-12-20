@@ -184,6 +184,20 @@ describe('시계 모드 — 흐름', () => {
     expect(s.night!.tracks.conduct).toBeLessThan(before);
   });
 
+  it('심화 — 숫자 대신 말로(nightFog), 엇갈리는 정보 장면이 더해진다', () => {
+    const ax = getScenario('s06-martial-law', 'adult');
+    expect(ax.difficulty?.nightFog).toBe(true);
+    for (const id of ['b_x_fake', 'b_x_jam', 'b_x_order', 'b_x_m_delay', 'b_x_k_rumor']) expect(ax.night!.beats.some((b) => b.id === id), id).toBe(true);
+    expect(cfg.beats.some((b) => b.id === 'b_x_fake')).toBe(false); // 기본판에는 없다
+    let s = answer(createGame(ax, 'opposition', 1, { role: 'o_mp' }));
+    const sns = ax.night!.actions.find((a) => a.id === 'sns_alert')!;
+    const i = sns.options!.findIndex((o) => o.label.startsWith('선포 담화에 대해 — \'국회는'));
+    s = reduce(ax, s, { type: 'nightAct', actionId: 'sns_alert', option: i });
+    const line = s.log.find((l) => l.text.startsWith('국민 반응'))!;
+    expect(line.text).toContain('여론이 반겼다');
+    expect(line.text).not.toMatch(/[+-]\d/);
+  });
+
   it('진영 전용 행동은 그 진영만', () => {
     const s = answer(start('ruling'));
     expect(reduce(sc, s, { type: 'nightAct', actionId: 'guide_o' })).toBe(s);
