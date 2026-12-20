@@ -9,7 +9,7 @@ import { NightMain } from './ui/screens/NightMain';
 import { getScenario } from './data/scenarios';
 import { SavesModal } from './ui/components/Saves';
 import { UpdateToast } from './ui/components/Pwa';
-import { Bgm } from './ui/audio/Bgm';
+import { Bgm } from './ui/components/Bgm';
 
 export default function App() {
   const screen = useGame((s) => s.screen);
