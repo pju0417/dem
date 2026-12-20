@@ -20,7 +20,7 @@ export {
 } from './members';
 export { surprisesOn, surpriseById, liveSurprise, canAnswer, answerCost, surpriseChance, standingOf, eligibleRequests, answerEffects } from './surprises';
 export { actionOptions, hasOptions, pickOption, type ResolvedOption } from './posts';
-export { moodOf, verdictOf, reactionEffects, planReaction, toneLabel, actorParty } from './reaction';
+export { moodOf, baseMoodOf, baseMiss, verdictOf, reactionEffects, planReaction, toneLabel, actorParty } from './reaction';
 export { scandalsOn, arcById, arcWho, activeScandals, roleIn, optionsFor, optionText, canScandal, scandalCost, STAGE_LABEL, CHECK } from './scandals';
 export { committeeOn, floorStage, floorReady, stageOf, chairOf, chairName } from './committee';
 export { prologueOn, priorityCandidates, aiPriorities, validPriorities, prologueOutcome, priorityWeight, priorityMissed } from './prologue';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { actionOptions, answerEffects, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
+import { actionOptions, answerEffects, baseMiss, baseMoodOf, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
@@ -281,9 +281,31 @@ describe('여론의 결·요청 (S04)', () => {
       const s = play(7, side === 'ruling' ? 'r_floor' : 'o_floor');
       const tone = moodOf(s4, s, side)!.wants[0];
       const r = planReaction(s4, s, side, tone)!;
-      expect(r.good).toBe(true);
-      expect(r.effects.map((e) => `${e.path}:${e.delta}`)).toEqual(pm.fit.map((e) => `${e.path}:${e.delta}`));
+      expect(r.fit).toBe(true);
+      const base = baseMiss(s4, s, side, tone) ? pm.base!.miss : [];
+      expect(r.good).toBe(base.length === 0);
+      expect(r.effects.map((e) => `${e.path}:${e.delta}`)).toEqual([...pm.fit, ...base].map((e) => `${e.path}:${e.delta}`));
     }
+  });
+
+  it('지지층의 목소리 — 국민이 반겨도 지지층이 꺼리면 대가가 붙고, 양 진영 같은 규칙', () => {
+    expect(pm.base?.moods.length).toBeGreaterThan(0);
+    for (const side of ['ruling', 'opposition'] as const) {
+      const s = play(7, side === 'ruling' ? 'r_floor' : 'o_floor');
+      s.parties[side].gauges.base = 30;
+      const b = baseMoodOf(s4, s, side)!;
+      expect(b).toBeDefined();
+      const tone = b.dislikes[0];
+      const effs = reactionEffects(s4, s, side, tone).map((e) => `${e.path}:${e.delta}`);
+      for (const e of pm.base!.miss) expect(effs).toContain(`${e.path}:${e.delta}`);
+      expect(planReaction(s4, s, side, tone)!.text).toContain('지지층 반발');
+    }
+  });
+
+  it('국민이 바라는 말과 지지층이 꺼리는 말이 엇갈리는 때가 있다 (안전한 말이 늘 있지는 않게)', () => {
+    const shaken = pm.base!.moods.find((m) => m.when)!;
+    const clash = pm.moods.filter((m) => m.wants.some((w) => shaken.dislikes.includes(w)));
+    expect(clash.length).toBeGreaterThanOrEqual(3);
   });
 
   it('바른길당 대표가 받은 요청의 답과 반응은 바른길당 게이지에 붙는다', () => {

@@ -685,6 +685,12 @@ export interface PublicMood {
   echo?: number;
   /** 하루에 반기는 반응(fit)을 받는 횟수 — 넘으면 반겨도 더 오르지 않는다(꺼리는 반응은 늘 받는다). 없으면 제한 없음 */
   fitsPerDay?: number;
+  /**
+   * 우리 지지층의 목소리 — 국민 여론과 따로 판정한다(위에서부터 처음 맞는 것, 조건의 self = 말한 정당).
+   * 지지층이 꺼리는 결이면 miss 효과가 더해진다(국민 여론이 반겨도). 국민이 바라는 말과 지지층이 바라는 말이 엇갈리게 해서
+   * 「무엇을 말해도 어딘가에는 대가가 있다」를 만든다. 반기는 반응은 없다(지지층은 실망만 크게 말한다).
+   */
+  base?: { moods: MoodRule[]; miss: Effect[] };
 }
 
 export interface MoodRule {

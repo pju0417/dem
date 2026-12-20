@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { actionLock, actorParty, buried, moodOf, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -100,11 +100,13 @@ export function toneChip(sc: Scenario, s: GameState | undefined, side: Side, ton
   const name = `「${toneLabel(sc, tone)}」의 말`;
   if (!s) return { label: name, good: true };
   const v = verdictOf(sc, s, side, tone, party ?? side, amplify);
-  if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다`, good: true };
-  if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다`, good: false };
-  if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상`, good: false };
-  if (v === 'spent') return { label: `${name} — 여론이 반기지만 오늘 반응은 이미 받았다`, good: true };
-  return { label: `${name} — 무난`, good: true };
+  const b = baseMiss(sc, s, side, tone, party ?? side);
+  const tail = b ? ' · 지지층은 실망' : '';
+  if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다${tail}`, good: !b };
+  if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다${tail}`, good: false };
+  if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상${tail}`, good: false };
+  if (v === 'spent') return { label: `${name} — 여론이 반기지만 오늘 반응은 이미 받았다${tail}`, good: !b };
+  return b ? { label: `${name} — 지지층이 실망한다`, good: false } : { label: `${name} — 무난`, good: true };
 }
 
 /** 지금 여론의 분위기 한 줄 */
@@ -112,7 +114,9 @@ export function moodLine(sc: Scenario, s: GameState, side: Side, party?: PartyRo
   const m = sc.publicMood ? moodOf(sc, s, side, party ?? side) : undefined;
   if (!m) return undefined;
   const t = (xs: string[]) => xs.map((x) => `「${toneLabel(sc, x)}」`).join('·');
-  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}`;
+  const b = baseMoodOf(sc, s, side, party ?? side);
+  const base = b && b.dislikes.length ? ` / 지지층은 ${b.label} — ${t(b.dislikes)}에 실망` : '';
+  return `${m.label} — ${t(m.wants)}의 말이 통하고${m.dislikes.length ? `, ${t(m.dislikes)}은 반감을 산다` : ''}${base}`;
 }
 
 /** 플레이어 관점의 핵심 수치 스냅샷 (중요한 순서대로) */

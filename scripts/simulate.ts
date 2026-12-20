@@ -121,8 +121,9 @@ function greedyPick(sc: Scenario, s: GameState, moves: Move[], rng: Rng) {
     // 여론의 결 — 지금 반기는 말이면 더, 꺼리는 말이면 덜
     const opt = m.option ? actionOptions(sc, s, a, side).find((o) => o.id === m.option) : undefined;
     if (buried(s, a)) v -= 5;
-    if (opt) v += effectValue(opt.effects, side) / 2 + effectValue(reactionEffects(sc, s, side, opt.tone, actorParty(sc, side, a.roles, s), !!opt.recap), side) / 2;
-    else v += effectValue(reactionEffects(sc, s, side, a.tone, actorParty(sc, side, a.roles, s)), side) / 2;
+    const blind = !!process.env.MOODBLIND; // 여론을 안 보는 greedy — 여론 읽기가 얼마나 득인지 재기
+    if (opt) v += effectValue(opt.effects, side) / 2 + (blind ? 0 : effectValue(reactionEffects(sc, s, side, opt.tone, actorParty(sc, side, a.roles, s), !!opt.recap), side) / 2);
+    else if (!blind) v += effectValue(reactionEffects(sc, s, side, a.tone, actorParty(sc, side, a.roles, s)), side) / 2;
     // 역풍 위험은 되풀이할수록 커진다 — 사람처럼 그만큼 망설인다
     if (a.backfire) {
       const used = s.usedCount?.[a.id] ?? 0;
@@ -330,7 +331,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       const ev = sc.events.find((e) => e.id === s.currentEventId)!;
       const opts = ev.choices[side]!;
       // 아침 사건은 예전처럼 아무거나 — 다만 greedy는 「🧭 오늘 여론」이 꺼리는 말은 피한다
-      const ok = opts.map((o, i) => i).filter((i) => policy !== 'greedy' || !['miss', 'stale'].includes(verdictOf(sc, s, side, opts[i].tone, playerParty(sc, s))));
+      const ok = opts.map((o, i) => i).filter((i) => policy !== 'greedy' || !!process.env.MOODBLIND || !['miss', 'stale'].includes(verdictOf(sc, s, side, opts[i].tone, playerParty(sc, s))));
       const pool = ok.length ? ok : opts.map((_, i) => i);
       const index = pool[Math.floor(rng.next() * pool.length)];
       s = reduce(sc, s, { type: 'chooseEvent', index });
@@ -346,7 +347,7 @@ function playOnce(sc: Scenario, side: Side, policy: Policy, seed: number, role?:
       // 돌발: greedy는 이로운 쪽(시간 값 포함), random은 아무거나(가끔 답하지 않고 넘김)
       const c = sc.surprises!.find((x) => x.id === s.director!.live!.id)!;
       const opts = c.choices[side];
-      const val = (i: number) => effectValue(opts[i].effects, side) + effectValue(reactionEffects(sc, s, side, opts[i].tone, playerParty(sc, s)), side) - (opts[i].minutes ?? 0) / 90 + rng.next() * 0.1;
+      const val = (i: number) => effectValue(opts[i].effects, side) + (process.env.MOODBLIND ? 0 : effectValue(reactionEffects(sc, s, side, opts[i].tone, playerParty(sc, s)), side)) - (opts[i].minutes ?? 0) / 90 + rng.next() * 0.1;
       let index = policy === 'random' ? Math.floor(rng.next() * opts.length) : 0;
       if (policy === 'greedy') opts.forEach((_, i) => { if (val(i) > val(index)) index = i; });
       const t = reduce(sc, s, { type: 'answerSurprise', index });
