@@ -1,6 +1,6 @@
 # 정족수 프로젝트 메모리
 
-마지막 확인 2026-12-17. 배포 주소는 [정족수 GitHub Pages](https://pju0417.github.io/dem/)다. 미공개 시나리오는 주소 끝에 `?preview`를 붙이면 보인다.
+마지막 확인 2026-12-20. 배포 주소는 [정족수 GitHub Pages](https://pju0417.github.io/dem/)다. 미공개 시나리오는 주소 끝에 `?preview`를 붙이면 보인다.
 
 문서 지도: 공통 설계 `docs/DESIGN.md` · 시나리오별 `docs/scenarios/<id>.md` · 채팅 나누는 법 `docs/SESSIONS.md` · 그림 슬롯 `docs/ART_SLOTS.md`.
 
@@ -15,7 +15,8 @@
 ## 공통 사항
 
 - 저장: 슬롯 키 `jeongjoksu-slot-*`(자동 저장 `jeongjoksu-slot-auto`), 파일 형식 `jeongjoksu-save`. 예전 키 `jeongjoksu-save-v3`는 읽어서 옮긴다.
-- 그림: `src/ui/art/slots.ts`에 슬롯과 브리프, 파일은 `src/assets/art/<id>.webp`(현재 185개). 카탈로그는 `npm run art:slots`.
+- 그림: `src/ui/art/slots.ts`에서 슬롯과 브리프를 관리한다. 파일은 `src/assets/art/<id>.webp`에 넣고, 카탈로그는 `npm run art:slots`로 갱신한다.
+- S01 심화판과 S04·S06에 인물 초상, 사건·행동 카드, 장소, 엔딩 등 270개를 추가해 540개 슬롯 중 457개를 채웠다. 가상 인물의 초상은 작은 원형에서도 구분되도록 얼굴형·머리·안경에 차이를 둔다. 방송 컷의 모니터는 시대에 맞추고 마이크는 발언자 앞에 둔다. 배경과 보도 컷에 지도를 넣지 않는다.
 - 검증: `npm test` · `npx tsc -b` · `npm run build`(필요하면 `npm run build:single`). 밸런스는 `SCEN=<s01|s04|s06> npx tsx scripts/simulate.ts 100 [mode]`.
 - 배포: `main`에 push하면 GitHub Actions가 Pages로 배포한다. 사용자가 「배포해줘」라고 할 때만.
 
