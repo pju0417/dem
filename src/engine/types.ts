@@ -1874,6 +1874,14 @@ export interface VoteRecord {
   breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing?: number };
 }
 
+/** 결정 하나와 그 직후 바뀐 수치 — 결산·엔딩의 「내 선택 → 결과」 */
+export interface JournalEntry {
+  day: number;
+  title: string;
+  /** 바뀐 수치 (label, 변화량, 나에게 좋은가) */
+  deltas: { key?: string; label: string; delta: number; good: boolean; big?: boolean }[];
+}
+
 export interface GameState {
   scenarioId: string;
   /** 난이도 모드 (없으면 standard) */
@@ -1905,6 +1913,8 @@ export interface GameState {
   briefs?: string[];
   seenEvents: string[];
   log: LogEntry[];
+  /** 플레이어 결정 기록 — 화면(스토어)이 결정마다 남긴다. 엔진은 읽지 않고 그대로 넘긴다(저장에 함께 담김) */
+  journal?: JournalEntry[];
   headlines: string[];
   votes: VoteRecord[];
   /** 진행 중인 뉴스 이슈 */

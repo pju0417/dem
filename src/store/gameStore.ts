@@ -30,6 +30,25 @@ export interface TalkResult {
 
 let resultSeq = 0;
 
+/** 결정으로 치지 않는 명령 — 날 넘기기·장 넘기기·도움 받기 */
+const NOT_DECISIONS = new Set<Command['type']>(['endStrategy', 'nextDay', 'chooseTransition', 'prologue', 'askAide']);
+
+/** 결정의 이름 — 카드·선택지 이름이 있으면 그것, 없으면 그 결정이 남긴 첫 기록 */
+function decisionTitle(sc: ReturnType<typeof scenarioOf>, game: GameState, cmd: Command, added: GameState['log']): string {
+  const side = game.playerSide;
+  const name =
+    cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.label.replace('⚠ ', '')
+      : cmd.type === 'respondIssue' ? sc.issues?.find((i) => i.id === cmd.issueId)?.responses[side][cmd.index]?.label
+      : cmd.type === 'chooseEvent' ? (sc.events.find((e) => e.id === game.currentEventId)?.choices[side] ?? [])[cmd.index]?.label
+      : cmd.type === 'talk' ? (() => { const t = sc.talks?.find((x) => x.id === cmd.talkId); return t ? `${t.who.title} 면담` : undefined; })()
+      : undefined;
+  if (name) return name;
+  const line = added.find((l) => l.side === side) ?? added[0];
+  if (!line) return '';
+  const text = line.text.replace(/^[^\p{L}\p{N}「]+/u, '');
+  return text.length > 44 ? `${text.slice(0, 43)}…` : text;
+}
+
 function showEffectsSaved(): boolean {
   try { return localStorage.getItem(EFFECTS_KEY) === '1'; } catch { return false; }
 }
@@ -150,7 +169,14 @@ export const useGame = create<Store>((set, get) => ({
     const { game } = get();
     if (!game) return;
     const sc = scenarioOf(game);
-    const next = reduce(sc, game, cmd);
+    let next = reduce(sc, game, cmd);
+    // 결정 기록 — 결산·엔딩에서 「내 선택 → 결과」로 보여 준다
+    if (!sc.night && next !== game && !NOT_DECISIONS.has(cmd.type)) {
+      const added = next.log.slice(game.log.length);
+      const title = decisionTitle(sc, game, cmd, added);
+      const deltas = diffRows(metrics(sc, game), metrics(sc, next)).map((r) => ({ key: r.key, label: r.label, delta: r.to - r.from, good: r.good, big: r.big }));
+      if (title && (deltas.length > 0 || added.length > 0)) next = { ...next, journal: [...(next.journal ?? []), { day: game.day, title, deltas }] };
+    }
     save(next);
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
@@ -185,7 +211,8 @@ export const useGame = create<Store>((set, get) => ({
           : kind === 'schedule' || kind === 'filibuster' ? '표결 결과는 오늘 저녁 본회의에서 나옵니다.'
           : undefined;
       const rows = diffRows(metrics(sc, game), metrics(sc, next));
-      patch.result = { id: ++resultSeq, kind: cmd.type === 'act' ? 'act' : cmd.type === 'respondIssue' ? 'issue' : 'event', title, lines, rows, later };
+      // 아침 사건 선택은 결과 창 없이 넘어간다 — 효과는 선택지에 보였고, 결과는 하루 결산에 모인다
+      if (cmd.type !== 'chooseEvent') patch.result = { id: ++resultSeq, kind: cmd.type === 'act' ? 'act' : cmd.type === 'respondIssue' ? 'issue' : 'event', title, lines, rows, later };
     }
     set(patch);
   },

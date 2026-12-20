@@ -10,6 +10,7 @@ import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
+import { JournalList, journalWeight } from '../components/Guide';
 import { Questions } from '../components/Modes';
 import { NightEnding } from './NightEnding';
 import { RegionMap, REGIONS } from '../components/RegionMap';
@@ -66,6 +67,21 @@ export function Ending() {
   const other = otherSide(s.playerSide);
   const seats = e.projectedSeats;
   const timeline = s.log.filter((l) => l.side === s.playerSide || /가결|부결|종결|무산|폐기|헌법재판소|헌재|총선|발각|수사/.test(l.text));
+  // 판을 크게 움직인 내 결정 다섯 — 일어난 순서대로
+  const journal = s.journal ?? [];
+  const key = journal.map((j, i) => ({ j, i, w: journalWeight(j) })).filter((x) => x.w > 0).sort((a, b) => b.w - a.w).slice(0, 5).sort((a, b) => a.i - b.i).map((x) => x.j);
+  // 엔딩의 두 축(성과·정당성)을 가장 올린 선택과 가장 깎은 선택
+  const axes = ([['perf', '성과', e.performance], ['legit', '정당성', e.legitimacy]] as const).map(([k, label, value]) => {
+    const by = (j: (typeof journal)[number]) => j.deltas.find((d) => d.key === k)?.delta ?? 0;
+    const up = journal.reduce<(typeof journal)[number] | undefined>((m, j) => (by(j) > (m ? by(m) : 0) ? j : m), undefined);
+    const down = journal.reduce<(typeof journal)[number] | undefined>((m, j) => (by(j) < (m ? by(m) : 0) ? j : m), undefined);
+    return { label, value, up, down, upBy: up ? by(up) : 0, downBy: down ? by(down) : 0 };
+  }).filter((a) => a.up || a.down);
+  // 회기의 고비 — 표결·선거·헌재 같은 큰 결과만
+  const turns = s.log.filter((l) => {
+    const body = l.text.replace(/^\[[^\]]*\]\s*/, '');
+    return /가결|부결|무산|폐기|선고|개표|발각|목표 달성|목표 미달/.test(body) && !/「|유세|요청/.test(body) && !l.text.startsWith('[속보]');
+  }).slice(-8);
   const special = !!ending.when;
   const grade = special ? { label: '특수 엔딩', color: '#E0576B' } : GRADE[e.quadrant] ?? GRADE.LH;
 
@@ -137,16 +153,49 @@ export function Ending() {
         </div>
         {(sc.byElection || sc.budget) && <RegionForecast sc={sc} s={s} />}
 
-        <section className="mt-10">
-          <SectionTitle>나의 결정과 결과</SectionTitle>
-          <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
-            {timeline.map((l, i) => (
-              <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
-                <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
-                <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
-              </li>
-            ))}
-          </ol>
+        <section className="mt-10" data-testid="my-choices">
+          <SectionTitle>내 선택이 만든 결과</SectionTitle>
+          {key.length > 0 && (
+            <>
+              <p className="mt-2 text-sm text-ink-400">판을 가장 크게 움직인 내 결정 {key.length}개 — 고른 직후 바뀐 수치입니다.</p>
+              <div className="mt-3"><JournalList entries={key} showDay /></div>
+            </>
+          )}
+          {axes.length > 0 && (
+            <div className="mt-4 grid gap-2 sm:grid-cols-2" data-testid="axis-choices">
+              {axes.map((a) => (
+                <div key={a.label} className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-sm">
+                  <div className="text-xs font-black tracking-widest text-ink-400">{a.label} {a.value}</div>
+                  {a.up && <p className="mt-1 text-good">▲ D{a.up.day} {a.up.title} <b className="tabular-nums">+{a.upBy}</b></p>}
+                  {a.down && <p className="mt-0.5 text-bad">▼ D{a.down.day} {a.down.title} <b className="tabular-nums">{a.downBy}</b></p>}
+                </div>
+              ))}
+            </div>
+          )}
+          {turns.length > 0 && (
+            <>
+              <h3 className="mt-5 text-[12px] font-black tracking-[0.14em] text-lamp-dim">그래서 회기는 이렇게 흘렀다</h3>
+              <ol className="mt-2 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
+                {turns.map((l, i) => (
+                  <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
+                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
+                    <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          <details className="mt-4 rounded-xl bg-black/20 px-3 py-2">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-ink-300">모든 기록 보기 ({timeline.length})</summary>
+            <ol className="mt-2 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
+              {timeline.map((l, i) => (
+                <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
+                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
+                  <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
 
         <Questions sc={sc} />

@@ -14,7 +14,7 @@ import { TalkModal } from '../components/Talk';
 import { MeetingModal } from '../components/Meeting';
 import { GaugeBar } from '../components/GaugeBar';
 import { Hemicycle } from '../components/Hemicycle';
-import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, ObjectivePanel, ResultModal } from '../components/Guide';
+import { AdvisorBar, ApprovalBoard, ChangeRows, WhoLines, EffectChips, HelpModal, JournalList, ObjectivePanel, ResultModal } from '../components/Guide';
 import { diffRows, effectChips, metrics, toneFor, whoDid } from '../feedback';
 import { ApGem, Button, ConfirmModal, InfoButton, InfoText, Modal, Panel, Stamp, PartyChip, SIDE_LABEL, SectionTitle, seatGroups, thresholds } from '../components/common';
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
@@ -251,23 +251,6 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
     <Modal open={s.phase === 'morning' && !!ev && !tutorialOpen && chapterCard === undefined} flush>
       {ev && (
         <>
-          {/* 조간 1면 머리 — 어제 저녁 뉴스가 오늘 아침 신문이 된다 */}
-          <Art id="bg-newspaper" tint="#6b6150" glyph="🗞" size="1600×900" className="w-full" position="center 33%">
-            <div className="absolute inset-0 bg-[#1b1812]/75" />
-            <div className="relative px-5 py-3" data-testid="newspaper">
-              <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
-                <span className="font-serif text-xl font-black tracking-[0.25em] text-[#efe4cc]">조간 일보</span>
-                <span className="text-xs font-bold text-[#d8cbb0]">임시회 DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침</span>
-              </div>
-              {s.day > 1 && s.headlines.length > 0 ? (
-                <ul className="mt-1.5 space-y-0.5 font-serif text-[13px] leading-snug text-[#efe4cc]">
-                  {s.headlines.slice(0, 3).map((h, i) => <li key={h} className={i === 0 ? 'text-[15px] font-black' : 'opacity-85'}>{i === 0 ? '' : '▸ '}{h}</li>)}
-                </ul>
-              ) : (
-                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">임시회 개회 — 여야, 회기 첫날부터 정면 충돌 예고</p>
-              )}
-            </div>
-          </Art>
           <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
             <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
             <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-black tracking-[0.2em] text-lamp backdrop-blur">
@@ -389,12 +372,13 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
   const good = scored.filter((r) => r.good).length;
   const bad = scored.length - good;
   const verdict = good > bad * 1.5 ? { t: '좋은 하루', c: '#4fbf8f' } : bad > good * 1.5 ? { t: '힘든 하루', c: '#e0576b' } : { t: '팽팽한 하루', c: '#f2dfa7' };
-  // 상대 행동까지 포함한 오늘의 굵직한 기록 — 수치가 왜 바뀌었는지
-  const events = s.log.filter((l) => l.day === s.day && !l.text.startsWith('[속보]')).slice(-8);
+  // 내 결정은 「내 선택과 결과」에, 여기엔 남이 한 일만 — 수치가 왜 바뀌었는지
+  const mine = (s.journal ?? []).filter((j) => j.day === s.day);
+  const events = s.log.filter((l) => l.day === s.day && l.side !== s.playerSide && !l.text.startsWith('[속보]')).slice(-4);
   const rival = s.parties[otherSide(s.playerSide)].color;
   const group = (pred: (k: string) => boolean) => scored.filter((r) => !r.big && pred(r.key));
-  const groups = [
-    { title: `${identity(sc, s).nonpartisan ? SIDE_LABEL[s.playerSide] : '우리'} 쪽`, rows: group((k) => k.startsWith('me.') || k === 'media') },
+  const mineRows = group((k) => k.startsWith('me.') || k === 'media');
+  const others = [
     { title: `상대(${s.parties[otherSide(s.playerSide)].name}) 쪽`, rows: group((k) => k.startsWith('op')) },
     { title: '판세', rows: group((k) => k === 'ally' || k === 'tokens' || k.startsWith('swing.')) },
   ].filter((g) => g.rows.length > 0);
@@ -410,26 +394,34 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       </motion.div>
       <span className="ml-3 text-xs font-bold text-ink-400">오늘 나에게 <span className="text-good">유리 {good}</span> · <span className="text-bad">불리 {bad}</span></span>
 
+      <section className="mt-5">
+        <ReportHead>✍ 오늘 내 선택과 결과</ReportHead>
+        {mine.length > 0
+          ? <JournalList entries={mine} />
+          : <p className="rounded-xl border border-dashed border-white/10 p-3 text-center text-sm text-ink-400">오늘은 직접 고른 일이 없습니다.</p>}
+      </section>
+
       <SessionProgress sc={sc} s={s} color={color} />
 
-      {events.length > 0 && (
-        <section className="mt-5">
-          <ReportHead>📰 오늘 무슨 일이 있었나</ReportHead>
-          <WhoLines sc={sc} s={s} lines={events} useSide={false} />
-        </section>
-      )}
-
       <section className="mt-5">
-        <ReportHead>📊 오늘 아침과 비교</ReportHead>
+        <ReportHead>📊 하루를 마친 지금</ReportHead>
         {scored.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
         {bigRows.length > 0 && <ChangeRows rows={bigRows} color={color} rival={rival} />}
-        {groups.map((g) => (
-          <div key={g.title} className="mt-3">
-            <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
-            <ChangeRows rows={g.rows} color={color} rival={rival} />
-          </div>
-        ))}
+        {mineRows.length > 0 && <div className="mt-3"><ChangeRows rows={mineRows} color={color} rival={rival} /></div>}
       </section>
+
+      {(events.length > 0 || others.length > 0) && (
+        <details className="mt-4 rounded-xl bg-black/20 px-3 py-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-ink-300">상대·판세 움직임 더 보기</summary>
+          {events.length > 0 && <WhoLines sc={sc} s={s} lines={events} useSide={false} className="mt-2" />}
+          {others.map((g) => (
+            <div key={g.title} className="mt-3">
+              <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
+              <ChangeRows rows={g.rows} color={color} rival={rival} />
+            </div>
+          ))}
+        </details>
+      )}
 
       <Tomorrow sc={sc} s={s} last={last} />
 
@@ -590,6 +582,8 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
     if (against) items.push(`나를 겨냥한 뉴스 이슈 ${against}건이 내일도 이어집니다.`);
   }
   if (items.length === 0) return null;
+  // 내일 일은 셋까지만 — 위에 있는 것이 더 급한 일
+  items.splice(3);
   return (
     <section className="mt-5 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="tomorrow">
       <ReportHead>{last ? '⚖ 이제 결과 발표' : `🌅 DAY ${s.day + 1} — 내일 기다리는 일`}</ReportHead>
