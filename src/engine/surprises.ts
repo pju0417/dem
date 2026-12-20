@@ -54,6 +54,7 @@ export function eligibleSurprises(sc: Scenario, s: GameState): SurpriseCard[] {
   return (sc.surprises ?? []).filter(
     (c) =>
       !c.request &&
+      !c.triggered &&
       !s.director!.seen.includes(c.id) &&
       (!c.chapters || (!!ch && c.chapters.includes(ch))) &&
       (!c.dayRange || (s.day >= c.dayRange[0] && s.day <= c.dayRange[1])),
@@ -92,6 +93,10 @@ export function planSurprise(sc: Scenario, s: GameState, rng: Rng) {
   s.director.scheduled = undefined;
   s.director.live = undefined;
   s.director.floorSuspended = false;
+  // 엔진이 부른 돌발(국정조사 조사계획서 등)이 먼저
+  const q = s.director.queued?.shift();
+  const forced = q ? surpriseById(sc, q) : undefined;
+  if (forced) return schedule(sc, s, forced, rng);
   const p = surpriseChance(sc, s);
   if (p <= 0 || !rng.chance(p)) return planRequest(sc, s, rng);
   const c = rng.pickWeighted(eligibleSurprises(sc, s), (x) => surpriseWeight(sc, s, x));
@@ -106,6 +111,7 @@ export function eligibleRequests(sc: Scenario, s: GameState): SurpriseCard[] {
   return (sc.surprises ?? []).filter(
     (c) =>
       c.request &&
+      !c.triggered &&
       (seen[c.id] === undefined || s.day - seen[c.id] >= (c.again ?? 3)) &&
       (!c.chapters || (!!ch && c.chapters.includes(ch))) &&
       (!c.dayRange || (s.day >= c.dayRange[0] && s.day <= c.dayRange[1])),
@@ -214,9 +220,11 @@ export function answerEffects(sc: Scenario, s: GameState, c: SurpriseCard, ch: S
 }
 
 /** 하루 마치기 — 아직 안 터진 돌발은 오늘은 오지 않고, 터졌는데 답 안 한 것은 침묵 */
-export function closeSurprise(sc: Scenario, s: GameState) {
+export function closeSurprise(sc: Scenario, s: GameState, rng: Rng) {
   const d = s.director;
   if (!d) return;
+  // 엔진이 부른 일(조사계획서 표결 등)은 하루를 일찍 닫아도 그날 처리된다 — 답하지 않으면 침묵 선택지
+  if (d.scheduled && !d.live && surpriseById(sc, d.scheduled.id)?.triggered) fireSurprise(sc, s, rng);
   d.scheduled = undefined;
   if (d.live) silence(sc, s, '입장 없이 하루를 닫음');
 }

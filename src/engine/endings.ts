@@ -37,12 +37,13 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side, party: Par
     if (side === 'ruling') {
       if (passed) got += st.amended ? w * 0.6 : w;
     } else {
-      if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
+      if (st.struck && !st.coPassed) got += w * (sc.struckCredit ?? 1); // 헌재에서 뒤집힌 법안
+      else if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
       else if (st.amended) got += w * 0.6;
     }
   }
   // 야당은 의석 열세를 감안해 만점 기준을 낮춰 둔다(기본 60%, 시나리오가 정함)
-  const denom = side === 'ruling' ? total : total * (sc.oppositionPar ?? 0.6);
+  const denom = side === 'ruling' ? total * (sc.rulingPar ?? 1) : total * (sc.oppositionPar ?? 0.6);
   return Math.round(Math.min(100, (got / Math.max(1, denom)) * 100));
 }
 

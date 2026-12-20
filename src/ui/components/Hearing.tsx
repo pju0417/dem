@@ -1,7 +1,7 @@
 /** 인사청문회(검증 → 청문회 → 보고서·임명) + 공직자 탄핵소추 */
 import { useState } from 'react';
 import {
-  canDecide, canFocus, canImpeach, canProbe, canRally, canReport, hearingCost, hearingOn, hearingStep, impeachForecast, impeachOpen, impeachTargets, knownTruth, verdictWord,
+  canDecide, canFocus, canImpeach, canInquire, canProbe, canRally, canReport, hearingCost, hearingOn, hearingStep, impeachForecast, impeachOpen, impeachTargets, knownTruth, verdictWord,
   HEARING_ATTACKER, HEARING_TARGET, type GameState, type Nominee, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -46,8 +46,8 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           ? '청문 경과보고서를 채택할지 정합니다. 흠이 큰데 채택하면 지지층이 실망하고, 흠이 없는데 거부하면 「발목 잡기」가 됩니다.'
           : `보고서가 없어도 대통령은 임명할 수 있습니다(인사청문회법). 대신 흠 점수만큼 중도 신뢰를 잃습니다. 흠이 크면 지명 철회${isDecider || !h.decider ? '' : ' 건의'}도 방법입니다.`)
           : attacker
-            ? `임명된 장관에게 탄핵소추안을 낼 수 있습니다(재적 1/3 발의, 과반 ${h.impeachment!.passSeats}표로 의결, 다음 날 밤 무기명 표결). 의석이 모자라 여당 이탈표가 있어야 합니다 — 흠이 작으면 「탄핵 남용」 역풍.`
-            : `야당이 장관 탄핵소추안을 낼 수 있습니다. 표를 단속하거나, 흠이 큰 장관은 경질${isDecider || !h.decider ? '해' : '을 건의해'} 소추안을 폐기시킬 수 있습니다.`;
+            ? `임명된 장관에게 탄핵소추안을 낼 수 있습니다(재적 1/3 발의, 과반 ${h.impeachment!.passSeats}표로 의결, 다음 날 밤 무기명 표결). 의석이 모자라 여당 이탈표가 있어야 합니다 — 흠이 작으면 「탄핵 남용」 역풍.${h.inquiry ? ` 과반이 어렵다면 국정조사 요구(재적 1/4) — 조사계획서는 다음 날 본회의에서 여당이 처리한다.` : ''}`
+            : `야당이 장관 탄핵소추안을 낼 수 있습니다. 표를 단속하거나, 흠이 큰 장관은 경질${isDecider || !h.decider ? '해' : '을 건의해'} 소추안을 폐기시킬 수 있습니다.${h.inquiry ? ' 야당이 국정조사를 요구하면 다음 날 조사계획서를 승인할지 정합니다.' : ''}`;
   // 청문이 끝나고 더 할 일(탄핵 발의·표결)이 없으면 한 줄로 접어 둔다
   const settled = step === 'closed' && (imp ? !!imp.result : impeachTargets(sc, s).length === 0);
   if (settled && !open) {
@@ -170,6 +170,23 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   >
                     탄핵소추안 발의 {tag(h.impeachment!.minutes)}
                   </button>
+                )}
+                {attacker && st.stage === 'appointed' && canInquire(sc, s, n.id) && (
+                  <button
+                    onClick={() => setAsk({
+                      title: `${office(n)} 의혹 국정조사를 요구할까요?`,
+                      body: `재적 4분의 1(${h.inquiry!.proposeSeats}석)이면 요구가 성립합니다. 내일 본회의에 조사계획서가 올라가는데, 승인 여부는 과반을 가진 여당 손에 있습니다 — 받으면 조사가 열리고, 부결하면 여당이 「방탄」 역풍을 맞습니다. 한 판에 한 번.`,
+                      label: '국정조사 요구',
+                      run: () => dispatch({ type: 'inquiry', nomineeId: n.id }),
+                    })}
+                    data-testid={`inquiry-${n.id}`}
+                    className="btn-game min-h-11 px-3 text-xs font-black"
+                  >
+                    🔎 국정조사 요구 {tag(h.inquiry!.minutes)}
+                  </button>
+                )}
+                {s.hearing!.inquiry?.nomineeId === n.id && (
+                  <span className="self-center text-[11px] font-black text-lamp">🔎 국정조사 요구 — {s.hearing!.inquiry.day === s.day ? '내일 조사계획서' : '조사계획서 처리됨'}</span>
                 )}
               </div>
             </li>

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, dayLabel, chapterEndDay, dayEnd, duration, hhmm, otherSide, previewEnding, chapterIntro, chapterTransition, chapterGoals, type GameState, type Scenario } from '../../engine';
+import { apPerDay, dayLabel, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario, chapterGoals } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
@@ -89,6 +89,8 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
   const pv = open ? previewEnding(sc, s) : undefined;
   const report = s.chapter?.report;
   const tr = ch ? chapterTransition(ch, side, s.playerRole) : undefined;
+  // 다음 장으로 넘어가는 약속
+  const carried = open ? openPromises(s, side) : [];
   return (
     <Modal open={open} wide>
       {open && ch && report && (
@@ -119,6 +121,26 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
             <section className="mt-5">
               <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">📊 장 첫날 아침과 비교</h3>
               <ChangeRows rows={rows} color={color} rival={rival} limit={8} />
+            </section>
+          )}
+
+          {carried.length > 0 && (
+            <section className="mt-5 rounded-xl border border-lamp/30 bg-black/30 p-3" data-testid="carried-promises">
+              <h3 className="mb-1.5 text-[12px] font-black tracking-[0.14em] text-lamp">📒 다음 장으로 넘어가는 약속 {carried.length}건</h3>
+              <ul className="space-y-1 text-sm">
+                {carried.map((p) => {
+                  const k = promiseKindsFor(sc, side).find((x) => x.id === p.kind);
+                  const m = memberById(sc, p.memberId);
+                  return (
+                    <li key={p.id} className="text-ink-300">
+                      <b className="text-paper">「{k?.label ?? p.kind}」</b>
+                      {m && <> → {s.parties[m.party].name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</>}
+                      <span className="ml-1 font-black text-lamp-dim">{dueLabel(sc, k, p.dueDay)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-1.5 text-xs text-ink-400">장이 바뀌어도 의원들은 잊지 않습니다. 기한을 넘기면 관계가 무너지고 표가 돌아섭니다.</p>
             </section>
           )}
 

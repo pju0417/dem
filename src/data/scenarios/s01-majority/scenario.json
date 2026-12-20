@@ -53,11 +53,13 @@
   "world": {
     "allyRelation": 55,
     "legitimacy": {
-      "ruling": 60,
+      "ruling": 46,
       "opposition": 60
     },
     "filibusterTokens": 4
   },
+  "oppositionPar": 0.7,
+  "struckCredit": 0.3,
   "sideIntro": {
     "ruling": {
       "goal": "회기 4일 안에 공약 법안을 최대한 처리하되, '독주' 프레임에 갇히지 않기",

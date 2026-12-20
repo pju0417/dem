@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { canFocus, canImpeach, canProbe, canDecide, currentChapter, impeachForecast, knownTruth, reduce, type GameState, type Scenario } from '../src/engine';
+import { canFocus, canImpeach, canInquire, canProbe, canDecide, currentChapter, impeachForecast, knownTruth, reduce, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 
 const sc = getScenario('s01-majority', 'adult');
@@ -146,12 +146,13 @@ describe('탄핵소추', () => {
   it('흠이 없으면 부결되고 소추한 쪽이 역풍을 맞는다', () => {
     let s = appointed('o_floor');
     s.hearing!.nominees.N1.verdict = 0;
+    // 같은 이틀을 소추 없이 보낸 판과 비교 (그사이 회의 장면 등 다른 변화는 같다)
+    const base = next(sc, next(sc, s));
     s = reduce(sc, s, { type: 'impeach', nomineeId: 'N1' });
-    const legit = s.world.legitimacy.opposition;
     s = next(sc, s);
     s = next(sc, s);
     expect(s.hearing!.impeach!.result).toBe('failed');
-    expect(s.world.legitimacy.opposition).toBeLessThan(legit);
+    expect(s.world.legitimacy.opposition).toBeLessThan(base.world.legitimacy.opposition);
   });
 
   it('정부 쪽은 장관을 경질해 소추안을 폐기시킬 수 있다', () => {
@@ -161,5 +162,72 @@ describe('탄핵소추', () => {
     s = reduce(sc, s, { type: 'hearingDecide', nomineeId: 'N1', appoint: false });
     expect(s.hearing!.impeach!.result).toBe('void');
     expect(s.hearing!.nominees.N1.stage).toBe('withdrawn');
+  });
+});
+
+describe('국정조사 요구 — 과반이 안 되는 견제 쪽의 길', () => {
+  function appointed(role: string, seed: number, verdict: number): GameState {
+    let s = toDay(role, hc.decideDay, seed);
+    for (const n of hc.nominees) {
+      s.hearing!.nominees[n.id].verdict = verdict;
+      if (s.playerSide === 'opposition') s = reduce(sc, s, { type: 'hearingReport', nomineeId: n.id, adopt: false });
+      else s = reduce(sc, s, { type: 'hearingDecide', nomineeId: n.id, appoint: true });
+    }
+    return s;
+  }
+
+  it('AI 야당은 과반에 모자라면 탄핵소추 대신 국정조사를 요구하고, 다음 날 조사계획서 카드가 온다', () => {
+    let inquiries = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let s = appointed('r_president', seed, 4);
+      for (let g = 0; g < 20 && s.day <= hc.inquiry!.lastDay && !s.hearing!.inquiry; g++) s = next(sc, s);
+      expect(s.hearing!.impeach, `seed ${seed}`).toBeUndefined();
+      if (!s.hearing!.inquiry) continue;
+      inquiries++;
+      // 요구한 다음 날 — 조사계획서 카드가 감독의 다른 돌발보다 먼저
+      expect(s.director!.scheduled?.id ?? s.director!.live?.id ?? s.director!.seen.at(-1)).toBe(hc.inquiry!.card);
+    }
+    expect(inquiries).toBeGreaterThan(0);
+  });
+
+  it('여당 결속이 무너져 과반이 보이면 AI도 탄핵소추를 낸다', () => {
+    let impeached = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let s = appointed('r_president', seed, 8);
+      for (let g = 0; g < 20 && s.day <= hc.impeachment!.lastDay && !s.hearing!.impeach && !s.hearing!.inquiry; g++) {
+        s.parties.ruling.gauges.unity = 5;
+        s = next(sc, s);
+      }
+      if (s.hearing!.impeach) impeached++;
+    }
+    expect(impeached).toBeGreaterThan(0);
+  });
+
+  it('야당 플레이어도 요구할 수 있고, 한 판에 한 번', () => {
+    let s = appointed('o_floor', 4, 3);
+    for (let g = 0; g < 20 && s.day < hc.inquiry!.fromDay; g++) s = next(sc, s);
+    expect(canInquire(sc, s, 'N1')).toBe(true);
+    s = reduce(sc, s, { type: 'inquiry', nomineeId: 'N1' });
+    expect(s.hearing!.inquiry?.nomineeId).toBe('N1');
+    expect(canInquire(sc, s, 'N2')).toBe(false);
+    s = next(sc, s);
+    // 다음 날: 조사계획서 카드가 잡혀 있고, 하루를 일찍 닫아도 처리된다(여당 AI의 답, 내 침묵)
+    expect(s.director!.scheduled?.id).toBe(hc.inquiry!.card);
+    const day = s.day;
+    s = reduce(sc, s, { type: 'endStrategy' });
+    expect(s.log.some((l) => l.day === day && l.side === 'ruling' && /조사계획서/.test(l.text))).toBe(true);
+    expect(s.director!.seen).toContain(hc.inquiry!.card);
+  });
+});
+
+describe('현실에 없는 일은 AI가 하지 않는다 (aiSkip)', () => {
+  it('금품 회유는 플레이어 선택지로만 — 상대 AI는 판 내내 쓰지 않는다', () => {
+    for (const a of sc.actions.filter((x) => /bribe/.test(x.id))) expect(a.aiSkip, a.id).toBe(true);
+    for (const [role, seed] of [['r_floor', 1], ['o_floor', 2], ['r_president', 3]] as const) {
+      let s = toDay(role, sc.days, seed);
+      for (let g = 0; g < 5 && s.phase !== 'ended'; g++) s = next(sc, s);
+      const ai = s.playerSide === 'ruling' ? 'opposition' : 'ruling';
+      expect(s.log.some((l) => l.side === ai && /금품 회유/.test(l.text)), role).toBe(false);
+    }
   });
 });
