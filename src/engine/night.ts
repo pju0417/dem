@@ -3,7 +3,7 @@
  * 행동마다 분이 들고, 그동안 흐름(flows)이 트랙을 움직이고, 정해진 시각·조건에 장면(beats)이 터진다.
  * 표결 조건이 채워지면 그 분에 바로 표결, 실패 트랙이 가득 차거나 마감이 되면 끝.
  */
-import type { Condition, Effect, EndingResult, GameState, NightAction, NightActionOption, NightBeat, NightConfig, NightState, Scenario, Side } from './types';
+import type { Condition, Effect, EndingResult, GameState, NightAction, NightActionOption, NightBeat, NightConfig, NightPick, NightState, Scenario, Side } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
 import { quadrantOf, selectEnding } from './endings';
@@ -55,7 +55,7 @@ function snapReaction(cfg: NightConfig, n: NightState): Record<string, number> |
 }
 
 /** 여론이 움직였으면 「국민 반응 — …」 한 줄. 여론이 그대로면 아무것도 남기지 않는다 */
-export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState): { text: string; good: boolean } | undefined {
+export function reactionLine(cfg: NightConfig, before: Record<string, number>, n: NightState, fog = false): { text: string; good: boolean } | undefined {
   const r = cfg.reaction!;
   const d = (id: string) => Math.round((n.tracks[id] ?? 0) - before[id]);
   const main = d(r.track);
@@ -63,14 +63,28 @@ export function reactionLine(cfg: NightConfig, before: Record<string, number>, n
   if (!main) return undefined;
   const parts = [r.track, ...(r.also ?? [])]
     .filter((id) => d(id))
-    .map((id) => `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`);
+    .map((id) =>
+      !fog ? `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`
+      : id === r.track ? (d(id) > 0 ? '여론이 반겼다' : '여론이 꺼렸다')
+      : `${nameOf(id)} ${d(id) > 0 ? '늘어남' : '줄어듦'}`);
   return { text: `국민 반응 — ${parts.join(' · ')}`, good: main > 0 };
 }
 
-function logReaction(cfg: NightConfig, s: GameState, before: Record<string, number> | undefined) {
+function logReaction(sc: Scenario, s: GameState, before: Record<string, number> | undefined) {
   if (!before) return;
-  const line = reactionLine(cfg, before, s.night!);
+  const cfg = sc.night!;
+  const line = reactionLine(cfg, before, s.night!, !!sc.difficulty?.nightFog);
   if (line) nlog(s, line.text, s.playerSide, line.good ? 'good' : 'bad');
+}
+
+/** 고른 것 하나를 기록 — 선택 자체가 움직인 몫(was → 지금)만 */
+function recordPick(n: NightState, was: Record<string, number>, label: string, ok: boolean, line?: boolean) {
+  const deltas: Record<string, number> = {};
+  for (const [id, v] of Object.entries(n.tracks)) {
+    const d = Math.round((v - (was[id] ?? 0)) * 10) / 10;
+    if (d) deltas[id] = d;
+  }
+  (n.picks ??= []).push({ at: n.clock, label, deltas, ok, ...(line ? { line: true } : {}) });
 }
 
 const sideOk = (sides: Side[] | undefined, side: Side) => !sides || sides.includes(side);
@@ -336,7 +350,8 @@ export function nightAct(sc: Scenario, s: GameState, a: NightAction, rng: Rng, o
   }
   if (a.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n, was);
-  logReaction(sc.night!, s, before);
+  recordPick(n, was, opt ? `${a.label} — ${opt.label}` : a.label, ok, a.outOfProcedure);
+  logReaction(sc, s, before);
   advance(sc, s, a.minutes);
   finishIfOver(sc, s);
   return true;
@@ -366,8 +381,9 @@ export function nightChoose(sc: Scenario, s: GameState, index: number): boolean 
   applyEffects(s, c.effects, s.playerSide);
   if (c.outOfProcedure) s.flags.crossedLine = true;
   clampTracks(sc.night!, n, was);
+  recordPick(n, was, `[${b.title}] ${c.label}`, true, c.outOfProcedure);
   nlog(s, `[${b.title}] ${c.label}${c.reply ? ` — ${c.reply}` : ''}`, s.playerSide, c.outOfProcedure ? 'bad' : 'neutral');
-  logReaction(sc.night!, s, before);
+  logReaction(sc, s, before);
   if (!n.pending.length) advance(sc, s, c.minutes ?? 0);
   finishIfOver(sc, s);
   return true;
@@ -395,6 +411,68 @@ export function finalizeNight(sc: Scenario, s: GameState): EndingResult {
     quadrant,
     projectedSeats: { ruling: seat('ruling'), opposition: seat('opposition'), others: sc.totalSeats - seat('ruling') - seat('opposition') },
   };
+}
+
+/** 고른 것이 움직인 트랙을 보여 줄 말로 — 재석 트랙(vote.present)은 「재석 n명」 하나로 묶는다.
+ *  역할에게 안 보이는 트랙은 빼고, 숨긴 트랙(hidden)은 reveal일 때만(엔딩) */
+export interface NightChip { id: string; label: string; delta: number; unit?: string; good: boolean }
+export function nightPickChips(cfg: NightConfig, s: GameState, deltas: Record<string, number>, reveal = false): NightChip[] {
+  const out: NightChip[] = [];
+  const present = cfg.vote.present.reduce((a, id) => a + (deltas[id] ?? 0), 0);
+  const seats = Math.round(present);
+  if (seats) out.push({ id: 'present', label: '재석', delta: seats, unit: '명', good: seats > 0 });
+  for (const t of cfg.tracks) {
+    const d = Math.round(deltas[t.id] ?? 0);
+    if (!d || cfg.vote.present.includes(t.id)) continue;
+    if (t.roles && !(s.playerRole && t.roles.includes(s.playerRole))) continue;
+    if (t.hidden && !reveal) continue;
+    out.push({ id: t.id, label: t.short ?? t.label.replace(/^본회의장 — /, ''), delta: d, unit: t.unit, good: (d > 0) !== !!t.bad });
+  }
+  return out;
+}
+
+/** 엔딩 — 내 선택이 모두 합쳐 움직인 몫과, 가장 크게 움직인 선택들 */
+export function nightImpact(sc: Scenario, s: GameState, top = 3) {
+  const cfg = sc.night!;
+  const picks = s.night?.picks ?? [];
+  const sum: Record<string, number> = {};
+  for (const p of picks) for (const [id, d] of Object.entries(p.deltas)) sum[id] = (sum[id] ?? 0) + d;
+  const totals = nightPickChips(cfg, s, sum, true);
+  const weight = (c: NightChip) => Math.abs(c.delta) * (c.id === 'present' ? 2 : 1);
+  const rows = picks.map((p) => ({ pick: p, chips: nightPickChips(cfg, s, p.deltas, true) }));
+  const ranked = rows
+    .map((r, i) => ({ ...r, i, impact: r.chips.reduce((a, c) => a + weight(c), 0) + (r.pick.line ? 1000 : 0) }))
+    .filter((r) => r.impact > 0)
+    .sort((a, b) => b.impact - a.impact || a.i - b.i)
+    .slice(0, top)
+    .sort((a, b) => a.i - b.i);
+  return { totals, key: ranked, all: rows };
+}
+
+/** 엔딩 — 목표에 무엇이 얼마나 모자랐는지 (표결 전이면 재석·요건 트랙, 가결 뒤 이어지는 역할이면 그 목표 트랙).
+ *  모자란 것이 없으면 빈 배열 */
+export function nightShortfall(sc: Scenario, s: GameState): { label: string; value: number; target: number; unit?: string }[] {
+  const cfg = sc.night!;
+  const n = s.night!;
+  const out: { label: string; value: number; target: number; unit?: string }[] = [];
+  const trackGap = (conds: Condition[] | undefined) => {
+    for (const c of conds ?? []) {
+      const m = /^night\.tracks\.(\w+)$/.exec(c.path);
+      const t = m && cfg.tracks.find((x) => x.id === m[1]);
+      if (!t || typeof c.value !== 'number' || c.op !== '>=') continue;
+      const v = Math.floor(n.tracks[t.id] ?? 0);
+      if (v < c.value) out.push({ label: t.short ?? t.label.replace(/^본회의장 — /, ''), value: v, target: c.value, unit: t.unit });
+    }
+  };
+  if (!n.vote) {
+    const present = presentOf(cfg, n);
+    if (present < cfg.vote.needed) out.push({ label: '재석', value: present, target: cfg.vote.needed, unit: '명' });
+    trackGap(cfg.vote.requires);
+  } else {
+    const ext = extendOf(cfg, s);
+    if (ext && n.result !== ext.goal.result) trackGap(ext.goal.when);
+  }
+  return out;
 }
 
 /** 조건 헬퍼 — 테스트·UI */

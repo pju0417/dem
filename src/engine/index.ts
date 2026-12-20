@@ -10,7 +10,7 @@ export { roleById, playerRole, playerParty, roleAllows, playerHandlesMedia, venu
 export { availableTalks, talkAllowed, talkById, followPath, choiceOpen } from './talks';
 export { scoreGeneric, stanceAllows, committeeScore } from './ai';
 export { briefEffects } from './reducer';
-export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById, nightLevers, nightCooling, readyAt, waitLabel, nightWaitMinutes, reactionLine, optionScale, optionUses, optionOpen, openOptions } from './night';
+export { minuteOf, clockLabel, beatBody, beatChoices, extendOf, nightEnd, presentOf, nightActions, nightCanAct, nightOdds, nightActionById, nightLevers, nightCooling, readyAt, waitLabel, nightWaitMinutes, reactionLine, optionScale, optionUses, optionOpen, openOptions, nightPickChips, nightImpact, nightShortfall, type NightChip } from './night';
 export { currentChapter, chapterEndDay, apPerDay, floorSlots, atChapterBreak, inWindow, sessionClosed, chapterAllows, sessionEndDay, chapterIntro, chapterTransition, chapterGoals, eventBody, eventChoices } from './chapters';
 export { affordAction, affordTalk, affordResponse } from './reducer';
 export { clockOf, hhmm, duration, dayEnd, hardEnd, homePlace, placeOf, travelTime, actionCost, talkCost, issueCost, deadlineOf, canSpend, slotsFor, upcomingSlots, canAttend, wouldMiss, canBook, talkSlot, canWalk, walkCost, type TimeCost } from './clock';

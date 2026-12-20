@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, createGame, nightWaitMinutes, minuteOf, nightActions, nightCooling, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
+import { clockLabel, createGame, nightWaitMinutes, minuteOf, nightActions, nightCooling, nightImpact, nightPickChips, nightShortfall, nightLevers, openOptions, presentOf, reduce, type GameState } from '../src/engine';
 import { getScenario } from '../src/data/scenarios';
 
 const sc = getScenario('s06-martial-law');
@@ -182,6 +182,20 @@ describe('시계 모드 — 흐름', () => {
     const press = cfg.actions.find((x) => x.id === 'cross_o')!.options!.findIndex((o) => o.label.includes('기록에 남습니다'));
     s = reduce(sc, s, { type: 'nightAct', actionId: 'cross_o', option: press });
     expect(s.night!.tracks.conduct).toBeLessThan(before);
+  });
+
+  it('심화 — 숫자 대신 말로(nightFog), 엇갈리는 정보 장면이 더해진다', () => {
+    const ax = getScenario('s06-martial-law', 'adult');
+    expect(ax.difficulty?.nightFog).toBe(true);
+    for (const id of ['b_x_fake', 'b_x_jam', 'b_x_order', 'b_x_m_delay', 'b_x_k_rumor']) expect(ax.night!.beats.some((b) => b.id === id), id).toBe(true);
+    expect(cfg.beats.some((b) => b.id === 'b_x_fake')).toBe(false); // 기본판에는 없다
+    let s = answer(createGame(ax, 'opposition', 1, { role: 'o_mp' }));
+    const sns = ax.night!.actions.find((a) => a.id === 'sns_alert')!;
+    const i = sns.options!.findIndex((o) => o.label.startsWith('선포 담화에 대해 — \'국회는'));
+    s = reduce(ax, s, { type: 'nightAct', actionId: 'sns_alert', option: i });
+    const line = s.log.find((l) => l.text.startsWith('국민 반응'))!;
+    expect(line.text).toContain('여론이 반겼다');
+    expect(line.text).not.toMatch(/[+-]\d/);
   });
 
   it('진영 전용 행동은 그 진영만', () => {
@@ -385,5 +399,67 @@ describe('역할별 손에 쥔 흐름 (nightLevers)', () => {
   it('역할 전용 흐름은 그 역할의 손에 있다', () => {
     expect(nightLevers(sc, createGame(sc, 'ruling', 1, { role: 'm_min' })).has('lift')).toBe(true);
     expect(nightLevers(sc, createGame(sc, 'ruling', 1, { role: 'k_cmd' })).has('pace')).toBe(true);
+  });
+});
+
+describe('내 선택 → 결과 (picks · nightImpact)', () => {
+  it('장면 선택과 행동은 그 자리에서 움직인 몫과 함께 기록된다 — 흐름이 움직인 몫은 빠진다', () => {
+    let s = start('opposition');
+    s = reduce(sc, s, { type: 'nightChoose', index: 0 });
+    const first = s.night!.picks![0];
+    expect(first.label.startsWith('[')).toBe(true);
+    expect(first.ok).toBe(true);
+    s = answer(s);
+    const before = s.night!.picks!.length;
+    const a = nightActions(sc, s).find((x) => !x.outOfProcedure)!;
+    s = reduce(sc, s, { type: 'nightAct', actionId: a.id });
+    expect(s.night!.picks!.length).toBe(before + 1);
+    const p = s.night!.picks![before];
+    expect(p.label.startsWith(a.label)).toBe(true);
+    // 기다리기는 고른 것이 아니다 (장면에 답하기 전까지는 늘지 않는다)
+    s = answer(s);
+    const n = s.night!.picks!.length;
+    s = reduce(sc, s, { type: 'nightWait' });
+    expect(s.night!.picks!.length).toBe(n);
+  });
+
+  it('재석 트랙은 「재석 n명」 하나로 묶고, 숨긴 트랙(나의 밤)은 엔딩에서만 보인다', () => {
+    const s = start('opposition');
+    const chips = nightPickChips(cfg, s, { members: 3, rulingIn: 2, troops: -4, conduct: 5 });
+    expect(chips.find((c) => c.id === 'present')).toMatchObject({ label: '재석', delta: 5, unit: '명', good: true });
+    expect(chips.find((c) => c.id === 'troops')).toMatchObject({ delta: -4, good: true }); // 나쁜 트랙이 줄면 좋다
+    expect(chips.some((c) => c.id === 'conduct')).toBe(false);
+    expect(nightPickChips(cfg, s, { conduct: 5 }, true)[0]).toMatchObject({ id: 'conduct', delta: 5 });
+    // 다른 역할 전용 트랙(지휘관의 진입 속도)은 의원에게 안 보인다
+    expect(nightPickChips(cfg, s, { pace: 10 }, true)).toEqual([]);
+  });
+
+  it('끝까지 하면 엔딩에 합계와 가장 크게 움직인 선택(최대 3개, 시각 순)이 나온다 — 선 넘은 선택은 반드시 든다', () => {
+    let s = start('opposition', 3);
+    for (let k = 0; k < 80 && s.phase !== 'ended'; k++) {
+      s = answer(s);
+      if (s.phase === 'ended') break;
+      const a = nightActions(sc, s).find((x) => !x.outOfProcedure);
+      s = a ? reduce(sc, s, { type: 'nightAct', actionId: a.id }) : reduce(sc, s, { type: 'nightWait' });
+    }
+    expect(s.phase).toBe('ended');
+    const im = nightImpact(sc, s);
+    expect(im.totals.length).toBeGreaterThan(0);
+    expect(im.key.length).toBeGreaterThan(0);
+    expect(im.key.length).toBeLessThanOrEqual(3);
+    expect(im.key.map((k) => k.pick.at)).toEqual([...im.key.map((k) => k.pick.at)].sort((x, y) => x - y));
+    const line = { ...s, night: { ...s.night!, picks: [...s.night!.picks!, { at: 999, label: '⚠ 선', deltas: { conduct: -1 }, ok: true, line: true }] } };
+    expect(nightImpact(sc, line).key.some((k) => k.pick.line)).toBe(true);
+  });
+
+  it('목표에 못 닿고 끝나면 무엇이 얼마나 모자랐는지 나온다 — 가결되면 없다', () => {
+    let s = start('opposition');
+    for (let k = 0; k < 80 && s.phase !== 'ended'; k++) s = reduce(sc, answer(s), { type: 'nightWait' });
+    expect(s.night!.result).not.toBe('passed');
+    const gap = nightShortfall(sc, s);
+    expect(gap[0]).toMatchObject({ label: '재석', target: cfg.vote.needed, unit: '명' });
+    expect(gap[0].value).toBeLessThan(cfg.vote.needed);
+    const passed = { ...s, night: { ...s.night!, vote: { yes: 160, needed: 151 }, result: 'passed' } };
+    expect(nightShortfall(sc, passed)).toEqual([]);
   });
 });
