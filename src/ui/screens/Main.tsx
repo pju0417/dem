@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import { useState, type CSSProperties } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
 import { approvalPreview, dayLabel, STAGE_WORD, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -10,6 +10,7 @@ import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
 import { AgendaHub, BriefModal } from '../components/Briefing';
 import { TodayChoices } from '../components/Choices';
+import { billShots, caseShot, markShown, VoteScene } from '../components/VoteScene';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
 import { MeetingModal } from '../components/Meeting';
@@ -328,6 +329,18 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   );
 }
 
+/** 탄핵소추안 표결 장면 — 표결 결과가 새로 생긴 순간 한 번(불러온 판에 이미 있던 결과는 다시 틀지 않는다) */
+function CaseVoteScene({ sc, s }: { sc: Scenario; s: GameState }) {
+  const voteDay = s.impeachCase?.voteDay;
+  const [seen, setSeen] = useState(voteDay);
+  const shot = voteDay !== undefined && voteDay !== seen ? caseShot(sc, s) : undefined;
+  const done = () => {
+    if (shot) markShown(s, [shot]);
+    setSeen(voteDay);
+  };
+  return <AnimatePresence>{shot && <VoteScene shots={[shot]} onDone={done} />}</AnimatePresence>;
+}
+
 function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const last = s.day >= sc.days;
@@ -337,8 +350,18 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const [reportDay, setReportDay] = useState(0);
   const report = reportDay === s.day;
   const color = s.parties[s.playerSide].color;
+  // 표결 장면 — 저녁 뉴스에 앞서 오늘 본회의 표결을 한 건씩. 불러온 판이 이미 저녁이면 다시 틀지 않는다
+  const shots = useMemo(
+    () => billShots(sc, s),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sc, s.day, s.phase, s.votes.length],
+  );
+  const [sceneDay, setSceneDay] = useState(() => (s.phase === 'evening' ? s.day : 0));
+  const scene = s.phase === 'evening' && sceneDay !== s.day && shots.length > 0;
   return (
-    <Modal open={s.phase === 'evening'} wide flush>
+    <>
+    <AnimatePresence>{scene && <VoteScene shots={shots} onDone={() => setSceneDay(s.day)} />}</AnimatePresence>
+    <Modal open={s.phase === 'evening' && !scene} wide flush>
       {report ? (
         <DayReport sc={sc} s={s} rows={summary} color={color} onBack={() => setReportDay(0)} onNext={() => dispatch({ type: 'nextDay' })} last={last} />
       ) : (
@@ -383,6 +406,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
       </>
       )}
     </Modal>
+    </>
   );
 }
 
@@ -836,6 +860,7 @@ export function Main() {
       <EventModal sc={sc} s={s} />
       <BriefModal sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
+      <CaseVoteScene sc={sc} s={s} />
       <ChapterCard sc={sc} s={s} />
       <ChapterInterlude sc={sc} s={s} />
       <PrologueModal sc={sc} s={s} />

@@ -245,7 +245,7 @@ function voteOn(sc: Scenario, s: GameState, id: string, rng: Rng) {
     applyEffects(s, wr!.effects, 'opposition');
     log(s, `${s.parties.opposition.name} 의원 ${v.walkedOut}명, 「${bill.title}」 표결 직전 본회의장 퇴장 — "날치기 표결에 들러리 서지 않겠다"`, 'opposition');
   }
-  s.votes.push({ day: s.day, billId: id, kind: 'bill', yes: v.yes, needed: v.needed, passed: v.passed, breakdown: v.breakdown });
+  s.votes.push({ day: s.day, billId: id, kind: 'bill', yes: v.yes, no: v.no, present: v.present, needed: v.needed, passed: v.passed, breakdown: v.breakdown });
   if (v.passed) {
     passBill(sc, s, id);
     log(s, `「${bill.title}」${st.amended ? '(수정안)' : ''} 가결 — ${v.present ? `재석 ${v.present}, ` : ''}찬성 ${v.yes} / 반대 ${v.no}`, 'ruling', 'good');
@@ -288,7 +288,7 @@ function crossPartyReaction(sc: Scenario, s: GameState, bill: Bill, oppYes: numb
 function clotureAndVote(sc: Scenario, s: GameState, id: string, rng: Rng): boolean {
   const bill = billById(sc, id);
   const c = clotureVote(s, sc.totalSeats, rng, id);
-  s.votes.push({ day: s.day, billId: id, kind: 'cloture', yes: c.yes, needed: c.needed, passed: c.passed, breakdown: c.breakdown });
+  s.votes.push({ day: s.day, billId: id, kind: 'cloture', yes: c.yes, no: c.no, present: c.present, needed: c.needed, passed: c.passed, breakdown: c.breakdown });
   if (c.passed) {
     log(s, `「${bill.title}」 필리버스터 종결 — 찬성 ${c.yes} (기준 ${c.needed})`, 'ruling', 'good');
     nudge(s, 'world.legitimacy.ruling', -2);

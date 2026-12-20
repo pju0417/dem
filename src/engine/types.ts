@@ -1894,6 +1894,10 @@ export interface VoteRecord {
   billId: string;
   kind: 'cloture' | 'bill';
   yes: number;
+  /** 반대 (표결 장면 표시용 — 예전 저장에는 없다) */
+  no?: number;
+  /** 재석 (퇴장이 있으면 재적보다 적다) */
+  present?: number;
   needed: number;
   passed: boolean;
   breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing?: number };

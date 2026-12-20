@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
 import { beatBody, beatChoices, clockLabel, nightEnd, playerRole, nightActions, nightCooling, waitLabel, nightWaitMinutes, nightLevers, nightOdds, nightPickChips, optionOpen, optionScale, presentOf, type Effect, type NightAction, type NightChip, type NightConfig } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -10,6 +10,7 @@ import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
 import { HelpModal } from '../components/Guide';
+import { markShown, nightShot, notShown, VoteScene } from '../components/VoteScene';
 
 type Tab = 'act' | 'status';
 
@@ -26,6 +27,8 @@ export function NightMain() {
   // 방금 한 행동 이후 쌓인 기록·고른 것 — 「방금 한 일」
   const since = useRef(0);
   const sincePick = useRef(0);
+  // 해제 결의안 표결 장면 — 표결이 성립한 순간 한 번(불러온 판이 이미 표결 뒤면 다시 틀지 않는다)
+  const [voteSeen, setVoteSeen] = useState(() => !!s?.night?.vote);
   if (!s?.night) return null;
   const n = s.night;
   const color = roleColor(sc, playerRole(sc, s), s.playerSide);
@@ -53,8 +56,20 @@ export function NightMain() {
     { id: 'status', label: '🏛 상황' },
   ];
 
+  const voteShots = voteSeen ? [] : notShown(s, [nightShot(sc, s)]);
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden">
+      <AnimatePresence>
+        {voteShots.length > 0 && (
+          <VoteScene
+            shots={voteShots}
+            onDone={() => {
+              markShown(s, voteShots);
+              setVoteSeen(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
       {/* 머리 — 시계 */}
       <header className="z-30 shrink-0 border-b border-white/10 bg-ink-950">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
