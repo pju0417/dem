@@ -351,7 +351,7 @@
 | ⬜ | `src/assets/art/s04-impeachment/action-r_legal.webp` | 480×320 | 행동 카드 — 법률 검토 회의 (여당) | 사유마다 법 조문과 사실관계를 따져 대응 논리를 세운다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-o_legal.webp` | 480×320 | 행동 카드 — 법률 검토 회의 (야당) | 사유마다 법 조문과 사실관계를 따져 소추 논리를 다듬는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_apology.webp` | 480×320 | 행동 카드 — 대통령에게 사과 건의 (여당) | 「유감 표명만으로도 소추 명분은 꺾인다」 — 대통령실에 건의한다. 지지층은 굴복으로 볼 수 있다. 직무가 정지되면 쓸 수 없다. |
-| ⬜ | `src/assets/art/s04-impeachment/action-o_offramp.webp` | 480×320 | 행동 카드 — 「사과하면 거둔다」 조건 제시 (야당) | 출구를 열어 둔다. 중도는 반기지만 강경 지지층은 「흥정」이라 본다. |
+| ⬜ | `src/assets/art/s04-impeachment/action-o_offramp.webp` | 480×320 | 행동 카드 — 「사과하면 거둔다」 조건 제시 (야당) | 출구를 열어 둔다. 「할 만큼 했다」는 명분이 서서 망설이던 바른길당·무소속 표가 움직이고 중도도 반기지만, 강경 지지층은 「흥정」이라 본다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_distance.webp` | 480×320 | 행동 카드 — 집회와 거리 두기 (여당) | 거리의 촛불에 고마워하되 당이 앞장서지는 않는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-o_distance.webp` | 480×320 | 행동 카드 — 장외 집회 자제 선언 (야당) | 「국회 일은 국회에서」 — 맞불 집회를 열지 않는다. |
 | ⬜ | `src/assets/art/s04-impeachment/action-r_rally.webp` | 480×320 | 행동 카드 — 집회 연단에 서기 (여당) | 지도부가 직접 집회 연단에 올라 「탄핵 반대」를 외친다. |
