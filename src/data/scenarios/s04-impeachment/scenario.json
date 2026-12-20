@@ -1602,12 +1602,12 @@
       "independent": 0.14
     },
     "k": {
-      "legit": 0.004,
-      "approval": 0.004
+      "legit": 0.002,
+      "approval": 0.0015
     },
     "gamma": 1.6,
     "caseSwing": {
-      "passed": 0.08,
+      "passed": 0.06,
       "relief": [
         {
           "when": [
@@ -1656,7 +1656,7 @@
       ],
       "floor": 0.6,
       "cap": 1.5,
-      "maxLead": 0.12
+      "maxLead": 0.1
     }
   },
   "director": {

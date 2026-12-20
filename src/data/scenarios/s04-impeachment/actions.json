@@ -377,15 +377,15 @@
     "kind": "generic",
     "label": "「사과하면 거둔다」 조건 제시",
     "apCost": 1,
-    "description": "출구를 열어 둔다. 중도는 반기지만 강경 지지층은 「흥정」이라 본다.",
+    "description": "출구를 열어 둔다. 「할 만큼 했다」는 명분이 서서 망설이던 바른길당·무소속 표가 움직이고 중도도 반기지만, 강경 지지층은 「흥정」이라 본다.",
     "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 3
+      },
       {
         "path": "world.legitimacy.self",
         "delta": 4
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": 3
       },
       {
         "path": "self.gauges.base",
