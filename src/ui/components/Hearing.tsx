@@ -82,14 +82,14 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
             <li key={n.id} className="rounded-xl border border-white/10 bg-black/40 p-2" data-nominee={n.id}>
               <div className="flex items-baseline justify-between gap-2">
                 <div className={`text-sm font-black ${out ? 'text-ink-400 line-through' : 'text-paper'}`}>{st.stage === 'appointed' ? office(n) : n.office}</div>
-                <span className="shrink-0 text-[11px] font-bold text-ink-300">
+                <span className="shrink-0 text-[12px] font-bold text-ink-300">
                   {STAGE[st.stage]}
                   {st.verdict !== undefined && ` · ${verdictWord(st.verdict)}${st.verdict ? ` (흠 ${st.verdict})` : ''}`}
                   {st.report && ` · 보고서 ${st.report === 'adopted' ? '채택' : '거부'}`}
                   {st.forced && ' · 보고서 없이 임명'}
                 </span>
               </div>
-              <div className="mb-1.5 text-[11px] text-ink-400">{n.blurb}</div>
+              <div className="mb-1.5 text-[12px] text-ink-400">{n.blurb}</div>
               {!out && st.stage !== 'appointed' && (
                 <ul className="space-y-1">
                   {n.doubts.map((d) => {
@@ -104,7 +104,7 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                           <div className="text-xs font-bold text-paper">
                             {d.label} <span className="text-bad" aria-label={`무게 ${d.severity}`}>{'●'.repeat(d.severity)}</span>
                           </div>
-                          <div className="text-[11px] text-ink-400">
+                          <div className="text-[12px] text-ink-400">
                             {known === undefined ? '사실 여부 모름' : known ? '사실로 보인다' : '근거가 약하다'}
                             {ds.pressed && ' · 야당 질의'}
                             {!attacker && ds.defended && ' · 해명 준비함'}
@@ -123,7 +123,7 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                             {tag(step === 'probe' ? h.probeMinutes : h.focusMinutes)}
                           </button>
                         )}
-                        {step === 'focus' && mark && <span className="shrink-0 text-[11px] font-black text-lamp">✓ {verb}</span>}
+                        {step === 'focus' && mark && <span className="shrink-0 text-[12px] font-black text-lamp">✓ {verb}</span>}
                       </li>
                     );
                   })}
@@ -141,7 +141,7 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                     {ask_(st.report === 'refused' ? '보고서 없이 임명' : '임명')} {tag(h.decideMinutes)}
                   </button>
                 )}
-                {!attacker && st.decision === 'appoint' && st.stage === 'heard' && <span className="self-center text-[11px] font-black text-lamp">✓ 오늘 밤 임명</span>}
+                {!attacker && st.decision === 'appoint' && st.stage === 'heard' && <span className="self-center text-[12px] font-black text-lamp">✓ 오늘 밤 임명</span>}
                 {!attacker && canDecide(sc, s, n.id, false) && (
                   <button
                     onClick={() => setAsk({
@@ -187,7 +187,7 @@ export function HearingPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   </button>
                 )}
                 {s.hearing!.inquiry?.nomineeId === n.id && (
-                  <span className="self-center text-[11px] font-black text-lamp">🔎 국정조사 요구 — {s.hearing!.inquiry.day === s.day ? '내일 조사계획서' : '조사계획서 처리됨'}</span>
+                  <span className="self-center text-[12px] font-black text-lamp">🔎 국정조사 요구 — {s.hearing!.inquiry.day === s.day ? '내일 조사계획서' : '조사계획서 처리됨'}</span>
                 )}
               </div>
             </li>
@@ -232,7 +232,7 @@ function ImpeachBox({ sc, s, attacker }: { sc: Scenario; s: GameState; attacker:
         <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: s.parties[HEARING_ATTACKER].color }} />
         <span className="absolute inset-y-[-3px] w-0.5 bg-paper" style={{ left: `${(f.needed / sc.totalSeats) * 100}%` }} />
       </div>
-      <div className="text-[11px] text-ink-300">
+      <div className="text-[12px] text-ink-300">
         찬성 예상 약 {f.yes}표 / 필요 {f.needed}표 — {s.parties[HEARING_TARGET].name} 이탈 예상 {f.defect}표 (무기명이라 ±3 흔들림)
       </div>
       {!used && (
@@ -246,7 +246,7 @@ function ImpeachBox({ sc, s, attacker }: { sc: Scenario; s: GameState; attacker:
           <CostTag sc={sc} s={s} apCost={1} cost={hearingCost(sc, s, i.rallyMinutes)} color={color} />
         </button>
       )}
-      {used && <div className="mt-1 text-[11px] font-black text-lamp">✓ {attacker ? '이탈표 호소함' : '표 단속함'}</div>}
+      {used && <div className="mt-1 text-[12px] font-black text-lamp">✓ {attacker ? '이탈표 호소함' : '표 단속함'}</div>}
     </div>
   );
 }

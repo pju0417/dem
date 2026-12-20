@@ -84,7 +84,7 @@ export function ByElectionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-sm font-black text-paper">{name(seat.region)}</div>
-                  <div className="text-[11px] text-ink-400">
+                  <div className="text-[12px] text-ink-400">
                     직전 <span style={{ color: holder.color }}>{holder.name}</span> · {seat.why}
                   </div>
                 </div>

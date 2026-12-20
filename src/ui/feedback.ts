@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { josa } from '../engine/josa';
+import { bracket, josa } from '../engine/josa';
 import { arcById, optionsFor, optionText, CHECK, nomineeById, askById, chapterTransition, currentChapter, promiseKindsFor, sceneById } from '../engine';
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
@@ -224,7 +224,7 @@ export function advise(sc: Scenario, s: GameState): Advice[] {
     if (s.clock.now >= dayEnd(sc, s)) return [{ text: `${hhmm(s.clock.now)} — 밤샘 중입니다. 더 일할수록 내일 늦게 시작해요. 「오늘 일 마치기」로 하루를 닫으세요.`, tone: 'done' }];
   } else if (s.ap <= 0) return [{ text: '행동력을 다 썼습니다. 「본회의 열기」를 눌러 오늘의 표결을 진행하세요.', tone: 'done' }];
   const live = s.director?.live ? sc.surprises?.find((x) => x.id === s.director!.live!.id) : undefined;
-  if (live) out.push({ text: `${live.request ? '📨 요청' : '⚡ 돌발'} 「${live.title}」 — ${sc.clock ? `${hhmm(s.director!.live!.deadline)}까지` : '오늘 안에'} 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
+  if (live) out.push({ text: `${live.request ? '📨 요청' : '⚡ 돌발'} ${bracket(live.title)} — ${sc.clock ? `${hhmm(s.director!.live!.deadline)}까지` : '오늘 안에'} 입장을 내지 않으면 기본 대응으로 처리됩니다.`, tone: 'urgent' });
   const hot = (s.scandals ?? []).find((x) => x.target === me && x.stage !== 'done' && x.stage !== 'tip' && !x.picks[me] && !x.covered);
   if (hot) out.push({ text: `🕵 우리 쪽 의혹이 ${x2(hot.stage)} 단계입니다 — 상황 칸의 의혹 카드에서 사실 확인 후 대응하세요. 침묵하면 사실일 때 더 크게 다칩니다.`, tone: 'urgent' });
   if (sc.committee && !sessionClosed(s)) {
@@ -552,7 +552,8 @@ export function noteChoice(sc: Scenario, before: GameState, after: GameState, cm
     case 'chooseTransition': {
       const ch = currentChapter(sc, before);
       const c = ch ? chapterTransition(ch, me, before.playerRole)?.choices[cmd.index] : undefined;
-      return c ? make('plan', c.label, diff(), { about: `${ch!.title.split('·')[0].trim()} 마무리` }) : undefined;
+      // 장 넘김은 다음 장 목표·성과 기준이 함께 바뀌므로 전후 차이 대신 고른 것의 효과로
+      return c ? make('plan', c.label, effectChips(c.effects, me, me, sc), { about: `${ch!.title.split('·')[0].trim()} 마무리` }) : undefined;
     }
     default:
       return undefined;

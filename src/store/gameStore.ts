@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, noteChoice, withNote, type Change, type Metrics } from '../ui/feedback';
-import { askPersist, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
+import { askPersist, CHECKPOINTS, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
@@ -109,6 +109,15 @@ interface Store {
 function save(g: GameState | undefined) {
   if (g && g.phase !== 'ended') writeSlot('auto', g);
   else clearSlot('auto');
+}
+
+/** 이 판의 오늘 아침 체크포인트 — 이어하기로 불러온 날도 결산이 「오늘 아침과 비교」를 할 수 있게 */
+function dayStartOf(g: GameState): GameState | undefined {
+  for (const c of CHECKPOINTS) {
+    const cp = readSlot(c)?.game;
+    if (cp && cp.scenarioId === g.scenarioId && cp.mode === g.mode && cp.seed === g.seed && cp.playerSide === g.playerSide && cp.day === g.day && cp.phase !== 'ended') return cp;
+  }
+  return undefined;
 }
 
 export const useGame = create<Store>((set, get) => ({
@@ -226,7 +235,7 @@ export const useGame = create<Store>((set, get) => ({
     save(g);
     set({
       game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', savesOpen: false,
-      dayBaseline: sc.night ? undefined : metrics(sc, g),
+      dayBaseline: sc.night ? undefined : metrics(sc, dayStartOf(g) ?? g),
       result: undefined, talkResult: undefined, talkOpen: undefined, memberOpen: undefined, billInfo: undefined, tutorialOpen: false, chapterCard: undefined,
     });
   },

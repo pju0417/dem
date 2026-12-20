@@ -34,3 +34,8 @@ export function josa(word: string, j: string): string {
   if (pair[0] === '으로') return word + (f === 'other' ? '으로' : '로');
   return word + (f === 'none' ? pair[1] : pair[0]);
 }
+
+/** 「」로 감싼 제목 — 안쪽 큰따옴표는 작은따옴표로 바꿔 「"…"」처럼 겹치지 않게 */
+export function bracket(title: string): string {
+  return `「${title.replace(/"([^"]*)"/g, '‘$1’')}」`;
+}

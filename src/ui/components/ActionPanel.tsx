@@ -328,7 +328,7 @@ function OptionPicker({
                   style={used || posts ? undefined : { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
                 >
                   <span className="text-sm font-black text-paper">
-                    {o.recap && <span className="mr-1.5 rounded px-1 text-[11px]" style={{ background: color }}>내 선택</span>}
+                    {o.recap && <span className="mr-1.5 rounded px-1 text-[12px]" style={{ background: color }}>내 선택</span>}
                     {o.label}
                   </span>
                   {(o.desc ?? o.description) && <span className="text-xs text-ink-300">{o.desc ?? o.description}</span>}
@@ -385,7 +385,7 @@ function BillPicker({
                     {stageLine(sc, s, s.bills[b.id]) ? ` · 🏛 ${stageLine(sc, s, s.bills[b.id])}` : ''}
                   </span>
                 </span>
-                <Stamp status={s.bills[b.id].status} />
+                <Stamp status={s.bills[b.id].status} struck={s.bills[b.id].struck} />
               </button>
             ))}
           </div>

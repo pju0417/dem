@@ -79,7 +79,7 @@ export function SurpriseModal({ sc, s }: { sc: Scenario; s: GameState }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-black text-paper">
                         {ch.label}
-                        {c.silence[me] === i && <span className="ml-1.5 text-[11px] font-bold text-ink-400">(답하지 않으면 이것)</span>}
+                        {c.silence[me] === i && <span className="ml-1.5 text-[12px] font-bold text-ink-400">(답하지 않으면 이것)</span>}
                       </span>
                       <EffectChips chips={[...[toneChip(sc, s, me, ch.tone, playerParty(sc, s))].filter((x) => !!x), ...effectChips(answerEffects(sc, s, c, ch), me, me, sc)]} className="mt-1" />
                       {cost && cost.total > 0 && <TimeWarnings sc={sc} s={s} cost={cost} />}

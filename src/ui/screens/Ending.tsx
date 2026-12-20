@@ -29,11 +29,11 @@ function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; co
       {q.map((r, i) => (
         <g key={i}>
           <rect x={r.x} y={r.y} width={130} height={130} fill={r.fill} stroke="rgb(255 255 255 / 0.12)" />
-          <text x={r.x + 65} y={r.y + 16} fontSize="10" textAnchor="middle" fill="#7c8494">{r.label}</text>
+          <text x={r.x + 65} y={r.y + 20} fontSize="13" fontWeight={700} textAnchor="middle" fill="#8c93a0">{r.label}</text>
         </g>
       ))}
-      <text x="150" y="296" fontSize="10" textAnchor="middle" fill="#a3aab7">성과 →</text>
-      <text x="10" y="150" fontSize="10" textAnchor="middle" fill="#a3aab7" transform="rotate(-90 10 150)">정당성 →</text>
+      <text x="150" y="296" fontSize="13" textAnchor="middle" fill="#a3aab7">성과 →</text>
+      <text x="10" y="150" fontSize="13" textAnchor="middle" fill="#a3aab7" transform="rotate(-90 10 150)">정당성 →</text>
       <motion.circle cx={x} cy={y} r="18" fill={color} initial={{ opacity: 0 }} animate={{ opacity: [0.15, 0.35, 0.15] }} transition={{ repeat: Infinity, duration: 2 }} />
       <motion.circle
         cx={x} cy={y} r="7" fill={color} stroke="white" strokeWidth="2"
@@ -76,7 +76,7 @@ export function Ending() {
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
-            {sc.title} · {who.title}{who.name ? ` ${who.name}` : ''}의 회기
+            {sc.title} <span className="whitespace-nowrap">· {who.title}{who.name ? ` ${who.name}` : ''}의 회기</span>
           </motion.p>
           <motion.span
             className="stamp mt-3 text-sm"
@@ -103,15 +103,15 @@ export function Ending() {
       </Art>
 
       <div className="mx-auto max-w-4xl px-5 pb-12">
-        <div className="mt-6 grid items-center gap-4 md:grid-cols-2">
-          <Panel ornate className="flex flex-col items-center p-4">
+        <div className="mt-6 grid items-stretch gap-4 md:grid-cols-2">
+          <Panel ornate className="flex flex-col items-center justify-center p-4">
             <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
             <div className="mt-2 flex gap-8 text-center">
               <div><div className="text-xs font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
               <div><div className="text-xs font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
-          {sc.impeachCase && s.impeachCase ? <CaseResult sc={sc} s={s} /> : <Panel ornate className="p-4">
+          {sc.impeachCase && s.impeachCase ? <CaseResult sc={sc} s={s} /> : <Panel ornate className="flex flex-col justify-center p-4">
             <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
             {hasFilm ? (
               <div className="mt-3 flex flex-col items-center gap-3">
@@ -222,7 +222,7 @@ function RegionForecast({ sc, s }: { sc: Scenario; s: GameState }) {
                     {x.independent > 0 && <span className="text-ink-400"> : {x.independent}</span>} / {r.districtSeats}
                   </span>
                 </div>
-                <div className="text-[11px] text-ink-400">{why(r.id)}</div>
+                <div className="text-[12px] text-ink-400">{why(r.id)}</div>
               </li>
             );
           })}

@@ -81,9 +81,9 @@ export function BudgetPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <div className="min-w-0 flex-1">
                 <div className={`text-sm font-black ${on ? 'text-paper' : 'text-ink-400 line-through decoration-ink-400/50'}`}>
                   {a.label}
-                  {a.owner === me && promised.has(a.region) && <span className="ml-1.5 inline-block rounded bg-lamp/15 px-1 text-[11px] font-black text-lamp">📒 약속한 권역</span>}
+                  {a.owner === me && promised.has(a.region) && <span className="ml-1.5 inline-block rounded bg-lamp/15 px-1 text-[12px] font-black text-lamp">📒 약속한 권역</span>}
                 </div>
-                <div className="text-[11px] text-ink-400">
+                <div className="text-[12px] text-ink-400">
                   {a.owner === 'ally' ? name('ally') : OWNER_LABEL[a.owner]} · {region(a.region)} · {a.cost}칸{a.original ? ' · 정부 원안' : ''}
                 </div>
               </div>

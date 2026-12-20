@@ -94,7 +94,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <h2 className="text-2xl font-black leading-tight text-paper">{b.title}</h2>
           <p className="mt-1 text-sm text-ink-300">{b.summary}</p>
         </div>
-        <Stamp status={st.status} />
+        <Stamp status={st.status} struck={st.struck} />
       </div>
 
       {ex && (
@@ -183,7 +183,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-ink-400">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink-400">
                 퇴장하면 반대할 의원의 {Math.round(sc.walkout!.leave * 100)}%가 나가 재석이 줄고, 법안은 출석 과반으로 처리됩니다 — 막지는 못하고 「날치기」 항의만 남습니다(지지층은 결집, 중도는 「보이콧」으로 봅니다). 표가 아슬아슬한 법안이면 남아서 반대하는 편이 낫습니다.
               </p>
             </div>

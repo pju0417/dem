@@ -13,7 +13,7 @@ export function stageLine(sc: Scenario, s: GameState, st: BillState): string | u
   if (!committeeOn(sc) || st.status !== 'pending' || floorReady(sc, st)) return undefined;
   const stage = sc.committee!.stages[st.stage ?? 0];
   const extra = st.fastTrackDay !== undefined
-    ? ` · 신속처리 — ${st.fastTrackDay}일째 아침 자동 부의`
+    ? ` · 신속처리 ${st.fastTrackDay}일째 부의`
     : st.hold ? ` · 묶임 ${st.hold}일` : '';
   return `${stage.label}${extra}`;
 }
@@ -26,7 +26,7 @@ export function StageTrack({ sc, s, st }: { sc: Scenario; s: GameState; st: Bill
   const cells = [...stages.map((x) => ({ label: x.label.split(' ')[0], chair: s.committee?.chairs[x.chair] })), { label: '본회의', chair: undefined as Side | undefined }];
   return (
     <div data-testid="stage-track">
-      <ol className="grid grid-cols-4 gap-1 text-center text-[11px] font-black">
+      <ol className="grid grid-cols-4 gap-1 text-center text-[12px] font-black">
         {cells.map((c, i) => (
           <li
             key={c.label}
@@ -39,7 +39,7 @@ export function StageTrack({ sc, s, st }: { sc: Scenario; s: GameState; st: Bill
         ))}
       </ol>
       {at < stages.length && (
-        <p className="mt-1 text-[11px] text-ink-400">
+        <p className="mt-1 text-[12px] text-ink-400">
           지금 단계 위원장: <b style={{ color: s.parties[cells[at].chair!].color }}>{s.parties[cells[at].chair!].name}</b>
           {cells[at].chair === sc.committee!.autoFor || (sc.committee!.slowNights ?? 1) <= 1 ? ' — 묶이지 않으면 밤사이 한 단계 나아간다' : ` — 묶이지 않아도 밤 ${sc.committee!.slowNights}번이 지나야 나아간다`}
           {st.hold ? <b className="ml-1 text-bad">· 묶임 {st.hold}일</b> : null}
@@ -59,7 +59,7 @@ export function CommitteePanel({ sc, s }: { sc: Scenario; s: GameState }) {
     <section className="panel p-3" data-testid="committee-panel">
       <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">🏛 원 구성 · 우선 과제</h3>
       {s.committee && (
-        <ul className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+        <ul className="flex flex-wrap gap-1.5 text-[12px] font-bold">
           {Object.entries(s.committee.chairs).map(([k, side]) => (
             <li key={k} className="rounded-full px-2 py-1 text-white" style={{ background: s.parties[side].color }}>
               {chairName(sc, k)} · {s.parties[side].name}
@@ -78,13 +78,13 @@ export function CommitteePanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <li key={id} className="flex items-baseline gap-2">
                 <span className="text-lamp">★</span>
                 <span className="min-w-0 flex-1 font-bold text-paper">{b.title}</span>
-                <span className={`shrink-0 text-[11px] ${lost ? 'text-bad' : st.status === 'passed' ? 'text-good' : 'text-ink-400'}`}>{where}</span>
+                <span className={`shrink-0 text-[12px] ${lost ? 'text-bad' : st.status === 'passed' ? 'text-good' : 'text-ink-400'}`}>{where}</span>
               </li>
             );
           })}
         </ul>
       )}
-      {mine.length > 0 && <p className="mt-1.5 text-[11px] text-ink-400">★ 우선 과제는 성과에 두 배. {me === 'ruling' ? '회기 끝까지 통과 못 하면' : '원안대로 통과되면'} 하나마다 지지층 −{-(sc.prologue?.priorities.miss[0]?.delta ?? 0)}.</p>}
+      {mine.length > 0 && <p className="mt-1.5 text-[12px] text-ink-400">★ 우선 과제는 성과에 두 배. {me === 'ruling' ? '회기 끝까지 통과 못 하면' : '원안대로 통과되면'} 하나마다 지지층 −{-(sc.prologue?.priorities.miss[0]?.delta ?? 0)}.</p>}
     </section>
   );
 }
@@ -134,7 +134,7 @@ export function PrologueModal({ sc, s }: { sc: Scenario; s: GameState }) {
                       <span className="w-5 text-center" aria-hidden>{on ? '★' : cat.glyph}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-black text-paper">{b.title}</span>
-                        <span className="block text-[11px] text-ink-400">
+                        <span className="block text-[12px] text-ink-400">
                           {'★'.repeat(b.weight[me])} · {(b.arrives ?? 1) > 1 ? `${b.arrives}일째 보고` : '첫날부터'}
                           {sc.committee && ` · ${stage >= stages ? '상임위 통과' : sc.committee.stages[stage].label}에서 시작`}
                         </span>
@@ -150,7 +150,7 @@ export function PrologueModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <h3 className="text-[12px] font-black tracking-[0.14em] text-lamp-dim">🏛 원 구성 — 상임위원장 배분</h3>
             <p className="mt-1 text-sm text-ink-300">{p.chairs.text[me]}</p>
             {sc.committee && (
-              <p className="mt-1 text-[11px] text-ink-400">
+              <p className="mt-1 text-[12px] text-ink-400">
                 {Object.values(sc.committee.chairs).join('·')} — 우리 쪽이 맡은 단계에서는 {sc.committee.autoFor === me ? '법안이 밤사이 저절로 나아가고 위원장 직권 상정을 쓸 수 있다' : '위원장 권한으로 안건을 묶을 수 있다'}.
               </p>
             )}

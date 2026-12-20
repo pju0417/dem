@@ -71,6 +71,19 @@ export function TodayChoices({ sc, s }: { sc: Scenario; s: GameState }) {
  * 결말 — 크게 움직인 선택(좋은 쪽·나쁜 쪽)과 법안마다 내 판단이 어떻게 끝났는지.
  * 기록이 없으면(예전 저장) 아무것도 그리지 않는다.
  */
+/** 같은 결정(같은 이름)은 한 번만 — 되풀이한 행동이 목록을 채우지 않게 */
+const noteKey = (n: ChoiceNote) => `${n.kind}:${n.about ?? ''}:${n.title}`;
+function pickDistinct(list: ChoiceNote[], n: number, skip = new Set<string>()) {
+  const out: ChoiceNote[] = [];
+  for (const x of list) {
+    if (out.length >= n) break;
+    if (skip.has(noteKey(x))) continue;
+    skip.add(noteKey(x));
+    out.push(x);
+  }
+  return out;
+}
+
 export function JourneyChoices({ sc, s }: { sc: Scenario; s: GameState }) {
   const all = s.journal ?? [];
   if (all.length === 0) return null;
@@ -79,8 +92,9 @@ export function JourneyChoices({ sc, s }: { sc: Scenario; s: GameState }) {
   for (const n of all) if (n.billId && (n.kind === 'brief' || n.kind === 'act')) byBill.set(n.billId, n);
   // 법안 목록에 이미 나온 판단은 「도움/대가」에서 되풀이하지 않는다
   const rest = all.filter((n) => !(n.billId && byBill.get(n.billId) === n));
-  const best = rest.filter((n) => n.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
-  const worst = rest.filter((n) => n.score < 0).sort((a, b) => a.score - b.score).slice(0, 2);
+  const seen = new Set<string>();
+  const best = pickDistinct(rest.filter((n) => n.score > 0).sort((a, b) => b.score - a.score), 3, seen);
+  const worst = pickDistinct(rest.filter((n) => n.score < 0).sort((a, b) => a.score - b.score), 2, seen);
   return (
     <div className="mt-3 space-y-5" data-testid="journey-choices">
       {byBill.size > 0 && (
@@ -109,10 +123,10 @@ export function JourneyChoices({ sc, s }: { sc: Scenario; s: GameState }) {
 
 /** 장 결산 — 이 장에서 나에게 가장 크게 움직인 선택 셋(좋든 나쁘든) */
 export function ChapterChoices({ sc, s, fromDay }: { sc: Scenario; s: GameState; fromDay: number }) {
-  const top = (s.journal ?? [])
-    .filter((n) => n.day >= fromDay && n.score !== 0)
-    .sort((a, b) => Math.abs(b.score) - Math.abs(a.score))
-    .slice(0, 3);
+  const top = pickDistinct(
+    (s.journal ?? []).filter((n) => n.day >= fromDay && n.score !== 0).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)),
+    3,
+  );
   if (top.length === 0) return null;
   return (
     <section className="mt-5" data-testid="chapter-choices">

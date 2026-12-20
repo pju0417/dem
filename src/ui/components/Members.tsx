@@ -87,11 +87,11 @@ function AnnexFloors({ sc, s, color }: { sc: Scenario; s: GameState; color: stri
                       boxShadow: on ? '0 0 10px rgb(232 176 74 / 0.35)' : undefined,
                     }}
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-black tabular-nums text-ink-300">
+                    <span className="flex items-center gap-1 text-[12px] font-black tabular-nums text-ink-300">
                       {on ? '💡' : on === false ? '·' : ''}{m.room}호
                       <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
                     </span>
-                    <span className="block truncate text-[11px] font-bold text-paper">{seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
+                    <span className="block truncate text-[12px] font-bold text-paper">{seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
                   </button>
                 );
               })}
@@ -115,7 +115,7 @@ function RelBar({ v, color }: { v: number; color: string }) {
       <span className="h-1.5 w-12 overflow-hidden rounded-full bg-black/50">
         <span className="block h-full rounded-full" style={{ width: `${v}%`, background: color }} />
       </span>
-      <span className="text-[11px] font-black tabular-nums text-ink-300">{v}</span>
+      <span className="text-[12px] font-black tabular-nums text-ink-300">{v}</span>
     </span>
   );
 }
@@ -207,7 +207,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
                         <span className="text-paper">{seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
                         <span className="text-ink-400">{m.committee}</span>
                       </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-ink-300">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-bold text-ink-300">
                         {here && <span className={here.unknown ? 'text-ink-500' : ''}>{here.glyph} {here.name}</span>}
                         <RelBar v={ms.rel[side]} color={color} />
                         {met && <span className="text-lamp-dim">✔ 오늘 만남</span>}
@@ -218,7 +218,7 @@ export function MemberRoster({ sc, s, color }: { sc: Scenario; s: GameState; col
                           {shown.map((b) => {
                             const st = stanceKey(b);
                             return (
-                              <span key={b.id} className="rounded px-1 text-[11px] font-black" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 15%, transparent)` }}>
+                              <span key={b.id} className="rounded px-1 text-[12px] font-black" style={{ color: STANCE_COLOR[st], background: `color-mix(in srgb, ${STANCE_COLOR[st]} 15%, transparent)` }}>
                                 {b.title} {STANCE_LABEL[st]}
                               </span>
                             );
@@ -260,9 +260,9 @@ export function PromiseLedger({ sc, s }: { sc: Scenario; s: GameState }) {
                 <b className="text-paper">「{k.label}」</b>
                 <span className="text-ink-300"> → {partyOf(s, m).name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</span>
                 {p.state === 'open' && <span className={`ml-1 font-black ${left <= 0 ? 'text-bad' : 'text-lamp-dim'}`}>{left <= 0 ? '오늘까지!' : dueLabel(sc, k, p.dueDay)}</span>}
-                {p.state === 'open' && long && <span className="ml-1 rounded bg-lamp/15 px-1 text-[11px] font-black text-lamp">장을 넘는 약속</span>}
+                {p.state === 'open' && long && <span className="ml-1 rounded bg-lamp/15 px-1 text-[12px] font-black text-lamp">장을 넘는 약속</span>}
                 {k.keptBy === 'budget' && p.state === 'open' && (
-                  <span className="block text-[11px] text-ink-400">
+                  <span className="block text-[12px] text-ink-400">
                     {budgetCovers(sc, s, p.side, m.region)
                       ? '✔ 지금 예산안에 이 권역 사업이 들어 있음 — 표결 밤에 처리되면 지킨 셈'
                       : ask
@@ -287,7 +287,7 @@ export function PromiseLedger({ sc, s }: { sc: Scenario; s: GameState }) {
           );
         })}
       </ul>
-      {openPromises(s, s.playerSide).length > 0 && <p className="mt-1.5 text-[11px] text-ink-400">기한을 넘기면 관계가 크게 무너지고 그 의원의 표가 돌아선다. 장을 넘는 약속도 장부에 그대로 남는다.</p>}
+      {openPromises(s, s.playerSide).length > 0 && <p className="mt-1.5 text-[12px] text-ink-400">기한을 넘기면 관계가 크게 무너지고 그 의원의 표가 돌아선다. 장을 넘는 약속도 장부에 그대로 남는다.</p>}
     </div>
   );
 }
@@ -381,7 +381,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1">
             <CostTag sc={sc} s={s} apCost={sc.clock ? 0 : a.ap ?? 1} cost={cost} color={p.color} />
-            {needsBill && <span className="text-[11px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
+            {needsBill && <span className="text-[12px] font-black text-lamp-dim">{oddsWord(chance)}</span>}
           </span>
         </button>
       </div>

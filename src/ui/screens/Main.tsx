@@ -498,6 +498,8 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
   const ruling = s.playerSide === 'ruling';
   const count = (st: string) => sc.bills.filter((b) => s.bills[b.id].status === st && !(st === 'passed' && s.bills[b.id].struck)).length;
   const passed = count('passed');
+  const struck = sc.bills.filter((b) => s.bills[b.id].struck).length;
+  const struckNote = struck ? ` · 헌재 무효 ${struck}` : '';
   const left = sc.days - s.day;
   // 오늘 본회의에서 움직인 법안 (표결·가결·필버 돌입·보류)
   const today = (id: string) => {
@@ -506,8 +508,8 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
       || s.log.some((l) => l.day === s.day && l.text.includes(t) && /무제한 토론 돌입|가결|부결|종결|무산/.test(l.text));
   };
   const summary = ruling
-    ? `통과 ${passed} · 필버에 묶임 ${count('filibuster')} · 아직 ${count('pending') + count('scheduled')} · 보류 ${count('withheld')}`
-    : `여당이 통과시킨 법안 ${passed} · 필버로 묶은 법안 ${count('filibuster')} · 아직 안 올라온 법안 ${count('pending') + count('scheduled')}`;
+    ? `통과 ${passed}${struckNote} · 필버에 묶임 ${count('filibuster')} · 아직 ${count('pending') + count('scheduled')} · 보류 ${count('withheld')}`
+    : `여당이 통과시킨 법안 ${passed}${struckNote} · 필버로 묶은 법안 ${count('filibuster')} · 아직 안 올라온 법안 ${count('pending') + count('scheduled')}`;
   return (
     <section className="mt-5 rounded-xl border border-lamp/25 bg-black/30 p-3" data-testid="session-progress">
       <ReportHead>🏁 회기 진행 — {left > 0 ? `남은 날 ${left}일` : '오늘이 마지막 날'}</ReportHead>
@@ -517,9 +519,9 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
           return (
             <div key={b.id} className={`flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-xs ${today(b.id) ? 'bg-lamp/10 ring-1 ring-lamp/40' : 'bg-white/[0.03]'}`}>
               <span className="text-xs text-lamp-dim">{'★'.repeat(b.weight[s.playerSide])}<span className="opacity-25">{'★'.repeat(3 - b.weight[s.playerSide])}</span></span>
-              <span className={`min-w-0 flex-1 truncate font-bold ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{st.known === false ? '? 아직 보고 전' : b.title}</span>
+              <span className={`min-w-0 flex-1 break-keep font-bold leading-snug ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{st.known === false ? '? 아직 보고 전' : b.title}</span>
               {today(b.id) && <span className="text-[12px] font-black text-lamp">오늘</span>}
-              <Stamp status={st.status} />
+              <Stamp status={st.status} struck={st.struck} against={!ruling && !st.coPassed} />
             </div>
           );
         })}

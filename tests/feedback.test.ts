@@ -3,7 +3,7 @@ import { getScenario } from '../src/data/scenarios';
 import { reduce } from '../src/engine';
 import { createGame } from './start';
 import { actionChips, advise, CHOICE_KIND, describePath, diffChips, effectChips, metrics, noteChoice, withNote } from '../src/ui/feedback';
-import { sceneById, slotsFor, type Command, type GameState } from '../src/engine';
+import { chapterTransition, sceneById, slotsFor, type Command, type GameState } from '../src/engine';
 
 const sc = getScenario('s01-majority');
 
@@ -131,6 +131,18 @@ describe('나의 선택 기록 — 심화판 장치', () => {
     }
     for (const k of ['plan', 'hearing']) expect(kinds, k).toContain(k);
     expect(['scandal', 'budget'].some((k) => kinds.has(k)), [...kinds].join(',')).toBe(true);
+  });
+
+  it('장 마무리 선택은 장이 바뀌며 생긴 변화가 아니라 고른 것의 효과로 기록된다', () => {
+    const s = playAdult('o_floor');
+    const notes = (s.journal ?? []).filter((n) => n.kind === 'plan' && n.about?.endsWith('마무리'));
+    expect(notes.length).toBeGreaterThan(0);
+    for (const n of notes) {
+      const ch = adult.chapters!.find((c) => n.about!.startsWith(c.title.split('·')[0].trim()))!;
+      const c = chapterTransition(ch, s.playerSide, s.playerRole)!.choices.find((x) => x.label === n.title)!;
+      const want = effectChips(c.effects, s.playerSide, s.playerSide, adult).map((x) => `${x.label}${x.delta}`).sort();
+      for (const chip of n.chips) expect(want, n.title).toContain(`${chip.label}${chip.delta}`);
+    }
   });
 
   it('회의 장면에서 고른 것은 말한 사람과 함께 남는다', () => {
