@@ -11,6 +11,7 @@ import type { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
 import { canSpend, spend, travelTime, type TimeCost } from './clock';
+import { josa } from './josa';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -227,7 +228,7 @@ export function budgetVote(sc: Scenario, s: GameState, rng: Rng) {
   } else {
     result = 'failed';
     for (const side of SIDES) applyEffects(s, cfg.failedEffects, side);
-    log(s, `예산안 부결 — 찬성 ${yes}로 과반 미달, 준예산 편성`, undefined, 'bad');
+    log(s, `예산안 부결 — ${josa(`찬성 ${yes}`, '로')} 과반 미달, 준예산 편성`, undefined, 'bad');
   }
   // 반영된 항목: 주인 진영 효과 + 권역 판세
   const lean = (s.regionLean ??= {});

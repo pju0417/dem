@@ -7,6 +7,7 @@ import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
 import { Button, Modal } from './common';
 import { ChangeRows } from './Guide';
 import { ChapterChoices } from './Choices';
+import { josa } from '../../engine/josa';
 
 /** 헤더용: 「1장」 */
 export function ChapterTag({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -97,7 +98,7 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
       {open && ch && report && (
         <div className="p-5 sm:p-7" data-testid="chapter-report">
           <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">📕 {ch.title} 결산</span>
-          <h2 className="mt-1 text-2xl font-black text-paper">{ch.title.split('·')[0].trim()}이 끝났습니다</h2>
+          <h2 className="mt-1 text-2xl font-black text-paper">{josa(ch.title.split('·')[0].trim(), '이')} 끝났습니다</h2>
 
           <section className="mt-5 grid gap-3 sm:grid-cols-2">
             {[side, op].map((who) => (

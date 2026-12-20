@@ -4,6 +4,7 @@ import { useGame } from '../../store/gameStore';
 import { CHAPTER_SLOTS, CHECKPOINTS, fileName, MANUAL, makeSave, parseSave, readSlot, clearSlot, type SaveFile, type SlotId } from '../../store/saves';
 import { Button, Modal, SectionTitle } from './common';
 import { MODE_LABEL } from './Modes';
+import { josa } from '../../engine/josa';
 
 const when = (t: number) =>
   t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -81,7 +82,7 @@ export function SavesModal() {
     if (pending.kind === 'save') setMsg(saveTo(pending.slot) ? { text: `${pending.label}에 저장했어요.` } : { text: '저장하지 못했어요 (저장 공간이 꽉 찼을 수 있어요).', bad: true });
     if (pending.kind === 'delete') {
       clearSlot(pending.slot);
-      setMsg({ text: `${pending.label}을 비웠어요.` });
+      setMsg({ text: `${josa(pending.label, '을')} 비웠어요.` });
     }
     setPending(undefined);
     refresh();
@@ -152,9 +153,9 @@ export function SavesModal() {
       {pending && (
         <div className="mt-4 rounded-xl border border-lamp/50 bg-lamp/10 p-3" data-testid="saves-confirm">
           <div className="text-sm font-bold text-paper">
-            {pending.kind === 'load' && <>{pending.label}을 열까요? 지금 판은 따로 저장하지 않았다면 사라져요.</>}
+            {pending.kind === 'load' && <>{josa(pending.label, '을')} 열까요? 지금 판은 따로 저장하지 않았다면 사라져요.</>}
             {pending.kind === 'save' && <>{pending.label}에 이미 저장한 판이 있어요. 덮어쓸까요?</>}
-            {pending.kind === 'delete' && <>{pending.label}을 비울까요?</>}
+            {pending.kind === 'delete' && <>{josa(pending.label, '을')} 비울까요?</>}
           </div>
           <div className="mt-2 flex gap-2">
             <Button className="min-h-11 flex-1" onClick={confirm} variant={pending.kind === 'delete' ? 'danger' : 'primary'} data-testid="saves-ok">

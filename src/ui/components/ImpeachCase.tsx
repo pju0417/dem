@@ -8,6 +8,7 @@ import { useGame } from '../../store/gameStore';
 import { ConfirmModal } from './common';
 import { CostTag } from './Clock';
 import { ALLY_LINE } from '../feedback';
+import { josa } from '../../engine/josa';
 
 type Ask = { title: string; body: string; label: string; run: () => void };
 
@@ -50,17 +51,17 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
 
   const guide =
     playerParty(sc, s) === 'ally' && (st.stage === 'draft' || st.stage === 'filed')
-      ? `${s.parties[P].name}은 ${s.parties.ally.name} 없이 의결선 ${cfg.passSeats}에 닿지 못합니다. 소추 쪽이 확인한 사유가 사실인지, 헌재가 판단할 사유인지 보고 당론을 정하세요. 당론은 표결 전까지 바꿀 수 있지만, 바꿀 때마다 대가가 따릅니다.`
+      ? `${josa(s.parties[P].name, '은')} ${s.parties.ally.name} 없이 의결선 ${cfg.passSeats}에 닿지 못합니다. 소추 쪽이 확인한 사유가 사실인지, 헌재가 판단할 사유인지 보고 당론을 정하세요. 당론은 표결 전까지 바꿀 수 있지만, 바꿀 때마다 대가가 따릅니다.`
       : st.stage === 'draft'
       ? prosecutor
         ? `소추 사유를 고르고 ${cfg.fileFrom}~${cfg.fileTo}일째에 발의하세요(재적 과반 ${cfg.proposeSeats}명 서명). 사유를 넣을수록 명분이 쌓여 표가 모이지만, 헌재가 판단하지 않는 사유는 「무리한 소추」로 정당성을 깎습니다. 사실 여부는 「사실 확인」으로 미리 알 수 있습니다.${wind}`
-        : `${s.parties[P].name}이 소추 사유를 고르는 중입니다(${cfg.fileTo}일째까지 발의). 우리는 사유가 사실인지 압니다. 발의 전에 바른길당 관계를 되살리고, 상대 의원을 흔들어 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
+        : `${josa(s.parties[P].name, '이')} 소추 사유를 고르는 중입니다(${cfg.fileTo}일째까지 발의). 우리는 사유가 사실인지 압니다. 발의 전에 바른길당 관계를 되살리고, 상대 의원을 흔들어 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
       : st.stage === 'filed'
         ? prosecutor
           ? `발의됐습니다. ${st.filedDay! + 1}일째부터 ${lastNight}일째 밤까지 표결해야 하고, 넘기면 폐기입니다. 「오늘 밤 표결 요구」를 누르면 그날 밤 표결합니다 — 상대가 의사진행발언으로 하룻밤 늦출 수 있으니 마지막 밤까지 미루지 마세요.`
           : `발의됐습니다. ${lastNight}일째 밤까지 표결이 없으면 폐기됩니다. 「합법 지연」은 상대가 표결을 부른 밤에 ${Math.round(delayOdds(sc, s) * 100)}% 확률로 하룻밤을 법니다${cfg.delayChances || cfg.delayLastNight !== undefined ? ' — 통할수록 의장이 참지 않고, 마지막 밤에는 경호권으로 표결을 강행합니다' : ''}. 그사이 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
         : st.stage === 'passed' && !st.court
-          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${!does('argue') ? `변론은 ${mate}가 맡습니다. 당신은 총선까지 당과 민심을 챙기세요.` : prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
+          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${!does('argue') ? `변론은 ${josa(mate, '가')} 맡습니다. 당신은 총선까지 당과 민심을 챙기세요.` : prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
           : st.stage === 'passed'
             ? '헌재 결정이 나왔습니다.'
             : st.stage === 'failed' ? '소추안이 부결됐습니다.' : st.stage === 'lapsed' ? '표결 기한을 넘겨 소추안이 폐기됐습니다.' : '소추안은 발의되지 않았습니다.';
@@ -72,8 +73,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
       : `당론: ${st.allyLine ? ALLY_LINE[st.allyLine] : '정하지 않음'}. 이제 결과를 감당하며 총선까지 당을 지키세요.`
     : floorDelegated
     ? prosecutor
-      ? `사유 고르기·발의·표결 요구는 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
-      : `표결 지연 같은 국회 일은 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
+      ? `사유 고르기·발의·표결 요구는 ${josa(mate, '가')} 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
+      : `표결 지연 같은 국회 일은 ${josa(mate, '가')} 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
     : undefined;
 
   return (
@@ -235,8 +236,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             );
           })}
         </ul>}
-        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {s.parties[P].name}이 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
-        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{s.parties[D].name}은 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
+        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {josa(s.parties[P].name, '이')} 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
+        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{josa(s.parties[D].name, '은')} 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
       </div>
 
       <ElectionBox sc={sc} s={s} />

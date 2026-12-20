@@ -5,6 +5,7 @@
  * 참모진이 대신할 수 있는 건 논평·브리핑 같은 언론 대응뿐: 의원과의 약속·상임위 수·사과·인터뷰·토론은 본인이 해야 한다.
  * 장면이 없으면 참석은 예전처럼 기록 한 줄.
  */
+import { josa } from './josa';
 import type { DelegateKind, DelegationRules, FixedSlot, GameState, Scenario, SceneChoice, SlotScene } from './types';
 import { Rng } from './rng';
 import { applyEffects, checkAll } from './paths';
@@ -62,10 +63,7 @@ export const delegationOf = (sc: Scenario): DelegationRules => sc.clock?.delegat
 
 const LABEL: Record<DelegateKind, string> = { issues: '언론 대응' };
 /** 받침에 따라 은/는 */
-const eunNeun = (w: string) => {
-  const code = w.charCodeAt(w.length - 1) - 0xac00;
-  return code >= 0 && code <= 11171 && code % 28 !== 0 ? '은' : '는';
-};
+const eunNeun = (w: string) => josa(w, '은').slice(w.length);
 
 /** 맡길 뉴스 이슈 — 대변인실이 할 수 있는 정리 대응(사과처럼 본인이 해야 하는 것 빼고)이 있는 것, 열기 높은 것부터 */
 function issuesToHandle(sc: Scenario, s: GameState) {

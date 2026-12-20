@@ -9,6 +9,7 @@ import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal } from './common';
 import { CostTag, TimeWarnings } from './Clock';
+import { josa } from '../../engine/josa';
 
 export const STANCE_LABEL: Record<MemberStance, string> = { line: '당론', yes: '찬성', no: '반대', undecided: '고민 중' };
 const STANCE_COLOR: Record<MemberStance, string> = { line: '#6b7385', yes: '#4fb286', no: '#e0576b', undecided: '#d9a404' };
@@ -457,7 +458,7 @@ export function MemberModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <Button className="mt-2 w-full" onClick={close}>명부로 돌아가기</Button>
           </div>
         ) : !self ? (
-          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">의원 찾아가기는 {playerRole(sc, s)?.teammate ?? '동료'}가 합니다. 당신은 다른 무대에서 표를 움직이세요.</p>
+          <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">의원 찾아가기는 {josa(playerRole(sc, s)?.teammate ?? '동료', '가')} 합니다. 당신은 다른 무대에서 표를 움직이세요.</p>
         ) : met ? (
           <p className="mt-4 rounded-lg bg-black/40 px-3 py-2 text-sm text-ink-300">오늘은 이미 만났다. 내일 다시.</p>
         ) : (
