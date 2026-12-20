@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, type GameState, type JournalEntry, type Scenario } from '../../engine';
+import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
@@ -251,38 +251,6 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
         );
       })}
     </div>
-  );
-}
-
-/** 결정의 무게 — 큰 수치(지지율 등)는 세 배로 */
-export function journalWeight(e: JournalEntry): number {
-  return e.deltas.reduce((a, d) => a + Math.abs(d.delta) * (d.big ? 3 : 1), 0);
-}
-
-/** 「내 선택 → 결과」 — 결정 하나에 한 줄, 그 결정으로 바로 바뀐 수치 몇 개 */
-export function JournalList({ entries, showDay, limit = 4 }: { entries: JournalEntry[]; showDay?: boolean; limit?: number }) {
-  return (
-    <ul className="space-y-2" data-testid="journal">
-      {entries.map((e, i) => {
-        const top = [...e.deltas].sort((a, b) => Math.abs(b.delta) * (b.big ? 3 : 1) - Math.abs(a.delta) * (a.big ? 3 : 1)).slice(0, limit);
-        const good = e.deltas.filter((d) => d.good).length;
-        const bad = e.deltas.length - good;
-        const mark = e.deltas.length === 0 ? '·' : good > bad ? '▲' : bad > good ? '▼' : '◆';
-        const tone = e.deltas.length === 0 ? 'text-ink-400' : good > bad ? 'text-good' : bad > good ? 'text-bad' : 'text-lamp';
-        return (
-          <li key={i} className="rounded-lg bg-black/25 px-3 py-2">
-            <div className="flex items-baseline gap-2 text-sm font-bold text-paper">
-              <span className={`shrink-0 text-xs ${tone}`}>{mark}</span>
-              {showDay && <span className="shrink-0 text-xs font-black text-lamp-dim">D{e.day}</span>}
-              <span className="min-w-0 flex-1">{e.title}</span>
-            </div>
-            {top.length > 0
-              ? <EffectChips always chips={top.map((d) => ({ label: d.label, delta: d.delta, good: d.good }))} className="mt-1.5 pl-5" />
-              : <p className="mt-1 pl-5 text-xs text-ink-400">당장 바뀐 수치는 없음 — 결과는 나중에</p>}
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

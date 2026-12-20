@@ -30,24 +30,3 @@ describe('선택 결과 표시', () => {
     }
   });
 });
-
-describe('결정 기록 journal — 엔진은 건드리지 않고 판 끝까지 넘긴다', () => {
-  for (const id of ['s01-majority', 's04-impeachment']) {
-    it(`${id}: 날·장을 넘기고 엔딩까지 가도 남는다`, () => {
-      const sc2 = getScenario(id);
-      let s = createGame(sc2, 'ruling', 11, sc2.roles ? { role: sc2.roles.find((r) => r.side === 'ruling')!.id } : undefined);
-      const entry = { day: 1, title: '시험 결정', deltas: [{ key: 'legit', label: '예상 정당성', delta: 2, good: true }] };
-      s = { ...s, journal: [entry] };
-      for (let g = 0; g < 200 && s.phase !== 'ended'; g++) {
-        if (s.phase === 'interlude') s = reduce(sc2, s, { type: 'chooseTransition', index: 0 });
-        else if (s.phase === 'strategy') s = reduce(sc2, s, { type: 'endStrategy' });
-        else if (s.phase === 'evening') s = reduce(sc2, s, { type: 'nextDay' });
-        else if (s.currentEventId) s = reduce(sc2, s, { type: 'chooseEvent', index: 0 });
-        else if (s.phase === 'morning' && s.briefs?.length) s = reduce(sc2, s, { type: 'brief', billId: s.briefs[0], index: 0 });
-        else break;
-      }
-      expect(s.phase).toBe('ended');
-      expect(s.journal).toEqual([entry]);
-    });
-  }
-});
