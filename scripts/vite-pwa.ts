@@ -70,7 +70,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         const copy = res.clone();
-        if (res.ok) caches.open(RUNTIME).then((c) => c.put(req, copy));
+        // 부분 응답(206, 음악 구간 요청)은 저장할 수 없다
+        if (res.status === 200) caches.open(RUNTIME).then((c) => c.put(req, copy));
         return res;
       })),
     );
@@ -119,7 +120,8 @@ export function pwa(): Plugin {
     generateBundle(_, bundle) {
       const built = Object.keys(bundle);
       const pub = publicDir ? walk(publicDir).map((p) => relative(publicDir, p).split('\\').join('/')) : [];
-      const assets = [...new Set(['index.html', ...built, ...pub])].filter((f) => f !== 'sw.js' && !f.endsWith('.map')).sort();
+      // 배경음악은 미리 저장하지 않는다(설치가 무거워짐) — 처음 들을 때 받아 RUNTIME에 남는다
+      const assets = [...new Set(['index.html', ...built, ...pub])].filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !/\.(mp3|m4a|ogg)$/.test(f)).sort();
       // 내용이 바뀌면 버전도 바뀐다 → 새 서비스 워커가 설치되고 「새 버전」 알림
       const h = createHash('sha256').update(assets.join('\n'));
       for (const f of built) {

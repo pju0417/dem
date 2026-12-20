@@ -7,6 +7,7 @@ import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, t
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
+import { audioUrl, useMusic } from '../audio/bgm';
 import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } from './common';
 import { identity } from '../identity';
@@ -425,6 +426,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
           </Button>
         </div>
         {!sc.forceEffects && !sc.difficulty?.lockEffects && <EffectsToggle />}
+        {audioUrl(sc.bgm) && <MusicToggle />}
         <GlossaryButton sc={sc} className="mt-3 flex w-full" />
         {onLeave && <SavesRow />}
         {onLeave && (
@@ -434,6 +436,36 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
         )}
       </div>
     </Modal>
+  );
+}
+
+/** 배경음악 켜기/끄기·음량 — 기기에 기억 */
+export function MusicToggle() {
+  const { on, volume, toggle, setVolume } = useMusic();
+  return (
+    <div className="mt-3 rounded-xl border border-white/10 bg-black/30 px-3 text-xs text-ink-300">
+      <button onClick={toggle} role="switch" aria-checked={on} data-testid="music-toggle" className="flex min-h-11 w-full items-center justify-between text-left hover:text-paper">
+        <span>
+          <b className="text-paper">🎵 배경음악</b>
+          <span className="block text-[12px] text-ink-400">{on ? '켜짐' : '꺼짐'}</span>
+        </span>
+        <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? 'bg-lamp' : 'bg-white/15'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-ink-950 transition ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
+        </span>
+      </button>
+      {on && (
+        <label className="flex min-h-11 items-center gap-3">
+          <span className="shrink-0">음량</span>
+          <input
+            type="range" min={0} max={1} step={0.05} value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            data-testid="music-volume"
+            className="h-11 w-full accent-[var(--color-lamp)]"
+            aria-label="배경음악 음량"
+          />
+        </label>
+      )}
+    </div>
   );
 }
 

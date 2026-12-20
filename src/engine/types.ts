@@ -334,6 +334,8 @@ export interface Scenario {
   era: string;
   summary: string;
   motif: string;
+  /** 배경음악 슬롯 id — `src/assets/audio/<id>.mp3`가 있으면 진영 선택부터 엔딩까지 반복 재생. 없으면 조용히 */
+  bgm?: string;
   totalSeats: number;
   days: number;
   apPerDay: number;

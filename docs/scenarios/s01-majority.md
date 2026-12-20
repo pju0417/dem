@@ -14,6 +14,7 @@
 | 테스트 | `engine` `feedback` `meetings` `modes` `saves`(공통) · 심화판 `chapters` `clock` `committee` `surprises` `scandals` `members` `hearing` `byelection` `budget` |
 | 시뮬 | `SCEN=s01 npx tsx scripts/simulate.ts 100 adult` (모드: `student` · `adult`, 생략하면 전부) — greedy HH 40~65%, random HH ≤10% |
 | 그림 | `s01-majority/…` 슬롯, 목록은 `docs/ART_SLOTS.md` |
+| 배경음악 | `src/assets/audio/s01-majority/bgm.mp3` (`scenario.json`의 `bgm`, 87초 반복, 모든 모드 공용) |
 
 **남은 일** (자세한 건 각 절의 「아직 안 한 것」)
 - 돌발(5-1.5): 경제 충격으로 법안의 중도 반응이 뒤집히는 효과, 대응 순서(「먼저 양보한 쪽」) 보너스.
