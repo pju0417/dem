@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario, chapterGoals } from '../../engine';
+import { apPerDay, dayLabel, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario, chapterGoals } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
@@ -37,7 +37,7 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
         <div className="relative overflow-hidden p-6 sm:p-8" data-testid="chapter-card">
           <span className="pointer-events-none absolute -right-4 -top-10 select-none font-serif text-[10rem] font-black leading-none text-white/[0.04]">{idx! + 1}</span>
           <div className="text-xs font-black tracking-[0.3em] text-lamp-dim">
-            {s.day}일째 – {chapterEndDay(sc, idx!)}일째 · 전체 {sc.chapters!.length}장 중
+            {s.day}일째 – {chapterEndDay(sc, idx!)}일째{dayLabel(sc, s.day) ? ` (${dayLabel(sc, s.day)} – ${dayLabel(sc, chapterEndDay(sc, idx!))})` : ''} · 전체 {sc.chapters!.length}장 중
           </div>
           <motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-3xl font-black text-paper sm:text-4xl">
             {title}{sub && <span className="block text-xl text-lamp sm:inline sm:text-3xl"> {sub}</span>}

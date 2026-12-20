@@ -254,10 +254,15 @@
 - **역풍** `backfire {chance, text, effects}`: 확률로 손해가 더해진다(담화 25% 「일방 통보식 담화」, 방송 토론 25% 「토론에서 밀렸다」, 최고위 20% 「막말 논란」 등). 되풀이할 때마다 확률 +10%p. 양 진영 짝이 같은 확률·크기(테스트).
 - AI도 같은 규칙을 따르고, 점수에서 피로와 역풍 위험만큼 깎아서 고른다.
 - **횟수 제한** `cooldown`·`maxUses` (행동, 상태 `lastUsed`·`uses`): 현실에서 매일 할 수 없는 일(대국민 담화·사과·당론 결정)은 피로 대신 막는다. `cooldown n` — 쓴 날 뒤 n일은 못 씀. `maxUses n` — 한 판 n번. `canUse`가 막고(`actionLock`), 카드에 「하루 걸러 한 번」「N일째부터 다시」「이번 판에 이미 함」을 보인다. 짝 행동은 제한도 같아야 한다(데이터 테스트). 돌발(`surprises`+`director`)은 시계가 없는 AP 모드에서도 돈다 — 전략 회의 시작에 바로 뜨고, 그날 끝에 답이 없으면 침묵 선택지로 닫힌다. S04에 켬(2026-12-19).
-- **고를 거리** `Action.options`·`Action.posts` (상태 `eventsMade`, 명령 `act.option`): 같은 카드를 되풀이해도 되지만 **무슨 내용이냐**에 따라 반응이 다르게(사용자 결정, 2026-12-19). 효과는 카드 `effects` + 고른 내용의 `effects`이고, 되풀이 피로는 카드가 아니라 내용별로 센다(`usedCount["카드#내용"]`) — 같은 카드라도 다른 내용이면 새로 반응한다. `when`이 맞을 때만 열리는 내용, 열린 내용이 없으면 카드도 못 쓴다. `posts`는 최근 아침 사건(`eventsMade`, 양 진영이 고른 것)에서 글을 만든다: 「내 선택을 알린다」(그 선택이 내 게이지에 준 변화를 `echo` 배율로 한 번 더 + 언론) · 「상대의 선택을 꼬집는다」(상대 선택이 중도·정당성을 잃은 것이면 `jab.hit`, 얻은 것이면 `jab.miss`). 내용을 안 고르면 덜 쓴 것(AI·테스트 기본값). 화면은 카드를 누르면 「무슨 내용으로」 창. S06 시계 모드의 같은 장치(`NightAction.options`·`when`·`fade`)와 짝. 켠 시나리오: S01 심화판.
+- **고를 거리가 있는 카드** 행동 `options[{id, label, desc?/description?, when?, effects, text?, tone?}]` · `posts` · `recap {days, effects}` · `buzz` (`src/engine/posts.ts`, 명령 `act.option`): 같은 카드를 되풀이해도 되지만 **무엇을 하느냐·올리느냐**에 따라 반응이 다르다(S01·S04 채팅이 따로 만든 것을 2026-12-20 배포 때 하나로 합침). 효과는 카드 `effects` + 고른 것의 `effects`(self는 글쓴이의 당 — 협력정당 대표면 그 당), 결은 고른 것(없으면 카드). 되풀이 피로는 고른 것마다 따로 센다(`usedCount["카드:고른 것"]`). `when`이 맞을 때만 열리고, 열린 것이 없으면 카드도 못 쓴다. 안 고르면 덜 쓴 것(AI·테스트 기본값). 고를 거리 세 가지 — `options`: 정해 둔 내용(브리핑 주제·SNS 의견). `recap`: 플레이어가 최근 아침 사건·돌발·요청에서 고른 것(상태 `said`)을 「내 선택 알리기」 글로 — 결은 그때 고른 말의 결, 「식상」 판정 없음. `posts`: 최근 아침 사건(상태 `eventsMade`, 양 진영이 고른 것)에서 글을 만든다 — 「내 선택을 알린다」(그 선택이 내 게이지에 준 변화를 `echo` 배율로 한 번 더 + 언론) · 「상대의 선택을 꼬집는다」(상대 선택이 중도·정당성을 잃은 것이면 `jab.hit`, 얻은 것이면 `jab.miss`). `buzz n`: 하루 n번째 넘게 쓰면 글은 올라가지만 묻힌다(효과·반응 없음) — 횟수 제한이 아니라 주목의 한계. 화면은 카드를 누르면 고르기 창(`OptionPicker` — recap 카드는 「무엇을 올릴까」, 그 밖은 「무슨 내용으로」), 고를 거리마다 결 칩·같은 내용 되풀이 표시. `publicMood.fitsPerDay`: 하루에 반기는 반응을 받는 횟수(꺼리는 반응은 늘). 상대 AI도 사건·돌발에서 여론이 꺼리는 말을 피한다(`reactionScore`). S06 시계 모드의 같은 장치(`NightAction.options`·`when`·`fade`)와 짝. 켠 시나리오: S04(SNS — recap·options·buzz), S01 심화판(브리핑 주제 등 options, SNS posts).
 - **여론의 결** `publicMood` (시나리오) + `tone` (행동·사건 선택지·돌발 선택지): 같은 카드를 되풀이해도 되지만, 무슨 말을 하느냐에 따라 반응이 다르다. `moods`는 위에서부터 처음 맞는 분위기(조건의 self = 말한 정당, 마지막은 조건 없음), `wants`의 결이면 `fit` 효과, `dislikes`면 `miss`. 같은 정당이 `echo`일 안에 같은 결을 또 말하면 「식상」(miss와 같은 효과). 판정은 말하는 순간(말의 효과보다 먼저), 기록 「국민 반응 — …」, 상태 `lastTone`. 역할 전용 카드는 그 역할의 당(협력정당 대표면 그 당) 기준(`actorParty`). 화면: 전략 회의 위 분위기 한 줄(`moodLine`), 카드·답마다 결 칩(`toneChip`). 진영 불문 같은 규칙. 켠 시나리오: S04, S01 심화판(장마다 다른 분위기 — `chapter.index` 조건).
 - **요청** 돌발 카드의 `request: true` + 감독 `requests {base, maxGap}`: 대국민 담화·인터뷰처럼 고르는 카드가 아니라 들어오는 일. 돌발이 없는 날 base 확률(maxGap일 비면 반드시, 장 결산 날 제외)로 오고, `seen`에 남지 않아 `again`일 뒤 다시 올 수 있다. 화면 표시는 「📨 요청」. 플레이어 답의 self 효과는 그 인물의 당 게이지(`answerEffects`). S04·S01 심화판에 켬(2026-12-19). 역할마다 글을 바꾸려면 `roleText`.
 - **엔진이 부르는 돌발** 카드 `triggered: true` + 상태 `director.queued`: 감독이 뽑지 않고, 엔진 장치가 불렀을 때만 다음 전략 회의에 다른 돌발보다 먼저 온다. 하루를 일찍 닫아도 그날 처리된다(플레이어는 침묵 선택지). 첫 쓰임: S01 국정조사 요구 → 다음 날 조사계획서 승인 카드(다수당이 승인·축소·부결, 소수당은 무엇을 앞세울지).
+- **소추 결과가 총선에 남기는 바람** `election.caseSwing {passed?, failed?, lapsed?, dropped?, relief[{when, by, label}], floor, cap, maxLead}`: 소추(`impeachCase`) 결과별로 소추 측 득표율을 방어 측으로 옮긴다(음수면 반대로). 배율 = 1 − Σ(맞는 relief의 `by`, 조건은 소추 측 기준 self), `[floor, cap]`으로 자른다 — 줄일 수는 있어도 없앨 수는 없다(`by` 음수는 키움). `maxLead`: 바람을 받는 쪽이 이미 앞서 있으면 그만큼 덜 분다. 총선 밤 기록에 「🌬 탄핵 가결의 바람 — …%p (까닭)」. `caseSwingOf`·`electionOutlook`.
+- **합법 지연의 한계** `impeachCase.delayChances[]`·`delayLastNight`: 지연이 n번 통했으면 다음 성공 확률은 n번째 값(마지막 값을 이어 씀), 표결 기한 마지막 밤에는 `delayLastNight`(의장 경호권). 없으면 늘 `delayChance`. `delayOdds`.
+- **끝까지 찬성하지 않는 의원** `impeachCase.vote.holdouts {own, ally}`: 당론이 찬성이어도 소추 측·협력정당에서 이 비율만큼은 찬성하지 않는다(표 단속 crossed면 미적용).
+- **설득 표 상한** `impeachCase.vote.pushCap`: 면담·설득으로 움직이는 표(`push.yes`·`push.no`)는 한쪽에 이 수까지, 진영 불문 같다.
+- **실제 시기 표시** `Scenario.dayLabels[]`(index = 날 − 1): 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 브리핑·저녁 뉴스·장 카드에 「3월 둘째 주」처럼 함께 보인다. `dayLabel(sc, day)`.
 
 ### 4.16 수정안과 헌재 — 역할 쌍 밸런스 (v0.6)
 
@@ -317,7 +322,7 @@
 - 글: 장면 본문·선택지·결과 한 줄·행동 카드·장소·트랙 설명·엔딩을 해요체로. 체포 소문 장면은 '붙잡힐 수 있다'로 순화. 인물이 하는 말(따옴표)은 그대로 둔다.
 - 화면: 처음 시작하면 안내 3장(밤의 배경 → 시계 → 카드 읽는 법), 머리줄에 📖 용어·? 버튼, 행동 카드·장면 선택지에 트랙 효과 숫자(초록 좋음/빨강 나쁨), 엔딩에 「생각해 볼 질문」 4개.
 - 표결 한 줄은 `vote.playerText`로 데이터에서 바꾼다(기본 「당신도 찬성 버튼을 눌렀다.」).
-- 밸런스: 군 진입 속도 `f_troops` 0.9 → 0.85. 시뮬레이션(1000판) random 가결 — 한결당 77% · 새솔당 81% · 시민 81% (기본판 62–72%) / greedy 모두 100%.
+- 밸런스: 군 진입 속도 `f_troops` 0.9 → 0.89, 야당 의원 판 00:35 이후 압박 `f_troops_late` 0.3 → 0.45, 시민 판 `f_troops_c` 0.25 → 0.23. 시뮬레이션 random 가결 — 한결당 85% · 새솔당 87% · 시민 81% (기본판 70–89%, 2026-12-19 300판) / greedy 모두 99.7% 이상. 본회의장 사건·고를 거리·요청 장면·현실 점검은 `docs/scenarios/s06-martial-law.md` 5-6.5–5-6.9.
 
 ### 4.18 저장과 설치형 웹앱 (PWA)
 - **저장 칸** (`src/store/saves.ts`): 자동 저장 1칸(행동마다) · 수동 3칸 · 되돌아가기 기록 3칸(판 시작과 매일 아침에 자동, 최근 3개가 밀려 남음). 칸마다 `jeongjoksu-slot-<id>`에 `{format, version, meta, game}`로 둔다. 예전 한 칸 저장(`jeongjoksu-save-v3`)은 처음 읽을 때 자동 칸으로 옮긴다.
@@ -336,8 +341,8 @@
 | 시나리오 | 문서 | 상태 | 예전 절 번호 |
 |---|---|---|---|
 | S01 다수의 힘인가, 다수의 횡포인가 | [`scenarios/s01-majority.md`](scenarios/s01-majority.md) | 공개 (학생용·기본·심화판) | 5, 5-1 |
-| S04 탄핵 | [`scenarios/s04-impeachment.md`](scenarios/s04-impeachment.md) | 미공개 `?preview` | 5-4 |
-| S06 12·3 계엄의 밤 | [`scenarios/s06-martial-law.md`](scenarios/s06-martial-law.md) | 미공개 `?preview` | 5-6 |
+| S04 탄핵 | [`scenarios/s04-impeachment.md`](scenarios/s04-impeachment.md) | 공개 | 5-4 |
+| S06 12·3 계엄의 밤 | [`scenarios/s06-martial-law.md`](scenarios/s06-martial-law.md) | 공개 | 5-6 |
 
 새 시나리오는 `docs/scenarios/<id>.md`를 만들고(맨 위 「작업 안내」 표 형식을 따른다) 이 표와 6장 로드맵에 한 줄을 더한다.
 

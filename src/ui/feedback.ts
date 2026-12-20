@@ -3,7 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
-import { actionLock, actorParty, moodOf, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
+import { actionLock, actorParty, buried, moodOf, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
@@ -80,7 +80,8 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
   if (a.spawnIssue) chips.push({ label: `상대에게 이슈: ${issueById(sc, a.spawnIssue)?.title ?? ''}`, good: true });
   if (a.covert) chips.push({ label: `발각 위험 ${Math.round(a.covert.risk * 100)}%/일`, good: false });
   if (a.backfire) chips.push({ label: '역풍 가능', good: false });
-  const tc = toneChip(sc, s, a.side, a.tone, actorParty(sc, a.side, a.roles));
+  if (a.buzz && s && buried(s, a)) chips.push({ label: '오늘은 더 올려도 묻힌다', good: false });
+  const tc = toneChip(sc, s, a.side, a.tone, actorParty(sc, a.side, a.roles, s));
   if (tc) chips.unshift(tc);
   const used = s?.usedCount?.[a.id] ?? 0;
   if (used > 0) chips.push({ label: `되풀이 ${used + 1}번째 — 효과 줄어듦`, good: false });
@@ -94,14 +95,15 @@ export function actionChips(sc: Scenario, a: Action, player: Side, s?: GameState
 }
 
 /** 말의 결 칩 — 지금 여론이 이 말을 반기는지 (시나리오 publicMood가 있을 때만) */
-export function toneChip(sc: Scenario, s: GameState | undefined, side: Side, tone: string | undefined, party?: PartyRole): Chip | undefined {
+export function toneChip(sc: Scenario, s: GameState | undefined, side: Side, tone: string | undefined, party?: PartyRole, amplify = false): Chip | undefined {
   if (!sc.publicMood || !tone) return undefined;
   const name = `「${toneLabel(sc, tone)}」의 말`;
   if (!s) return { label: name, good: true };
-  const v = verdictOf(sc, s, side, tone, party ?? side);
+  const v = verdictOf(sc, s, side, tone, party ?? side, amplify);
   if (v === 'fit') return { label: `${name} — 지금 여론이 반긴다`, good: true };
   if (v === 'miss') return { label: `${name} — 지금 여론이 꺼린다`, good: false };
   if (v === 'stale') return { label: `${name} — 방금 한 말과 같아 식상`, good: false };
+  if (v === 'spent') return { label: `${name} — 여론이 반기지만 오늘 반응은 이미 받았다`, good: true };
   return { label: `${name} — 무난`, good: true };
 }
 

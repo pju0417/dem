@@ -1,4 +1,4 @@
-import type { Bill, GameState } from './types';
+import type { Bill, GameState, Scenario } from './types';
 import { Rng } from './rng';
 
 /** 재적 의원 기준 정족수 */
@@ -163,3 +163,6 @@ export function forecastBill(state: GameState, bill: Bill, totalSeats: number, w
     cloture: clotureVote(state, totalSeats, undefined, bill.id),
   };
 }
+
+/** 그날의 실제 시기 표시 (시나리오 dayLabels, 없으면 undefined) */
+export const dayLabel = (sc: Scenario, day: number): string | undefined => sc.dayLabels?.[day - 1];

@@ -23,7 +23,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "「결정을 무겁게 받아들인다」 — 자제를 약속한다",
@@ -40,7 +41,8 @@
               "path": "impeachCase.push.no",
               "delta": 2
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "「선거법이 낡았다」 — 법 개정을 말한다",
@@ -57,7 +59,8 @@
               "path": "world.legitimacy.self",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         }
       ],
       "opposition": [
@@ -72,7 +75,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「선관위 결정을 존중하라」 — 차분하게",
@@ -85,7 +89,8 @@
               "path": "self.gauges.centrist",
               "delta": 1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "법 조문을 들어 위반을 설명하는 회견",
@@ -102,7 +107,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ]
     }
@@ -135,7 +141,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "「사과는 굴복」 — 정면 돌파",
@@ -148,7 +155,8 @@
               "path": "self.gauges.centrist",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「국회와 대화하겠다」 — 영수회담 제안",
@@ -165,7 +173,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -184,7 +193,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "회견을 지켜보고 판단",
@@ -214,7 +224,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ]
     },
@@ -256,7 +267,8 @@
               "path": "other.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "민생 점검 회의를 따로 연다",
@@ -269,7 +281,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "경제는 정치와 떼어 대응하자고 제안",
@@ -286,7 +299,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -301,7 +315,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "민생 법안은 따로 처리하자고 제안",
@@ -314,7 +329,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "경제 부처 긴급 현안 질의",
@@ -327,7 +343,8 @@
               "path": "world.media.self",
               "delta": 2
             }
-          ]
+          ],
+          "tone": "livelihood"
         }
       ]
     }
@@ -356,7 +373,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "조용히 개별 의원 연락",
@@ -397,7 +415,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "반대파 의원 개별 면담",
@@ -466,7 +485,8 @@
               "path": "world.legitimacy.self",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "감사하되 당은 한발 뒤에",
@@ -492,7 +512,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -507,7 +528,8 @@
               "path": "self.gauges.centrist",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「다른 목소리도 듣겠다」",
@@ -520,7 +542,8 @@
               "path": "self.gauges.unity",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "여야 원로 중재를 수용",
@@ -537,7 +560,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ]
     }
@@ -583,7 +607,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「헌재 결정을 차분히 기다리자」",
@@ -600,7 +625,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -615,7 +641,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "「국민께 송구」 — 표결 방식에 대해 사과",
@@ -632,7 +659,8 @@
               "path": "world.legitimacy.self",
               "delta": 1
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "「헌재 결정을 차분히 기다리자」",
@@ -649,7 +677,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ]
     },
@@ -706,7 +735,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "대통령의 유감 표명을 건의",
@@ -723,7 +753,8 @@
               "path": "self.gauges.base",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "야권에 민생 협의 제안",
@@ -740,7 +771,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "livelihood"
         }
       ],
       "opposition": [
@@ -755,7 +787,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "지도부 책임 인정",
@@ -768,7 +801,8 @@
               "path": "self.gauges.unity",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "민생 협의 제안을 받는다",
@@ -785,7 +819,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "livelihood"
         }
       ]
     },
@@ -842,7 +877,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "지금 기세를 몰아 간다",
@@ -859,7 +895,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "지도부가 사과와 다짐을 함께",
@@ -876,7 +913,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "apology"
         }
       ],
       "opposition": [
@@ -891,7 +929,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "「견제」로 지지층을 모은다",
@@ -908,7 +947,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "지도부가 사과와 다짐을 함께",
@@ -925,7 +965,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "apology"
         }
       ]
     },
@@ -972,7 +1013,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "원칙대로 간다",
@@ -985,7 +1027,8 @@
               "path": "self.gauges.unity",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "선대위 자리로 달랜다",
@@ -1013,7 +1056,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "원칙대로 간다",
@@ -1026,7 +1070,8 @@
               "path": "self.gauges.unity",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "선대위 자리로 달랜다",
@@ -1086,7 +1131,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "탄핵 표결을 정면으로 꺼낸다",
@@ -1099,7 +1145,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "실수 없이 안전하게",
@@ -1123,7 +1170,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "대통령의 위반을 정면으로 꺼낸다",
@@ -1136,7 +1184,8 @@
               "path": "self.gauges.centrist",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "실수 없이 안전하게",
@@ -1192,7 +1241,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "「정치 재판」 성명",
@@ -1205,7 +1255,8 @@
               "path": "world.legitimacy.self",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "재판부를 존중한다는 공개 서한",
@@ -1222,7 +1273,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -1237,7 +1289,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "장외 여론전 병행",
@@ -1250,7 +1303,8 @@
               "path": "world.legitimacy.self",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "재판부를 존중한다는 공개 서한",
@@ -1267,7 +1321,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ]
     },
@@ -1324,7 +1379,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "주요 위원장은 모두 우리가",
@@ -1337,7 +1393,8 @@
               "path": "world.legitimacy.self",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "법사위원장은 상대에게 — 견제 보장",
@@ -1350,7 +1407,8 @@
               "path": "self.gauges.unity",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ],
       "opposition": [
@@ -1365,7 +1423,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "주요 위원장은 모두 우리가",
@@ -1378,7 +1437,8 @@
               "path": "world.legitimacy.self",
               "delta": -3
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "법사위원장은 상대에게 — 견제 보장",
@@ -1391,7 +1451,8 @@
               "path": "self.gauges.unity",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "unity"
         }
       ]
     },
@@ -1446,7 +1507,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "우리가 옳았다고 말한다",
@@ -1459,7 +1521,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "인터뷰를 정중히 사양",
@@ -1483,7 +1546,8 @@
               "path": "self.gauges.base",
               "delta": -2
             }
-          ]
+          ],
+          "tone": "apology"
         },
         {
           "label": "우리가 옳았다고 말한다",
@@ -1496,7 +1560,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "인터뷰를 정중히 사양",
@@ -1534,7 +1599,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "법률가 출신 의원이 차분하게",
@@ -1547,7 +1613,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "출연을 사양한다",
@@ -1571,7 +1638,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "법률가 출신 의원이 차분하게",
@@ -1584,7 +1652,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "출연을 사양한다",
@@ -1648,7 +1717,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "두 성명을 다 소개하고 「헌재가 판단할 일」",
@@ -1661,7 +1731,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "학자 간담회를 연다",
@@ -1674,7 +1745,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ],
       "opposition": [
@@ -1689,7 +1761,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "두 성명을 다 소개하고 「헌재가 판단할 일」",
@@ -1702,7 +1775,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "학자 간담회를 연다",
@@ -1715,7 +1789,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ]
     }
@@ -1744,7 +1819,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "「국내 정치에 외신을 끌어들이지 않는다」",
@@ -1774,7 +1850,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         }
       ],
       "opposition": [
@@ -1789,7 +1866,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "principle"
         },
         {
           "label": "「국내 정치에 외신을 끌어들이지 않는다」",
@@ -1819,7 +1897,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         }
       ]
     }
@@ -1848,7 +1927,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "당색 없이 「투표하자」만",
@@ -1861,7 +1941,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "지지층 결집 유세에 집중",
@@ -1874,7 +1955,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         }
       ],
       "opposition": [
@@ -1889,7 +1971,8 @@
               "path": "self.gauges.unity",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "livelihood"
         },
         {
           "label": "당색 없이 「투표하자」만",
@@ -1902,7 +1985,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "지지층 결집 유세에 집중",
@@ -1915,7 +1999,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         }
       ]
     },
@@ -1962,7 +2047,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "「상대가 먼저 약속하라」",
@@ -1975,7 +2061,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「결정문을 보고 말하겠다」",
@@ -1984,7 +2071,8 @@
               "path": "self.gauges.unity",
               "delta": 1
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ],
       "opposition": [
@@ -1999,7 +2087,8 @@
               "path": "self.gauges.base",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "unity"
         },
         {
           "label": "「상대가 먼저 약속하라」",
@@ -2012,7 +2101,8 @@
               "path": "self.gauges.centrist",
               "delta": -1
             }
-          ]
+          ],
+          "tone": "attack"
         },
         {
           "label": "「결정문을 보고 말하겠다」",
@@ -2021,7 +2111,8 @@
               "path": "self.gauges.unity",
               "delta": 1
             }
-          ]
+          ],
+          "tone": "principle"
         }
       ]
     }

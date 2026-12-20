@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, actionLock, actionOptions, hasOptions, optionUses, availableTalks, playerParty, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, actionLock, actionOptions, actionOptionUses, actorParty, availableTalks, hasOptions, playerParty, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -8,7 +8,7 @@ import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
-import { actionChips, effectChips, moodLine } from '../feedback';
+import { actionChips, effectChips, moodLine, toneChip } from '../feedback';
 import { CostTag, TimeWarnings } from './Clock';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
@@ -232,7 +232,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   {ok && <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} kind={a.kind} />}
                   {hasOptions(a) && ok && (
                     <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
-                      ▶ 무슨 내용으로 ({actionOptions(s, a, s.playerSide).length})
+                      ▶ {a.recap ? '무엇을 올릴지 고르기' : '무슨 내용으로'} ({actionOptions(sc, s, a, s.playerSide).length})
                     </span>
                   )}
                   {a.target && ok && (
@@ -290,7 +290,10 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   );
 }
 
-/** 무슨 내용으로 — 같은 카드라도 내용에 따라 반응이 다르다. 같은 내용을 되풀이하면 시든다 */
+/**
+ * 고를 거리 고르기 — 같은 카드라도 내용에 따라 반응이 다르다(같은 내용을 되풀이하면 시든다).
+ * 「내 선택 알리기」 카드(recap)는 최근 내가 고른 것 + 의견을 보이고, 글마다 지금 여론의 반응을 미리 보인다.
+ */
 function OptionPicker({
   sc, s, action, color, onPick, onClose,
 }: {
@@ -298,35 +301,49 @@ function OptionPicker({
   onPick: (a: Action, option: string) => void; onClose: () => void;
 }) {
   const side = s.playerSide;
-  const opts = action ? actionOptions(s, action, side) : [];
+  const opts = action ? actionOptions(sc, s, action, side) : [];
+  const party = action ? actorParty(sc, side, action.roles, s) : side;
+  const mood = moodLine(sc, s, side, party);
+  const posts = !!action?.recap;
   return (
     <Modal open={!!action}>
       {action && (
-        <>
-          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">무슨 내용으로</p>
+        <div data-testid="option-picker">
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">{posts ? '무엇을 올릴까' : '무슨 내용으로'}</p>
           <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
           <p className="mt-1 text-sm text-ink-300">{action.description}</p>
-          <p className="mt-1 text-xs text-ink-400">같은 카드라도 내용에 따라 반응이 다릅니다. 같은 내용을 되풀이하면 반응이 시듭니다.</p>
-          <div className="mt-4 space-y-2">
+          {!posts && <p className="mt-1 text-xs text-ink-400">같은 카드라도 내용에 따라 반응이 다릅니다. 같은 내용을 되풀이하면 반응이 시듭니다.</p>}
+          {mood && <p className="mt-2 rounded-lg bg-lamp/10 px-3 py-2 text-xs font-bold text-lamp">🧭 {mood}</p>}
+          <div className="mt-3 space-y-2">
             {opts.map((o) => {
-              const used = optionUses(s, action, o);
+              const used = actionOptionUses(s, action, o);
+              const tone = toneChip(sc, s, side, o.tone ?? action.tone, party, o.recap);
               return (
                 <button
                   key={o.id}
-                  data-pick-option={o.id}
+                  data-option={o.id}
                   onClick={() => onPick(action, o.id)}
-                  className="flex min-h-14 w-full flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:translate-x-1 hover:border-lamp/60 hover:bg-white/[0.07]"
-                  style={used ? undefined : { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
+                  className="flex min-h-12 w-full flex-col items-start gap-1 rounded-xl border border-white/15 bg-black/40 p-3 text-left transition hover:border-lamp/60"
+                  style={used || posts ? undefined : { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
                 >
-                  <span className="font-black text-paper">{o.label}</span>
-                  {o.desc && <span className="text-xs text-ink-300">{o.desc}</span>}
-                  <EffectChips chips={[...effectChips([...action.effects, ...o.effects], action.side, side), ...(used ? [{ label: `같은 내용 ${used + 1}번째 — 반응 줄어듦`, good: false }] : [])]} />
+                  <span className="text-sm font-black text-paper">
+                    {o.recap && <span className="mr-1.5 rounded px-1 text-[11px]" style={{ background: color }}>내 선택</span>}
+                    {o.label}
+                  </span>
+                  {(o.desc ?? o.description) && <span className="text-xs text-ink-300">{o.desc ?? o.description}</span>}
+                  <EffectChips
+                    chips={[
+                      ...(tone ? [tone] : []),
+                      ...effectChips([...action.effects, ...o.effects], side, side, sc),
+                      ...(used ? [{ label: `같은 내용 ${used + 1}번째 — 반응 줄어듦`, good: false }] : []),
+                    ]}
+                  />
                 </button>
               );
             })}
           </div>
-          <Button variant="ghost" className="mt-5 w-full" onClick={onClose}>취소</Button>
-        </>
+          <button onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl text-sm font-black text-ink-300 hover:text-paper">닫기</button>
+        </div>
       )}
     </Modal>
   );

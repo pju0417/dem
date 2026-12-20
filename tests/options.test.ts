@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { actionOptions, canUse, optionUses, pickOption, playerCanUse, reduce, type Action, type GameState } from '../src/engine';
+import { actionOptions, actionOptionUses, canUse, pickOption, playerCanUse, reduce, type Action, type GameState } from '../src/engine';
 import { createGame } from './start';
 
 /** 고를 거리 — 같은 카드라도 내용에 따라 반응이 다르고, 피로는 내용별로 (공통 장치, S01 심화판에서 켬) */
@@ -38,7 +38,7 @@ describe('SNS에 글 올리기', () => {
     for (const role of ['r_floor', 'r_leader', 'r_president']) {
       const s = game(role);
       expect(playerCanUse(sc, s, 'r_post'), role).toBe(true);
-      const ids = actionOptions(s, post, 'ruling').map((o) => o.id);
+      const ids = actionOptions(sc, s, post, 'ruling').map((o) => o.id);
       expect(ids).toContain('live');
       expect(ids).toContain(`ev.${s.eventsMade![0].id}.mine`);
     }
@@ -47,16 +47,16 @@ describe('SNS에 글 올리기', () => {
   it('「내 선택을 알린다」는 그 선택의 효과를 되울린다 — 무슨 선택이었느냐에 따라 반응이 다르다', () => {
     const s = game('r_leader');
     s.eventsMade = [{ id: 'X', title: '가상 사건', day: s.day, picks: { ruling: { label: '강하게', effects: [{ path: 'self.gauges.base', delta: 5 }, { path: 'self.gauges.centrist', delta: -5 }] } } }];
-    const o = actionOptions(s, post, 'ruling').find((x) => x.id === 'ev.X.mine')!;
+    const o = actionOptions(sc, s, post, 'ruling').find((x) => x.id === 'ev.X.mine')!;
     expect(o.effects).toEqual([{ path: 'self.gauges.base', delta: 3 }, { path: 'self.gauges.centrist', delta: -3 }, { path: 'world.media.self', delta: 1 }]);
     s.eventsMade[0].picks.ruling!.effects = [{ path: 'self.gauges.centrist', delta: 5 }];
-    expect(actionOptions(s, post, 'ruling').find((x) => x.id === 'ev.X.mine')!.effects[0]).toEqual({ path: 'self.gauges.centrist', delta: 3 });
+    expect(actionOptions(sc, s, post, 'ruling').find((x) => x.id === 'ev.X.mine')!.effects[0]).toEqual({ path: 'self.gauges.centrist', delta: 3 });
   });
 
   it('「상대의 선택을 꼬집는다」 — 상대가 무리수였으면 먹히고, 호응을 얻은 선택이면 트집으로 보인다', () => {
     const s = game('r_leader');
     const rec = (theirs: number) => [{ id: 'X', title: '가상 사건', day: s.day, picks: { ruling: { label: '가', effects: [] }, opposition: { label: '나', effects: [{ path: 'self.gauges.centrist', delta: theirs }] } } }];
-    const jab = () => actionOptions(s, post, 'ruling').find((x) => x.id === 'ev.X.jab')!;
+    const jab = () => actionOptions(sc, s, post, 'ruling').find((x) => x.id === 'ev.X.jab')!;
     s.eventsMade = rec(-3);
     expect(jab().effects).toEqual(post.posts!.jab!.hit);
     s.eventsMade = rec(3);
@@ -66,7 +66,7 @@ describe('SNS에 글 올리기', () => {
   it('지난 사건은 이틀이 지나면 글감에서 빠진다', () => {
     const s = game('r_leader');
     s.eventsMade = [{ id: 'X', title: '가상 사건', day: s.day - 3, picks: { ruling: { label: '가', effects: [] } } }];
-    expect(actionOptions(s, post, 'ruling').map((o) => o.id)).toEqual(['live']);
+    expect(actionOptions(sc, s, post, 'ruling').map((o) => o.id)).toEqual(['live']);
   });
 
   it('하루에 여러 번 올려도 되지만, 같은 글은 시들고 다른 글은 새로 반응한다', () => {
@@ -78,7 +78,7 @@ describe('SNS에 글 올리기', () => {
     expect(playerCanUse(sc, s, 'r_post')).toBe(true);
     s = reduce(sc, s, { type: 'act', actionId: 'r_post', option: 'ev.X.mine' });
     expect(s.parties.ruling.gauges.base).toBe(55); // 3 × 0.67 → 2
-    expect(optionUses(s, post, actionOptions(s, post, 'ruling').find((o) => o.id === 'ev.X.mine')!)).toBe(2);
+    expect(actionOptionUses(s, post, actionOptions(sc, s, post, 'ruling').find((o) => o.id === 'ev.X.mine')!)).toBe(2);
     const before = gauges(s);
     s = reduce(sc, s, { type: 'act', actionId: 'r_post', option: 'live' });
     expect(gauges(s).base - before.base).toBe(4);
@@ -90,9 +90,9 @@ describe('카드의 고를 거리', () => {
   it('조건(when)이 맞을 때만 열리는 내용 — 3장에는 헌재 결정 브리핑', () => {
     const s = game('r_leader');
     const a = act('r_briefing');
-    expect(actionOptions(s, a, 'ruling').some((o) => o.id === 'court')).toBe(false);
+    expect(actionOptions(sc, s, a, 'ruling').some((o) => o.id === 'court')).toBe(false);
     s.day = 9;
-    expect(actionOptions(s, a, 'ruling').some((o) => o.id === 'court')).toBe(true);
+    expect(actionOptions(sc, s, a, 'ruling').some((o) => o.id === 'court')).toBe(true);
   });
 
   it('맞서는 짝 카드는 같은 고를 거리를 가진다', () => {
@@ -106,7 +106,7 @@ describe('카드의 고를 거리', () => {
     const a: Action = { ...act('r_briefing'), options: [{ id: 'x', label: 'x', effects: [], when: [{ path: 'day', op: '>=', value: 99 }] }] };
     expect(canUse(sc, s, a, 'ruling')).toBe(false);
     const b = act('r_briefing');
-    s.usedCount = { 'r_briefing#bill': 2 };
-    expect(pickOption(s, b, 'ruling')!.id).toBe('blame');
+    s.usedCount = { 'r_briefing:bill': 2 };
+    expect(pickOption(sc, s, b, 'ruling')!.id).toBe('blame');
   });
 });

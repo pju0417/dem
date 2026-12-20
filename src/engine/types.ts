@@ -170,14 +170,24 @@ export interface Action {
   backfire?: { chance: number; text: string; effects: Effect[] };
   /** 말의 결 — 시나리오 `publicMood`가 있으면 그날 여론이 이 결을 반기는지에 따라 반응이 더해진다 */
   tone?: string;
+  /**
+   * 내가 한 선택 알리기 — 최근 days일 동안 플레이어가 사건·돌발·요청에서 고른 것을 고를 거리로 더한다.
+   * 효과는 effects, 결은 그때 고른 말의 결. 이미 한 말을 퍼뜨리는 것이라 「식상」 판정은 받지 않는다.
+   */
+  recap?: { days: number; effects: Effect[] };
+  /** 하루에 이만큼까지만 여론이 반응한다 — 더 올려도 되지만 묻힌다(효과·반응 없음). 횟수 제한이 아니라 주목의 한계 */
+  buzz?: number;
 }
 
+/** 행동 안의 고를 거리 (밤 모드의 NightActionOption과 같은 생각) */
 export interface ActionOption {
   id: string;
   label: string;
+  /** 설명 한 줄 (S04 데이터는 description, S01은 desc — 화면은 둘 중 있는 것을 보인다) */
+  description?: string;
   desc?: string;
   effects: Effect[];
-  /** 이 조건일 때만 고를 수 있다 */
+  /** 이 조건일 때만 고를 수 있다 (self = 행동하는 진영) */
   when?: Condition[];
   /** 고른 뒤 기록에 붙는 반응 한 줄 */
   text?: string;
@@ -453,6 +463,8 @@ export interface Scenario {
   tutorial?: TutorialPage[];
   /** 무대 배너의 한 줄 설명을 시나리오에 맞게 바꾼다 (없으면 기본 설명) */
   venueBlurbs?: Partial<Record<Venue, string>>;
+  /** 날마다 실제로 치면 언제쯤인지 (index = 날 − 1, 예: 「3월 둘째 주」) — 하루가 실제 며칠인 시나리오에서 날짜 칩·아침 보고에 함께 보인다 */
+  dayLabels?: string[];
   /** 난이도 손잡이 — 심화 모드에서 켠다 */
   difficulty?: Difficulty;
   /** 시간 모드 — 있으면 하루를 AP 대신 분으로 쓴다 (장 규칙의 clock이 우선) */
@@ -740,6 +752,8 @@ export interface PublicMood {
   miss: Effect[];
   /** 같은 정당이 이 날 수 안에 같은 결의 말을 또 하면 분위기와 상관없이 식상(miss) — 0이면 끔 */
   echo?: number;
+  /** 하루에 반기는 반응(fit)을 받는 횟수 — 넘으면 반겨도 더 오르지 않는다(꺼리는 반응은 늘 받는다). 없으면 제한 없음 */
+  fitsPerDay?: number;
 }
 
 export interface MoodRule {
@@ -1267,9 +1281,19 @@ export interface ImpeachCaseConfig {
   /** 행동력 — 사유 넣기·빼기, 사실 확인, 발의, 표결 요구, 지연, 변론 */
   ap: { draft: number; probe: number; file: number; call: number; delay: number; argue: number };
   /** 표 계산: 소추 측 이탈 = base + (unityPivot − 결속)/4 − 명분×pullK. 협력정당 찬성률 = allyBase + (50 − 관계)/100 + 명분×allyPull */
-  vote: { base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number };
+  vote: {
+    base: number; unityPivot: number; pullK: number; allyBase: number; allyPull: number; independentShare: number; noise: number;
+    /** 당론이 찬성이어도 끝까지 찬성하지 않는(반대·불참) 최소 비율 — 소추 측 own, 협력정당 ally. 표 단속(⚠ crossed)이면 적용하지 않는다 */
+    holdouts?: { own?: number; ally?: number };
+    /** 면담·설득으로 움직이는 표의 상한 — 찬성 쪽(push.yes)·반대 쪽(push.no) 각각, 진영 불문 같다 */
+    pushCap?: number;
+  };
   /** 방어 측 합법 지연(의사진행발언 등)이 오늘 밤 표결을 미룰 확률 */
   delayChance: number;
+  /** 지연이 이미 n번 성공했을 때 다음 지연의 성공 확률 [첫 번째, 두 번째, …] — 마지막 값을 이어 쓴다. 없으면 늘 delayChance */
+  delayChances?: number[];
+  /** 표결 기한 마지막 밤의 지연 성공 확률 — 의장이 경호권으로 표결을 강행한다. 없으면 위 확률 */
+  delayLastNight?: number;
   /** 결과 효과 (prosecutor/defender 기준 self) */
   filed: { prosecutor: Effect[]; defender: Effect[] };
   passed: { prosecutor: Effect[]; defender: Effect[] };
@@ -1313,6 +1337,8 @@ export interface CaseState {
   callTonight?: boolean;
   /** 오늘 밤 합법 지연 */
   delayTonight?: boolean;
+  /** 합법 지연이 성공한 밤 수 */
+  delayed?: number;
   /** 의장석 점거로 막힌 밤 수 (경호권 이후에는 못 막는다) */
   blocked?: number;
   /** 선 넘는 카드를 쓴 진영 (경로 impeachCase.crossed.self) */
@@ -1340,8 +1366,29 @@ export interface ElectionConfig {
   /** 정당성 축(엔딩 정당성)이 50에서 1 벗어날 때 득표율 변화, 지지율이 시작보다 1 오를 때 */
   k: { legit: number; approval: number };
   gamma: number;
+  /** 소추(impeachCase) 결과가 총선에 남기는 바람 — 소추 측 득표율에서 방어 측으로 옮긴다(음수면 반대로) */
+  caseSwing?: CaseSwing;
+}
+/**
+ * 소추 결과별 총선 바람. 크기 = 결과별 기본값 × 배율, 배율 = 1 − Σ(맞는 relief의 by), [floor, cap]으로 자른다.
+ * by가 음수면 바람이 커진다(예: 사과했는데도 가결). 조건 경로는 소추 측(prosecutor) 기준 self.
+ */
+export interface CaseSwing {
+  passed?: number;
+  failed?: number;
+  lapsed?: number;
+  dropped?: number;
+  relief?: { when: Condition[]; by: number; label: string }[];
+  /** 배율 하한 — 줄일 수는 있어도 없앨 수는 없다 */
+  floor?: number;
+  /** 배율 상한 */
+  cap?: number;
+  /** 바람이 방어 측(음수면 소추 측) 득표율 앞섬을 이 폭 넘게 벌리지 못한다 — 이미 크게 앞선 쪽에는 덜 분다 */
+  maxLead?: number;
 }
 export interface ElectionState {
+  /** 소추 결과가 옮긴 득표율(방어 측으로 +)과 그 까닭 */
+  swing?: { amount: number; notes: string[] };
   before: Record<PartyRole, number>;
   after: Record<PartyRole, number>;
   share: Record<PartyRole, number>;
@@ -1477,6 +1524,8 @@ export interface NightPlace {
   glyph: string;
   /** 이 장소의 분위기 한 줄 */
   blurb: string;
+  /** 이 장소에서 「지켜본다」 대신 쓰는 말 (예: 의석에서 자리를 지킨다). 없으면 「상황을 지켜본다」 */
+  waitLabel?: string;
 }
 
 export interface NightTrack {
@@ -1486,6 +1535,10 @@ export interface NightTrack {
   max: number;
   /** 단위 (명·% 등). 없으면 게이지 */
   unit?: string;
+  /** 기록 한 줄에 쓸 짧은 이름 (예: 국민 반응 — 여론 +5) */
+  short?: string;
+  /** 이 값(from)을 넘어 늘어나는 몫은 scale배만 — 현실적인 상한(예: 당사에 남은 여당 의원) */
+  softCap?: { from: number; scale: number };
   /** 높을수록 플레이어에게 나쁜 트랙 */
   bad?: boolean;
   /** 화면에 숫자를 보여주지 않음 (엔딩에서 공개) */
@@ -1543,6 +1596,22 @@ export interface NightBeat {
   breaking?: boolean;
 }
 
+/** 행동 안의 고를 거리 — 예: SNS에 무엇을 올릴까. 내용에 따라 반응(효과·성공 확률)이 다르다 */
+export interface NightActionOption {
+  label: string;
+  /** 이 조건일 때만 고를 수 있다 — 예: 그 장면을 겪었을 때(flags.seen_<장면>), 그 장면에서 고른 것(flags.beat_<장면> == 번호), 해낸 행동(flags.did_<행동>) */
+  when?: Condition[];
+  /** 어떤 글·행동인지 한 줄 */
+  description?: string;
+  effects: Effect[];
+  odds?: number;
+  oddsMods?: { track: string; coef: number }[];
+  /** 결과 한 줄 (기록) */
+  text?: string;
+  failText?: string;
+  failEffects?: Effect[];
+}
+
 export interface NightAction {
   id: string;
   /** 쓸 수 있는 진영 (없으면 양쪽) */
@@ -1565,6 +1634,12 @@ export interface NightAction {
   text?: string;
   /** 한 판에 쓸 수 있는 횟수 */
   limit?: number;
+  /** 한 번 쓰면 이만큼(분) 지나야 다시 쓸 수 있다 — 같은 카드를 잇달아 누르지 않게 */
+  cooldown?: number;
+  /** 고를 거리 — 있으면 누를 때 하나를 고른다. 효과·확률·결과는 고른 것을 따른다 */
+  options?: NightActionOption[];
+  /** 같은 고를 거리를 되풀이하면 반응(효과의 delta)이 이 배율씩 줄어든다 (예: 0.5 → 1, 0.5, 0.25…) */
+  fade?: number;
   outOfProcedure?: boolean;
 }
 
@@ -1598,9 +1673,22 @@ export interface NightConfig {
    * 가결 뒤에도 밤이 이어지는 역할 — 표결은 기록만 하고(flags.votePassed) 계속,
    * goal 조건이 채워지면 그 결과로 끝, end 시각이 되면 timeout.
    */
-  extend?: { roles: string[]; end: string; timeoutText: string; goal: { when: Condition[]; result: string; text: string } }[];
+  extend?: {
+    roles: string[];
+    end: string;
+    timeoutText: string;
+    goal: { when: Condition[]; result: string; text: string };
+    /** 가결 뒤 「지켜본다」 한 번에 흐르는 분 — 없으면 waitMinutes */
+    waitMinutes?: number;
+  }[];
   /** 시간이 다 됐을 때 기록 */
   timeoutText: string;
+  /**
+   * 국민 반응 — 플레이어의 말(글·인터뷰·발언)이 `track`(여론)을 움직이면 그 순간 기록에
+   * 「국민 반응 — 여론 +5 · 국회 앞 시민 +6」처럼 숫자로 남긴다. `also`는 함께 보여 줄 트랙.
+   * 같은 카드라도 무슨 말을 하느냐에 따라 반응이 다르다. 진영 불문 같은 규칙.
+   */
+  reaction?: { track: string; also?: string[] };
 }
 
 export interface NightState {
@@ -1612,6 +1700,8 @@ export interface NightState {
   /** 시계를 멈추고 답을 기다리는 장면들 */
   pending: string[];
   used: Record<string, number>;
+  /** 행동을 마지막으로 쓴 시각(분) — cooldown 계산용. 예전 저장에는 없을 수 있다 */
+  lastAt?: Record<string, number>;
   /** passed · sealed · timeout, 또는 이어지는 역할의 목표 결과(extend.goal.result) */
   result?: string;
   /** 표결 시각(분) */
@@ -1839,8 +1929,12 @@ export interface GameState {
   priorities?: Partial<Record<Side, string[]>>;
   /** 돌발 감독 상태 */
   director?: DirectorState;
+  /** 플레이어가 사건·돌발·요청에서 고른 것 (최근 몇 개) — SNS 「내 선택 알리기」 재료 */
+  said?: { day: number; title: string; label: string; tone?: string }[];
   /** 여론의 결 — 정당마다 마지막으로 한 말의 결과 날 */
   lastTone?: Record<string, { tone: string; day: number }>;
+  /** 여론의 결 — 정당마다 오늘 받은 반기는 반응 수 */
+  fitsToday?: Record<string, { day: number; n: number }>;
   /** 의원 명부 상태 */
   members?: Record<string, MemberState>;
   /** 약속 장부 */
@@ -1906,7 +2000,7 @@ export type Command =
   | { type: 'answerSurprise'; index: number }
   | { type: 'scandal'; arcId: string; option: string }
   | { type: 'prologue'; priorities: string[]; chair: number }
-  | { type: 'nightAct'; actionId: string }
+  | { type: 'nightAct'; actionId: string; option?: number }
   | { type: 'nightWait' }
   | { type: 'nightChoose'; index: number };
 

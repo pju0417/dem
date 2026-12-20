@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { answerEffects, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
+import { actionOptions, answerEffects, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
@@ -291,6 +291,38 @@ describe('여론의 결·요청 (S04)', () => {
     const s = play(9, 'a_leader');
     const ch = req.choices.opposition.find((x) => x.tone)!;
     expect(answerEffects(s4, s, req, ch).every((e) => !e.path.startsWith('self.'))).toBe(true);
-    expect(reactionEffects(s4, s, 'opposition', moodOf(s4, s, 'opposition', 'ally')!.wants[0], 'ally').every((e) => e.path.startsWith('ally.'))).toBe(true);
+    expect(reactionEffects(s4, s, 'opposition', moodOf(s4, s, 'opposition', 'ally')!.dislikes[0], 'ally').every((e) => !e.path.startsWith('self.') && !e.path.startsWith('opposition.'))).toBe(true);
+  });
+
+  it('SNS — 횟수 제한 없이 올리고, 아침 사건에서 고른 것을 알리는 글이 생긴다', () => {
+    const s0 = createGame(s4, 'ruling', 11, { role: 'r_floor' });
+    let s = s0;
+    for (let g = 0; g < 20 && s.phase !== 'morning'; g++) s = s.phase === 'interlude' ? reduce(s4, s, { type: 'chooseTransition', index: 0 }) : toStrategy(s, s4);
+    const ev = s.currentEventId ? s4.events.find((e) => e.id === s.currentEventId)! : undefined;
+    s = toStrategy(s, s4);
+    const sns = s4.actions.find((a) => a.id === 'r_sns')!;
+    const opts = actionOptions(s4, s, sns, 'ruling');
+    if (ev) expect(opts.some((o) => o.recap && o.label.includes(ev.title))).toBe(true);
+    expect(opts.filter((o) => !o.recap).length).toBe(5);
+    // 같은 날 몇 번이고 올릴 수 있다
+    const a = reduce(s4, s, { type: 'act', actionId: 'r_sns', option: 'livelihood' });
+    const b = reduce(s4, a, { type: 'act', actionId: 'r_sns', option: 'unity' });
+    expect(b.ap).toBe(s.ap - 2);
+    expect(b.log.some((l) => l.text.includes('되풀이에 반응이 시들'))).toBe(false);
+    // 하루 첫 글에만 여론이 반응한다 — 더 올릴 수는 있지만 묻힌다
+    expect(b.log[b.log.length - 1].text).toContain('묻혔다');
+    expect(b.parties.ruling.gauges).toEqual(a.parties.ruling.gauges);
+    expect(reduce(s4, s, { type: 'act', actionId: 'r_sns', option: 'nope' })).toBe(s);
+    // 내 선택을 알리는 글은 「식상」 판정을 받지 않는다
+    const recap = opts.find((o) => o.recap && o.tone);
+    if (recap) expect(verdictOf(s4, { ...s, lastTone: { ruling: { tone: recap.tone!, day: s.day } } }, 'ruling', recap.tone, 'ruling', true)).not.toBe('stale');
+  });
+
+  it('SNS — 바른길당 대표의 글은 바른길당 게이지에', () => {
+    const s = play(13, 'a_leader');
+    const before = s.parties.ally.gauges.approval;
+    const t = reduce(s4, s, { type: 'act', actionId: 'o_sns', option: 'livelihood' });
+    expect(t.parties.ally.gauges.approval).toBeGreaterThanOrEqual(before);
+    expect(t.parties.opposition.gauges.approval).toBe(s.parties.opposition.gauges.approval);
   });
 });

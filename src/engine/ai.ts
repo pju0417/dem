@@ -1,7 +1,8 @@
 import { floorSlots, sessionEndDay } from './chapters';
 import type { Action, BillStance, GameState, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { canUse, hasOptions, log, optionUses, performAction, pickOption } from './actions';
+import { canUse, log, performAction } from './actions';
+import { hasOptions, optionUses, pickOption } from './posts';
 
 const ORDER_SAY: Partial<Record<Action['kind'], string>> = {
   schedule: '오늘 본회의에 올립니다',
@@ -13,10 +14,10 @@ import { canRespond, issueById, respondIssue } from './media';
 import { strikeChance } from './rules';
 
 /** 일반 행동 점수: 낮은 게이지를 올려주는 행동일수록 높음 */
-export function scoreGeneric(s: GameState, a: Action, side: Side): number {
+export function scoreGeneric(sc: Scenario, s: GameState, a: Action, side: Side): number {
   let score = 0;
   // 고를 거리가 있으면 기본으로 고를 내용(덜 쓴 것)까지 — 피로도 그 내용 기준
-  const opt = hasOptions(a) ? pickOption(s, a, side) : undefined;
+  const opt = hasOptions(a) ? pickOption(sc, s, a, side) : undefined;
   for (const e of opt ? [...a.effects, ...opt.effects] : a.effects) {
     if (e.delta === undefined) continue;
     const cur = getAt(s, e.path, side);
@@ -89,7 +90,7 @@ function bestGeneric(sc: Scenario, s: GameState, side: Side, allow: Allow): Acti
   let best: Action | undefined;
   let bestScore = 4;
   for (const a of cands) {
-    const sc2 = scoreGeneric(s, a, side);
+    const sc2 = scoreGeneric(sc, s, a, side);
     if (sc2 > bestScore) { best = a; bestScore = sc2; }
   }
   return best;
@@ -191,11 +192,12 @@ export function oppositionAiTurn(sc: Scenario, s: GameState, rng: Rng, opts: AiO
 }
 
 /** 이벤트 선택지 AI: 자기 쪽 이득 − 상대 이득이 큰 것 */
-export function aiPickChoice(choices: { effects: { path: string; delta?: number }[] }[]): number {
+/** bonus: 선택지마다 더할 값 — 예: 오늘 여론이 그 말을 반기는지(양 진영 AI 같은 규칙) */
+export function aiPickChoice(choices: { effects: { path: string; delta?: number }[] }[], bonus?: (i: number) => number): number {
   let best = 0;
   let bestScore = -Infinity;
   choices.forEach((c, i) => {
-    const score = c.effects.reduce((sum, e) => sum + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0);
+    const score = c.effects.reduce((sum, e) => sum + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0) + (bonus?.(i) ?? 0);
     if (score > bestScore) { best = i; bestScore = score; }
   });
   return best;
@@ -298,7 +300,7 @@ export function teammateTurn(sc: Scenario, s: GameState, rng: Rng, o: TeammateOp
           } });
         }
       } else if (canUse(sc, s, a, side)) {
-        const score = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
+        const score = a.kind === 'generic' ? scoreGeneric(sc, s, a, side) : a.kind === 'persuadeAlly' && s.world.allyRelation >= 45 ? 6 : 0;
         if (score > 0) cands.push({ score, cost: a.apCost, run: () => {
           if (a.kind === 'generic') log(s, `${s.parties[side].name}, ${a.label}`, side);
           performAction(sc, s, a, side, undefined, rng);
