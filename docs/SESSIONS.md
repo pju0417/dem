@@ -28,7 +28,7 @@ S01이면 `s01-majority.md`, S06이면 `s06-martial-law.md`로 바꾼다. 공통
 
 **공통 파일** (바꾸면 모든 시나리오에 영향 — `npm test` 전부 + 바뀐 장치를 쓰는 시나리오마다 시뮬)
 - 엔진: `types` `reducer` `paths` `rules` `rng` `roles` `actions` `ai` `endings` `media` `talks` `meetings` `chapters` `members` `impeachCore` `index`
-- 화면: `Main` `Ending` `Title` `SideSelect` `RoleSelect`, `components/`의 `ActionPanel` `Guide` `Chapters` `Members` `Hemicycle` `GaugeBar` `BillList` `BillInfo` `Briefing` `IssueBoard` `Meeting` `Talk` `Saves` `Modes` `Pwa` `common`, `src/index.css`, `src/ui/art/`
+- 화면: `Main` `Ending` `Title` `SideSelect` `RoleSelect`, `components/`의 `ActionPanel` `Guide` `Chapters` `Members` `Hemicycle` `GaugeBar` `BillList` `BillInfo` `Briefing` `IssueBoard` `Meeting` `Talk` `Saves` `Modes` `Pwa` `common`, `src/index.css`, `src/ui/art/`, `src/ui/audio/`
 - 데이터: `src/data/regions.json`, `src/data/scenarios/index.ts`·`modes.ts`
 - 테스트: `tests/data.test.ts`(모든 시나리오의 콘텐츠 규칙), `tests/start.ts`
 

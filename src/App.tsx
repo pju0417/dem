@@ -9,6 +9,7 @@ import { NightMain } from './ui/screens/NightMain';
 import { getScenario } from './data/scenarios';
 import { SavesModal } from './ui/components/Saves';
 import { UpdateToast } from './ui/components/Pwa';
+import { Bgm } from './ui/audio/Bgm';
 
 export default function App() {
   const screen = useGame((s) => s.screen);
@@ -32,6 +33,7 @@ export default function App() {
       {screen === 'ending' && <Ending live={live} />}
       <SavesModal />
       <UpdateToast />
+      <Bgm />
     </div>
   );
 }

@@ -479,6 +479,8 @@ export interface Scenario {
 
 **이미지 슬롯:** 모든 그림 자리는 `<Art id>` 컴포넌트. `src/assets/art/<id>.webp`를 두면 자동 적용, 없으면 플레이스홀더. 전체 목록·권장 크기·브리프는 `docs/ART_SLOTS.md`(`npm run art:slots`로 생성).
 
+**배경음악 슬롯:** `src/assets/audio/<시나리오 id>.mp3`(ogg·m4a도 됨)를 두면 그 시나리오의 플레이·결말 화면에서 자동 재생(`src/ui/audio/Bgm.tsx`, App에 한 번 마운트). 없으면 아무것도 안 함. 브라우저 자동재생 제한 때문에 첫 터치·키 입력에 시작, 볼륨 0.32 페이드 인·아웃, 탭을 숨기면 멈춤. 화면에 `BgmToggle`(🔊/🔇)을 두면 끄기를 기기에 기억(localStorage `jeongjoksu-bgm-off`). 파일은 PWA가 미리 받으므로 128kbps·표지 그림/태그 없이 2MB 아래로 다시 인코딩해 넣는다.
+
 ---
 
 ## 9. 폴더 구조
