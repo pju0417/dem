@@ -45,7 +45,7 @@ export function NightEnding() {
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
-            {sc.title} · {who.title}{who.name ? ` ${who.name}` : ''}의 밤
+            {sc.title} · <span className="whitespace-nowrap">{who.title}{who.name ? ` ${who.name}` : ''}의 밤</span>
           </motion.p>
           <motion.span
             className="stamp mt-3 text-sm"
@@ -185,7 +185,7 @@ export function NightEnding() {
   );
 }
 
-const fmt = (c: NightChip) => `${c.delta > 0 ? '+' : ''}${c.delta}${c.unit === '명' ? '명' : ''}`;
+const fmt = (c: NightChip) => `${c.delta > 0 ? '+' : '−'}${Math.abs(c.delta)}${c.unit === '명' ? '명' : ''}`;
 
 function BigChip({ c }: { c: NightChip }) {
   return (

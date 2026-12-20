@@ -64,7 +64,7 @@ export function reactionLine(cfg: NightConfig, before: Record<string, number>, n
   const parts = [r.track, ...(r.also ?? [])]
     .filter((id) => d(id))
     .map((id) =>
-      !fog ? `${nameOf(id)} ${d(id) > 0 ? '+' : ''}${d(id)}`
+      !fog ? `${nameOf(id)} ${d(id) > 0 ? '+' : '−'}${Math.abs(d(id))}`
       : id === r.track ? (d(id) > 0 ? '여론이 반겼다' : '여론이 꺼렸다')
       : `${nameOf(id)} ${d(id) > 0 ? '늘어남' : '줄어듦'}`);
   return { text: `국민 반응 — ${parts.join(' · ')}`, good: main > 0 };

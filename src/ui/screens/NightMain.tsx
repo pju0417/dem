@@ -15,7 +15,7 @@ type Tab = 'act' | 'status';
 
 /** 시계 모드 메인 — 시계가 흐르는 하룻밤 */
 export function NightMain() {
-  const { game: s, scenarioId, mode, dispatch, goTitle, openTutorial } = useGame();
+  const { game: s, scenarioId, mode, dispatch, goTitle, openTutorial, tutorialOpen } = useGame();
   const sc = getScenario(scenarioId, mode);
   const cfg = sc.night!;
   const [tab, setTab] = useState<Tab>('act');
@@ -57,11 +57,11 @@ export function NightMain() {
     <div className="relative flex h-[100dvh] flex-col overflow-hidden">
       {/* 머리 — 시계 */}
       <header className="z-30 shrink-0 border-b border-white/10 bg-ink-950">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
           <button className="btn-ghost min-h-11 min-w-11 shrink-0 px-3 text-sm" aria-label="나가기" onClick={() => setQuit(true)}>←<span className="hidden sm:inline"> 나가기</span></button>
           <div className="min-w-0 flex-1">
             <div className="hidden truncate text-xs font-black tracking-[0.2em] text-lamp-dim sm:block">{sc.title}</div>
-            <div className="line-clamp-2 text-sm font-bold leading-snug sm:truncate" style={{ color: color }}>
+            <div className="line-clamp-2 text-[13px] font-bold leading-snug sm:truncate sm:text-sm" style={{ color: color }}>
               {who.title}{who.name ? ` ${who.name}` : ''}
             </div>
           </div>
@@ -70,7 +70,7 @@ export function NightMain() {
               key={n.clock}
               initial={{ opacity: 0.4, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="font-mono text-3xl font-black tabular-nums text-lamp sm:text-4xl"
+              className="font-mono text-2xl font-black tabular-nums text-lamp min-[375px]:text-3xl sm:text-4xl"
               data-testid="night-clock"
               style={{ textShadow: '0 0 18px rgb(242 223 167 / 0.35)' }}
             >
@@ -80,7 +80,7 @@ export function NightMain() {
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <GlossaryButton sc={sc} className="hidden sm:flex" />
-            <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open" className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-white/15 bg-black/40 px-3 text-sm font-black text-lamp hover:border-lamp/60">🕰<span className="hidden sm:inline">기록</span></button>
+            <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open" className="hidden h-11 sm:flex min-w-11 items-center justify-center gap-1 rounded-full border border-white/15 bg-black/40 px-3 text-sm font-black text-lamp hover:border-lamp/60">🕰<span>기록</span></button>
             <SavesButton className="flex" />
             {sc.tutorial && (
               <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
@@ -88,7 +88,8 @@ export function NightMain() {
           </div>
         </div>
         {/* 태블릿·폰: 탭 */}
-        <nav className="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-3 pb-2 lg:hidden" role="tablist">
+        <div className="mx-auto flex max-w-6xl gap-1 px-3 pb-2 lg:hidden">
+        <nav className="grid flex-1 grid-cols-2 gap-1" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -101,6 +102,9 @@ export function NightMain() {
             </button>
           ))}
         </nav>
+          {/* 폰에서는 머리가 좁아 기록 단추를 탭 줄에 둔다 */}
+          <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open-tab" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-black text-ink-400 hover:text-lamp sm:hidden">🕰</button>
+        </div>
       </header>
 
       <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-rows-[minmax(0,1fr)] gap-4 px-4 lg:grid-cols-[19rem_1fr]">
@@ -112,14 +116,14 @@ export function NightMain() {
         {/* 가운데 — 장소와 행동 */}
         <main className={`${tab === 'act' ? 'block' : 'hidden'} min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain py-4 lg:block`} data-testid="col-act">
           <Panel className="overflow-hidden">
-            <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[3/1] w-full lg:aspect-[4/1]">
+            <Art id={`${sc.id}/place-${place.id}`} tint={color} glyph={place.glyph} size="1200×500" className="aspect-[2/1] w-full min-[375px]:aspect-[5/2] sm:aspect-[3/1] lg:aspect-[4/1]">
               <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />
               <div className="absolute bottom-3 left-4 right-4">
                 <div className="text-xs font-black tracking-[0.25em] text-lamp-dim">지금 있는 곳</div>
                 <h1 className="text-2xl font-black text-paper sm:text-3xl" style={{ textShadow: '0 2px 10px rgb(0 0 0 / 0.8)' }}>
                   {place.glyph} {place.label}
                 </h1>
-                <p className="mt-0.5 line-clamp-1 text-sm text-ink-300">{place.blurb}</p>
+                <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-ink-300 sm:line-clamp-2">{place.blurb}</p>
               </div>
             </Art>
           </Panel>
@@ -139,11 +143,11 @@ export function NightMain() {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1 pl-12">
                         {!p.ok ? (
-                          <span className="rounded-md border border-bad/30 bg-bad/10 px-1.5 py-0.5 text-[12px] font-bold text-bad">뜻대로 되지 않았다</span>
+                          <span className="rounded-md border border-bad/30 bg-bad/10 px-1.5 py-0.5 text-[12px] font-bold text-bad">뜻대로 되지 않음</span>
                         ) : chips.length ? (
                           <PickChips chips={chips} fog={fog} />
                         ) : (
-                          <span className="text-[12px] font-bold text-ink-400">눈에 띄는 변화는 없었다</span>
+                          <span className="text-[12px] font-bold text-ink-400">눈에 띄는 변화 없음</span>
                         )}
                       </div>
                     </motion.li>
@@ -201,7 +205,8 @@ export function NightMain() {
       </Modal>
 
       {/* 장면 — 시계가 멈추고 묻는다 */}
-      <Modal open={!!pendingBeat} wide flush>
+      {/* 학생용 첫 도움말이 떠 있으면 장면은 그 뒤에 — 두 창이 포개지지 않게 */}
+      <Modal open={!!pendingBeat && !tutorialOpen} wide flush>
         {pendingBeat && (
           <div data-testid="night-beat">
             <Art id={`${sc.id}/beat-${pendingBeat.id}`} tint={pendingBeat.breaking ? '#8a2f3d' : color} size="1200×600" className="aspect-[2/1] w-full">
@@ -297,7 +302,8 @@ export function NightMain() {
           if (a) run(() => dispatch({ type: 'nightAct', actionId: a.id }));
         }}
       />
-      {sc.tutorial && <HelpModal sc={sc} s={s} onLeave={() => setQuit(true)} />}
+      {/* 저장·나가기는 머리 줄에 늘 있으니 도움말 창에서는 뺀다 — 좁은 폰에서 창이 넘치지 않게 */}
+      {sc.tutorial && <HelpModal sc={sc} s={s} />}
       <GlossaryModal sc={sc} />
       <ConfirmModal
         open={quit}
@@ -337,7 +343,7 @@ function Chips({ chips }: { chips: TrackChip[] }) {
     <span className="mt-1 flex flex-wrap gap-1">
       {chips.map((c, i) => (
         <span key={i} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}>
-          {c.label} <b className="tabular-nums">{c.delta > 0 ? `+${c.delta}` : c.delta}</b>
+          {c.label} <b className="tabular-nums">{c.delta > 0 ? `+${c.delta}` : `−${-c.delta}`}</b>
         </span>
       ))}
     </span>
@@ -351,7 +357,7 @@ function PickChips({ chips, fog }: { chips: NightChip[]; fog?: boolean }) {
       {chips.map((c) => (
         <span key={c.id} className={`rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}>
           {c.label}{' '}
-          <b className="tabular-nums">{fog ? (c.delta > 0 ? '▲' : '▼') : `${c.delta > 0 ? '+' : ''}${c.delta}${c.unit === '명' ? '명' : ''}`}</b>
+          <b className="tabular-nums">{fog ? (c.delta > 0 ? '▲' : '▼') : `${c.delta > 0 ? '+' : '−'}${Math.abs(c.delta)}${c.unit === '명' ? '명' : ''}`}</b>
         </span>
       ))}
     </>
@@ -405,15 +411,19 @@ function StatusPanel() {
   const present = presentOf(cfg, n);
   const ruling = s!.parties.ruling;
   const opp = s!.parties.opposition;
+  // 범례 이름은 트랙 이름에서 — 학생용은 「야당 쪽」「여당」, 기본은 「야권」「새솔당」
+  const seatName = (id: string, fallback: string) => cfg.tracks.find((t) => t.id === id)?.label.replace(/^본회의장 — /, '').replace(/ 의원$/, '') ?? fallback;
+  const oppName = seatName('members', '야권');
+  const rulingName = seatName('rulingIn', ruling.name);
   const groups = useMemo(() => {
     const r = Math.floor(n.tracks.rulingIn ?? 0);
     const m = Math.floor(n.tracks.members ?? 0);
     return [
-      { key: 'r', color: ruling.color, seats: r, label: `${ruling.name}` },
+      { key: 'r', color: ruling.color, seats: r, label: rulingName },
       { key: 'e', color: '#2a303b', seats: Math.max(0, sc.totalSeats - r - m), label: '빈자리' },
-      { key: 'm', color: opp.color, seats: m, label: '야권' },
+      { key: 'm', color: opp.color, seats: m, label: oppName },
     ];
-  }, [n.tracks.rulingIn, n.tracks.members, ruling, opp, sc.totalSeats]);
+  }, [n.tracks.rulingIn, n.tracks.members, ruling, opp, sc.totalSeats, rulingName, oppName]);
   const bars = cfg.tracks.filter((t) => !t.hidden && !cfg.vote.present.includes(t.id) && (!t.roles || (!!s!.playerRole && t.roles.includes(s!.playerRole))));
   // 내 행동·선택으로 움직일 수 있는 흐름은 설명까지, 나머지는 막대만 작게 — 역할마다 손에 쥔 것이 다르다
   const levers = nightLevers(sc, s!);
@@ -438,8 +448,8 @@ function StatusPanel() {
           {n.vote ? `${clockLabel(cfg, n.votedAt!)} 가결 — 재석 ${n.vote.yes}` : present >= cfg.vote.needed ? '과반이 모였다' : `과반까지 ${cfg.vote.needed - present}명`}
         </p>
         <div className="mt-2 flex justify-center gap-4 text-xs text-ink-300">
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: opp.color }} />야권 {Math.floor(n.tracks.members ?? 0)}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ruling.color }} />{ruling.name} {Math.floor(n.tracks.rulingIn ?? 0)}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: opp.color }} />{oppName} {Math.floor(n.tracks.members ?? 0)}</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ruling.color }} />{rulingName} {Math.floor(n.tracks.rulingIn ?? 0)}</span>
         </div>
       </Panel>
       <Panel className="space-y-3 p-4">
