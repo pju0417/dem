@@ -8,9 +8,10 @@
 import { inWindow } from './chapters';
 import type { Action, Effect, GameState, IssueCard, Scenario, Side } from './types';
 import { Rng } from './rng';
-import { applyEffects, checkAll, otherSide } from './paths';
+import { applyEffects, checkAll, nudge, otherSide } from './paths';
 import { clamp } from './rules';
 import { log } from './actions';
+import { bracket } from './josa';
 
 export const issueById = (sc: Scenario, id: string): IssueCard | undefined => sc.issues?.find((i) => i.id === id);
 
@@ -75,15 +76,15 @@ export function respondIssue(sc: Scenario, s: GameState, issueId: string, index:
   const who = s.parties[side].name + (by ? `(${by})` : '');
   if (r.resolve) {
     s.issues = s.issues.filter((i) => i.id !== issueId);
-    log(s, `${who}, 「${card.title}」 ${r.label} — 이슈 진화`, side, 'good');
+    log(s, `${who}, ${bracket(card.title)} ${r.label} — 이슈 진화`, side, 'good');
     return;
   }
   if (r.heat) live.heat = Math.max(0, Math.min(3, live.heat + r.heat));
   if (live.heat <= 0) {
     s.issues = s.issues.filter((i) => i.id !== issueId);
-    log(s, `${who}, 「${card.title}」 ${r.label} — 이슈 잠잠해져`, side, 'good');
+    log(s, `${who}, ${bracket(card.title)} ${r.label} — 이슈 잠잠해져`, side, 'good');
   } else {
-    log(s, `${who}, 「${card.title}」 ${r.label}${r.heat && r.heat > 0 ? ' — 논란 확산' : ''}`, side);
+    log(s, `${who}, ${bracket(card.title)} ${r.label}${r.heat && r.heat > 0 ? ' — 논란 확산' : ''}`, side);
   }
 }
 
@@ -131,7 +132,7 @@ export function eveningMedia(sc: Scenario, s: GameState, rng: Rng) {
       card.against,
     );
     live.age += 1;
-    if (live.age >= m.lifetime) log(s, `「${card.title}」 뉴스 사이클에서 밀려나`, card.against);
+    if (live.age >= m.lifetime) log(s, `${bracket(card.title)} 뉴스 사이클에서 밀려나`, card.against);
     else keep.push(live);
   }
   s.issues = keep;
@@ -143,8 +144,8 @@ export function eveningMedia(sc: Scenario, s: GameState, rng: Rng) {
   const gap = media.ruling - media.opposition;
   const drift = Math.max(-m.maxDrift, Math.min(m.maxDrift, Math.round(gap / m.driftDivisor)));
   if (drift !== 0) {
-    s.parties.ruling.gauges.centrist = clamp(s.parties.ruling.gauges.centrist + drift);
-    s.parties.opposition.gauges.centrist = clamp(s.parties.opposition.gauges.centrist - drift);
+    nudge(s, 'ruling.gauges.centrist', drift);
+    nudge(s, 'opposition.gauges.centrist', -drift);
     const lead: Side = drift > 0 ? 'ruling' : 'opposition';
     if (Math.abs(drift) >= 2) log(s, `여론전 우위 — ${s.parties[lead].name}의 프레임이 저녁 뉴스를 장악`, lead, 'good');
   }

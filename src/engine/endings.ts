@@ -1,3 +1,4 @@
+import { josa } from './josa';
 import type { Ending, EndingResult, EpilogueOutcome, EpilogueWhen, GameState, PartyRole, Quadrant, Scenario, SeatTier, SeatTrend, Side } from './types';
 import { Rng } from './rng';
 import { checkAll } from './paths';
@@ -37,12 +38,13 @@ export function performanceOf(sc: Scenario, s: GameState, side: Side, party: Par
     if (side === 'ruling') {
       if (passed) got += st.amended ? w * 0.6 : w;
     } else {
-      if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
+      if (st.struck && !st.coPassed) got += w * (sc.struckCredit ?? 1); // 헌재에서 뒤집힌 법안
+      else if (!passed || st.coPassed) got += w; // 함께 처리한 민생 법안은 야당 성과로도 친다
       else if (st.amended) got += w * 0.6;
     }
   }
   // 야당은 의석 열세를 감안해 만점 기준을 낮춰 둔다(기본 60%, 시나리오가 정함)
-  const denom = side === 'ruling' ? total : total * (sc.oppositionPar ?? 0.6);
+  const denom = side === 'ruling' ? total * (sc.rulingPar ?? 1) : total * (sc.oppositionPar ?? 0.6);
   return Math.round(Math.min(100, (got / Math.max(1, denom)) * 100));
 }
 
@@ -198,16 +200,8 @@ export function epilogueOutcome(seats: Record<Side | 'others', number>, total = 
 export const seatTrend = (delta: number): SeatTrend => (delta > 2 ? 'up' : delta < -2 ? 'down' : 'same');
 
 /** 받침에 따라 조사 고르기 — `은`→은/는, `이`→이/가, `을`→을/를, `과`→과/와, `으로`→으로/로 */
-const JOSA: Record<string, [string, string]> = { 은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 으로: ['으로', '로'], 이다: ['이다', '다'] };
 function withJosa(word: string, j?: string) {
-  if (!j) return word;
-  const pair = JOSA[j];
-  if (!pair) return word + j;
-  const c = word.charCodeAt(word.length - 1);
-  const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-  const rieul = has && (c - 0xac00) % 28 === 8;
-  if (j === '으로' && rieul) return word + '로';
-  return word + (has ? pair[0] : pair[1]);
+  return j ? josa(word, j) : word;
 }
 
 function epilogueMatch(w: EpilogueWhen | undefined, ctx: { me: Side; out: EpilogueOutcome; quadrant: Quadrant; nonpartisan: boolean; trend: SeatTrend }) {

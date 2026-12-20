@@ -12,6 +12,9 @@ import { clamp } from './rules';
 import { chapterEndDay, currentChapter, eventChoices } from './chapters';
 import { canSpend, hhmm, spend } from './clock';
 import { legitimacyOf } from './endings';
+import { applyReaction, asParty, planReaction, reactionScore } from './reaction';
+import { playerParty } from './roles';
+import { recordSaid } from './posts';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 
@@ -50,6 +53,8 @@ export function eligibleSurprises(sc: Scenario, s: GameState): SurpriseCard[] {
   const ch = currentChapter(sc, s)?.id;
   return (sc.surprises ?? []).filter(
     (c) =>
+      !c.request &&
+      !c.triggered &&
       !s.director!.seen.includes(c.id) &&
       (!c.chapters || (!!ch && c.chapters.includes(ch))) &&
       (!c.dayRange || (s.day >= c.dayRange[0] && s.day <= c.dayRange[1])),
@@ -88,14 +93,47 @@ export function planSurprise(sc: Scenario, s: GameState, rng: Rng) {
   s.director.scheduled = undefined;
   s.director.live = undefined;
   s.director.floorSuspended = false;
+  // 엔진이 부른 돌발(국정조사 조사계획서 등)이 먼저
+  const q = s.director.queued?.shift();
+  const forced = q ? surpriseById(sc, q) : undefined;
+  if (forced) return schedule(sc, s, forced, rng);
   const p = surpriseChance(sc, s);
-  if (p <= 0 || !rng.chance(p)) return;
+  if (p <= 0 || !rng.chance(p)) return planRequest(sc, s, rng);
   const c = rng.pickWeighted(eligibleSurprises(sc, s), (x) => surpriseWeight(sc, s, x));
-  if (!c) return;
+  if (!c) return planRequest(sc, s, rng);
+  schedule(sc, s, c, rng);
+}
+
+/** 요청이 올 수 있는가 — 같은 요청은 again일이 지나야, 장 결산 날에는 오지 않는다 */
+export function eligibleRequests(sc: Scenario, s: GameState): SurpriseCard[] {
+  const ch = currentChapter(sc, s)?.id;
+  const seen = s.director?.requestSeen ?? {};
+  return (sc.surprises ?? []).filter(
+    (c) =>
+      c.request &&
+      !c.triggered &&
+      (seen[c.id] === undefined || s.day - seen[c.id] >= (c.again ?? 3)) &&
+      (!c.chapters || (!!ch && c.chapters.includes(ch))) &&
+      (!c.dayRange || (s.day >= c.dayRange[0] && s.day <= c.dayRange[1])),
+  );
+}
+
+/** 돌발이 없는 날 — 담화·인터뷰·토론 요청이 들어온다 (감독의 requests 규칙) */
+function planRequest(sc: Scenario, s: GameState, rng: Rng) {
+  const r = sc.director?.requests;
+  const d = s.director!;
+  if (!r || lastDayOfChapter(sc, s)) return;
+  const gap = s.day - (d.requestDay ?? 0);
+  if (gap < r.maxGap && !rng.chance(r.base)) return;
+  const c = rng.pickWeighted(eligibleRequests(sc, s), (x) => x.weight ?? 1);
+  if (c) schedule(sc, s, c, rng);
+}
+
+function schedule(sc: Scenario, s: GameState, c: SurpriseCard, rng: Rng) {
   const [a, b] = c.window;
   let at = a + Math.round((rng.next() * (b - a)) / 5) * 5;
   if (s.clock) at = Math.max(at, s.clock.now);
-  s.director.scheduled = { id: c.id, at };
+  s.director!.scheduled = { id: c.id, at };
   if (!sc.clock) fireSurprise(sc, s, rng);
 }
 
@@ -105,21 +143,29 @@ function fireSurprise(sc: Scenario, s: GameState, rng: Rng) {
   const sch = d.scheduled!;
   const c = surpriseById(sc, sch.id)!;
   d.scheduled = undefined;
-  d.seen.push(c.id);
-  d.lastDay = s.day;
+  if (c.request) {
+    (d.requestSeen ??= {})[c.id] = s.day;
+    d.requestDay = s.day;
+  } else {
+    d.seen.push(c.id);
+    d.lastDay = s.day;
+  }
   // 다른 일(본회의·긴 일정)을 하는 사이 터졌으면 그 일이 끝나고서야 보고를 받는다 — 응답 시간은 그때부터
   const heard = s.clock ? Math.max(sch.at, s.clock.now) : sch.at;
   d.live = { id: c.id, at: sch.at, deadline: heard + c.respondWithin };
   const from = s.log.length;
-  log(s, `[속보] ${c.glyph} ${c.title}`);
+  log(s, c.request ? `[요청] ${c.glyph} ${c.title}` : `[속보] ${c.glyph} ${c.title}`);
   stampAt(s, sch.at);
   for (const side of SIDES) applyEffects(s, c.onFire, side);
   if (c.suspendFloor) d.floorSuspended = true;
   const ai = otherSide(s.playerSide);
   const theirs = c.choices[ai];
-  const pick = theirs[aiSurprisePick(theirs, rng)];
+  const pick = theirs[aiSurprisePick(theirs, rng, (x) => reactionScore(sc, s, ai, x.tone))];
+  const r = planReaction(sc, s, ai, pick.tone);
   applyEffects(s, pick.effects, ai);
   log(s, pick.log ? `${s.parties[ai].name}: ${pick.log}` : `[⚡ ${c.title}] ${s.parties[ai].name}: ${pick.label}`, ai);
+  stampAt(s, sch.at);
+  applyReaction(s, ai, r);
   stampAt(s, sch.at);
   inOrder(s, from, sch.at);
 }
@@ -139,8 +185,8 @@ function stampAt(s: GameState, at: number) {
 }
 
 /** 상대 AI의 반응 — 대체로 제게 이로운 쪽, 가끔은 다른 길 */
-function aiSurprisePick(choices: SurpriseChoice[], rng: Rng): number {
-  const score = (c: SurpriseChoice) => c.effects.reduce((n, e) => n + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0);
+function aiSurprisePick(choices: SurpriseChoice[], rng: Rng, bonus: (c: SurpriseChoice) => number = () => 0): number {
+  const score = (c: SurpriseChoice) => c.effects.reduce((n, e) => n + (e.delta ?? 0) * (e.path.startsWith('other') ? -1 : 1), 0) + bonus(c);
   if (rng.chance(0.25)) return Math.floor(rng.next() * choices.length);
   let best = 0;
   choices.forEach((c, i) => { if (score(c) > score(choices[best])) best = i; });
@@ -160,16 +206,25 @@ function silence(sc: Scenario, s: GameState, why: string) {
   const d = s.director!;
   const c = surpriseById(sc, d.live!.id)!;
   const ch = eventChoices(c, s.playerSide, s.playerRole)[c.silence[s.playerSide]];
-  applyEffects(s, ch.effects, s.playerSide);
+  const r = planReaction(sc, s, s.playerSide, ch.tone, playerParty(sc, s));
+  applyEffects(s, answerEffects(sc, s, c, ch), s.playerSide);
+  applyReaction(s, s.playerSide, r);
   log(s, `[⚡ ${c.title}] ${why} — ${ch.label}`, s.playerSide, 'bad');
   stampAt(s, d.live!.deadline);
   d.live = undefined;
 }
 
+/** 플레이어 답의 효과 — 요청은 그 인물의 당 몫(협력정당 대표면 그 당 게이지) */
+export function answerEffects(sc: Scenario, s: GameState, c: SurpriseCard, ch: SurpriseChoice) {
+  return c.request ? asParty(ch.effects, playerParty(sc, s), s.playerSide) : ch.effects;
+}
+
 /** 하루 마치기 — 아직 안 터진 돌발은 오늘은 오지 않고, 터졌는데 답 안 한 것은 침묵 */
-export function closeSurprise(sc: Scenario, s: GameState) {
+export function closeSurprise(sc: Scenario, s: GameState, rng: Rng) {
   const d = s.director;
   if (!d) return;
+  // 엔진이 부른 일(조사계획서 표결 등)은 하루를 일찍 닫아도 그날 처리된다 — 답하지 않으면 침묵 선택지
+  if (d.scheduled && !d.live && surpriseById(sc, d.scheduled.id)?.triggered) fireSurprise(sc, s, rng);
   d.scheduled = undefined;
   if (d.live) silence(sc, s, '입장 없이 하루를 닫음');
 }
@@ -191,8 +246,11 @@ export function answerSurprise(sc: Scenario, s: GameState, index: number, rng: R
   const c = liveSurprise(sc, s)!;
   const ch = eventChoices(c, s.playerSide, s.playerRole)[index];
   const from = s.log.length;
-  applyEffects(s, ch.effects, s.playerSide);
+  const r = planReaction(sc, s, s.playerSide, ch.tone, playerParty(sc, s));
+  applyEffects(s, answerEffects(sc, s, c, ch), s.playerSide);
   log(s, ch.log ?? `[⚡ ${c.title}] ${ch.label}`, s.playerSide);
+  applyReaction(s, s.playerSide, r);
+  recordSaid(s, c.title, ch.label, ch.tone);
   s.director!.live = undefined;
   if (sc.clock) {
     spend(sc, s, answerCost(ch), from);

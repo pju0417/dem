@@ -138,9 +138,11 @@ export function ApGem({ filled, color, size = 14, danger }: { filled: boolean; c
   );
 }
 
-export function Stamp({ status }: { status: BillStatus }) {
+/** 법안 도장. struck: 헌재에서 무효가 된 가결. against: 이 가결이 보는 사람에게 불리(야당이 막지 못한 법안) */
+export function Stamp({ status, struck, against }: { status: BillStatus; struck?: boolean; against?: boolean }) {
+  if (status === 'passed' && struck) return <span className="stamp shrink-0" style={{ color: '#f0a35e' }}>헌재 무효</span>;
   const s = STATUS_LABEL[status];
-  return <span className="stamp shrink-0" style={{ color: s.color }}>{s.text}</span>;
+  return <span className="stamp shrink-0" style={{ color: status === 'passed' && against ? '#e0576b' : s.color }}>{s.text}</span>;
 }
 
 /** ⓘ — 누르면 설명을 펼치고 접는다 (터치 영역 44px) */

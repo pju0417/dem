@@ -1,7 +1,7 @@
 /** 시간 모드 화면 조각 — 머리줄 시계, 오늘 일정표, 행동마다 걸리는 시간 */
 import { motion } from 'framer-motion';
 import {
-  canAttend, dayEnd, deadlineOf, duration, hardEnd, hhmm, placeOf, slotsFor, travelTime, wouldMiss,
+  canAttend, dayEnd, deadlineOf, duration, hardEnd, hhmm, homePlace, placeOf, slotsFor, travelTime, wouldMiss,
   type ActionKind, type GameState, type Scenario, type TimeCost,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
@@ -13,15 +13,18 @@ export const timeLeft = (sc: Scenario, s: GameState) => (s.clock ? Math.max(0, d
 /** 머리줄: 지금 시각·장소 */
 export function ClockChip({ sc, s, color }: { sc: Scenario; s: GameState; color: string }) {
   if (!s.clock) return null;
-  const here = placeOf(sc, s, s.clock.place);
-  const late = s.clock.now > dayEnd(sc, s);
+  // 아침 브리핑 동안은 아직 어젯밤 시계 — 오늘 시작 시각(밤샘만큼 늦게)·집무 장소로 보여 준다
+  const morning = s.phase === 'morning' && !!sc.clock;
+  const now = morning ? sc.clock!.start + Math.max(0, s.clock.now - dayEnd(sc, s)) : s.clock.now;
+  const here = placeOf(sc, s, morning ? homePlace(sc, s) : s.clock.place);
+  const late = now > dayEnd(sc, s);
   return (
     <span
       className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-sm font-black sm:px-3"
-      aria-label={`지금 ${hhmm(s.clock.now)}, ${here.name}`}
+      aria-label={`지금 ${hhmm(now)}, ${here.name}`}
       data-testid="clock-chip"
     >
-      <span className="tabular-nums" style={{ color: late ? '#e0576b' : color }}><span className="hidden min-[400px]:inline">⏱ </span>{hhmm(s.clock.now)}</span>
+      <span className="tabular-nums" style={{ color: late ? '#e0576b' : color }}><span className="hidden min-[400px]:inline">⏱ </span>{hhmm(now)}</span>
       <span className="hidden text-xs text-ink-300 md:inline">{here.glyph} {here.name}</span>
     </span>
   );
@@ -47,7 +50,7 @@ export function TimeWarnings({ sc, s, cost, kind }: { sc: Scenario; s: GameState
   const over = endAt > dayEnd(sc, s);
   if (!miss.length && dl === undefined && !over) return null;
   return (
-    <span className="mt-1 flex flex-wrap gap-1 text-[11px] font-bold leading-tight">
+    <span className="mt-1 flex flex-wrap gap-1 text-[12px] font-bold leading-tight">
       {miss.map((f) => <span key={f.id} className="rounded bg-bad/20 px-1.5 py-0.5 text-bad">⚠ {hhmm(f.at)} {f.label} 불참</span>)}
       {dl !== undefined && <span className={`rounded px-1.5 py-0.5 ${endAt > dl ? 'bg-bad/20 text-bad' : 'bg-white/5 text-ink-300'}`}>마감 {hhmm(dl)}</span>}
       {over && endAt <= hardEnd(sc, s) && <span className="rounded bg-bad/15 px-1.5 py-0.5 text-[#f2a7b2]">🌙 밤샘 — 내일 늦게 시작</span>}
@@ -101,7 +104,7 @@ export function DayPlan({ sc, s, color }: { sc: Scenario; s: GameState; color: s
         })}
         <motion.div className="absolute inset-y-0 w-0.5 bg-lamp" animate={{ left: pct(s.clock.now) }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
       </div>
-      <div className="relative mt-0.5 h-4 text-[10px] text-ink-400">
+      <div className="relative mt-0.5 h-4 text-[12px] text-ink-400">
         {ticks.map((h) => <span key={h} className="absolute -translate-x-1/2 tabular-nums" style={{ left: pct(h) }}>{hhmm(h).slice(0, 2)}시</span>)}
       </div>
       {/* 고정 일정 */}
@@ -120,7 +123,7 @@ export function DayPlan({ sc, s, color }: { sc: Scenario; s: GameState; color: s
               <span className="w-11 shrink-0 font-black tabular-nums text-lamp">{hhmm(f.at)}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block font-bold ${miss ? 'text-ink-400 line-through' : 'text-paper'}`}>{f.label}</span>
-                <span className="block text-[11px] text-ink-400">{place.glyph} {place.name} · {duration(f.minutes)}</span>
+                <span className="block text-[12px] text-ink-400">{place.glyph} {place.name} · {duration(f.minutes)}</span>
               </span>
               {done ? <span className="text-xs font-black text-good">✔ 참석</span>
                 : miss ? <span className="text-xs font-black text-bad">✖ 불참</span>
@@ -139,7 +142,7 @@ export function DayPlan({ sc, s, color }: { sc: Scenario; s: GameState; color: s
           );
         })}
       </ul>
-      <p className="mt-2 text-[11px] leading-snug text-ink-400">
+      <p className="mt-2 text-[12px] leading-snug text-ink-400">
         「가기」를 누르면 그 시각까지 기다렸다 참석합니다. 제시각에 그 자리에 없으면 불참입니다. 하루를 마치면 남은 일정은 갈 수 있는 것만 자동으로 참석합니다.
       </p>
     </section>

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
-import { diffRows, metrics, type Change, type Metrics } from '../ui/feedback';
-import { askPersist, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
+import { diffRows, metrics, noteChoice, withNote, type Change, type Metrics } from '../ui/feedback';
+import { askPersist, CHECKPOINTS, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
 
 type Screen = 'title' | 'side' | 'role' | 'game' | 'ending';
 const TUTORIAL_KEY = 'jeongjoksu-tutorial-seen';
@@ -11,8 +11,8 @@ const EFFECTS_KEY = 'jeongjoksu-show-effects';
 /** 방금 한 결정의 결과 — 결정마다 가운데 창으로 보여 준다 */
 export interface DecisionResult {
   id: number;
-  /** 아침 사건 선택 / 행동 / 이슈 대응 */
-  kind: 'event' | 'act' | 'issue';
+  /** 행동 / 이슈 대응 (아침 사건은 창 없이 하루 결산으로) */
+  kind: 'act' | 'issue';
   title: string;
   lines: { text: string; tone?: 'good' | 'bad' | 'neutral'; byTeammate?: boolean; side?: Side }[];
   rows: Change[];
@@ -111,6 +111,15 @@ function save(g: GameState | undefined) {
   else clearSlot('auto');
 }
 
+/** 이 판의 오늘 아침 체크포인트 — 이어하기로 불러온 날도 결산이 「오늘 아침과 비교」를 할 수 있게 */
+function dayStartOf(g: GameState): GameState | undefined {
+  for (const c of CHECKPOINTS) {
+    const cp = readSlot(c)?.game;
+    if (cp && cp.scenarioId === g.scenarioId && cp.mode === g.mode && cp.seed === g.seed && cp.playerSide === g.playerSide && cp.day === g.day && cp.phase !== 'ended') return cp;
+  }
+  return undefined;
+}
+
 export const useGame = create<Store>((set, get) => ({
   screen: 'title',
   scenarioId: 's01-majority',
@@ -150,7 +159,9 @@ export const useGame = create<Store>((set, get) => ({
     const { game } = get();
     if (!game) return;
     const sc = scenarioOf(game);
-    const next = reduce(sc, game, cmd);
+    // 나의 선택 기록 — 결산·결말에서 「내 선택이 무엇을 가져왔나」로 보여 준다
+    const raw = reduce(sc, game, cmd);
+    const next = sc.night ? raw : withNote(raw, noteChoice(sc, game, raw, cmd));
     save(next);
     const patch: Partial<Store> = { game: next, screen: next.phase === 'ended' ? 'ending' : 'game' };
     if (next.phase === 'ended') patch.result = undefined;
@@ -173,11 +184,11 @@ export const useGame = create<Store>((set, get) => ({
         rows: diffRows(metrics(sc, game), metrics(sc, next)),
       };
     }
-    if (cmd.type === 'act' || cmd.type === 'respondIssue' || cmd.type === 'chooseEvent') {
+    // 아침 사건은 결과 창을 띄우지 않는다 — 바로 다음 보고로 이어지고, 무엇이 바뀌었는지는 하루 결산의 「오늘 나의 선택」에
+    if (cmd.type === 'act' || cmd.type === 'respondIssue') {
       const title =
         cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.label.replace('⚠ ', '') ?? '행동'
-          : cmd.type === 'respondIssue' ? sc.issues?.find((i) => i.id === cmd.issueId)?.responses[game.playerSide][cmd.index]?.label ?? '이슈 대응'
-          : (sc.events.find((e) => e.id === game.currentEventId)?.choices[game.playerSide] ?? [])[cmd.index]?.label ?? '선택';
+          : sc.issues?.find((i) => i.id === cmd.issueId)?.responses[game.playerSide][cmd.index]?.label ?? '이슈 대응';
       const lines: DecisionResult['lines'] = next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side }));
       const kind = cmd.type === 'act' ? sc.actions.find((a) => a.id === cmd.actionId)?.kind : undefined;
       const later =
@@ -185,7 +196,7 @@ export const useGame = create<Store>((set, get) => ({
           : kind === 'schedule' || kind === 'filibuster' ? '표결 결과는 오늘 저녁 본회의에서 나옵니다.'
           : undefined;
       const rows = diffRows(metrics(sc, game), metrics(sc, next));
-      patch.result = { id: ++resultSeq, kind: cmd.type === 'act' ? 'act' : cmd.type === 'respondIssue' ? 'issue' : 'event', title, lines, rows, later };
+      patch.result = { id: ++resultSeq, kind: cmd.type === 'act' ? 'act' : 'issue', title, lines, rows, later };
     }
     set(patch);
   },
@@ -224,7 +235,7 @@ export const useGame = create<Store>((set, get) => ({
     save(g);
     set({
       game: g, scenarioId: g.scenarioId, mode: g.mode ?? 'standard', screen: 'game', savesOpen: false,
-      dayBaseline: sc.night ? undefined : metrics(sc, g),
+      dayBaseline: sc.night ? undefined : metrics(sc, dayStartOf(g) ?? g),
       result: undefined, talkResult: undefined, talkOpen: undefined, memberOpen: undefined, billInfo: undefined, tutorialOpen: false, chapterCard: undefined,
     });
   },

@@ -1,13 +1,14 @@
 /** 탄핵 정국 — 소추 사유·발의·표결·헌재 변론, 그리고 장 중간 총선 결과 */
 import { useState } from 'react';
 import {
-  canArgue, canCall, canCaseProbe, casePlayerDoes, draftedGrounds, playerParty, playerRole, canDelay, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
+  canArgue, canCall, canCaseProbe, casePlayerDoes, draftedGrounds, playerParty, playerRole, canDelay, delayOdds, canDraft, canFile, caseForecast, caseOn, caseStrength, caseTruth, defenderOf, lastVoteNight, prosecutorOf, seatTotal, STAGE_WORD, voteWindow,
   type GameState, type PartyRole, type Scenario,
 } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { ConfirmModal } from './common';
 import { CostTag } from './Clock';
 import { ALLY_LINE } from '../feedback';
+import { josa } from '../../engine/josa';
 
 type Ask = { title: string; body: string; label: string; run: () => void };
 
@@ -28,6 +29,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const f = caseForecast(sc, s);
   const total = seatTotal(sc, s);
   const showVote = st.stage === 'draft' || st.stage === 'filed';
+  const swing = sc.election?.caseSwing;
+  const wind = swing?.passed ? ` 가결하면 총선에 「탄핵 역풍」이 붙습니다 — 줄일 수는 있어도 없앨 수는 없습니다${swing.relief?.some((r) => r.by > 0) ? `(줄이는 것: ${swing.relief.filter((r) => r.by > 0).map((r) => r.label).join(' · ')})` : ''}.` : '';
   const lastNight = lastVoteNight(sc, s);
   const nightsLeft = lastNight !== undefined ? lastNight - s.day : undefined;
   const does = (op: Parameters<typeof casePlayerDoes>[2]) => casePlayerDoes(sc, s, op);
@@ -48,17 +51,17 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
 
   const guide =
     playerParty(sc, s) === 'ally' && (st.stage === 'draft' || st.stage === 'filed')
-      ? `${s.parties[P].name}은 ${s.parties.ally.name} 없이 의결선 ${cfg.passSeats}에 닿지 못합니다. 소추 쪽이 확인한 사유가 사실인지, 헌재가 판단할 사유인지 보고 당론을 정하세요. 당론은 표결 전까지 바꿀 수 있지만, 바꿀 때마다 대가가 따릅니다.`
+      ? `${josa(s.parties[P].name, '은')} ${s.parties.ally.name} 없이 의결선 ${cfg.passSeats}에 닿지 못합니다. 소추 쪽이 확인한 사유가 사실인지, 헌재가 판단할 사유인지 보고 당론을 정하세요. 당론은 표결 전까지 바꿀 수 있지만, 바꿀 때마다 대가가 따릅니다.`
       : st.stage === 'draft'
       ? prosecutor
-        ? `소추 사유를 고르고 ${cfg.fileFrom}~${cfg.fileTo}일째에 발의하세요(재적 과반 ${cfg.proposeSeats}명 서명). 사유를 넣을수록 명분이 쌓여 표가 모이지만, 헌재가 판단하지 않는 사유는 「무리한 소추」로 정당성을 깎습니다. 사실 여부는 「사실 확인」으로 미리 알 수 있습니다.`
-        : `${s.parties[P].name}이 소추 사유를 고르는 중입니다(${cfg.fileTo}일째까지 발의). 우리는 사유가 사실인지 압니다. 발의 전에 바른길당 관계를 되살리고, 상대 의원을 흔들어 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
+        ? `소추 사유를 고르고 ${cfg.fileFrom}~${cfg.fileTo}일째에 발의하세요(재적 과반 ${cfg.proposeSeats}명 서명). 사유를 넣을수록 명분이 쌓여 표가 모이지만, 헌재가 판단하지 않는 사유는 「무리한 소추」로 정당성을 깎습니다. 사실 여부는 「사실 확인」으로 미리 알 수 있습니다.${wind}`
+        : `${josa(s.parties[P].name, '이')} 소추 사유를 고르는 중입니다(${cfg.fileTo}일째까지 발의). 우리는 사유가 사실인지 압니다. 발의 전에 바른길당 관계를 되살리고, 상대 의원을 흔들어 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
       : st.stage === 'filed'
         ? prosecutor
           ? `발의됐습니다. ${st.filedDay! + 1}일째부터 ${lastNight}일째 밤까지 표결해야 하고, 넘기면 폐기입니다. 「오늘 밤 표결 요구」를 누르면 그날 밤 표결합니다 — 상대가 의사진행발언으로 하룻밤 늦출 수 있으니 마지막 밤까지 미루지 마세요.`
-          : `발의됐습니다. ${lastNight}일째 밤까지 표결이 없으면 폐기됩니다. 「합법 지연」은 상대가 표결을 부른 밤에 ${Math.round(cfg.delayChance * 100)}% 확률로 하룻밤을 법니다. 그사이 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
+          : `발의됐습니다. ${lastNight}일째 밤까지 표결이 없으면 폐기됩니다. 「합법 지연」은 상대가 표결을 부른 밤에 ${Math.round(delayOdds(sc, s) * 100)}% 확률로 하룻밤을 법니다${cfg.delayChances || cfg.delayLastNight !== undefined ? ' — 통할수록 의장이 참지 않고, 마지막 밤에는 경호권으로 표결을 강행합니다' : ''}. 그사이 예상 찬성을 ${cfg.passSeats} 아래로 끌어내리세요.`
         : st.stage === 'passed' && !st.court
-          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${!does('argue') ? `변론은 ${mate}가 맡습니다. 당신은 총선까지 당과 민심을 챙기세요.` : prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
+          ? `가결 — ${cfg.office} 직무 정지. 헌재가 ${cfg.court.day}일째 밤 선고합니다. 재판관은 사유가 사실인지와 중대성만 봅니다(지지율·집회·총선은 보지 않음). ${!does('argue') ? `변론은 ${josa(mate, '가')} 맡습니다. 당신은 총선까지 당과 민심을 챙기세요.` : prosecutor ? '사실인 사유에 증거를 내세요. 사실이 아닌 사유에 증거를 밀면 역풍입니다.' : '사실인 사유는 해명으로 인정 가능성을 줄이고, 사실이 아닌 사유는 반박 자료로 정리하세요.'}`
           : st.stage === 'passed'
             ? '헌재 결정이 나왔습니다.'
             : st.stage === 'failed' ? '소추안이 부결됐습니다.' : st.stage === 'lapsed' ? '표결 기한을 넘겨 소추안이 폐기됐습니다.' : '소추안은 발의되지 않았습니다.';
@@ -70,8 +73,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
       : `당론: ${st.allyLine ? ALLY_LINE[st.allyLine] : '정하지 않음'}. 이제 결과를 감당하며 총선까지 당을 지키세요.`
     : floorDelegated
     ? prosecutor
-      ? `사유 고르기·발의·표결 요구는 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
-      : `표결 지연 같은 국회 일은 ${mate}가 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
+      ? `사유 고르기·발의·표결 요구는 ${josa(mate, '가')} 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 당의 방향(당론·출구)을 정해 표를 움직이세요.`
+      : `표결 지연 같은 국회 일은 ${josa(mate, '가')} 합니다. 당신은 ${playerRole(sc, s)?.home?.label ?? '집무실'}에서 사과할지 맞설지 정해 표를 움직이세요.`
     : undefined;
 
   return (
@@ -81,19 +84,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
           <h3 className="text-[12px] font-black tracking-[0.14em] text-lamp-dim">⚖ {cfg.office} 탄핵소추안</h3>
           <span className="text-xs font-black text-paper" data-testid="case-stage">{STAGE_WORD[st.stage]}{st.court && ` → ${st.court === 'upheld' ? '인용(파면)' : '기각'}`}</span>
         </div>
-        <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-bold">
-          {[
-            { k: '발의', d: st.filedDay ? `${st.filedDay}일째` : `~${cfg.fileTo}일째`, on: st.stage === 'draft' },
-            { k: '표결', d: st.voteDay ? `${st.voteDay}일째` : st.filedDay ? `~${lastNight}일째` : '보고+3일', on: st.stage === 'filed' },
-            { k: '총선', d: `${sc.election?.day ?? '-'}일째`, on: !!sc.election && s.day <= sc.election.day && !['draft', 'filed'].includes(st.stage) },
-            { k: '헌재', d: `${cfg.court.day}일째`, on: st.stage === 'passed' && !st.court },
-          ].map((x) => (
-            <li key={x.k} className={`rounded-lg px-1 py-1.5 ${x.on ? 'bg-lamp/15 text-lamp' : 'bg-white/[0.03] text-ink-400'}`}>
-              <div className="font-black">{x.k}</div>
-              <div>{x.d}</div>
-            </li>
-          ))}
-        </ol>
+        <CaseSteps sc={sc} s={s} />
         {!delegatedNote && <p className="mt-2 text-xs leading-relaxed text-ink-300">{guide}</p>}
         {delegatedNote && <p className="mt-1.5 rounded-lg border border-lamp/25 bg-lamp/[0.06] px-2 py-1.5 text-xs font-bold leading-relaxed text-paper" data-testid="case-delegated">🤝 {delegatedNote}</p>}
 
@@ -117,6 +108,7 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             {(handsOn || showDetail) && <div className="text-[11px] leading-relaxed text-ink-300">
               {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally}{st.allyLine && <b className="text-paper" data-testid="case-ally-line">{` (당론: ${ALLY_LINE[st.allyLine]})`}</b>} · 무소속·기타 약 {f.parts.independent}
               {f.parts.push !== 0 && ` · 설득 ${f.parts.push > 0 ? '+' : ''}${f.parts.push}`}
+              {cfg.vote.pushCap !== undefined && (st.push.yes >= cfg.vote.pushCap || st.push.no >= cfg.vote.pushCap) && <b className="text-lamp">{` (설득은 한쪽에 ${cfg.vote.pushCap}표까지 — 더 움직이지 않음)`}</b>}
               {f.parts.members !== 0 && ` · 의원 명부 ${f.parts.members > 0 ? '+' : ''}${f.parts.members}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
             </div>}
             {st.stage === 'filed' && nightsLeft !== undefined && (
@@ -232,8 +224,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             );
           })}
         </ul>}
-        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {s.parties[P].name}이 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
-        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{s.parties[D].name}은 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
+        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {josa(s.parties[P].name, '이')} 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
+        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{josa(s.parties[D].name, '은')} 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
       </div>
 
       <ElectionBox sc={sc} s={s} />
@@ -257,6 +249,30 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
 const ROLES: PartyRole[] = ['ruling', 'opposition', 'ally', 'independent'];
 
 /** 장 중간 총선 결과 — 개표 전에는 날짜만 */
+/** 탄핵 일정 네 칸 — 발의·표결·총선·헌재 (지금 단계는 밝게). 서류철과 하루 결산이 같이 쓴다 */
+export function CaseSteps({ sc, s }: { sc: Scenario; s: GameState }) {
+  const cfg = sc.impeachCase;
+  const st = s.impeachCase;
+  if (!cfg || !st) return null;
+  const lastNight = lastVoteNight(sc, s);
+  const steps = [
+    { k: '발의', d: st.filedDay ? `${st.filedDay}일째` : `~${cfg.fileTo}일째`, on: st.stage === 'draft' },
+    { k: '표결', d: st.voteDay ? `${st.voteDay}일째` : st.filedDay ? `~${lastNight}일째` : '보고+3일', on: st.stage === 'filed' },
+    { k: '총선', d: `${sc.election?.day ?? '-'}일째`, on: !!sc.election && s.day <= sc.election.day && !['draft', 'filed'].includes(st.stage) },
+    { k: '헌재', d: `${cfg.court.day}일째`, on: st.stage === 'passed' && !st.court },
+  ];
+  return (
+    <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-bold" data-testid="case-steps">
+      {steps.map((x) => (
+        <li key={x.k} className={`rounded-lg px-1 py-1.5 ${x.on ? 'bg-lamp/15 text-lamp' : 'bg-white/[0.03] text-ink-400'}`}>
+          <div className="font-black">{x.k}</div>
+          <div>{x.d}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function ElectionBox({ sc, s }: { sc: Scenario; s: GameState }) {
   if (!sc.election) return null;
   const e = s.election;

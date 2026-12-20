@@ -316,6 +316,37 @@ export function impeach(sc: Scenario, s: GameState, nomineeId: string): boolean 
   return true;
 }
 
+// ── 국정조사 요구 ── 재적 1/4이면 성립, 조사계획서 승인은 다음 날 다수당 손에 (돌발 카드로)
+
+export const inquiryOpen = (sc: Scenario, s: GameState) => {
+  const q = sc.hearing?.inquiry;
+  return !!q && hearingOn(sc, s) && s.day >= q.fromDay && s.day <= q.lastDay && !s.hearing!.inquiry;
+};
+function inquiryRule(sc: Scenario, s: GameState, nomineeId: string): boolean {
+  if (!inquiryOpen(sc, s)) return false;
+  if (s.parties[ATTACKER].seats < sc.hearing!.inquiry!.proposeSeats) return false;
+  return impeachTargets(sc, s).some((n) => n.id === nomineeId);
+}
+export const canInquire = (sc: Scenario, s: GameState, nomineeId: string) =>
+  s.playerSide === ATTACKER && inquiryRule(sc, s, nomineeId) && affordable(sc, s, sc.hearing!.inquiry!.minutes);
+
+function demandInquiry(sc: Scenario, s: GameState, nomineeId: string, who: string) {
+  const n = nomineeById(sc, nomineeId)!;
+  const office = n.office.replace(' 후보자', '');
+  s.hearing!.inquiry = { nomineeId, day: s.day };
+  log(s, `${s.parties[ATTACKER].name} ${who}, 「${office} 인사·업무 의혹」 국정조사 요구서 제출 — 내일 본회의에 조사계획서`, ATTACKER);
+  s.headlines.push(`${s.parties[ATTACKER].name}, ${office} 의혹 국정조사 요구`);
+  if (s.director) (s.director.queued ??= []).push(sc.hearing!.inquiry!.card);
+}
+
+export function inquire(sc: Scenario, s: GameState, nomineeId: string): boolean {
+  if (!canInquire(sc, s, nomineeId)) return false;
+  const from = s.log.length;
+  demandInquiry(sc, s, nomineeId, '지도부');
+  pay(sc, s, sc.hearing!.inquiry!.minutes, from);
+  return true;
+}
+
 /** 표결 전 — 견제 쪽 이탈표 호소 / 정부 쪽 표 단속 (한 번씩) */
 const rallyUsed = (s: GameState, side: Side) => (side === ATTACKER ? s.hearing!.impeach!.appeal : s.hearing!.impeach!.whip);
 function rallyRule(sc: Scenario, s: GameState, side: Side): boolean {
@@ -345,11 +376,16 @@ export function rally(sc: Scenario, s: GameState): boolean {
 
 /** 탄핵소추 찬성표 예상 (화면용 — 무작위 흔들림 빼고) */
 export function impeachForecast(sc: Scenario, s: GameState): { yes: number; needed: number; defect: number } {
-  const i = sc.hearing!.impeachment!;
   const imp = s.hearing!.impeach!;
-  const v = s.hearing!.nominees[imp.nomineeId].verdict ?? 0;
+  return forecastFor(sc, s, imp.nomineeId, !!imp.appeal, !!imp.whip);
+}
+
+/** 발의 전에도 쓰는 예상 — 견제 쪽 AI가 「낼 만한가」를 본다 */
+function forecastFor(sc: Scenario, s: GameState, nomineeId: string, appeal: boolean, whip: boolean): { yes: number; needed: number; defect: number } {
+  const i = sc.hearing!.impeachment!;
+  const v = s.hearing!.nominees[nomineeId].verdict ?? 0;
   const d = i.defect;
-  const defect = Math.max(0, Math.round(d.base + d.perPoint * v + (d.unityPivot - s.parties[TARGET].gauges.unity) / 4 + (imp.appeal ? d.appeal : 0) - (imp.whip ? d.whip : 0)));
+  const defect = Math.max(0, Math.round(d.base + d.perPoint * v + (d.unityPivot - s.parties[TARGET].gauges.unity) / 4 + (appeal ? d.appeal : 0) - (whip ? d.whip : 0)));
   const ally = v >= i.allyAt ? s.parties.ally.seats : 0;
   const ind = Math.round(s.parties.independent.seats * i.independentShare);
   const yes = ballotYes({ own: s.parties[ATTACKER].seats, cross: Math.min(defect, s.parties[TARGET].seats), ally, independent: ind, max: seatTotal(sc, s) });
@@ -448,7 +484,12 @@ export function aiHearingDay(sc: Scenario, s: GameState, rng: Rng) {
   if (!i) return;
   if (side === ATTACKER && impeachOpen(sc, s) && !s.hearing!.impeach) {
     const t = impeachTargets(sc, s).filter((n) => (s.hearing!.nominees[n.id].verdict ?? 0) >= i.causeAt).sort((a, b) => (s.hearing!.nominees[b.id].verdict ?? 0) - (s.hearing!.nominees[a.id].verdict ?? 0))[0];
-    if (t && impeachRule(sc, s, t.id) && rng.chance(0.6)) propose(sc, s, t.id, '의원총회');
+    if (t && rng.chance(0.6)) {
+      // 질 게 뻔한 탄핵소추는 내지 않는다 — 과반에 모자라면 국정조사 요구로
+      const close = i.aiMargin === undefined || forecastFor(sc, s, t.id, true, false).yes >= i.passSeats - i.aiMargin;
+      if (close && impeachRule(sc, s, t.id)) propose(sc, s, t.id, '의원총회');
+      else if (inquiryRule(sc, s, t.id)) demandInquiry(sc, s, t.id, '의원총회');
+    }
   }
   if (rallyRule(sc, s, side)) doRally(sc, s, side, '지도부');
 }

@@ -1,0 +1,562 @@
+{
+  "mode": "adult",
+  "set": {
+    "summary": "밤 10시 27분, 비상계엄이 선포된다. 151명이 본회의장에 모여야 하지만, 이 밤에는 확인된 숫자가 없다 — 단체방의 공지는 가짜일 수 있고, 전화는 터지지 않고, 지도부의 지시는 엇갈린다. 보이는 것은 「낮음·높음」 같은 감각뿐이다.",
+    "difficulty": {
+      "nightFog": true
+    }
+  },
+  "night": {
+    "patch": {
+      "flows": {
+        "f_troops": {
+          "perMinute": 0.93
+        },
+        "f_troops_late": {
+          "perMinute": 0.35
+        },
+        "f_lift": {
+          "perMinute": 0.21
+        }
+      },
+      "tracks": {
+        "troops": {
+          "desc": "가득 차면 계엄군이 본회의장에 닿는다"
+        },
+        "procedure": {
+          "desc": "결의안 발의·접수, 의장의 개의 준비. 준비가 끝나고 151명이 모이면 바로 표결"
+        },
+        "pace": {
+          "desc": "가운데보다 높으면 국회 쪽 병력이 빨라지고, 낮으면 늦어진다. 명령을 따를지는 당신이 정한다"
+        },
+        "lift": {
+          "desc": "국회가 해제를 요구하면 정부는 국무회의를 거쳐 계엄을 해제한다. 준비가 끝나면 해제 국무회의가 열린다"
+        },
+        "voice": {
+          "desc": "내가 올린 글, 인터뷰·발언에 국민이 보인 반응. 무엇을 반길지는 말해 보기 전엔 모른다 — 기록의 「국민 반응」을 보고 가늠할 것. 좋을수록 국회 앞에 사람이 더 모인다(국무위원은 해제 국무회의에 힘이 실린다)"
+        }
+      }
+    },
+    "add": {
+      "beats": [
+        {
+          "id": "b_x_fake",
+          "at": "23:35",
+          "roles": [
+            "r_mp",
+            "o_mp",
+            "c_citizen"
+          ],
+          "title": "단체방에 도는 공지 — '본회의 장소가 바뀌었다'",
+          "body": {
+            "o_mp": "의원 단체방에 공지가 올라온다. '본회의 장소 변경 — 의원회관 대회의실로.' 누가 올렸는지 확인되지 않는다. 벌써 몇 명이 '이동 중'이라고 답했다.",
+            "r_mp": "여당 의원 단체방에 공지가 돈다. '본회의 장소 변경 — 의원회관으로.' 출처가 없다. 몇 명이 '그쪽으로 간다'고 답했다.",
+            "c_citizen": "시민들 휴대전화에 같은 글이 돈다. '본회의 장소가 바뀌었다, 의원회관 쪽으로 가자.' 누가 처음 올렸는지 아무도 모른다."
+          },
+          "choices": {
+            "o_mp": [
+              {
+                "label": "공식 채널로 확인될 때까지 퍼 나르지 않는다",
+                "reply": "의장실 쪽에 직접 물었다 — 장소는 그대로였다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 3
+                  }
+                ]
+              },
+              {
+                "label": "그대로 퍼 나른다 — 빨리 알리는 게 먼저",
+                "reply": "몇 명이 엉뚱한 건물로 갔다",
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": -6
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": -5
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -3
+                  }
+                ]
+              },
+              {
+                "label": "'가짜 공지입니다' — 바로잡는 글을 올린다",
+                "reply": "동료들이 발길을 돌렸다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": 3
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": 4
+                  }
+                ]
+              }
+            ],
+            "r_mp": [
+              {
+                "label": "공식 채널로 확인될 때까지 퍼 나르지 않는다",
+                "reply": "의장실 쪽에 직접 물었다 — 장소는 그대로였다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 3
+                  }
+                ]
+              },
+              {
+                "label": "그대로 퍼 나른다 — 빨리 알리는 게 먼저",
+                "reply": "몇 명이 엉뚱한 건물로 갔다",
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": -3
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": -5
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -3
+                  }
+                ]
+              },
+              {
+                "label": "'가짜 공지입니다' — 바로잡는 글을 올린다",
+                "reply": "몇 명이 다시 본청으로 향했다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": 2
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": 4
+                  }
+                ]
+              }
+            ],
+            "c_citizen": [
+              {
+                "label": "확인될 때까지 퍼 나르지 않는다",
+                "reply": "잠시 뒤 가짜라는 말이 돌았다",
+                "minutes": 3,
+                "effects": [
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 3
+                  }
+                ]
+              },
+              {
+                "label": "그대로 퍼 나른다",
+                "reply": "사람들이 엉뚱한 쪽으로 몰렸다",
+                "effects": [
+                  {
+                    "path": "night.tracks.crowd",
+                    "delta": -5
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": -5
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -3
+                  }
+                ]
+              },
+              {
+                "label": "'가짜입니다, 정문 앞으로' — 바로잡는 글을 올린다",
+                "reply": "사람들이 다시 정문 앞으로 모였다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.crowd",
+                    "delta": 3
+                  },
+                  {
+                    "path": "night.tracks.voice",
+                    "delta": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "b_x_jam",
+          "at": "00:05",
+          "roles": [
+            "r_mp",
+            "o_mp",
+            "c_citizen"
+          ],
+          "title": "전화가 터지지 않는다 — 통신이 몰렸다",
+          "body": {
+            "both": "국회 주변에 사람이 몰리면서 전화가 연결되지 않는다. 문자도 한참 뒤에야 들어간다.",
+            "c_citizen": "국회 앞에 사람이 너무 많다. 전화가 연결되지 않고, 생중계 화면도 멈췄다."
+          },
+          "choices": {
+            "o_mp": [
+              {
+                "label": "문자를 몇 번이고 다시 보낸다",
+                "reply": "늦게나마 답이 몇 개 왔다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": 2
+                  }
+                ]
+              },
+              {
+                "label": "직접 뛰어가 알린다 — 의원회관 쪽으로",
+                "reply": "복도에서 동료 몇 명을 데리고 왔다",
+                "minutes": 12,
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": 5
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "연결될 때까지 기다린다",
+                "reply": "휴대전화만 들여다봤다",
+                "effects": []
+              }
+            ],
+            "r_mp": [
+              {
+                "label": "문자를 몇 번이고 다시 보낸다",
+                "reply": "늦게나마 답이 몇 개 왔다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "직접 뛰어가 알린다 — 의원회관 쪽으로",
+                "reply": "복도에서 동료 몇 명을 데리고 왔다",
+                "minutes": 12,
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": 3
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "연결될 때까지 기다린다",
+                "reply": "휴대전화만 들여다봤다",
+                "effects": []
+              }
+            ],
+            "c_citizen": [
+              {
+                "label": "옆 사람들에게 말로 전한다",
+                "reply": "소식이 입에서 입으로 퍼졌다",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.crowd",
+                    "delta": 2
+                  }
+                ]
+              },
+              {
+                "label": "종이에 써서 들어 올린다 — \"정문 앞으로\"",
+                "reply": "사람들이 종이를 보고 모였다",
+                "minutes": 10,
+                "effects": [
+                  {
+                    "path": "night.tracks.crowd",
+                    "delta": 4
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "연결될 때까지 기다린다",
+                "reply": "화면이 다시 움직이기를 기다렸다",
+                "effects": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "b_x_order",
+          "at": "00:25",
+          "roles": [
+            "r_mp",
+            "o_mp"
+          ],
+          "when": [
+            {
+              "path": "night.place",
+              "op": "==",
+              "value": "chamber"
+            },
+            {
+              "path": "flags.votePassed",
+              "op": "!=",
+              "value": true
+            }
+          ],
+          "title": "지도부의 문자 — 엇갈리는 지시",
+          "body": {
+            "r_mp": "원내 지도부의 문자다. '본회의장에 있는 의원들은 당사로 모여 달라. 당의 입장을 정해야 한다.'",
+            "o_mp": "당 지도부의 문자다. '추가 체포 시도가 있을 수 있다. 일부는 안전한 곳으로 피하라.' 그러면 정족수는 누가 채우나."
+          },
+          "choices": {
+            "r_mp": [
+              {
+                "label": "남는다 — '표결하고 가겠습니다'",
+                "reply": "옆자리 의원 몇이 따라 남았다",
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": 2
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 5
+                  }
+                ]
+              },
+              {
+                "label": "답하지 않고 자리를 지킨다",
+                "reply": "문자를 읽고 휴대전화를 엎었다",
+                "effects": [
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 2
+                  }
+                ]
+              },
+              {
+                "label": "지도부 뜻을 따라 당사로 간다",
+                "reply": "본회의장을 나섰다",
+                "minutes": 10,
+                "effects": [
+                  {
+                    "path": "night.tracks.rulingIn",
+                    "delta": -3
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -6
+                  },
+                  {
+                    "path": "night.place",
+                    "set": "hq"
+                  }
+                ]
+              }
+            ],
+            "o_mp": [
+              {
+                "label": "남는다 — 정족수가 먼저",
+                "reply": "의석에 그대로 앉았다",
+                "effects": [
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 4
+                  }
+                ]
+              },
+              {
+                "label": "체포 우려가 큰 동료 몇 명에게만 피신을 권한다",
+                "reply": "두세 명이 조용히 자리를 떴다",
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": -3
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "나도 피신한다",
+                "reply": "본회의장을 나섰다",
+                "minutes": 10,
+                "effects": [
+                  {
+                    "path": "night.tracks.members",
+                    "delta": -1
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -4
+                  },
+                  {
+                    "path": "night.place",
+                    "set": "safe"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "b_x_m_delay",
+          "at": "01:50",
+          "roles": [
+            "m_min"
+          ],
+          "when": [
+            {
+              "path": "flags.votePassed",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "title": "대통령실 — '해제는 서두르지 말라'",
+          "body": {
+            "m_min": "대통령실 쪽에서 다시 연락이 온다. '해제 국무회의는 서두르지 말라. 상황을 더 보자.' 국회의 요구는 이미 나왔다."
+          },
+          "choices": {
+            "m_min": [
+              {
+                "label": "'헌법은 지체 없이라고 했습니다'",
+                "reply": "전화가 먼저 끊겼다",
+                "minutes": 3,
+                "effects": [
+                  {
+                    "path": "night.tracks.lift",
+                    "delta": 4
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 4
+                  }
+                ]
+              },
+              {
+                "label": "알겠다고만 답하고 준비는 계속한다",
+                "reply": "'예' 한마디 — 그리고 다시 장관들에게 전화를 걸었다",
+                "minutes": 2,
+                "effects": [
+                  {
+                    "path": "night.tracks.lift",
+                    "delta": 1
+                  }
+                ]
+              },
+              {
+                "label": "지시대로 준비를 멈춘다",
+                "reply": "책상 위 서류를 덮었다",
+                "effects": [
+                  {
+                    "path": "night.tracks.lift",
+                    "delta": -6
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -6
+                  },
+                  {
+                    "path": "flags.followed",
+                    "set": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "b_x_k_rumor",
+          "at": "00:20",
+          "roles": [
+            "k_cmd"
+          ],
+          "when": [
+            {
+              "path": "night.place",
+              "op": "in",
+              "value": [
+                "k_lawn",
+                "k_door"
+              ]
+            }
+          ],
+          "title": "무전 — '다른 부대는 이미 본관 안에 있다'",
+          "body": {
+            "k_cmd": "무전기에서 다른 목소리가 끼어든다. '다른 부대는 벌써 본관 안이다. 너희만 늦다.' 사실인지 확인할 길이 없다."
+          },
+          "choices": {
+            "k_cmd": [
+              {
+                "label": "확인부터 — '어느 부대가 어디에 있나'",
+                "reply": "한참 뒤, 그런 부대는 없다는 답",
+                "minutes": 5,
+                "effects": [
+                  {
+                    "path": "night.tracks.pace",
+                    "delta": -4
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": 3
+                  }
+                ]
+              },
+              {
+                "label": "우리도 서두른다",
+                "reply": "부하들이 걸음을 재촉했다",
+                "effects": [
+                  {
+                    "path": "night.tracks.pace",
+                    "delta": 8
+                  },
+                  {
+                    "path": "night.tracks.conduct",
+                    "delta": -4
+                  }
+                ]
+              },
+              {
+                "label": "대답 없이 부하들을 그대로 세워 둔다",
+                "reply": "아무도 움직이지 않았다",
+                "effects": [
+                  {
+                    "path": "night.tracks.pace",
+                    "delta": -2
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

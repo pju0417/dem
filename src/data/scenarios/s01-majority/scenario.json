@@ -4,7 +4,10 @@
   "era": "2026 · 22대 국회",
   "summary": "범여권이 재적 5분의 3을 간신히 넘긴 국회. 여당은 임시회 4일 안에 사법·국회 제도 개편과 민생 법안을 처리하려 하고, 야당은 이를 '입법 독재'로 규정하며 필리버스터로 맞선다.",
   "motif": "22대 국회 2026년 2월 임시회 '7박8일' 필리버스터 정국",
-  "bgm": "s01-majority/bgm",
+  "newspaper": {
+    "session": "임시회",
+    "opening": "임시회 개회 — 여야, 회기 첫날부터 정면 충돌 예고"
+  },
   "totalSeats": 300,
   "days": 4,
   "apPerDay": 3,
@@ -54,11 +57,13 @@
   "world": {
     "allyRelation": 55,
     "legitimacy": {
-      "ruling": 60,
+      "ruling": 46,
       "opposition": 60
     },
     "filibusterTokens": 4
   },
+  "oppositionPar": 0.7,
+  "struckCredit": 0.3,
   "sideIntro": {
     "ruling": {
       "goal": "회기 4일 안에 공약 법안을 최대한 처리하되, '독주' 프레임에 갇히지 않기",

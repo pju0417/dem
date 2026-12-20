@@ -7,6 +7,7 @@ import { Art } from '../art/Art';
 import { roleColor } from '../identity';
 import { venueInfo } from '../components/ActionPanel';
 import { ApGem, Button, Panel, SIDE_LABEL } from '../components/common';
+import { josa } from '../../engine/josa';
 
 /** 인물 선택 — 같은 진영 안에서 누구의 자리에 앉을지 */
 export function RoleSelect() {
@@ -74,7 +75,7 @@ export function RoleSelect() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/95 p-3">
         <div className="mx-auto max-w-5xl">
           <Button className="w-full text-base" shine color={color} disabled={!role} data-testid="start-role" onClick={() => role && start(side, role.id, name)}>
-            {role ? (night ? `${role.title}${name.trim() ? ` ${name.trim()}` : ''}의 밤 시작 ▶` : `${role.title}${name.trim() ? ` ${name.trim()}` : ''}(으)로 회기 시작 ▶`) : '인물을 고르세요'}
+            {role ? (night ? `${role.title}${name.trim() ? ` ${name.trim()}` : ''}의 밤 시작 ▶` : `${josa(`${role.title}${name.trim() ? ` ${name.trim()}` : ''}`, '로')} 회기 시작 ▶`) : '인물을 고르세요'}
           </Button>
         </div>
       </div>

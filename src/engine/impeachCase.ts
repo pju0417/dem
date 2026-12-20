@@ -70,12 +70,13 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
   const strength = caseStrength(sc, s);
   const pressure = !!st.crossed?.[P];
   const p = s.parties[P];
-  const defect = pressure ? 0 : Math.max(0, Math.round(v.base + (v.unityPivot - p.gauges.unity) / 4 - strength * v.pullK));
+  const hold = pressure ? undefined : v.holdouts;
+  const defect = pressure ? 0 : Math.max(Math.round(p.seats * (hold?.own ?? 0)), Math.round(v.base + (v.unityPivot - p.gauges.unity) / 4 - strength * v.pullK));
   // 협력정당 관계는 여당과의 관계 — 소추 측이 야당이면 관계가 낮을수록 찬성
   const rel = s.world.allyRelation;
   const lean = P === 'opposition' ? (50 - rel) / 100 : (rel - 50) / 100;
   const line = st.allyLine && st.allyLine !== 'free' ? (cfg.allyLineShare ?? { yes: 0.9, no: 0.1 })[st.allyLine] : undefined;
-  const allyShare = clamp(((line ?? v.allyBase + lean + strength * v.allyPull) + (pressure ? 0.15 : 0)) * 100) / 100;
+  const allyShare = Math.min(1 - (hold?.ally ?? 0), clamp(((line ?? v.allyBase + lean + strength * v.allyPull) + (pressure ? 0.15 : 0)) * 100) / 100);
   const ally = Math.round(s.parties.ally.seats * allyShare);
   const n = s.parties.independent.seats;
   let independent = Math.round(n * v.independentShare);
@@ -83,7 +84,8 @@ export function caseForecast(sc: Scenario, s: GameState, rng?: Rng): CaseForecas
     independent = 0;
     for (let i = 0; i < n; i++) if (rng.chance(v.independentShare)) independent++;
   }
-  const push = st.push.yes - st.push.no;
+  const cap = v.pushCap ?? Infinity;
+  const push = Math.min(st.push.yes, cap) - Math.min(st.push.no, cap);
   const members = caseMemberSwing(sc, s);
   const noise = rng && v.noise ? Math.round((rng.next() * 2 - 1) * v.noise) : 0;
   const max = p.seats + s.parties.ally.seats + n;
@@ -188,6 +190,16 @@ export function call(sc: Scenario, s: GameState): boolean {
   s.impeachCase!.callTonight = true;
   log(s, `${s.parties[s.playerSide].name}, 오늘 밤 본회의 표결 요구`, s.playerSide);
   return true;
+}
+
+/** 오늘 밤 합법 지연이 통할 확률 — 성공할수록 줄고, 기한 마지막 밤에는 의장이 경호권으로 강행한다 */
+export function delayOdds(sc: Scenario, s: GameState): number {
+  const cfg = sc.impeachCase!;
+  const st = s.impeachCase;
+  if (cfg.delayLastNight !== undefined && s.day >= (lastVoteNight(sc, s) ?? Infinity)) return cfg.delayLastNight;
+  const list = cfg.delayChances;
+  if (!list?.length) return cfg.delayChance;
+  return list[Math.min(st?.delayed ?? 0, list.length - 1)];
 }
 
 export function canDelay(sc: Scenario, s: GameState): boolean {
@@ -326,9 +338,13 @@ export function caseNight(sc: Scenario, s: GameState, rng: Rng) {
       if (st.crossed?.[D] && !st.blocked) {
         st.blocked = 1;
         log(s, `의장석 점거로 오늘 밤 표결 무산 — 의장, 내일은 경호권을 쓰겠다고 밝혀`, D, 'bad');
-      } else if (st.delayTonight && !st.blocked && rng.chance(cfg.delayChance)) {
-        log(s, `의사진행발언이 이어지며 오늘 밤 표결이 차수 변경 끝에 미뤄졌다`, D, 'good');
-      } else vote(sc, s, rng);
+      } else if (st.delayTonight && !st.blocked && rng.chance(delayOdds(sc, s))) {
+        st.delayed = (st.delayed ?? 0) + 1;
+        log(s, `의사진행발언이 이어지며 오늘 밤 표결이 차수 변경 끝에 미뤄졌다 — 의장, 「다음엔 더 미루지 않겠다」`, D, 'good');
+      } else {
+        if (st.delayTonight && !st.blocked) log(s, `의장, 의사진행발언을 끊고 표결을 선포했다`, P, 'good');
+        vote(sc, s, rng);
+      }
     }
     if (st.stage === 'filed' && s.day >= lastVoteNight(sc, s)!) {
       st.stage = 'lapsed';

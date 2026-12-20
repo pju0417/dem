@@ -1,16 +1,16 @@
 /**
  * 플레이 안내·피드백 UI — 목표(성과·정당성), 효과 미리보기, 결과 카드, 보좌관 조언, 첫 플레이 안내.
  */
+import { BgmControls, hasBgm } from './Bgm';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
 import { useGame, useShowEffects, type DecisionResult } from '../../store/gameStore';
 import { GlossaryButton, Rich } from './Modes';
 import { Art } from '../art/Art';
-import { audioUrl, useMusic } from '../audio/bgm';
 import { advise, metrics, toneFor, whoDid, type Change, type Chip, type Who } from '../feedback';
 import { Button, InfoButton, InfoText, Modal, Panel, SIDE_LABEL, thresholds } from './common';
-import { identity } from '../identity';
+import { identity, roleColor } from '../identity';
 
 /** 효과 칩 — 초록은 나에게 좋은 변화, 빨강은 나쁜 변화 */
 /**
@@ -204,7 +204,10 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   const ally = s.parties.ally;
   const np = who.nonpartisan;
   const HEAD: Record<Who, { label: string; sub?: string; color: string }> = {
-    me: { label: '나', sub: np ? who.title : `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
+    // 협력정당을 이끄는 인물(바른길당 대표)은 그 당 이름·색으로
+    me: who.role?.party
+      ? { label: '나', sub: `${who.role.title} · ${SIDE_LABEL[s.playerSide]} 편`, color: roleColor(sc, who.role, s.playerSide) }
+      : { label: '나', sub: np ? who.title : `${me.name} · ${SIDE_LABEL[s.playerSide]}${who.role ? ` ${who.role.title}` : ''}`, color: me.color },
     // 당적 없는 대통령: 여당/야당과 당 이름으로만
     mate: np ? { label: SIDE_LABEL[s.playerSide], sub: `${me.name} 지도부`, color: me.color } : { label: '우리 편 동료', sub: `${me.name} ${who.teammate ?? ''}`, color: me.color },
     ally: { label: '협력정당', sub: ally.name, color: ally.color },
@@ -252,7 +255,7 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   );
 }
 
-const RESULT_HEAD: Record<DecisionResult['kind'], string> = { event: '아침 결정의 결과', act: '행동의 결과', issue: '이슈 대응의 결과' };
+const RESULT_HEAD: Record<DecisionResult['kind'], string> = { act: '행동의 결과', issue: '이슈 대응의 결과' };
 
 /** 결정 하나하나의 결과 — 가운데 창 */
 export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -391,7 +394,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
       title: '선택의 결과를 읽는 법',
       body: (
         <>
-          <p>선택지의 효과는 <b className="text-paper">미리 보여 주지 않습니다</b>. 글을 읽고 판단하세요 — 고른 뒤 결과 창에서 무엇이 바뀌었는지 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록</span>(이득)·<span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨강</span>(손해)으로 알려 줍니다. 큰 홍보 카드엔 <b className="text-bad">역풍</b>이 있을 수 있고, 같은 카드를 되풀이하면 반응이 시듭니다.</p>
+          <p>선택지의 효과는 <b className="text-paper">미리 보여 주지 않습니다</b>. 글을 읽고 판단하세요 — 행동은 고른 뒤 결과 창에서, 아침 선택은 그날 결산의 「오늘 나의 선택」에서 무엇이 바뀌었는지 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록</span>(이득)·<span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨강</span>(손해)으로 알려 줍니다. 큰 홍보 카드엔 <b className="text-bad">역풍</b>이 있을 수 있고, 같은 카드를 되풀이하면 반응이 시듭니다.</p>
           <p className="mt-2">행동을 쓰면 오른쪽 위에 <b className="text-paper">결과 카드</b>가 뜨고, 저녁 뉴스에서 <b className="text-paper">오늘의 결산</b>을 보여 줍니다. 면담 요청이 오면 <b className="text-paper">🗣 만나서 대화로</b> 법안 표를 움직일 수 있습니다. 막히면 <b className="text-paper">{who.role?.aide ?? '보좌관'}</b>의 조언을 보세요.</p>
           <p className="mt-2 text-ink-400">⚠ 절차 밖 행동과 🕶 비공개 거래는 효과가 크지만, 들키거나 역풍을 맞으면 특수 엔딩으로 갑니다.</p>
         </>
@@ -426,7 +429,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
           </Button>
         </div>
         {!sc.forceEffects && !sc.difficulty?.lockEffects && <EffectsToggle />}
-        {audioUrl(sc.bgm) && <MusicToggle />}
+        {onLeave && hasBgm(sc.id) && <BgmControls className="mt-3" />}
         <GlossaryButton sc={sc} className="mt-3 flex w-full" />
         {onLeave && <SavesRow />}
         {onLeave && (
@@ -436,36 +439,6 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
         )}
       </div>
     </Modal>
-  );
-}
-
-/** 배경음악 켜기/끄기·음량 — 기기에 기억 */
-export function MusicToggle() {
-  const { on, volume, toggle, setVolume } = useMusic();
-  return (
-    <div className="mt-3 rounded-xl border border-white/10 bg-black/30 px-3 text-xs text-ink-300">
-      <button onClick={toggle} role="switch" aria-checked={on} data-testid="music-toggle" className="flex min-h-11 w-full items-center justify-between text-left hover:text-paper">
-        <span>
-          <b className="text-paper">🎵 배경음악</b>
-          <span className="block text-[12px] text-ink-400">{on ? '켜짐' : '꺼짐'}</span>
-        </span>
-        <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? 'bg-lamp' : 'bg-white/15'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-ink-950 transition ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
-        </span>
-      </button>
-      {on && (
-        <label className="flex min-h-11 items-center gap-3">
-          <span className="shrink-0">음량</span>
-          <input
-            type="range" min={0} max={1} step={0.05} value={volume}
-            onChange={(e) => setVolume(Number(e.target.value))}
-            data-testid="music-volume"
-            className="h-11 w-full accent-[var(--color-lamp)]"
-            aria-label="배경음악 음량"
-          />
-        </label>
-      )}
-    </div>
   );
 }
 

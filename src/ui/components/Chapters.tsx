@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
-import { apPerDay, chapterEndDay, dayEnd, duration, hhmm, otherSide, previewEnding, chapterIntro, chapterTransition, type GameState, type Scenario } from '../../engine';
+import { apPerDay, dayLabel, chapterEndDay, dayEnd, duration, dueLabel, hhmm, memberById, openPromises, otherSide, previewEnding, promiseKindsFor, regionName, seniorityLabel, chapterIntro, chapterTransition, type GameState, type Scenario, chapterGoals } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
 import { Button, Modal } from './common';
 import { ChangeRows } from './Guide';
+import { ChapterChoices } from './Choices';
+import { ElectionBox } from './ImpeachCase';
+import { josa } from '../../engine/josa';
 
 /** 헤더용: 「1장」 */
 export function ChapterTag({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -28,7 +31,7 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
   const open = !!ch && card === idx && !tutorialOpen && (s.phase === 'morning' || s.phase === 'strategy');
   const side = s.playerSide;
   const color = s.parties[side].color;
-  const goals = ch?.goals?.[side] ?? [];
+  const goals = ch ? chapterGoals(ch, side, s.playerRole) : [];
   const ap = apPerDay(sc, s);
   const [title, sub] = (ch?.title ?? '').split('·').map((x) => x.trim());
   return (
@@ -37,7 +40,7 @@ export function ChapterCard({ sc, s }: { sc: Scenario; s: GameState }) {
         <div className="relative overflow-hidden p-6 sm:p-8" data-testid="chapter-card">
           <span className="pointer-events-none absolute -right-4 -top-10 select-none font-serif text-[10rem] font-black leading-none text-white/[0.04]">{idx! + 1}</span>
           <div className="text-xs font-black tracking-[0.3em] text-lamp-dim">
-            {s.day}일째 – {chapterEndDay(sc, idx!)}일째 · 전체 {sc.chapters!.length}장 중
+            {s.day}일째 – {chapterEndDay(sc, idx!)}일째{dayLabel(sc, s.day) ? ` (${dayLabel(sc, s.day)} – ${dayLabel(sc, chapterEndDay(sc, idx!))})` : ''} · 전체 {sc.chapters!.length}장 중
           </div>
           <motion.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-3xl font-black text-paper sm:text-4xl">
             {title}{sub && <span className="block text-xl text-lamp sm:inline sm:text-3xl"> {sub}</span>}
@@ -89,12 +92,14 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
   const pv = open ? previewEnding(sc, s) : undefined;
   const report = s.chapter?.report;
   const tr = ch ? chapterTransition(ch, side, s.playerRole) : undefined;
+  // 다음 장으로 넘어가는 약속
+  const carried = open ? openPromises(s, side) : [];
   return (
     <Modal open={open} wide>
       {open && ch && report && (
         <div className="p-5 sm:p-7" data-testid="chapter-report">
           <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">📕 {ch.title} 결산</span>
-          <h2 className="mt-1 text-2xl font-black text-paper">{ch.title.split('·')[0].trim()}이 끝났습니다</h2>
+          <h2 className="mt-1 text-2xl font-black text-paper">{josa(ch.title.split('·')[0].trim(), '이')} 끝났습니다</h2>
 
           <section className="mt-5 grid gap-3 sm:grid-cols-2">
             {[side, op].map((who) => (
@@ -115,10 +120,35 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
             ))}
           </section>
 
+          {/* 이 장의 마지막 밤에 총선이 있었으면 그 결과를 장 결산 맨 위 가까이에 (S04 3장) */}
+          {sc.election && s.election && chapterEndDay(sc, idx) === sc.election.day && <div className="mt-5"><ElectionBox sc={sc} s={s} /></div>}
+
+          <ChapterChoices sc={sc} s={s} fromDay={idx > 0 ? chapterEndDay(sc, idx - 1) + 1 : 1} />
+
           {rows.length > 0 && (
             <section className="mt-5">
               <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">📊 장 첫날 아침과 비교</h3>
-              <ChangeRows rows={rows} color={color} rival={rival} limit={8} />
+              <ChangeRows rows={rows} color={color} rival={rival} limit={5} />
+            </section>
+          )}
+
+          {carried.length > 0 && (
+            <section className="mt-5 rounded-xl border border-lamp/30 bg-black/30 p-3" data-testid="carried-promises">
+              <h3 className="mb-1.5 text-[12px] font-black tracking-[0.14em] text-lamp">📒 다음 장으로 넘어가는 약속 {carried.length}건</h3>
+              <ul className="space-y-1 text-sm">
+                {carried.map((p) => {
+                  const k = promiseKindsFor(sc, side).find((x) => x.id === p.kind);
+                  const m = memberById(sc, p.memberId);
+                  return (
+                    <li key={p.id} className="text-ink-300">
+                      <b className="text-paper">「{k?.label ?? p.kind}」</b>
+                      {m && <> → {s.parties[m.party].name} {seniorityLabel(m.seniority)} · {regionName(sc, m.region)}</>}
+                      <span className="ml-1 font-black text-lamp-dim">{dueLabel(sc, k, p.dueDay)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-1.5 text-xs text-ink-400">장이 바뀌어도 의원들은 잊지 않습니다. 기한을 넘기면 관계가 무너지고 표가 돌아섭니다.</p>
             </section>
           )}
 

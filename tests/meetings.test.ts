@@ -45,6 +45,19 @@ describe('회의 장면 데이터', () => {
     expect(count('r_leader')).toBe(count('o_leader'));
     expect(count('r_president')).toBe(count('o_hopeful'));
   });
+
+  it('장마다 그 장에만 나오는 장면이 일정마다 2개씩 — 같은 장면이 판 내내 되풀이되지 않게', () => {
+    let from = 1;
+    for (const ch of sc.chapters!) {
+      const to = from + ch.days - 1;
+      for (const f of sc.clock!.fixed) {
+        const only = scenes.filter((x) => x.slots.includes(f.id) && x.dayRange && x.dayRange[0] === from && x.dayRange[1] === to);
+        expect(only.length, `${ch.id} ${f.id}`).toBeGreaterThanOrEqual(2);
+        expect(only.every((x) => !x.side)).toBe(true);
+      }
+      from = to + 1;
+    }
+  });
 });
 
 describe('회의 장면 진행', () => {

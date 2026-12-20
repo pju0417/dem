@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
 import { getScenario, scenarioModes, scenarios } from '../src/data/scenarios';
 import type { Effect, NightConfig, Side, TalkChoice } from '../src/engine';
 
@@ -62,7 +61,7 @@ describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.i
       const o = rolesOf('opposition')[i];
       expect([...o.controls].sort(), `${r.id}↔${o.id} 무대`).toEqual([...r.controls].sort());
       const only = (id: string) => sc.actions.filter((a) => a.roles?.includes(id));
-      const shape = (id: string) => only(id).map((a) => `${a.venue}:${a.apCost}:${a.effects.length}`).sort();
+      const shape = (id: string) => only(id).map((a) => `${a.venue}:${a.apCost}:${a.effects.length}:${a.cooldown ?? 0}:${a.maxUses ?? 0}`).sort();
       expect(shape(o.id), `${r.id}↔${o.id} 전용 행동`).toEqual(shape(r.id));
       expect(sc.events.filter((e) => e.roles?.includes(o.id)).length, `${r.id}↔${o.id} 전용 사건`).toBe(sc.events.filter((e) => e.roles?.includes(r.id)).length);
     });
@@ -104,11 +103,6 @@ describe.each(variants.filter((s) => !s.night).map((s) => ({ ...s, label: `${s.i
         if (rt.choices) expect(rt.choices.length, `${ch.id} ${id}`).toBe(ch.transition?.[r!.side].choices.length);
       }
     }
-  });
-
-  it('배경음악 슬롯(bgm)을 쓰면 파일이 있다', () => {
-    if (!sc.bgm) return;
-    expect(['mp3', 'm4a', 'ogg'].some((ext) => existsSync(`src/assets/audio/${sc.bgm}.${ext}`)), sc.bgm).toBe(true);
   });
 
   it('보좌관 브리핑(사건 본문)은 존댓말 — 학생용은 해요체', () => {
@@ -235,7 +229,7 @@ describe.each(variants.filter((s) => s.night).map((s) => ({ ...s, label: `${s.id
   const placeIds = cfg.places.map((p) => p.id);
   const trackIds = cfg.tracks.map((t) => t.id);
   const allEffects: Effect[] = [
-    ...cfg.actions.flatMap((a) => [...a.effects, ...(a.failEffects ?? [])]),
+    ...cfg.actions.flatMap((a) => [...a.effects, ...(a.failEffects ?? []), ...(a.options ?? []).flatMap((o) => [...o.effects, ...(o.failEffects ?? [])])]),
     ...cfg.beats.flatMap((b) => [...(b.effects ?? []), ...Object.values(b.choices ?? {}).flat().flatMap((c) => c!.effects)]),
   ];
 

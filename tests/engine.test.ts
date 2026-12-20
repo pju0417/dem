@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
+import { actionLock, canUse, allyYesVotes, availableTalks, eventChoices, billVote, briefEffects, buildEpilogue, epilogueOutcome, projectSeats, startSeats, quorum, reduce, rulingDefectors, stanceAllows, strikeChance, type GameState, type Scenario , performanceOf } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { clotureVote } from '../src/engine/rules';
+import { fadeDelta, fatigue } from '../src/engine/actions';
 import { applyEffect, getAt } from '../src/engine/paths';
 import { getScenario } from '../src/data/scenarios';
 
@@ -52,8 +53,9 @@ describe('경로와 효과', () => {
     expect(s.parties.opposition.gauges.base).toBe(100);
     applyEffect(s, { path: 'other.gauges.unity', delta: -500 }, 'opposition');
     expect(s.parties.ruling.gauges.unity).toBe(0);
+    const legit0 = s.world.legitimacy.ruling;
     applyEffect(s, { path: 'world.legitimacy.self', delta: 5 }, 'ruling');
-    expect(getAt(s, 'world.legitimacy.ruling', 'ruling')).toBe(65);
+    expect(getAt(s, 'world.legitimacy.ruling', 'ruling')).toBe(legit0 + 5);
   });
 });
 
@@ -586,6 +588,37 @@ describe('야당 표결 — 법안마다 갈리는 표', () => {
   });
 });
 
+describe('되풀이 제한 — cooldown·maxUses', () => {
+  const withLimits = (limits: { cooldown?: number; maxUses?: number }): Scenario => ({
+    ...sc,
+    actions: sc.actions.map((a) => (a.id === 'r_caucus' ? { ...a, ...limits } : a)),
+  });
+  it('cooldown 2면 쓴 다음 두 날은 못 쓰고 사흘째 다시 — 까닭이 붙는다', () => {
+    const on = withLimits({ cooldown: 2 });
+    let s = toStrategy(createGame(on, 'ruling', 6, { role: 'r_floor' }));
+    const day = s.day;
+    s = reduce(on, s, { type: 'act', actionId: 'r_caucus' });
+    expect(s.lastUsed?.r_caucus).toBe(day);
+    const a = on.actions.find((x) => x.id === 'r_caucus')!;
+    for (const d of [1, 2]) {
+      const t = { ...s, day: day + d, usedToday: [] };
+      expect(actionLock(t, a)).toMatchObject({ kind: 'cooldown', day: day + 3 });
+      expect(canUse(on, t, a, 'ruling')).toBe(false);
+    }
+    expect(actionLock({ ...s, day: day + 3, usedToday: [] }, a)).toBeUndefined();
+  });
+  it('maxUses 1이면 한 판에 한 번 — 상대 AI·동료도 같은 판정(canUse)', () => {
+    const on = withLimits({ maxUses: 1 });
+    let s = toStrategy(createGame(on, 'ruling', 6, { role: 'r_floor' }));
+    s = reduce(on, s, { type: 'act', actionId: 'r_caucus' });
+    const a = on.actions.find((x) => x.id === 'r_caucus')!;
+    const later = { ...s, day: s.day + 5, usedToday: [] };
+    expect(actionLock(later, a)).toMatchObject({ kind: 'spent' });
+    expect(canUse(on, later, a, 'ruling')).toBe(false);
+    expect(reduce(on, later, { type: 'act', actionId: 'r_caucus' })).toBe(later);
+  });
+});
+
 describe('역풍·되풀이 피로', () => {
   it('같은 일반 행동을 다음 날 또 쓰면 효과가 줄고 기록이 남는다', () => {
     const a = sc.actions.find((x) => x.id === 'r_caucus')!;
@@ -599,6 +632,15 @@ describe('역풍·되풀이 피로', () => {
     const third = again.parties.ruling.gauges.unity - 40;
     expect(third).toBeLessThan(first);
     expect(again.log.some((l) => /되풀이에 반응이 시들하다/.test(l.text))).toBe(true);
+  });
+
+  it('피로는 이득과 손해를 같은 방식으로 줄인다 — 많이 되풀이해도 손해만 사라지지 않는다', () => {
+    for (let used = 0; used <= 12; used++) {
+      const k = fatigue(used);
+      for (const d of [1, 2, 3, 4, 5, 8]) expect(fadeDelta(-d, k)).toBe(-fadeDelta(d, k) || 0);
+    }
+    expect(fadeDelta(-2, fatigue(6))).toBe(-1);
+    expect(Object.is(fadeDelta(-1, fatigue(11)), -0)).toBe(false);
   });
 
   it('역풍은 확률로 터지고 기록에 남는다 — 양 진영 같은 크기', () => {

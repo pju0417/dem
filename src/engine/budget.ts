@@ -11,6 +11,7 @@ import type { Rng } from './rng';
 import { applyEffects, otherSide } from './paths';
 import { log } from './actions';
 import { canSpend, spend, travelTime, type TimeCost } from './clock';
+import { josa } from './josa';
 
 const SIDES: Side[] = ['ruling', 'opposition'];
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -40,14 +41,25 @@ export function share(sc: Scenario, s: GameState, side: Side): { got: number; to
 /** 이 진영이 지금 안에 합의하나 — 자기 요구 절반 이상(비용) */
 export function satisfied(sc: Scenario, s: GameState, side: Side): boolean {
   const { got, total } = share(sc, s, side);
-  return got >= total * sc.budget!.agreeShare - 1e-9;
+  return got >= total * agreeShareOf(sc, s, side) - 1e-9;
 }
+
+/** 이 진영의 합의 문턱 — 기한 전 상대 AI는 버틴다(aiHoldout) */
+export function agreeShareOf(sc: Scenario, s: GameState, side: PartyRole): number {
+  const cfg = sc.budget!;
+  const b = s.budget!;
+  const holdout = cfg.aiHoldout && side !== s.playerSide && side !== 'ally' && !b.late && !b.onTime && !b.result ? cfg.aiHoldout : 0;
+  return Math.min(1, cfg.agreeShare + holdout);
+}
+
+/** 테이블이 닫혔나 — 기한 안 합의로 확정, 또는 기한을 넘겨 원안 부의(lateTalks가 아니면) */
+const closed = (sc: Scenario, s: GameState) => !!s.budget!.onTime || (!!s.budget!.late && !sc.budget!.lateTalks);
 
 /** 이 항목을 빼도 주인이 여전히 합의하나 */
 function safeToDrop(sc: Scenario, s: GameState, a: BudgetAsk): boolean {
   if (a.owner === 'ally') return true;
   const { got, total } = share(sc, s, a.owner);
-  return got - a.cost >= total * sc.budget!.agreeShare - 1e-9;
+  return got - a.cost >= total * agreeShareOf(sc, s, a.owner) - 1e-9;
 }
 
 export const agreed = (sc: Scenario, s: GameState) => SIDES.every((x) => satisfied(sc, s, x));
@@ -62,7 +74,7 @@ export function budgetCost(sc: Scenario, s: GameState, minutes: number): TimeCos
 /** 넣거나 뺄 수 있나 (규칙만 — 시간은 따로) */
 export function canPut(sc: Scenario, s: GameState, askId: string, put: boolean): boolean {
   const a = askById(sc, askId);
-  if (!a || !budgetOpen(sc, s) || s.budget!.late || s.budget!.onTime) return false;
+  if (!a || !budgetOpen(sc, s) || closed(sc, s)) return false;
   const on = s.budget!.table.includes(askId);
   if (put) return !on && used(sc, s) + a.cost <= sc.budget!.pool;
   return on;
@@ -128,7 +140,7 @@ export function note(sc: Scenario, s: GameState, region: string): boolean {
  * 이미 만족하면 상대가 합의할 수 있게 상대 요구를 하나 받아 준다(칸이 있으면). 할 게 없으면 undefined.
  */
 export function budgetChoice(sc: Scenario, s: GameState, side: Side): { askId: string; put: boolean } | undefined {
-  if (!budgetOpen(sc, s) || s.budget!.late || s.budget!.onTime) return undefined;
+  if (!budgetOpen(sc, s) || closed(sc, s)) return undefined;
   const b = s.budget!;
   const free = sc.budget!.pool - used(sc, s);
   const other = otherSide(side);
@@ -177,9 +189,13 @@ export function budgetDeadline(sc: Scenario, s: GameState) {
     return;
   }
   b.late = true;
-  b.table = sc.budget!.asks.filter((a) => a.original).map((a) => a.id);
   applyEffects(s, sc.budget!.lateEffects, 'ruling');
   applyEffects(s, sc.budget!.lateEffects, 'opposition');
+  if (sc.budget!.lateTalks) {
+    log(s, `법정 처리 기한을 넘겼다 — 정부 원안이 자동 부의됐지만 여야는 정기국회 마지막 날까지 협상을 이어간다`, undefined, 'bad');
+    return;
+  }
+  b.table = sc.budget!.asks.filter((a) => a.original).map((a) => a.id);
   log(s, `법정 처리 기한을 넘겼다 — 정부 예산안 원안이 본회의에 자동 부의`, undefined, 'bad');
 }
 
@@ -197,13 +213,14 @@ export function budgetVote(sc: Scenario, s: GameState, rng: Rng) {
       log(s, `[단독] ${s.parties[side].name} 지도부, 예산 막판 「쪽지」로 지역 사업 끼워 넣어 — 「밀실 예산」 비판`, side, 'bad');
     }
   }
-  const together = agreed(sc, s) && (b.onTime || !b.late);
+  const together = agreed(sc, s) && (b.onTime || !b.late || !!cfg.lateTalks);
   const yes = s.parties.ruling.seats + (s.world.allyRelation >= 50 ? s.parties.ally.seats : Math.floor(s.parties.ally.seats / 2));
   let result: 'agreed' | 'solo' | 'failed';
   if (together) {
     result = 'agreed';
-    for (const side of SIDES) applyEffects(s, cfg.agreedEffects, side);
-    log(s, `예산안 여야 합의 처리${b.onTime ? ' — 법정 기한 안에' : ''}`, undefined, 'good');
+    const lateDeal = b.late && !b.onTime;
+    for (const side of SIDES) applyEffects(s, lateDeal ? cfg.lateAgreedEffects ?? cfg.agreedEffects : cfg.agreedEffects, side);
+    log(s, b.onTime ? '예산안 여야 합의 처리 — 법정 기한 안에' : lateDeal ? '예산안 여야 합의 처리 — 법정 기한은 넘겼지만 정기국회 안에' : '예산안 여야 합의 처리', undefined, 'good');
   } else if (yes >= Math.floor(sc.totalSeats / 2) + 1) {
     result = 'solo';
     applyEffects(s, cfg.soloEffects, 'ruling');
@@ -211,7 +228,7 @@ export function budgetVote(sc: Scenario, s: GameState, rng: Rng) {
   } else {
     result = 'failed';
     for (const side of SIDES) applyEffects(s, cfg.failedEffects, side);
-    log(s, `예산안 부결 — 찬성 ${yes}로 과반 미달, 준예산 편성`, undefined, 'bad');
+    log(s, `예산안 부결 — ${josa(`찬성 ${yes}`, '로')} 과반 미달, 준예산 편성`, undefined, 'bad');
   }
   // 반영된 항목: 주인 진영 효과 + 권역 판세
   const lean = (s.regionLean ??= {});
@@ -225,9 +242,15 @@ export function budgetVote(sc: Scenario, s: GameState, rng: Rng) {
     lean[a.region] = (lean[a.region] ?? 0) + (a.owner === 'ruling' ? 1 : -1) * (a.lean ?? 1);
   }
   b.result = result;
+  // 표결 장면용 — 합의 처리면 세 정당이 함께 찬성, 아니면 협력정당 나머지와 상대 진영이 반대(무소속은 기권)
+  const allyYes = yes - s.parties.ruling.seats;
+  b.vote =
+    result === 'agreed'
+      ? { day: s.day, yes: s.parties.ruling.seats + s.parties.opposition.seats + s.parties.ally.seats, no: 0 }
+      : { day: s.day, yes, no: s.parties.opposition.seats + s.parties.ally.seats - allyYes };
   s.flags.budgetAgreed = result === 'agreed';
   for (const side of SIDES) if (satisfied(sc, s, side)) s.flags[`budgetMet_${side}`] = true;
-  s.headlines.push(result === 'agreed' ? '예산안 여야 합의 처리' : result === 'solo' ? '예산안 여당 주도 처리 — 야당 "날치기"' : '예산안 부결 — 준예산 사태');
+  s.headlines.push(result === 'agreed' ? (b.onTime ? '예산안 법정 기한 안 여야 합의 처리' : '예산안 여야 합의 처리 — 기한은 넘겨') : result === 'solo' ? '예산안 여당 주도 처리 — 야당 "날치기"' : '예산안 부결 — 준예산 사태');
 }
 
 /** 하루 끝: 상대 진영 AI 한 수 (플레이어 진영은 직접) */

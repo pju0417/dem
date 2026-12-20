@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
 import {
   availableTalks, briefEffects, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, scoreGeneric, stanceAllows, committeeScore,
-  actionCost, type Action, type GameState, type Scenario, type Venue } from '../../engine';
+  actionCost, dayLabel, type Action, type GameState, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { actionChips, effectChips } from '../feedback';
@@ -42,7 +42,7 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
     <Modal open={open}>
       {bill && cfg && cat && (
         <div data-testid="brief">
-          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 법안 보고 {today > 1 ? `${n}/${today}` : ''}</p>
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 법안 보고 {today > 1 ? `${n}/${today}` : ''}</p>
           <div className="mt-3 flex gap-3">
             <Art
               id={me.nonpartisan ? me.aidePortrait : `${sc.id}/brief-${side}`}
@@ -106,46 +106,6 @@ export function BriefModal({ sc, s }: { sc: Scenario; s: GameState }) {
   );
 }
 
-/** 전략 회의 시작 — 동료가 아침에 한 일을 직접 보고 */
-export function TeammateReport({ sc, s }: { sc: Scenario; s: GameState }) {
-  const [seen, setSeen] = useState(0);
-  const tutorialOpen = useGame((x) => x.tutorialOpen);
-  const chapterCard = useGame((x) => x.chapterCard);
-  const role = playerRole(sc, s);
-  const done = s.log.filter((l) => l.day === s.day && l.byTeammate);
-  const open = s.phase === 'strategy' && !!role && done.length > 0 && seen !== s.day && !tutorialOpen && chapterCard === undefined;
-  const color = s.parties[s.playerSide].color;
-  const me = identity(sc, s);
-  const mate = sc.roles?.find((r) => r.side === s.playerSide && r.title === role?.teammate);
-  return (
-    <Modal open={open}>
-      {role && (
-        <div data-testid="teammate-report">
-          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">DAY {s.day} · 아침 보고</p>
-          <div className="mt-3 flex gap-3">
-            <Art
-              id={mate ? `${sc.id}/role-${mate.id}` : `${sc.id}/side-${s.playerSide}`}
-              tint={color}
-              glyph="🤝"
-              size="512²"
-              className="h-16 w-16 shrink-0 rounded-full ring-2"
-              style={{ '--tw-ring-color': color } as CSSProperties}
-            />
-            <div className="flex-1 rounded-xl rounded-tl-sm bg-black/30 p-3 text-[15px] leading-relaxed text-paper">
-              <div className="mb-1 text-[12px] font-black tracking-widest" style={{ color }}>{role.teammate}</div>
-              <p><b style={{ color }}>{me.honorific}</b>, 아침에 이렇게 움직였습니다.</p>
-              <ul className="mt-2 space-y-1 text-sm text-ink-300">
-                {done.map((l, i) => <li key={i}>▸ {l.text}</li>)}
-              </ul>
-            </div>
-          </div>
-          <Button className="mt-5 w-full" color={color} onClick={() => setSeen(s.day)}>알겠습니다 — 오늘 일정 보기</Button>
-        </div>
-      )}
-    </Modal>
-  );
-}
-
 interface Proposal { a: Action; billId?: string; score: number }
 
 /** 측근이 들고 오는 제안 — 이 무대에서 지금 쓸 수 있는 수 중 나은 것 셋 (절차 밖 행동은 제안하지 않음) */
@@ -166,7 +126,7 @@ export function aideProposals(sc: Scenario, s: GameState, venue: Venue, max = 3)
       }
       if (best) out.push(best);
     } else if (playerCanUse(sc, s, a.id)) {
-      const base = a.kind === 'generic' ? scoreGeneric(s, a, side) : a.kind === 'persuadeAlly' ? 4 : 2;
+      const base = a.kind === 'generic' ? scoreGeneric(sc, s, a, side) : a.kind === 'persuadeAlly' ? 4 : 2;
       out.push({ a, score: base - (a.covert ? 3 : 0) });
     }
   }

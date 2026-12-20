@@ -1,14 +1,16 @@
-import { motion } from 'framer-motion';
-import { useState, type CSSProperties } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, dayLabel, STAGE_WORD, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
 import { ActionPanel } from '../components/ActionPanel';
 import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
-import { AgendaHub, BriefModal, TeammateReport } from '../components/Briefing';
+import { AgendaHub, BriefModal } from '../components/Briefing';
+import { TodayChoices } from '../components/Choices';
+import { billShots, OvernightVoteScene, VoteScene } from '../components/VoteScene';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
 import { MeetingModal } from '../components/Meeting';
@@ -27,8 +29,9 @@ import { ScandalBoard } from '../components/Scandals';
 import { ByElectionPanel } from '../components/ByElection';
 import { BudgetPanel } from '../components/Budget';
 import { HearingPanel } from '../components/Hearing';
-import { CasePanel } from '../components/ImpeachCase';
+import { CasePanel, CaseSteps } from '../components/ImpeachCase';
 import { CommitteePanel, PrologueModal } from '../components/Committee';
+import { josa } from '../../engine/josa';
 
 const GAUGES = [
   { key: 'approval', label: '지지율', icon: '📊', hint: '전체 여론' },
@@ -44,11 +47,16 @@ const PHASES: { key: Phase; label: string }[] = [
 ];
 
 /** 오늘 — DAY n/N · 단계를 한 칩으로 */
-function DayChip({ s, days, color }: { s: GameState; days: number; color: string }) {
+function DayChip({ s, days, color, when }: { s: GameState; days: number; color: string; when?: string }) {
   const phase = PHASES.find((p) => p.key === s.phase)?.label ?? '';
   return (
-    <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days} ${phase}`}>
-      <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+    <span className="flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-black text-white sm:px-3" style={{ background: color, boxShadow: `0 0 14px -4px ${color}` }} data-testid="day-chip" aria-label={`DAY ${s.day}/${days}${when ? ` ${when}` : ''} ${phase}`} title={when}>
+      {/* 폰: 날짜 아래 줄에 실제 시기(앞부분만) — 넓은 화면은 한 줄로 */}
+      <span className="flex flex-col items-center leading-tight sm:block">
+        <span className="tabular-nums"><span className="hidden min-[400px]:inline">DAY </span>{s.day}/{days}</span>
+        {when && <span className="text-[12px] font-bold opacity-85 sm:hidden" data-testid="day-when-short">{when.split(' · ')[0]}</span>}
+      </span>
+      {when && <span className="hidden font-bold opacity-85 sm:inline">· {when}</span>}
       <span className="hidden font-bold opacity-85 lg:inline">· {phase}</span>
     </span>
   );
@@ -93,7 +101,6 @@ function PartyGauges({ s, side, dim, party }: { s: GameState; side: Side; dim?: 
             label={g.label}
             icon={g.icon}
             hint={party && g.key === 'approval' ? '당 지지율 — 총선 득표에 들어갑니다' : g.key === 'approval' ? '오늘 밤 예상 지지율 — 중도 신뢰·지지층 결집이 오르면 함께 오르고, 저녁 뉴스에서 확정' : g.hint}
-            tag={!party && g.key === 'approval' && s.phase !== 'evening' ? '오늘 밤 예상' : undefined}
             value={party ? p.gauges[g.key] : g.key === 'approval' ? approvalPreview(s, side) : p.gauges[g.key]}
             base={party ? base?.[`party.${g.key}`]?.value : baseOf(g.key)}
             color={p.color}
@@ -256,21 +263,21 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
             <div className="relative px-5 py-3" data-testid="newspaper">
               <div className="flex items-baseline justify-between border-b-2 border-double border-[#d8cbb0]/60 pb-1">
                 <span className="font-serif text-xl font-black tracking-[0.25em] text-[#efe4cc]">조간 일보</span>
-                <span className="text-xs font-bold text-[#d8cbb0]">임시회 DAY {s.day} · 아침</span>
+                <span className="text-xs font-bold text-[#d8cbb0]">{sc.newspaper?.session ? `${sc.newspaper.session} ` : ''}DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침</span>
               </div>
               {s.day > 1 && s.headlines.length > 0 ? (
                 <ul className="mt-1.5 space-y-0.5 font-serif text-[13px] leading-snug text-[#efe4cc]">
                   {s.headlines.slice(0, 3).map((h, i) => <li key={h} className={i === 0 ? 'text-[15px] font-black' : 'opacity-85'}>{i === 0 ? '' : '▸ '}{h}</li>)}
                 </ul>
               ) : (
-                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">임시회 개회 — 여야, 회기 첫날부터 정면 충돌 예고</p>
+                <p className="mt-1.5 font-serif text-[13px] text-[#efe4cc]/85">{sc.newspaper?.opening ?? `${sc.title} — 첫날 아침`}</p>
               )}
             </div>
           </Art>
-          <Art id={`${sc.id}/event-${ev.id}`} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
+          <Art id={[`${sc.id}/event-${ev.id}`, 'bg-chamber']} tint={color} glyph="📰" size="1200×675" className="aspect-video w-full">
             <div className="absolute inset-0 bg-gradient-to-t from-[#1d222b] via-[#1d222b]/30 to-transparent" />
             <div className="absolute left-4 top-4 rounded-md bg-black/60 px-2.5 py-1 text-xs font-black tracking-[0.2em] text-lamp backdrop-blur">
-              DAY {s.day} · 아침 브리핑
+              DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 아침 브리핑
             </div>
             <h2 className="absolute inset-x-5 bottom-3 text-2xl font-black leading-tight text-white drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)] sm:text-3xl">{ev.title}</h2>
           </Art>
@@ -322,6 +329,7 @@ function EventModal({ sc, s }: { sc: Scenario; s: GameState }) {
   );
 }
 
+/** 탄핵소추안 표결 장면 — 표결 결과가 새로 생긴 순간 한 번(불러온 판에 이미 있던 결과는 다시 틀지 않는다) */
 function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const last = s.day >= sc.days;
@@ -331,8 +339,18 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const [reportDay, setReportDay] = useState(0);
   const report = reportDay === s.day;
   const color = s.parties[s.playerSide].color;
+  // 표결 장면 — 저녁 뉴스에 앞서 오늘 본회의 표결을 한 건씩. 불러온 판이 이미 저녁이면 다시 틀지 않는다
+  const shots = useMemo(
+    () => billShots(sc, s),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sc, s.day, s.phase, s.votes.length],
+  );
+  const [sceneDay, setSceneDay] = useState(() => (s.phase === 'evening' ? s.day : 0));
+  const scene = s.phase === 'evening' && sceneDay !== s.day && shots.length > 0;
   return (
-    <Modal open={s.phase === 'evening'} wide flush>
+    <>
+    <AnimatePresence>{scene && <VoteScene shots={shots} onDone={() => setSceneDay(s.day)} />}</AnimatePresence>
+    <Modal open={s.phase === 'evening' && !scene} wide flush>
       {report ? (
         <DayReport sc={sc} s={s} rows={summary} color={color} onBack={() => setReportDay(0)} onNext={() => dispatch({ type: 'nextDay' })} last={last} />
       ) : (
@@ -343,7 +361,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
           <span className="flex items-center gap-1.5 rounded bg-bad px-2 py-0.5 text-xs font-black text-white">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE
           </span>
-          <span className="rounded bg-black/60 px-2 py-0.5 text-xs font-black tracking-widest text-lamp">DAY {s.day} · 저녁 뉴스</span>
+          <span className="rounded bg-black/60 px-2 py-0.5 text-xs font-black tracking-widest text-lamp">DAY {s.day}{dayLabel(sc, s.day) ? ` · ${dayLabel(sc, s.day)}` : ''} · 저녁 뉴스</span>
         </div>
         <div className="absolute inset-x-0 bottom-0 border-l-4 border-lamp bg-black/75 px-5 py-3">
           <h2 className="text-xl font-black leading-snug text-white sm:text-2xl">{s.headlines[0] ?? '조용한 하루'}</h2>
@@ -377,6 +395,7 @@ function EveningModal({ sc, s }: { sc: Scenario; s: GameState }) {
       </>
       )}
     </Modal>
+    </>
   );
 }
 
@@ -401,7 +420,7 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
   return (
     <div className="p-5 sm:p-7" data-testid="day-summary">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">📋 DAY {s.day} 결산</span>
+        <span className="shrink-0 whitespace-nowrap text-xs font-black tracking-[0.2em] text-lamp-dim">📋 DAY {s.day} 결산</span>
         <DayTrack day={s.day} days={sc.days} color={color} />
       </div>
       <motion.div initial={{ scale: 1.4, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="stamp mt-3 inline-flex px-3 py-1" style={{ color: verdict.c, fontSize: '1.5rem' }}>
@@ -409,33 +428,41 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       </motion.div>
       <span className="ml-3 text-xs font-bold text-ink-400">오늘 나에게 <span className="text-good">유리 {good}</span> · <span className="text-bad">불리 {bad}</span></span>
 
-      <SessionProgress sc={sc} s={s} color={color} />
+      {/* 맨 위는 「내가 고른 것 → 무엇이 바뀌었나」. 남이 한 일·세부 수치는 접어 둔다 */}
+      <TodayChoices sc={sc} s={s} />
 
-      {events.length > 0 && (
-        <section className="mt-5">
-          <ReportHead>📰 오늘 무슨 일이 있었나</ReportHead>
-          <WhoLines sc={sc} s={s} lines={events} useSide={false} />
-        </section>
-      )}
+      <SessionProgress sc={sc} s={s} color={color} />
 
       <section className="mt-5">
         <ReportHead>📊 오늘 아침과 비교</ReportHead>
         {scored.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
         {bigRows.length > 0 && <ChangeRows rows={bigRows} color={color} rival={rival} />}
-        {groups.map((g) => (
-          <div key={g.title} className="mt-3">
-            <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
-            <ChangeRows rows={g.rows} color={color} rival={rival} />
-          </div>
-        ))}
       </section>
+
+      {(events.length > 0 || groups.length > 0) && (
+        <details className="group mt-4 rounded-xl border border-white/10 bg-black/20" data-testid="day-details">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-black text-ink-300 hover:text-paper">
+            <span>자세히 — 남이 한 일{groups.length > 0 ? ' · 수치 전부' : ''}</span>
+            <span className="transition group-open:rotate-180">▾</span>
+          </summary>
+          <div className="px-3 pb-3">
+            {events.length > 0 && <WhoLines sc={sc} s={s} lines={events} useSide={false} />}
+            {groups.map((g) => (
+              <div key={g.title} className="mt-3">
+                <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
+                <ChangeRows rows={g.rows} color={color} rival={rival} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
 
       <Tomorrow sc={sc} s={s} last={last} />
 
       <div className="mt-6 flex gap-2">
         <Button variant="ghost" className="flex-1" onClick={onBack}>◀ 뉴스</Button>
         <Button className="flex-[2] text-base" shine color={color} data-testid="next-day" onClick={onNext}>
-          {last ? '회기 종료 — 결과 보기' : atChapterBreak(sc, s) ? `📕 ${sc.chapters![s.chapter!.index].title.split('·')[0].trim()} 결산 보기 ▶` : `DAY ${s.day + 1}로 ▶`}
+          {last ? '회기 종료 — 결과 보기' : atChapterBreak(sc, s) ? `📕 ${sc.chapters![s.chapter!.index].title.split('·')[0].trim()} 결산 보기 ▶` : `${josa(`DAY ${s.day + 1}`, '로')} ▶`}
         </Button>
       </div>
     </div>
@@ -446,8 +473,21 @@ function ReportHead({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">{children}</h3>;
 }
 
-/** 회기 날짜 — 지난 날 ✓, 오늘, 남은 날 */
+/** 회기 날짜 — 지난 날 ✓, 오늘, 남은 날. 7일 넘는 회기는 점으로 줄여 한 줄에 다 보이게 */
 function DayTrack({ day, days, color }: { day: number; days: number; color: string }) {
+  if (days > 7)
+    return (
+      <span className="flex min-w-0 items-center gap-[3px]" aria-label={`회기 ${day}/${days}일`}>
+        {Array.from({ length: days }).map((_, i) => {
+          const d = i + 1;
+          return d === day ? (
+            <span key={d} className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-[12px] font-black text-white" style={{ background: color, boxShadow: `0 0 10px ${color}` }}>{d}</span>
+          ) : (
+            <span key={d} className={`h-2 w-2 shrink-0 rounded-full ${d < day ? 'bg-white/40' : 'border border-white/25'}`} />
+          );
+        })}
+      </span>
+    );
   return (
     <span className="flex items-center gap-1" aria-label={`회기 ${day}/${days}일`}>
       {Array.from({ length: days }).map((_, i) => {
@@ -475,6 +515,8 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
   const ruling = s.playerSide === 'ruling';
   const count = (st: string) => sc.bills.filter((b) => s.bills[b.id].status === st && !(st === 'passed' && s.bills[b.id].struck)).length;
   const passed = count('passed');
+  const struck = sc.bills.filter((b) => s.bills[b.id].struck).length;
+  const struckNote = struck ? ` · 헌재 무효 ${struck}` : '';
   const left = sc.days - s.day;
   // 오늘 본회의에서 움직인 법안 (표결·가결·필버 돌입·보류)
   const today = (id: string) => {
@@ -483,25 +525,33 @@ function SessionProgress({ sc, s, color }: { sc: Scenario; s: GameState; color: 
       || s.log.some((l) => l.day === s.day && l.text.includes(t) && /무제한 토론 돌입|가결|부결|종결|무산/.test(l.text));
   };
   const summary = ruling
-    ? `통과 ${passed} · 필버에 묶임 ${count('filibuster')} · 아직 ${count('pending') + count('scheduled')} · 보류 ${count('withheld')}`
-    : `여당이 통과시킨 법안 ${passed} · 필버로 묶은 법안 ${count('filibuster')} · 아직 안 올라온 법안 ${count('pending') + count('scheduled')}`;
+    ? `통과 ${passed}${struckNote} · 필버에 묶임 ${count('filibuster')} · 아직 ${count('pending') + count('scheduled')} · 보류 ${count('withheld')}`
+    : `여당이 통과시킨 법안 ${passed}${struckNote} · 필버로 묶은 법안 ${count('filibuster')} · 아직 안 올라온 법안 ${count('pending') + count('scheduled')}`;
   return (
     <section className="mt-5 rounded-xl border border-lamp/25 bg-black/30 p-3" data-testid="session-progress">
       <ReportHead>🏁 회기 진행 — {left > 0 ? `남은 날 ${left}일` : '오늘이 마지막 날'}</ReportHead>
+      {/* 탄핵 판(S04)은 법안이 아니라 소추 일정으로 */}
+      {s.impeachCase ? (
+        <>
+          <CaseSteps sc={sc} s={s} />
+          <p className="mt-1.5 text-xs text-ink-400">탄핵소추안 — {STAGE_WORD[s.impeachCase.stage]}{s.impeachCase.court ? ` → ${s.impeachCase.court === 'upheld' ? '인용(파면)' : '기각'}` : ''}</p>
+        </>
+      ) : (<>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {sc.bills.map((b) => {
           const st = s.bills[b.id];
           return (
             <div key={b.id} className={`flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-xs ${today(b.id) ? 'bg-lamp/10 ring-1 ring-lamp/40' : 'bg-white/[0.03]'}`}>
               <span className="text-xs text-lamp-dim">{'★'.repeat(b.weight[s.playerSide])}<span className="opacity-25">{'★'.repeat(3 - b.weight[s.playerSide])}</span></span>
-              <span className={`min-w-0 flex-1 truncate font-bold ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{st.known === false ? '? 아직 보고 전' : b.title}</span>
+              <span className={`min-w-0 flex-1 break-keep font-bold leading-snug ${st.status === 'pending' ? 'text-ink-300' : 'text-paper'}`}>{st.known === false ? '? 아직 보고 전' : b.title}</span>
               {today(b.id) && <span className="text-[12px] font-black text-lamp">오늘</span>}
-              <Stamp status={st.status} />
+              <Stamp status={st.status} struck={st.struck} against={!ruling && !st.coPassed} />
             </div>
           );
         })}
       </div>
       <p className="mt-1.5 text-xs text-ink-400">{summary}</p>
+      </>)}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <ScoreLine label="성과" from={base?.perf?.value ?? m.perf.value} to={m.perf.value} color={color} />
         <ScoreLine label="정당성" from={base?.legit?.value ?? m.legit.value} to={m.legit.value} color={color} />
@@ -549,6 +599,7 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
     }
     if (sc.election && !s.election) {
       const left = sc.election.day - s.day;
+      if (left === 0) items.unshift('오늘 밤 총선 개표 — 결과는 다음 화면에서 나옵니다.');
       if (left === 1) items.push('내일 밤 총선 개표 — 지지율과 정당성이 득표를 가릅니다.');
       else if (left > 1 && left <= 3) items.push(`총선 개표까지 ${left}일.`);
     }
@@ -566,7 +617,7 @@ function Tomorrow({ sc, s, last }: { sc: Scenario; s: GameState; last: boolean }
     }
     if (sc.budget && !s.budget?.result && s.day + 1 >= sc.budget.fromDay) {
       const b = s.budget!;
-      if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push('내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
+      if (s.day === sc.budget.deadlineDay - 1 && !b.late) items.push(sc.budget.lateTalks ? '내일 밤이 예산안 법정 처리 기한입니다 — 넘기면 책임 공방, 협상은 표결 날까지 이어집니다.' : '내일 밤이 예산안 법정 처리 기한입니다 — 그때까지 합의안이 없으면 정부 원안이 자동 부의됩니다.');
       if (s.day + 1 === sc.budget.voteDay) items.push('내일 밤 예산안 본회의 표결 — 판의 마지막 장면입니다.');
     }
     if (sc.byElection && !s.byElection?.results) {
@@ -628,8 +679,6 @@ export function Main() {
   const sc = scenarioOf(s);
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
-  // 접어 둘 때는 내가 한 일을 빼고(이미 안다) 상대·동료·사건 중 최근 3건만
-  const shownLog = today.filter((l) => whoDid(s, l, false).who !== 'me').slice(-3);
   // 언론 대응을 맡은 역할에게만 「불리한 이슈」 알림 — 동료 몫이면 배지를 달지 않는다
   const issuesAgainstMe = playerHandlesMedia(sc, s) ? s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length : 0;
 
@@ -651,14 +700,14 @@ export function Main() {
             <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">오늘의 기록</span>
             {!logOpen && (
               <span className="block text-xs text-ink-400">
-                {today.length === 0 ? "아직 없음" : `${shownLog.length < today.length ? `최근 남이 한 일 ${shownLog.length}건 · ` : ""}전체 ${today.length}건 펼치기`}
+                {today.length === 0 ? "아직 없음" : `${today.length}건 — 펼쳐 보기`}
               </span>
             )}
           </span>
           {today.length > 0 && <span className={`text-ink-300 transition ${logOpen ? 'rotate-180' : ''}`}>▾</span>}
         </button>
         <ul className="space-y-1 text-xs text-ink-300">
-          {(logOpen ? today : shownLog).map((l, i) => {
+          {(logOpen ? today : []).map((l, i) => {
             const w = whoDid(s, l, false);
             const tag = whoTag(w.who, identity(sc, s).nonpartisan, s.playerSide);
             const c = w.who === 'rival' ? s.parties[otherSide(s.playerSide)].color : w.who === 'ally' ? s.parties.ally.color : w.who === 'none' ? undefined : me.color;
@@ -723,7 +772,7 @@ export function Main() {
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4">
           <button className="hidden min-h-11 text-lg font-black tracking-tight text-lamp lg:block" onClick={() => setLeaving(true)}>정족수</button>
           <WhoChip sc={sc} s={s} />
-          <DayChip s={s} days={sc.days} color={me.color} />
+          <DayChip s={s} days={sc.days} color={me.color} when={dayLabel(sc, s.day)} />
           <ChapterTag sc={sc} s={s} />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <ApprovalBoard sc={sc} s={s} />
@@ -799,8 +848,8 @@ export function Main() {
 
       <EventModal sc={sc} s={s} />
       <BriefModal sc={sc} s={s} />
-      <TeammateReport sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
+      <OvernightVoteScene sc={sc} s={s} />
       <ChapterCard sc={sc} s={s} />
       <ChapterInterlude sc={sc} s={s} />
       <PrologueModal sc={sc} s={s} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
-import { playerCanUse, reduce, type GameState, type Scenario } from '../src/engine';
+import { actionOptions, answerEffects, baseMiss, baseMoodOf, moodOf, planReaction, playerCanUse, reactionEffects, reduce, verdictOf, type GameState, type Scenario } from '../src/engine';
 import { createGame } from './start';
 import { Rng } from '../src/engine/rng';
 import { canAnswer, eligibleSurprises, liveSurprise, surpriseChance, surpriseWeight, tickSurprise } from '../src/engine/surprises';
@@ -28,18 +28,23 @@ function force(s: GameState, id: string): GameState {
   return t;
 }
 
-describe('돌발 데이터 (S01 심화판)', () => {
+const withSurprises = [getScenario('s01-majority', 'adult'), getScenario('s04-impeachment')];
+describe.each(withSurprises.map((x) => ({ x, label: `${x.id}${x.mode ? `[${x.mode}]` : ''}` })))('돌발 데이터 $label', ({ x: sc }) => {
+  const cards = sc.surprises!;
   it('돌발마다 양 진영 선택지 수가 같고(2~3개), 침묵 기본값이 있다', () => {
     expect(cards.length).toBeGreaterThanOrEqual(8);
     for (const c of cards) {
       expect(c.choices.ruling.length).toBe(c.choices.opposition.length);
       expect(c.choices.ruling.length).toBeGreaterThanOrEqual(2);
-      expect(c.choices.ruling.length).toBeLessThanOrEqual(3);
+      expect(c.choices.ruling.length).toBeLessThanOrEqual(c.request ? 4 : 3); // 요청은 결이 다른 말 셋 + 사양
       expect(c.choices.ruling[c.silence.ruling]).toBeDefined();
       expect(c.choices.opposition[c.silence.opposition]).toBeDefined();
       expect(c.body.ruling && c.body.opposition).toBeTruthy();
-      expect(c.window[0]).toBeGreaterThanOrEqual(sc.clock!.start);
-      expect(c.window[1]).toBeLessThanOrEqual(sc.clock!.end);
+      if (sc.clock) {
+        expect(c.window[0]).toBeGreaterThanOrEqual(sc.clock.start);
+        expect(c.window[1]).toBeLessThanOrEqual(sc.clock.end);
+      }
+      if (c.chapters) for (const id of c.chapters) expect(sc.chapters!.map((x) => x.id), c.id).toContain(id);
       expect(c.respondWithin).toBeGreaterThan(0);
     }
     expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
@@ -197,5 +202,149 @@ describe('돌발 진행', () => {
   it('기본 모드에는 돌발이 없다', () => {
     const std = getScenario('s01-majority');
     expect(createGame(std, 'ruling', 3).director).toBeUndefined();
+  });
+});
+
+describe('돌발 — AP 모드(S04 탄핵 정국)', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('전략 회의가 열릴 때 바로 터지고, 답하면 효과·기록, 답하지 않고 하루를 닫으면 침묵 선택지', () => {
+    let fired = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = toStrategy(createGame(s4, 'ruling', seed, { role: 'r_floor' }), s4);
+      for (let d = 0; d < 6 && s.phase !== 'ended'; d++) {
+        if (s.director?.live) {
+          fired++;
+          const c = liveSurprise(s4, s)!;
+          expect(canAnswer(s4, s, 0)).toBe(true);
+          const t = reduce(s4, s, { type: 'answerSurprise', index: 0 });
+          expect(t.director!.live).toBeUndefined();
+          expect(t.log.some((l) => l.text.includes(c.title) && l.side === 'ruling')).toBe(true);
+          const quiet = reduce(s4, s, { type: 'endStrategy' });
+          expect(quiet.log.some((l) => l.text.includes(c.choices.ruling[c.silence.ruling].label))).toBe(true);
+        }
+        s = toStrategy(reduce(s4, reduce(s4, s, { type: 'endStrategy' }), { type: 'nextDay' }), s4);
+      }
+    }
+    expect(fired).toBeGreaterThan(10);
+  });
+});
+
+describe('여론의 결·요청 (S04)', () => {
+  const s4 = getScenario('s04-impeachment');
+  const pm = s4.publicMood!;
+  const play = (seed: number, role = 'r_floor') => toStrategy(createGame(s4, s4.roles!.find((r) => r.id === role)!.side, seed, { role }), s4);
+
+  it('말의 결은 모두 정의돼 있고, 요청은 양 진영이 같은 결의 말을 고른다', () => {
+    const tones = [
+      ...s4.actions.map((a) => a.tone),
+      ...s4.surprises!.flatMap((c) => [...c.choices.ruling, ...c.choices.opposition].map((x) => x.tone)),
+    ].filter((t): t is string => !!t);
+    for (const t of tones) expect(pm.tones[t], t).toBeDefined();
+    for (const m of pm.moods) for (const t of [...m.wants, ...m.dislikes]) expect(pm.tones[t], `${m.id}:${t}`).toBeDefined();
+    expect(pm.moods[pm.moods.length - 1].when).toBeUndefined();
+    const reqs = s4.surprises!.filter((c) => c.request);
+    expect(reqs.length).toBeGreaterThanOrEqual(3);
+    for (const c of reqs) expect(c.choices.ruling.map((x) => x.tone)).toEqual(c.choices.opposition.map((x) => x.tone));
+  });
+
+  it('담화·기자회견·방송 토론은 고르는 카드가 아니라 요청으로 온다', () => {
+    expect(s4.actions.some((a) => /담화|기자회견|토론 출연/.test(a.label))).toBe(false);
+    let reqs = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = play(seed);
+      for (let d = 0; d < 9 && s.phase !== 'ended'; d++) {
+        const c = liveSurprise(s4, s);
+        if (c?.request) reqs++;
+        s = toStrategy(reduce(s4, reduce(s4, s, { type: 'endStrategy' }), { type: 'nextDay' }), s4);
+      }
+      // 요청은 돌발 목록(seen)에 남지 않는다 — 같은 요청이 다시 올 수 있다
+      expect(s.director!.seen.every((id) => !s4.surprises!.find((x) => x.id === id)!.request)).toBe(true);
+    }
+    expect(reqs).toBeGreaterThan(20);
+  });
+
+  it('여론이 반기는 말은 통하고, 꺼리는 말은 반감, 곧바로 같은 말을 되풀이하면 식상', () => {
+    const s = play(5);
+    const mood = moodOf(s4, s, 'ruling')!;
+    const want = mood.wants[0];
+    expect(verdictOf(s4, s, 'ruling', want)).toBe('fit');
+    if (mood.dislikes[0]) expect(verdictOf(s4, s, 'ruling', mood.dislikes[0])).toBe('miss');
+    const again = { ...s, lastTone: { ruling: { tone: want, day: s.day } } };
+    expect(verdictOf(s4, again, 'ruling', want)).toBe('stale');
+    // 같은 카드라도 말을 바꾸면 식상하지 않다
+    const other = Object.keys(pm.tones).find((t) => t !== want)!;
+    expect(verdictOf(s4, again, 'ruling', other)).not.toBe('stale');
+  });
+
+  it('반응은 기록에 남고 게이지가 움직인다 — 양 진영 같은 크기', () => {
+    for (const side of ['ruling', 'opposition'] as const) {
+      const s = play(7, side === 'ruling' ? 'r_floor' : 'o_floor');
+      const tone = moodOf(s4, s, side)!.wants[0];
+      const r = planReaction(s4, s, side, tone)!;
+      expect(r.fit).toBe(true);
+      const base = baseMiss(s4, s, side, tone) ? pm.base!.miss : [];
+      expect(r.good).toBe(base.length === 0);
+      expect(r.effects.map((e) => `${e.path}:${e.delta}`)).toEqual([...pm.fit, ...base].map((e) => `${e.path}:${e.delta}`));
+    }
+  });
+
+  it('지지층의 목소리 — 국민이 반겨도 지지층이 꺼리면 대가가 붙고, 양 진영 같은 규칙', () => {
+    expect(pm.base?.moods.length).toBeGreaterThan(0);
+    for (const side of ['ruling', 'opposition'] as const) {
+      const s = play(7, side === 'ruling' ? 'r_floor' : 'o_floor');
+      s.parties[side].gauges.base = 30;
+      const b = baseMoodOf(s4, s, side)!;
+      expect(b).toBeDefined();
+      const tone = b.dislikes[0];
+      const effs = reactionEffects(s4, s, side, tone).map((e) => `${e.path}:${e.delta}`);
+      for (const e of pm.base!.miss) expect(effs).toContain(`${e.path}:${e.delta}`);
+      expect(planReaction(s4, s, side, tone)!.text).toContain('지지층 반발');
+    }
+  });
+
+  it('국민이 바라는 말과 지지층이 꺼리는 말이 엇갈리는 때가 있다 (안전한 말이 늘 있지는 않게)', () => {
+    const shaken = pm.base!.moods.find((m) => m.when)!;
+    const clash = pm.moods.filter((m) => m.wants.some((w) => shaken.dislikes.includes(w)));
+    expect(clash.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('바른길당 대표가 받은 요청의 답과 반응은 바른길당 게이지에 붙는다', () => {
+    const req = s4.surprises!.find((c) => c.request)!;
+    const s = play(9, 'a_leader');
+    const ch = req.choices.opposition.find((x) => x.tone)!;
+    expect(answerEffects(s4, s, req, ch).every((e) => !e.path.startsWith('self.'))).toBe(true);
+    expect(reactionEffects(s4, s, 'opposition', moodOf(s4, s, 'opposition', 'ally')!.dislikes[0], 'ally').every((e) => !e.path.startsWith('self.') && !e.path.startsWith('opposition.'))).toBe(true);
+  });
+
+  it('SNS — 횟수 제한 없이 올리고, 아침 사건에서 고른 것을 알리는 글이 생긴다', () => {
+    const s0 = createGame(s4, 'ruling', 11, { role: 'r_floor' });
+    let s = s0;
+    for (let g = 0; g < 20 && s.phase !== 'morning'; g++) s = s.phase === 'interlude' ? reduce(s4, s, { type: 'chooseTransition', index: 0 }) : toStrategy(s, s4);
+    const ev = s.currentEventId ? s4.events.find((e) => e.id === s.currentEventId)! : undefined;
+    s = toStrategy(s, s4);
+    const sns = s4.actions.find((a) => a.id === 'r_sns')!;
+    const opts = actionOptions(s4, s, sns, 'ruling');
+    if (ev) expect(opts.some((o) => o.recap && o.label.includes(ev.title))).toBe(true);
+    expect(opts.filter((o) => !o.recap).length).toBe(5);
+    // 같은 날 몇 번이고 올릴 수 있다
+    const a = reduce(s4, s, { type: 'act', actionId: 'r_sns', option: 'livelihood' });
+    const b = reduce(s4, a, { type: 'act', actionId: 'r_sns', option: 'unity' });
+    expect(b.ap).toBe(s.ap - 2);
+    expect(b.log.some((l) => l.text.includes('되풀이에 반응이 시들'))).toBe(false);
+    // 하루 첫 글에만 여론이 반응한다 — 더 올릴 수는 있지만 묻힌다
+    expect(b.log[b.log.length - 1].text).toContain('묻혔다');
+    expect(b.parties.ruling.gauges).toEqual(a.parties.ruling.gauges);
+    expect(reduce(s4, s, { type: 'act', actionId: 'r_sns', option: 'nope' })).toBe(s);
+    // 내 선택을 알리는 글은 「식상」 판정을 받지 않는다
+    const recap = opts.find((o) => o.recap && o.tone);
+    if (recap) expect(verdictOf(s4, { ...s, lastTone: { ruling: { tone: recap.tone!, day: s.day } } }, 'ruling', recap.tone, 'ruling', true)).not.toBe('stale');
+  });
+
+  it('SNS — 바른길당 대표의 글은 바른길당 게이지에', () => {
+    const s = play(13, 'a_leader');
+    const before = s.parties.ally.gauges.approval;
+    const t = reduce(s4, s, { type: 'act', actionId: 'o_sns', option: 'livelihood' });
+    expect(t.parties.ally.gauges.approval).toBeGreaterThanOrEqual(before);
+    expect(t.parties.opposition.gauges.approval).toBe(s.parties.opposition.gauges.approval);
   });
 });

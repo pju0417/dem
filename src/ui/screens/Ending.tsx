@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getScenario } from '../../data/scenarios';
 import { otherSide, projectRegions, STAGE_WORD, type GameState, type Scenario } from '../../engine';
 import { ElectionBox } from '../components/ImpeachCase';
@@ -9,8 +9,10 @@ import { identity } from '../identity';
 import { toneFor } from '../feedback';
 import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
+import { endingShots, markShown, VoteScene } from '../components/VoteScene';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 import { Questions } from '../components/Modes';
+import { JourneyChoices } from '../components/Choices';
 import { NightEnding } from './NightEnding';
 import { RegionMap, REGIONS } from '../components/RegionMap';
 
@@ -28,11 +30,11 @@ function QuadrantChart({ perf, legit, color }: { perf: number; legit: number; co
       {q.map((r, i) => (
         <g key={i}>
           <rect x={r.x} y={r.y} width={130} height={130} fill={r.fill} stroke="rgb(255 255 255 / 0.12)" />
-          <text x={r.x + 65} y={r.y + 16} fontSize="10" textAnchor="middle" fill="#7c8494">{r.label}</text>
+          <text x={r.x + 65} y={r.y + 20} fontSize="13" fontWeight={700} textAnchor="middle" fill="#8c93a0">{r.label}</text>
         </g>
       ))}
-      <text x="150" y="296" fontSize="10" textAnchor="middle" fill="#a3aab7">성과 →</text>
-      <text x="10" y="150" fontSize="10" textAnchor="middle" fill="#a3aab7" transform="rotate(-90 10 150)">정당성 →</text>
+      <text x="150" y="296" fontSize="13" textAnchor="middle" fill="#a3aab7">성과 →</text>
+      <text x="10" y="150" fontSize="13" textAnchor="middle" fill="#a3aab7" transform="rotate(-90 10 150)">정당성 →</text>
       <motion.circle cx={x} cy={y} r="18" fill={color} initial={{ opacity: 0 }} animate={{ opacity: [0.15, 0.35, 0.15] }} transition={{ repeat: Infinity, duration: 2 }} />
       <motion.circle
         cx={x} cy={y} r="7" fill={color} stroke="white" strokeWidth="2"
@@ -49,16 +51,30 @@ const GRADE: Record<string, { label: string; color: string }> = {
   LL: { label: '최악의 결말', color: '#E0576B' },
 };
 
-export function Ending() {
+export function Ending({ live = false }: { live?: boolean }) {
+  const { game: s, scenarioId, mode } = useGame();
+  const sc = getScenario(scenarioId, mode);
+  // 판이 끝난 그 표결(S06 결의안, 마지막 밤의 탄핵소추안·예산안)을 결말·에필로그보다 먼저
+  const [votes, setVotes] = useState(() => (live && s ? endingShots(sc, s) : []));
+  const doneVotes = () => {
+    if (s) markShown(s, votes);
+    setVotes([]);
+  };
+  const layer = <AnimatePresence>{votes.length > 0 && <VoteScene shots={votes} onDone={doneVotes} />}</AnimatePresence>;
+  if (sc.night) return <><NightEnding />{layer}</>;
+  return <><EndingBody hold={votes.length > 0} />{layer}</>;
+}
+
+function EndingBody({ hold }: { hold: boolean }) {
   const { game: s, scenarioId, mode, pickSide, goTitle } = useGame();
   const sc = getScenario(scenarioId, mode);
   const hasFilm = !!sc.epilogue?.length;
   // 에필로그 장면을 먼저 전체 화면으로 보여 주고, 끝나면 결과 화면
   const [film, setFilm] = useState(hasFilm);
   const closeFilm = useCallback(() => { setFilm(false); window.scrollTo(0, 0); }, []);
-  if (sc.night) return <NightEnding />;
   if (!s?.ending) return null;
-  if (film) return <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
+  // 표결 장면이 끝날 때까지 에필로그를 틀지 않는다
+  if (film) return hold ? null : <EpilogueFilm sc={sc} s={s} onDone={closeFilm} />;
   const e = s.ending;
   const ending = sc.endings.find((x) => x.id === e.endingId)!;
   const me = s.parties[s.playerSide];
@@ -75,7 +91,7 @@ export function Ending() {
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-xs font-black tracking-[0.25em] text-lamp">
-            {sc.title} · {who.title}{who.name ? ` ${who.name}` : ''}의 회기
+            {sc.title} <span className="whitespace-nowrap">· {who.title}{who.name ? ` ${who.name}` : ''}의 회기</span>
           </motion.p>
           <motion.span
             className="stamp mt-3 text-sm"
@@ -102,15 +118,15 @@ export function Ending() {
       </Art>
 
       <div className="mx-auto max-w-4xl px-5 pb-12">
-        <div className="mt-6 grid items-center gap-4 md:grid-cols-2">
-          <Panel ornate className="flex flex-col items-center p-4">
+        <div className="mt-6 grid items-stretch gap-4 md:grid-cols-2">
+          <Panel ornate className="flex flex-col items-center justify-center p-4">
             <QuadrantChart perf={e.performance} legit={e.legitimacy} color={me.color} />
             <div className="mt-2 flex gap-8 text-center">
               <div><div className="text-xs font-bold tracking-widest text-ink-400">성과</div><div className="text-3xl font-black tabular-nums text-paper">{e.performance}</div></div>
               <div><div className="text-xs font-bold tracking-widest text-ink-400">정당성</div><div className="text-3xl font-black tabular-nums text-paper">{e.legitimacy}</div></div>
             </div>
           </Panel>
-          {sc.impeachCase && s.impeachCase ? <CaseResult sc={sc} s={s} /> : <Panel ornate className="p-4">
+          {sc.impeachCase && s.impeachCase ? <CaseResult sc={sc} s={s} /> : <Panel ornate className="flex flex-col justify-center p-4">
             <SectionTitle>에필로그 — 다음 총선 의석 예측</SectionTitle>
             {hasFilm ? (
               <div className="mt-3 flex flex-col items-center gap-3">
@@ -138,15 +154,23 @@ export function Ending() {
         {(sc.byElection || sc.budget) && <RegionForecast sc={sc} s={s} />}
 
         <section className="mt-10">
-          <SectionTitle>나의 결정과 결과</SectionTitle>
-          <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
-            {timeline.map((l, i) => (
-              <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
-                <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
-                <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
-              </li>
-            ))}
-          </ol>
+          <SectionTitle>나의 선택이 가져온 것</SectionTitle>
+          <JourneyChoices sc={sc} s={s} />
+          {/* 날짜별 전체 기록은 접어 둔다 — 기록이 없는 예전 저장이면 펼쳐 둔다 */}
+          <details className="group mt-4 rounded-xl border border-white/10 bg-black/20" open={!s.journal?.length}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-black text-ink-300 hover:text-paper">
+              <span>날짜별 전체 기록 {timeline.length}건</span>
+              <span className="transition group-open:rotate-180">▾</span>
+            </summary>
+            <ol className="space-y-1.5 border-l-2 border-lamp/30 pb-3 pl-4 pr-3 text-sm">
+              {timeline.map((l, i) => (
+                <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
+                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
+                  <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
 
         <Questions sc={sc} />
@@ -213,7 +237,7 @@ function RegionForecast({ sc, s }: { sc: Scenario; s: GameState }) {
                     {x.independent > 0 && <span className="text-ink-400"> : {x.independent}</span>} / {r.districtSeats}
                   </span>
                 </div>
-                <div className="text-[11px] text-ink-400">{why(r.id)}</div>
+                <div className="text-[12px] text-ink-400">{why(r.id)}</div>
               </li>
             );
           })}

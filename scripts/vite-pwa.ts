@@ -1,6 +1,6 @@
 /**
  * 설치형 웹앱(PWA) — 빌드할 때 서비스 워커(sw.js)를 만들고, index.html에 매니페스트·아이콘 태그를 넣는다.
- * - 빌드 결과물 전부와 public 파일을 미리 저장(precache) → 한 번 열면 오프라인에서도 플레이.
+ * - 빌드 결과물 전부와 public 파일을 미리 저장(precache) → 한 번 열면 오프라인에서도 플레이(배경음악은 빼고).
  * - 페이지(index.html)는 네트워크 먼저, 안 되면 저장본 → 배포하면 다음 열 때 새 버전.
  * - 글꼴(CDN)은 저장본을 먼저 쓰고 뒤에서 새로 받아 둔다.
  * 단일 HTML 빌드(build:single)에는 넣지 않는다.
@@ -49,6 +49,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // 배경음악(구간 요청)은 브라우저가 직접 — 저장본으로 답하면 Safari에서 재생이 끊긴다
+  if (req.destination === 'audio' || req.headers.has('range')) return;
   const url = new URL(req.url);
 
   // 페이지: 네트워크 먼저 (새 배포를 바로), 오프라인이면 저장본
@@ -70,8 +72,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         const copy = res.clone();
-        // 부분 응답(206, 음악 구간 요청)은 저장할 수 없다
-        if (res.status === 200) caches.open(RUNTIME).then((c) => c.put(req, copy));
+        if (res.ok) caches.open(RUNTIME).then((c) => c.put(req, copy));
         return res;
       })),
     );
@@ -105,6 +106,9 @@ export const PWA_HEAD = [
   '<meta name="apple-mobile-web-app-title" content="정족수" />',
 ].join('\n    ');
 
+/** 배경음악은 크고 구간 요청(Range)으로 받으므로 미리 저장하지 않고 서비스 워커도 거치지 않는다 */
+const AUDIO = /\.(mp3|m4a|ogg)$/;
+
 export function pwa(): Plugin {
   let publicDir = '';
   return {
@@ -120,8 +124,7 @@ export function pwa(): Plugin {
     generateBundle(_, bundle) {
       const built = Object.keys(bundle);
       const pub = publicDir ? walk(publicDir).map((p) => relative(publicDir, p).split('\\').join('/')) : [];
-      // 배경음악은 미리 저장하지 않는다(설치가 무거워짐) — 처음 들을 때 받아 RUNTIME에 남는다
-      const assets = [...new Set(['index.html', ...built, ...pub])].filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !/\.(mp3|m4a|ogg)$/.test(f)).sort();
+      const assets = [...new Set(['index.html', ...built, ...pub])].filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !AUDIO.test(f)).sort();
       // 내용이 바뀌면 버전도 바뀐다 → 새 서비스 워커가 설치되고 「새 버전」 알림
       const h = createHash('sha256').update(assets.join('\n'));
       for (const f of built) {

@@ -23,6 +23,7 @@ import s06Night from './s06-martial-law/night.json';
 import s06Endings from './s06-martial-law/endings.json';
 import s06Reality from './s06-martial-law/reality.json';
 import s06Student from './s06-martial-law/modes/student.json';
+import s06Adult from './s06-martial-law/modes/adult.json';
 
 export const scenarios: Scenario[] = [
   {
@@ -60,7 +61,7 @@ export const scenarios: Scenario[] = [
 ];
 
 /** 아직 공개하지 않은 시나리오 — 첫 화면에서 숨김 (개발 서버나 주소에 ?preview를 붙이면 보임) */
-export const unreleased = ['s04-impeachment', 's06-martial-law'];
+export const unreleased: string[] = [];
 
 /** 연대기에 「준비 중」 시나리오를 보여줄지 — 지금은 열린 시나리오만 보인다 */
 export const showUpcoming = false;
@@ -78,7 +79,7 @@ export const upcoming = [
 /** 시나리오별 모드 오버레이 — 기본(standard)과 다른 점만 담는다 */
 export const overlays: Record<string, Partial<Record<GameMode, ModeOverlay>>> = {
   's01-majority': { student: s01Student as ModeOverlay, adult: s01Adult as ModeOverlay },
-  's06-martial-law': { student: s06Student as ModeOverlay },
+  's06-martial-law': { student: s06Student as ModeOverlay, adult: s06Adult as ModeOverlay },
 };
 
 /** 이 시나리오에서 고를 수 있는 모드 (학생 → 기본 → 심화 순) */

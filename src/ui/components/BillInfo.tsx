@@ -1,4 +1,4 @@
-import { forecastBill, memberSwing, oppositionLine, strikeChance, type Bill, type GameState, type Scenario } from '../../engine';
+import { forecastBill, memberSwing, oppositionLine, strikeChance, walkoutOpen, type Bill, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { effectChips } from '../feedback';
@@ -77,7 +77,8 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
   const st = s.bills[b.id];
   const cat = CATEGORY[b.category] ?? CATEGORY.procedural;
   const ex = b.explainer;
-  const f = LIVE.includes(st.status) ? forecastBill(s, b, sc.totalSeats) : undefined;
+  const f = LIVE.includes(st.status) ? forecastBill(s, b, sc.totalSeats, sc.walkout?.leave ?? 0) : undefined;
+  const canWalk = !!sc.walkout && me === 'opposition' && LIVE.includes(st.status) && walkoutOpen(s, b);
   const fog = sc.difficulty?.forecastFog ?? 0;
   const stars = (n: number) => (
     <span>{[0, 1, 2].map((i) => <span key={i} style={{ color: i < n ? '#f2dfa7' : 'rgb(255 255 255 / 0.15)' }}>★</span>)}</span>
@@ -93,7 +94,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <h2 className="text-2xl font-black leading-tight text-paper">{b.title}</h2>
           <p className="mt-1 text-sm text-ink-300">{b.summary}</p>
         </div>
-        <Stamp status={st.status} />
+        <Stamp status={st.status} struck={st.struck} />
       </div>
 
       {ex && (
@@ -152,7 +153,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
       {f && (
         <div className="mt-3 rounded-xl border border-lamp/25 bg-black/30 p-3 text-[13px]" data-testid="bill-forecast">
           <div className="mb-2 text-xs font-black text-paper">🗳 지금 표결하면 — 예상 표 계산</div>
-          <VoteLine label="법안 표결 (재적 과반)" r={f.vote} color={color} fog={fog} />
+          <VoteLine label={f.vote.walkedOut ? `법안 표결 (야당 퇴장 — 재석 ${f.vote.present}, 출석 과반)` : "법안 표결 (재적 과반)"} r={f.vote} color={color} fog={fog} />
           <VoteLine label="필리버스터 종결 표결 (재적 5분의 3)" r={f.cloture} color={color} fog={fog} />
           {fog ? (
             <p className="mt-2 text-xs leading-relaxed text-ink-400">
@@ -165,6 +166,27 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
             {f.vote.breakdown.swing ? ` · 면담·의원 설득으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}
             <br />무소속 표는 기댓값입니다. 당내 결속·협력정당 관계·중도 신뢰·면담에 따라 표가 움직입니다.
           </p>
+          )}
+          {canWalk && (
+            <div className="mt-2 rounded-lg border border-white/10 bg-black/40 p-2" data-testid="walkout">
+              <div className="mb-1.5 text-xs font-black text-paper">표결 때 우리 의원들은</div>
+              <div className="grid grid-cols-2 gap-2">
+                {[false, true].map((on) => (
+                  <button
+                    key={String(on)}
+                    onClick={() => useGame.getState().dispatch({ type: 'walkout', billId: b.id, on })}
+                    aria-pressed={!!st.walkout === on}
+                    data-testid={`walkout-${on ? 'on' : 'off'}`}
+                    className={`btn-game min-h-11 px-2 text-xs font-black ${!!st.walkout === on ? 'ring-2 ring-lamp text-lamp' : 'opacity-60'}`}
+                  >
+                    {!!st.walkout === on ? '✓ ' : ''}{on ? '🚪 퇴장으로 항의' : '✋ 남아서 반대 투표'}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink-400">
+                퇴장하면 반대할 의원의 {Math.round(sc.walkout!.leave * 100)}%가 나가 재석이 줄고, 법안은 출석 과반으로 처리됩니다 — 막지는 못하고 「날치기」 항의만 남습니다(지지층은 결집, 중도는 「보이콧」으로 봅니다). 표가 아슬아슬한 법안이면 남아서 반대하는 편이 낫습니다.
+              </p>
+            </div>
           )}
           <TalkLink sc={sc} s={s} billId={b.id} />
           <WaveringMembers sc={sc} s={s} billId={b.id} />

@@ -37,11 +37,11 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
             <span className="rounded px-1.5 py-0.5 text-white" style={{ background: color }}>{role === 'defend' ? '우리 쪽 의혹' : '상대 의혹'}</span>
             <span className="text-paper">{arc.title}</span>
           </div>
-          <div className="mt-0.5 text-[11px] font-bold text-ink-400">{who}</div>
+          <div className="mt-0.5 text-[12px] font-bold text-ink-400">{who}</div>
         </div>
       </div>
       {/* 단계 */}
-      <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-black" aria-label={`단계: ${STAGE_LABEL[x.stage]}`}>
+      <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[12px] font-black" aria-label={`단계: ${STAGE_LABEL[x.stage]}`}>
         {STAGES.map((st, k) => (
           <li key={st} className={`rounded py-1 ${k === i ? 'text-white' : k < i ? 'text-ink-300' : 'text-ink-400'}`} style={k === i ? { background: color } : { background: 'rgb(255 255 255 / 0.05)' }}>
             {STAGE_LABEL[st]}
@@ -52,7 +52,7 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
         {text}
         {STAGE_NOTE[x.stage] && <b className="ml-1 text-paper">{STAGE_NOTE[x.stage]}</b>}
       </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold">
         {x.covered ? (
           <span className="text-bad">⚠ 덮어 둠 — 밤마다 드러날 수 있다</span>
         ) : (
@@ -101,7 +101,7 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
                         >
                           <span className="min-w-0 flex-1">
                             <span className={`block text-xs font-black ${o.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{o.label}</span>
-                            <span className="block text-[11px] leading-snug text-ink-300">{o.desc}</span>
+                            <span className="block text-[12px] leading-snug text-ink-300">{o.desc}</span>
                             <TimeWarnings sc={sc} s={s} cost={cost} />
                           </span>
                           {sc.clock && <CostTag sc={sc} s={s} apCost={0} cost={cost} color={color} />}
@@ -113,7 +113,7 @@ function ScandalCard({ sc, s, x }: { sc: Scenario; s: GameState; x: ScandalState
               )}
             </>
           )}
-          {role === 'attack' && x.stage === 'tip' && <p className="text-[11px] text-ink-400">보도가 나오면(내일) 다룰 수 있다. 지금은 사실 확인만.</p>}
+          {role === 'attack' && x.stage === 'tip' && <p className="text-[12px] text-ink-400">보도가 나오면(내일) 다룰 수 있다. 지금은 사실 확인만.</p>}
         </div>
       )}
       <ConfirmModal

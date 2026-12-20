@@ -26,7 +26,8 @@
           "delta": -3
         }
       ]
-    }
+    },
+    "tone": "principle"
   },
   {
     "id": "o_question",
@@ -55,7 +56,8 @@
           "delta": -3
         }
       ]
-    }
+    },
+    "tone": "principle"
   },
   {
     "id": "r_caucus",
@@ -336,7 +338,7 @@
     "effects": [
       {
         "path": "impeachCase.push.no",
-        "delta": 6
+        "delta": 10
       },
       {
         "path": "self.gauges.centrist",
@@ -365,7 +367,9 @@
     ],
     "roles": [
       "r_floor"
-    ]
+    ],
+    "tone": "apology",
+    "maxUses": 2
   },
   {
     "id": "o_offramp",
@@ -373,15 +377,15 @@
     "kind": "generic",
     "label": "「사과하면 거둔다」 조건 제시",
     "apCost": 1,
-    "description": "출구를 열어 둔다. 중도는 반기지만 강경 지지층은 「흥정」이라 본다.",
+    "description": "출구를 열어 둔다. 「할 만큼 했다」는 명분이 서서 망설이던 바른길당·무소속 표가 움직이고 중도도 반기지만, 강경 지지층은 「흥정」이라 본다.",
     "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 3
+      },
       {
         "path": "world.legitimacy.self",
         "delta": 4
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": 3
       },
       {
         "path": "self.gauges.base",
@@ -406,143 +410,9 @@
     ],
     "roles": [
       "o_floor"
-    ]
-  },
-  {
-    "id": "r_address",
-    "side": "ruling",
-    "kind": "generic",
-    "label": "대국민 호소 — 「다수의 횡포」",
-    "apCost": 1,
-    "description": "소추는 총선을 앞둔 다수의 힘자랑이라고 말한다.",
-    "effects": [
-      {
-        "path": "self.gauges.centrist",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.base",
-        "delta": 3
-      },
-      {
-        "path": "world.media.self",
-        "delta": 3
-      }
     ],
-    "venue": "media",
-    "oncePerDay": true,
-    "backfire": {
-      "chance": 0.15,
-      "text": "말이 지나쳤다는 지적",
-      "effects": [
-        {
-          "path": "self.gauges.centrist",
-          "delta": -3
-        }
-      ]
-    }
-  },
-  {
-    "id": "r_debate",
-    "side": "ruling",
-    "kind": "generic",
-    "label": "TV 토론 출연",
-    "apCost": 1,
-    "description": "상대 원내 지도부와 생방송 토론. 이기면 크고, 지면 크다.",
-    "effects": [
-      {
-        "path": "self.gauges.centrist",
-        "delta": 3
-      },
-      {
-        "path": "world.media.self",
-        "delta": 2
-      }
-    ],
-    "venue": "media",
-    "oncePerDay": true,
-    "backfire": {
-      "chance": 0.3,
-      "text": "토론에서 밀렸다는 평이 나왔다",
-      "effects": [
-        {
-          "path": "self.gauges.centrist",
-          "delta": -4
-        },
-        {
-          "path": "world.media.self",
-          "delta": -3
-        }
-      ]
-    }
-  },
-  {
-    "id": "o_address",
-    "side": "opposition",
-    "kind": "generic",
-    "label": "대국민 설명 — 「법 위반을 묻는 절차」",
-    "apCost": 1,
-    "description": "소추는 헌법이 정한 절차라고 조문을 들어 설명한다.",
-    "effects": [
-      {
-        "path": "self.gauges.centrist",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.base",
-        "delta": 3
-      },
-      {
-        "path": "world.media.self",
-        "delta": 3
-      }
-    ],
-    "venue": "media",
-    "oncePerDay": true,
-    "backfire": {
-      "chance": 0.15,
-      "text": "말이 지나쳤다는 지적",
-      "effects": [
-        {
-          "path": "self.gauges.centrist",
-          "delta": -3
-        }
-      ]
-    }
-  },
-  {
-    "id": "o_debate",
-    "side": "opposition",
-    "kind": "generic",
-    "label": "TV 토론 출연",
-    "apCost": 1,
-    "description": "상대 원내 지도부와 생방송 토론. 이기면 크고, 지면 크다.",
-    "effects": [
-      {
-        "path": "self.gauges.centrist",
-        "delta": 3
-      },
-      {
-        "path": "world.media.self",
-        "delta": 2
-      }
-    ],
-    "venue": "media",
-    "oncePerDay": true,
-    "backfire": {
-      "chance": 0.3,
-      "text": "토론에서 밀렸다는 평이 나왔다",
-      "effects": [
-        {
-          "path": "self.gauges.centrist",
-          "delta": -4
-        },
-        {
-          "path": "world.media.self",
-          "delta": -3
-        }
-      ]
-    }
+    "tone": "unity",
+    "maxUses": 2
   },
   {
     "id": "r_distance",
@@ -550,6 +420,7 @@
     "kind": "generic",
     "label": "집회와 거리 두기",
     "apCost": 1,
+    "maxUses": 1,
     "description": "거리의 촛불에 고마워하되 당이 앞장서지는 않는다.",
     "effects": [
       {
@@ -574,6 +445,7 @@
     "kind": "generic",
     "label": "장외 집회 자제 선언",
     "apCost": 1,
+    "maxUses": 1,
     "description": "「국회 일은 국회에서」 — 맞불 집회를 열지 않는다.",
     "effects": [
       {
@@ -614,7 +486,8 @@
       }
     ],
     "venue": "street",
-    "oncePerDay": true
+    "oncePerDay": true,
+    "tone": "attack"
   },
   {
     "id": "o_rally",
@@ -638,7 +511,8 @@
       }
     ],
     "venue": "street",
-    "oncePerDay": true
+    "oncePerDay": true,
+    "tone": "attack"
   },
   {
     "id": "r_stump",
@@ -762,11 +636,12 @@
     "kind": "generic",
     "label": "대국민 사과",
     "apCost": 1,
+    "maxUses": 1,
     "description": "「선거법 위반 결정을 무겁게 받아들인다」고 고개를 숙인다. 소추 명분은 꺾이지만 지지층은 굴복으로 본다.",
     "effects": [
       {
         "path": "impeachCase.push.no",
-        "delta": 7
+        "delta": 12
       },
       {
         "path": "self.gauges.centrist",
@@ -800,7 +675,8 @@
         "op": "!=",
         "value": true
       }
-    ]
+    ],
+    "tone": "apology"
   },
   {
     "id": "p_refuse",
@@ -808,6 +684,7 @@
     "kind": "generic",
     "label": "사과 거부 — 「법 해석의 차이」",
     "apCost": 1,
+    "maxUses": 1,
     "description": "위반이 아니라 해석의 차이라고 맞선다. 지지층은 뭉치지만 소추 쪽에 명분을 준다.",
     "effects": [
       {
@@ -849,50 +726,6 @@
     ]
   },
   {
-    "id": "p_address",
-    "side": "ruling",
-    "kind": "generic",
-    "label": "대국민 담화",
-    "apCost": 1,
-    "description": "국정 현안을 직접 설명한다. 직무가 정지되면 할 수 없다.",
-    "effects": [
-      {
-        "path": "self.gauges.approval",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.base",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": -1
-      }
-    ],
-    "venue": "office",
-    "oncePerDay": true,
-    "roles": [
-      "r_president"
-    ],
-    "requires": [
-      {
-        "path": "impeachCase.suspended",
-        "op": "!=",
-        "value": true
-      }
-    ],
-    "backfire": {
-      "chance": 0.15,
-      "text": "담화가 선거 개입으로 비쳤다",
-      "effects": [
-        {
-          "path": "world.legitimacy.self",
-          "delta": -2
-        }
-      ]
-    }
-  },
-  {
     "id": "p_cabinet",
     "side": "ruling",
     "kind": "generic",
@@ -924,7 +757,8 @@
         "op": "!=",
         "value": true
       }
-    ]
+    ],
+    "tone": "livelihood"
   },
   {
     "id": "p_counsel",
@@ -962,6 +796,7 @@
     "kind": "generic",
     "label": "공개 일정 자제",
     "apCost": 1,
+    "maxUses": 1,
     "description": "직무 정지 중 관저에 머문다. 「조용한 대통령」은 중도를 얻지만 지지층은 답답해한다.",
     "effects": [
       {
@@ -996,6 +831,7 @@
     "kind": "generic",
     "label": "국정 쇄신 — 내각 일부 교체",
     "apCost": 1,
+    "maxUses": 1,
     "description": "소추가 무산된 뒤, 「이겼다」 대신 쇄신을 말한다. 중도는 반기지만 측근들은 서운해한다.",
     "effects": [
       {
@@ -1034,6 +870,7 @@
     "kind": "generic",
     "label": "소추 당론 확정",
     "apCost": 1,
+    "maxUses": 1,
     "description": "최고위원회에서 소추 찬성을 당론으로 못 박는다. 표는 모이지만 「밀어붙이기」 인상이 남는다.",
     "effects": [
       {
@@ -1075,6 +912,7 @@
     "kind": "generic",
     "label": "자유 투표 허용",
     "apCost": 1,
+    "maxUses": 1,
     "description": "「양심에 맡기겠다」 — 중도는 반기지만 지지층은 흔들리고 표는 줄어든다.",
     "effects": [
       {
@@ -1111,49 +949,12 @@
     ]
   },
   {
-    "id": "l_press",
-    "side": "opposition",
-    "kind": "generic",
-    "label": "대표 기자회견",
-    "apCost": 1,
-    "description": "당의 입장을 대표가 직접 설명한다.",
-    "effects": [
-      {
-        "path": "self.gauges.approval",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.base",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": -1
-      }
-    ],
-    "venue": "office",
-    "oncePerDay": true,
-    "roles": [
-      "o_leader"
-    ],
-    "backfire": {
-      "chance": 0.15,
-      "text": "「총선용」이라는 반문이 쏟아졌다",
-      "effects": [
-        {
-          "path": "world.legitimacy.self",
-          "delta": -2
-        }
-      ]
-    }
-  },
-  {
     "id": "l_reform",
     "side": "opposition",
     "kind": "generic",
-    "label": "공천 혁신 선언",
+    "label": "공천 혁신 — 심사 결과 발표",
     "apCost": 1,
-    "description": "총선을 앞두고 물갈이를 약속한다. 5일째부터.",
+    "description": "총선을 앞두고 물갈이 심사 결과를 차례로 내놓는다. 5일째부터, 하루 걸러.",
     "effects": [
       {
         "path": "self.gauges.approval",
@@ -1179,7 +980,8 @@
         "op": ">=",
         "value": 5
       }
-    ]
+    ],
+    "tone": "principle"
   },
   {
     "id": "l_counsel",
@@ -1217,6 +1019,7 @@
     "kind": "generic",
     "label": "당사를 내놓고 천막으로",
     "apCost": 1,
+    "maxUses": 1,
     "description": "가결 뒤 역풍 속에 당사를 내놓고 천막에서 다시 시작한다. 중도는 눈여겨보지만 지지층은 「왜 우리가 사과하나」.",
     "effects": [
       {
@@ -1251,6 +1054,7 @@
     "kind": "generic",
     "label": "지도부 쇄신 — 「무리했다」 인정",
     "apCost": 1,
+    "maxUses": 1,
     "description": "소추가 무산된 뒤 책임을 지고 지도부를 바꾼다. 중도는 반기지만 강경파는 반발한다.",
     "effects": [
       {
@@ -1289,6 +1093,7 @@
     "kind": "generic",
     "label": "여야 원로 중재 주선",
     "apCost": 1,
+    "maxUses": 1,
     "description": "양쪽 원로를 한자리에 모아 「표결 전 숨 고르기」를 제안한다. 지도부와 지지층은 총리가 나선다며 불편해한다.",
     "effects": [
       {
@@ -1330,6 +1135,7 @@
     "kind": "generic",
     "label": "바른길당 지도부 접촉",
     "apCost": 2,
+    "maxUses": 1,
     "description": "옛 동료들을 직접 찾아가 「표결만은 다시 생각해 달라」고 청한다. 하루를 거의 다 쓴다. 지지층은 굴신으로 본다. 바른길당과의 관계가 70 미만일 때.",
     "effects": [
       {
@@ -1395,34 +1201,8 @@
     "oncePerDay": true,
     "roles": [
       "r_pm"
-    ]
-  },
-  {
-    "id": "pm_press",
-    "side": "ruling",
-    "kind": "generic",
-    "label": "총리 담화 — 「국정은 멈추지 않는다」",
-    "apCost": 1,
-    "description": "정부가 흔들리지 않는다고 말한다. 여당 편을 든다는 비판도 있다.",
-    "effects": [
-      {
-        "path": "self.gauges.approval",
-        "delta": 2
-      },
-      {
-        "path": "self.gauges.base",
-        "delta": 1
-      },
-      {
-        "path": "self.gauges.centrist",
-        "delta": -1
-      }
     ],
-    "venue": "office",
-    "oncePerDay": true,
-    "roles": [
-      "r_pm"
-    ]
+    "tone": "livelihood"
   },
   {
     "id": "pm_neutral",
@@ -1430,6 +1210,7 @@
     "kind": "generic",
     "label": "선거 중립 관리 지시",
     "apCost": 1,
+    "maxUses": 1,
     "description": "총선을 앞두고 공무원 선거 중립을 거듭 지시한다. 지지층은 섭섭해한다. 5일째부터.",
     "effects": [
       {
@@ -1460,6 +1241,7 @@
     "kind": "generic",
     "label": "권한대행 — 첫 국무회의",
     "apCost": 1,
+    "maxUses": 1,
     "description": "직무 정지된 대통령을 대신해 국무회의를 연다. 절제된 권한 행사가 관건이다.",
     "effects": [
       {
@@ -1520,7 +1302,8 @@
           "dropped"
         ]
       }
-    ]
+    ],
+    "tone": "livelihood"
   },
   {
     "id": "a_yes",
@@ -1528,6 +1311,7 @@
     "kind": "generic",
     "label": "당론: 소추 찬성",
     "apCost": 1,
+    "maxUses": 1,
     "description": "소추에 당의 이름을 건다. 바른길당 표 대부분이 찬성으로 간다. 가결 뒤 역풍은 우리 몫이 된다.",
     "effects": [
       {
@@ -1569,6 +1353,7 @@
     "kind": "generic",
     "label": "당론: 소추 불참",
     "apCost": 2,
+    "maxUses": 1,
     "description": "「탄핵까지는 아니다」 — 의원총회를 열어 표결 불참을 설득한다. 소추 연대와 강경 지지층은 등을 돌리고, 당 안에서도 반발이 인다.",
     "effects": [
       {
@@ -1610,6 +1395,7 @@
     "kind": "generic",
     "label": "당론 없이 자유 투표",
     "apCost": 1,
+    "maxUses": 1,
     "description": "의원 각자의 판단에 맡긴다. 중도는 반기지만 당은 갈라진다.",
     "effects": [
       {
@@ -1642,33 +1428,6 @@
     ]
   },
   {
-    "id": "a_press",
-    "side": "opposition",
-    "kind": "generic",
-    "label": "대표 기자회견",
-    "apCost": 1,
-    "description": "작은 당의 목소리를 「양쪽 다 아니다」로 키운다. 강경 지지층은 줄타기라며 떠난다.",
-    "effects": [
-      {
-        "path": "ally.gauges.approval",
-        "delta": 2
-      },
-      {
-        "path": "ally.gauges.centrist",
-        "delta": 2
-      },
-      {
-        "path": "ally.gauges.base",
-        "delta": -2
-      }
-    ],
-    "venue": "office",
-    "oncePerDay": true,
-    "roles": [
-      "a_leader"
-    ]
-  },
-  {
     "id": "a_home",
     "side": "opposition",
     "kind": "generic",
@@ -1696,7 +1455,8 @@
         "op": ">=",
         "value": 5
       }
-    ]
+    ],
+    "tone": "principle"
   },
   {
     "id": "a_sorry",
@@ -1730,7 +1490,8 @@
         "op": "==",
         "value": "passed"
       }
-    ]
+    ],
+    "tone": "unity"
   },
   {
     "id": "a_unite",
@@ -1738,6 +1499,7 @@
     "kind": "generic",
     "label": "당 수습 — 갈라섬 막기",
     "apCost": 1,
+    "maxUses": 1,
     "description": "소추가 무산된 뒤 갈라진 의원들을 다시 묶는다. 바깥에서는 「집안싸움」으로 본다.",
     "effects": [
       {
@@ -1765,5 +1527,1512 @@
         ]
       }
     ]
+  },
+  {
+    "id": "p_elders",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "원로 자문회의",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "전직 각료·원로들에게 길을 묻는다. 「한발 물러서라」는 말이 많다. 1장에만.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "id": "l_elders",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "당 원로 자문회의",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "당 원로들에게 소추의 명분을 묻는다. 「서두르지 말라」는 말이 많다. 1장에만.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "id": "p_lunch",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "여당 의원 오찬 — 「흔들리지 말라」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "여당 의원들을 불러 표 단속을 당부한다. 대통령이 국회 표결에 손댄다는 말도 나온다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.unity",
+        "delta": 2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "l_lunch",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "소속 의원 오찬 — 「이탈은 없다」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "소신파까지 불러 표 단속을 다짐받는다. 당이 의원 양심을 누른다는 말도 나온다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.unity",
+        "delta": 2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p_eve",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "표결 전날 밤 입장문",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "「어떤 결과든 받아들이겠다」는 짧은 글을 낸다. 지지층은 서운해한다. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "l_eve",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "표결 전날 밤 입장문",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "「헌법이 정한 절차를 밟을 뿐」이라는 짧은 글을 낸다. 강경파는 「왜 이리 약하냐」. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p_wait",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "직무 정지 첫 메시지 — 「헌재 판단을 기다리겠다」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "직무가 멈춘 날, 짧게 기다리겠다고만 말한다. 직무가 정지됐을 때.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 3
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.suspended",
+        "op": "==",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "l_wait",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "가결 다음 날 — 「이제 헌재의 시간」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "가결을 자축하지 않고 헌재로 공을 넘긴다. 가결된 뒤에.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 3
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "passed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p_neutral",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "선거 중립 지시 — 「정부는 한발 물러선다」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "총선 기간 정부 행사를 줄이라고 지시한다. 여당은 「손발을 묶는다」고 불만이다. 3장(7~9일째)에, 직무 중일 때.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 7
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 9
+      },
+      {
+        "path": "impeachCase.suspended",
+        "op": "!=",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "l_pledge",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "「탄핵 말고 민생」 총선 공약",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "총선 공약 첫머리에 탄핵이 아닌 민생을 둔다. 지지층은 「싸움을 피한다」고 아쉬워한다. 3장(7~9일째)에.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 7
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 9
+      }
+    ]
+  },
+  {
+    "id": "p_accept",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "헌재 결정 승복 약속",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "어느 쪽이든 결정에 따르겠다고 먼저 약속한다. 헌재 판단에는 아무 영향이 없다. 4장(10일째부터)에.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 10
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "l_accept",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "헌재 결정 승복 약속",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "기각되더라도 받아들이겠다고 먼저 약속한다. 헌재 판단에는 아무 영향이 없다. 4장(10일째부터)에.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 10
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "p_after",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "무산 뒤 — 야당 대표에게 전화",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "표결이 무산된 뒤 먼저 손을 내민다. 지지층은 「왜 우리가 먼저」. 소추가 무산됐을 때.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "failed",
+          "lapsed",
+          "dropped"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "l_after",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "무산 뒤 — 대통령에게 회동 제안",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "표결이 무산된 뒤 민생 회동을 먼저 제안한다. 지지층은 「굴복」이라 한다. 소추가 무산됐을 때.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "failed",
+          "lapsed",
+          "dropped"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_ministers",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "장관 회의 — 국정 공백 대비",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "어떤 결과가 나와도 부처가 멈추지 않게 준비시킨다. 1장에만.",
+    "effects": [
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.unity",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "id": "a_elders",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "당 원로 의견 청취",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "옛 동지를 칠 것인지, 원로들의 말을 듣는다. 1장에만.",
+    "effects": [
+      {
+        "path": "ally.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.unity",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 1
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "id": "pm_visit",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "새솔당 대표 예방",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "총리가 야당 대표를 찾아가 「국정만은 함께」를 청한다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 1
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a_meet",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "새솔당 대표와 비공개 회동",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "소추의 조건을 직접 듣는다. 「야합」이라는 말도 따라온다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 1
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_eve",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "표결 앞 국무위원 당부 — 「결과를 존중한다」",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "국무위원들에게 표결 결과를 그대로 받들라고 당부한다. 여당은 서운하다. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a_eve",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "표결 앞 의원총회 — 마지막 설득",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "당론이든 자유 투표든, 표결 전 마지막으로 의원들과 마주 앉는다. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "ally.gauges.unity",
+        "delta": 2
+      },
+      {
+        "path": "ally.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_safety",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "재난·치안 점검 현장 방문",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "선거 기간에도 정부가 할 일을 한다는 모습. 여당 행사로 비친다는 말도 있다. 3장(7~9일째)에.",
+    "effects": [
+      {
+        "path": "self.gauges.approval",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.unity",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 7
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 9
+      }
+    ]
+  },
+  {
+    "id": "a_launch",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "텃밭 후보 출정식",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "강한 권역 후보들과 함께 선다. 당은 뭉치지만 「지역 정당」 꼬리표도 짙어진다. 3장(7~9일째)에.",
+    "effects": [
+      {
+        "path": "ally.gauges.base",
+        "delta": 2
+      },
+      {
+        "path": "ally.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.centrist",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 7
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 9
+      }
+    ]
+  },
+  {
+    "id": "pm_diplo",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "권한대행 — 외교 일정 대행",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "대통령 대신 정상 통화와 외빈 접견을 맡는다. 직무가 정지됐을 때.",
+    "effects": [
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.suspended",
+        "op": "==",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "a_weight",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "「캐스팅보트의 무게」 기자 간담회",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "가결 뒤 우리 당이 왜 그렇게 정했는지 차분히 설명한다. 가결된 뒤에.",
+    "effects": [
+      {
+        "path": "ally.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "passed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_plan",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "헌재 결정 뒤 국정 수습안",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "인용이든 기각이든 다음 날 할 일을 미리 짠다. 헌재 판단에는 아무 영향이 없다. 4장(10일째부터)에.",
+    "effects": [
+      {
+        "path": "self.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 10
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "a_future",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "당 진로 토론회",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "헌재 결정 뒤 이 당이 어디로 갈지 의원들과 터놓고 말한다. 헌재 판단에는 아무 영향이 없다. 4장(10일째부터)에.",
+    "effects": [
+      {
+        "path": "ally.gauges.centrist",
+        "delta": 2
+      },
+      {
+        "path": "ally.gauges.approval",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "day",
+        "op": ">=",
+        "value": 10
+      },
+      {
+        "path": "day",
+        "op": "<=",
+        "value": 12
+      }
+    ]
+  },
+  {
+    "id": "p_call",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "바른길당 대표에게 직접 전화",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "갈라선 옛 동지에게 직접 수화기를 든다. 「이제 와서」라는 말을 들을 각오로. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 4
+      },
+      {
+        "path": "world.allyRelation",
+        "delta": 3
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -2
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "l_call",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "바른길당 대표에게 공조 요청",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "소추의 열쇠를 쥔 당 대표에게 직접 공조를 청한다. 「들러리」라는 반발을 감수한다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 2
+      },
+      {
+        "path": "world.allyRelation",
+        "delta": -3
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p_explain",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "측근 의혹 선제 해명 회견",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "묻기 전에 먼저 측근 문제를 설명한다. 해명이 또 다른 질문을 부를 수도 있다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 3
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_president"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "l_explain",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "소추 사유 대국민 설명회",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "왜 소추인지 조목조목 설명한다. 길어질수록 「총선용」이라는 말도 따라온다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.yes",
+        "delta": 2
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "o_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_lunch",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "바른길당 중진 오찬",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "총리 공관에 바른길당 중진들을 부른다. 「정부가 표결에 끼어든다」는 말도 나온다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 3
+      },
+      {
+        "path": "world.allyRelation",
+        "delta": 3
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a_rank",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "의원 개별 면담 — 표심 듣기",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "62명을 하나하나 만나 무엇을 원하는지 듣는다. 소추안이 살아 있을 때.",
+    "effects": [
+      {
+        "path": "ally.gauges.unity",
+        "delta": 2
+      },
+      {
+        "path": "ally.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "draft",
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pm_appeal",
+    "side": "ruling",
+    "kind": "generic",
+    "label": "「국정 공백만은 막자」 국회 호소",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "표결을 앞두고 국회에 국정 공백의 무게를 호소한다. 정부가 한쪽 편에 선다는 비판을 감수한다. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "impeachCase.push.no",
+        "delta": 3
+      },
+      {
+        "path": "world.legitimacy.self",
+        "delta": -1
+      },
+      {
+        "path": "self.gauges.centrist",
+        "delta": 1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "r_pm"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "a_terms",
+    "side": "opposition",
+    "kind": "generic",
+    "label": "소추 참여 조건 공개",
+    "apCost": 1,
+    "maxUses": 1,
+    "description": "우리 당이 무엇을 보고 표를 정할지 미리 밝힌다. 발의된 뒤에.",
+    "effects": [
+      {
+        "path": "world.legitimacy.self",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.centrist",
+        "delta": 1
+      },
+      {
+        "path": "ally.gauges.base",
+        "delta": -1
+      }
+    ],
+    "venue": "office",
+    "oncePerDay": true,
+    "roles": [
+      "a_leader"
+    ],
+    "requires": [
+      {
+        "path": "impeachCase.stage",
+        "op": "in",
+        "value": [
+          "filed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r_comment",
+    "side": "ruling",
+    "kind": "generic",
+    "venue": "media",
+    "label": "대변인 논평 — 소추 반박",
+    "apCost": 1,
+    "description": "대변인이 오늘의 반박 논평을 낸다. 날 선 말은 지지층을 모으지만 중도는 등을 돌릴 수 있다.",
+    "effects": [
+      {
+        "path": "world.media.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": 1
+      }
+    ],
+    "oncePerDay": true,
+    "tone": "attack"
+  },
+  {
+    "id": "o_comment",
+    "side": "opposition",
+    "kind": "generic",
+    "venue": "media",
+    "label": "대변인 논평 — 책임 추궁",
+    "apCost": 1,
+    "description": "대변인이 오늘의 추궁 논평을 낸다. 날 선 말은 지지층을 모으지만 중도는 등을 돌릴 수 있다.",
+    "effects": [
+      {
+        "path": "world.media.self",
+        "delta": 2
+      },
+      {
+        "path": "self.gauges.base",
+        "delta": 1
+      }
+    ],
+    "oncePerDay": true,
+    "tone": "attack"
+  },
+  {
+    "id": "r_policybrief",
+    "side": "ruling",
+    "kind": "generic",
+    "venue": "media",
+    "label": "정책 브리핑 — 민생 현안",
+    "apCost": 1,
+    "description": "정책위가 민생 현안 브리핑을 연다. 정쟁에서 한발 떨어진 말.",
+    "effects": [
+      {
+        "path": "world.media.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      }
+    ],
+    "oncePerDay": true,
+    "tone": "livelihood"
+  },
+  {
+    "id": "o_policybrief",
+    "side": "opposition",
+    "kind": "generic",
+    "venue": "media",
+    "label": "정책 브리핑 — 민생 현안",
+    "apCost": 1,
+    "description": "정책위가 민생 현안 브리핑을 연다. 정쟁에서 한발 떨어진 말.",
+    "effects": [
+      {
+        "path": "world.media.self",
+        "delta": 1
+      },
+      {
+        "path": "self.gauges.approval",
+        "delta": 1
+      }
+    ],
+    "oncePerDay": true,
+    "tone": "livelihood"
+  },
+  {
+    "id": "r_sns",
+    "side": "ruling",
+    "kind": "generic",
+    "venue": "media",
+    "roles": [
+      "r_floor",
+      "r_president",
+      "r_pm"
+    ],
+    "label": "홈페이지·게시판에 글 올리기",
+    "apCost": 1,
+    "description": "당 홈페이지와 인터넷 게시판에 글을 올린다 — 오늘 사건에서 고른 것을 알리거나, 정국에 대한 생각을 직접 쓴다. 몇 번이고 올릴 수 있지만 여론은 하루 첫 글에만 반응하고, 무엇을 쓰느냐에 따라 반응이 다르다.",
+    "effects": [],
+    "recap": {
+      "days": 2,
+      "effects": [
+        {
+          "path": "world.media.self",
+          "delta": 1
+        }
+      ]
+    },
+    "options": [
+      {
+        "id": "apology",
+        "label": "「국민께 송구합니다」 — 성찰의 글",
+        "tone": "apology",
+        "effects": []
+      },
+      {
+        "id": "principle",
+        "label": "「헌법이 정한 절차를 따르겠습니다」 — 원칙의 글",
+        "tone": "principle",
+        "effects": []
+      },
+      {
+        "id": "livelihood",
+        "label": "「민생은 멈추지 않습니다」 — 민생의 글",
+        "tone": "livelihood",
+        "effects": []
+      },
+      {
+        "id": "unity",
+        "label": "「결과가 어떻든 함께 승복합시다」 — 통합의 글",
+        "tone": "unity",
+        "effects": []
+      },
+      {
+        "id": "attack",
+        "label": "「다수의 횡포를 고발합니다」 — 공세의 글",
+        "tone": "attack",
+        "effects": []
+      }
+    ],
+    "buzz": 1
+  },
+  {
+    "id": "o_sns",
+    "side": "opposition",
+    "kind": "generic",
+    "venue": "media",
+    "roles": [
+      "o_floor",
+      "o_leader",
+      "a_leader"
+    ],
+    "label": "홈페이지·게시판에 글 올리기",
+    "apCost": 1,
+    "description": "당 홈페이지와 인터넷 게시판에 글을 올린다 — 오늘 사건에서 고른 것을 알리거나, 정국에 대한 생각을 직접 쓴다. 몇 번이고 올릴 수 있지만 여론은 하루 첫 글에만 반응하고, 무엇을 쓰느냐에 따라 반응이 다르다.",
+    "effects": [],
+    "recap": {
+      "days": 2,
+      "effects": [
+        {
+          "path": "world.media.self",
+          "delta": 1
+        }
+      ]
+    },
+    "options": [
+      {
+        "id": "apology",
+        "label": "「국민께 송구합니다」 — 성찰의 글",
+        "tone": "apology",
+        "effects": []
+      },
+      {
+        "id": "principle",
+        "label": "「헌법이 정한 절차를 따르겠습니다」 — 원칙의 글",
+        "tone": "principle",
+        "effects": []
+      },
+      {
+        "id": "livelihood",
+        "label": "「민생은 멈추지 않습니다」 — 민생의 글",
+        "tone": "livelihood",
+        "effects": []
+      },
+      {
+        "id": "unity",
+        "label": "「결과가 어떻든 함께 승복합시다」 — 통합의 글",
+        "tone": "unity",
+        "effects": []
+      },
+      {
+        "id": "attack",
+        "label": "「책임을 피하지 마십시오」 — 공세의 글",
+        "tone": "attack",
+        "effects": []
+      }
+    ],
+    "buzz": 1
   }
 ]

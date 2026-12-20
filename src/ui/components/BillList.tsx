@@ -55,14 +55,14 @@ export function BillList({ sc, s }: { sc: Scenario; s: GameState }) {
                   {s.priorities?.[side]?.includes(b.id) && <span className="mr-1 text-lamp" title="우선 과제">★</span>}
                   {b.title}
                 </span>
-                {stageLine(sc, s, st) && <span className="block truncate text-[12px] font-bold text-ink-400" data-stage={st.stage}>🏛 {stageLine(sc, s, st)}</span>}
+                {stageLine(sc, s, st) && <span className="block text-[12px] font-bold leading-snug text-ink-400" data-stage={st.stage}>🏛 {stageLine(sc, s, st)}</span>}
                 {stance && st.status === 'pending' && (
                   <span className="block truncate text-[12px] font-bold" style={{ color: st.stance === 'hold' || st.stance === 'watch' ? undefined : myColor }} data-stance={st.stance}>
                     {st.stance === 'hold' || st.stance === 'watch' ? <span className="text-ink-400">◇ {stance}</span> : <>◆ {stance}</>}
                   </span>
                 )}
               </span>
-              <Stamp status={st.status} />
+              <Stamp status={st.status} struck={st.struck} />
               <span className={`shrink-0 text-xs text-ink-400 transition ${isOpen ? 'rotate-180' : ''}`} aria-hidden>▾</span>
             </button>
             <AnimatePresence initial={false}>

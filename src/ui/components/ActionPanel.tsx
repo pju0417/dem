@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionCost, availableTalks, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
+import { actionCost, actionLock, actionOptions, actionOptionUses, actorParty, availableTalks, hasOptions, playerParty, issueById, playerCanTalk, playerCanUse, playerHandlesMedia, playerRole, roleAllows, type Action, type GameState, type Role, type Scenario, type Venue } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { Button, ConfirmModal, Modal, SIDE_LABEL, Stamp } from './common';
@@ -8,8 +8,9 @@ import { IssueBoard } from './IssueBoard';
 import { TalkList } from './Talk';
 import { CATEGORY } from './BillList';
 import { EffectChips } from './Guide';
-import { actionChips } from '../feedback';
+import { actionChips, effectChips, moodLine, toneChip } from '../feedback';
 import { CostTag, TimeWarnings } from './Clock';
+import { josa } from '../../engine/josa';
 
 export const VENUES: { key: Venue; label: string; glyph: string; blurb: string; tint: string }[] = [
   { key: 'assembly', label: '국회', glyph: '🏛', blurb: '본회의장 — 상정·필리버스터·수정 협상', tint: '#3a414e' },
@@ -40,6 +41,7 @@ const glyphOf = (a: Action) => KIND_GLYPH[a.kind] ?? LABEL_GLYPH.find(([re]) => 
 export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
   const dispatch = useGame((x) => x.dispatch);
   const [picking, setPicking] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ a: Action; billId?: string } | null>(null);
   const role = playerRole(sc, s);
   const [picked, setVenue] = useState<Venue | 'team'>(role?.controls[0] ?? 'assembly');
@@ -75,9 +77,17 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
     dispatch({ type: 'act', actionId: a.id, billId });
     setPicking(null);
   };
+  const say = (a: Action, option: string) => {
+    dispatch({ type: 'act', actionId: a.id, option });
+    setChoosing(null);
+  };
 
+  const mood = moodLine(sc, s, s.playerSide, playerParty(sc, s));
   return (
     <>
+      {mood && s.phase === 'strategy' && (
+        <p className="mb-2 rounded-lg bg-lamp/10 px-3 py-2 text-xs font-bold leading-snug text-lamp" data-testid="mood-line">🧭 오늘 여론: {mood}</p>
+      )}
       {(media || role) && (
         <>
           {/* 무대 선택 */}
@@ -121,10 +131,10 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           </div>
           {onTeam && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
-              <div className="font-black text-paper">🤝 {teamVenues.map((x) => `${x.glyph} ${x.label}`).join(' · ')} — {mateName}가 맡습니다</div>
-              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. 당신은 맡은 무대에 집중하세요.</p>
+              <div className="font-black text-paper">🤝 {teamVenues.map((x) => `${x.glyph} ${x.label}`).join(' · ')} — {josa(mateName, '가')} 맡습니다</div>
+              <p className="mt-0.5 text-ink-400">{josa(role.nonpartisan ? role.teammate : '동료', '는')} 매일 아침 먼저 움직입니다. 당신은 맡은 무대에 집중하세요.</p>
               <ul className="mt-2 space-y-0.5 text-ink-300">
-                <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                <li className="text-[12px] font-black text-lamp-dim">오늘 {josa(role.teammate, '가')} 한 일</li>
                 {teamToday.length === 0 && <li className="text-ink-400">아직 없음</li>}
                 {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
               </ul>
@@ -134,7 +144,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                   <IssueBoard sc={sc} s={s} />
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-ink-400">📰 언론 이슈 {s.issues.length}건 — 대응은 {mateName}가 합니다.</p>
+                <p className="mt-2 text-xs text-ink-400">📰 언론 이슈 {s.issues.length}건 — 대응은 {josa(mateName, '가')} 합니다.</p>
               ))}
             </div>
           )}
@@ -147,11 +157,11 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           </Art>}
           {!onTeam && !controlled && role && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="teammate-note">
-              <div className="font-black text-paper">🤝 이 무대는 {role.nonpartisan ? role.teammate : `${role.teammate}(동료)`}가 맡고 있습니다</div>
-              <p className="mt-0.5 text-ink-400">{role.nonpartisan ? role.teammate : '동료'}는 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
+              <div className="font-black text-paper">🤝 이 무대는 {josa(role.nonpartisan ? role.teammate : `${role.teammate}(동료)`, '가')} 맡고 있습니다</div>
+              <p className="mt-0.5 text-ink-400">{josa(role.nonpartisan ? role.teammate : '동료', '는')} 매일 아침 먼저 움직입니다. {mine.length > 0 ? '아래 카드로 직접 지시할 수 있습니다.' : '여기서는 지켜보며 다른 무대에서 힘을 보태세요.'}</p>
               {teamToday.length > 0 && (
                 <ul className="mt-2 space-y-0.5 text-ink-300">
-                  <li className="text-[12px] font-black text-lamp-dim">오늘 {role.teammate}가 한 일</li>
+                  <li className="text-[12px] font-black text-lamp-dim">오늘 {josa(role.teammate, '가')} 한 일</li>
                   {teamToday.map((l, i) => <li key={i}>▸ {l.text}</li>)}
                 </ul>
               )}
@@ -176,6 +186,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         {mine.map((a) => {
           const ok = s.phase === 'strategy' && usable(a);
           const used = s.usedToday.includes(a.id);
+          const lock = actionLock(s, a);
           const oop = !!a.outOfProcedure;
           const covert = !!a.covert;
           const accent = oop ? '#E0576B' : covert ? COVERT : color;
@@ -192,7 +203,7 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
               <button
                 disabled={!ok}
                 data-action={a.id}
-                onClick={() => (a.target ? setPicking(a.id) : run(a))}
+                onClick={() => (a.target ? setPicking(a.id) : hasOptions(a) && !a.outOfProcedure && !a.covert ? setChoosing(a.id) : run(a))}
                 className={`flex w-full flex-1 text-left transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${oop ? 'flex-row' : 'flex-col'}`}
               >
                 <Art
@@ -212,13 +223,19 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
                       🕶 비공개 · 발각 {Math.round(a.covert!.risk * 100)}%/일
                     </span>
                   )}
-                  {used && <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">오늘 사용</span>}
+                  {used ? <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[12px] font-bold text-ink-300">오늘 사용</span>
+                    : lock && <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[12px] font-bold text-ink-300" data-lock={lock.kind}>{lock.text}</span>}
                 </Art>
                 <span className={`block flex-1 p-2.5 ${ok ? '' : 'opacity-45'}`}>
                   <span className={`block text-sm font-black leading-tight ${oop ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
                   <span className="mt-1 block text-xs leading-snug text-ink-300">{a.description}</span>
                   <EffectChips chips={actionChips(sc, a, s.playerSide, s)} className="mt-1.5" />
                   {ok && <TimeWarnings sc={sc} s={s} cost={sc.clock && s.clock ? actionCost(sc, s, a) : undefined} kind={a.kind} />}
+                  {hasOptions(a) && ok && (
+                    <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
+                      ▶ {a.recap ? '무엇을 올릴지 고르기' : '무슨 내용으로'} ({actionOptions(sc, s, a, s.playerSide).length})
+                    </span>
+                  )}
                   {a.target && ok && (
                     <span className="mt-1.5 inline-block text-[12px] font-bold" style={{ color: accent }}>
                       ▶ 대상 법안 고르기 ({targets(a).length})
@@ -230,6 +247,14 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
           );
         })}
       </div>
+      <OptionPicker
+        sc={sc}
+        s={s}
+        action={choosing ? sc.actions.find((a) => a.id === choosing) : undefined}
+        color={color}
+        onPick={say}
+        onClose={() => setChoosing(null)}
+      />
       <BillPicker
         sc={sc}
         s={s}
@@ -263,6 +288,65 @@ export function ActionPanel({ sc, s }: { sc: Scenario; s: GameState }) {
         }}
       />
     </>
+  );
+}
+
+/**
+ * 고를 거리 고르기 — 같은 카드라도 내용에 따라 반응이 다르다(같은 내용을 되풀이하면 시든다).
+ * 「내 선택 알리기」 카드(recap)는 최근 내가 고른 것 + 의견을 보이고, 글마다 지금 여론의 반응을 미리 보인다.
+ */
+function OptionPicker({
+  sc, s, action, color, onPick, onClose,
+}: {
+  sc: Scenario; s: GameState; action?: Action; color: string;
+  onPick: (a: Action, option: string) => void; onClose: () => void;
+}) {
+  const side = s.playerSide;
+  const opts = action ? actionOptions(sc, s, action, side) : [];
+  const party = action ? actorParty(sc, side, action.roles, s) : side;
+  const mood = moodLine(sc, s, side, party);
+  const posts = !!action?.recap;
+  return (
+    <Modal open={!!action}>
+      {action && (
+        <div data-testid="option-picker">
+          <p className="text-xs font-black tracking-[0.2em] text-lamp-dim">{posts ? '무엇을 올릴까' : '무슨 내용으로'}</p>
+          <h2 className="mt-1 text-2xl font-black">{action.label}</h2>
+          <p className="mt-1 text-sm text-ink-300">{action.description}</p>
+          {!posts && <p className="mt-1 text-xs text-ink-400">같은 카드라도 내용에 따라 반응이 다릅니다. 같은 내용을 되풀이하면 반응이 시듭니다.</p>}
+          {mood && <p className="mt-2 rounded-lg bg-lamp/10 px-3 py-2 text-xs font-bold text-lamp">🧭 {mood}</p>}
+          <div className="mt-3 space-y-2">
+            {opts.map((o) => {
+              const used = actionOptionUses(s, action, o);
+              const tone = toneChip(sc, s, side, o.tone ?? action.tone, party, o.recap);
+              return (
+                <button
+                  key={o.id}
+                  data-option={o.id}
+                  onClick={() => onPick(action, o.id)}
+                  className="flex min-h-12 w-full flex-col items-start gap-1 rounded-xl border border-white/15 bg-black/40 p-3 text-left transition hover:border-lamp/60"
+                  style={used || posts ? undefined : { borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
+                >
+                  <span className="text-sm font-black text-paper">
+                    {o.recap && <span className="mr-1.5 rounded px-1 text-[12px]" style={{ background: color }}>내 선택</span>}
+                    {o.label}
+                  </span>
+                  {(o.desc ?? o.description) && <span className="text-xs text-ink-300">{o.desc ?? o.description}</span>}
+                  <EffectChips
+                    chips={[
+                      ...(tone ? [tone] : []),
+                      ...effectChips([...action.effects, ...o.effects], side, side, sc),
+                      ...(used ? [{ label: `같은 내용 ${used + 1}번째 — 반응 줄어듦`, good: false }] : []),
+                    ]}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl text-sm font-black text-ink-300 hover:text-paper">닫기</button>
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -301,7 +385,7 @@ function BillPicker({
                     {stageLine(sc, s, s.bills[b.id]) ? ` · 🏛 ${stageLine(sc, s, s.bills[b.id])}` : ''}
                   </span>
                 </span>
-                <Stamp status={s.bills[b.id].status} />
+                <Stamp status={s.bills[b.id].status} struck={s.bills[b.id].struck} />
               </button>
             ))}
           </div>
