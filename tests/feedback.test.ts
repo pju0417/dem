@@ -70,3 +70,26 @@ describe('나의 선택 기록 (결산·결말의 「내 선택 → 결과」)',
     expect(noteChoice(sc, before, n, { type: 'brief', billId: 'NOPE', index: 0 })).toBeUndefined();
   });
 });
+
+describe('나의 선택 기록 — S04 탄핵소추 결정', () => {
+  const s4 = getScenario('s04-impeachment');
+  it('소추 사유 넣기·사실 확인은 「탄핵소추」 기록으로, 사유 이름과 함께 남는다', () => {
+    let s: GameState = createGame(s4, 'opposition', 5, { role: 'o_floor' });
+    for (let g = 0; g < 10 && s.phase === 'morning'; g++) {
+      const c: Command = { type: 'chooseEvent', index: 0 };
+      const n = reduce(s4, s, c);
+      if (n === s) break;
+      s = withNote(n, noteChoice(s4, s, n, c));
+    }
+    const ground = s4.impeachCase!.grounds[0];
+    for (const c of [{ type: 'caseDraft', groundId: ground.id, on: true }, { type: 'caseProbe', groundId: ground.id }] as Command[]) {
+      const n = reduce(s4, s, c);
+      expect(n).not.toBe(s);
+      s = withNote(n, noteChoice(s4, s, n, c));
+    }
+    const notes = s.journal!.filter((x) => x.kind === 'case');
+    expect(notes.map((x) => x.title)).toEqual([`소추 사유에 넣기 — ${ground.label}`, `사실 확인 — ${ground.label}`]);
+    // 사유를 넣으면 예상 찬성이 바뀐다 — 소추하는 쪽(야당)에게 늘면 유리
+    expect(notes[0].chips.find((c) => c.label === '예상 찬성')).toMatchObject({ good: true });
+  });
+});

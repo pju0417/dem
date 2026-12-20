@@ -4,7 +4,7 @@
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
-import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -421,6 +421,15 @@ function chipScore(chips: Chip[]): number {
   return chips.reduce((n, c) => n + (c.good ? 1 : -1) * Math.abs(c.delta ?? 0) * (/성과|정당성/.test(c.label) ? 2 : 1), 0);
 }
 
+/** 탄핵소추 결정으로 바뀐 예상 찬성표 — 소추하는 쪽이면 늘수록, 막는 쪽이면 줄수록 유리 */
+function caseYesChip(sc: Scenario, before: GameState, after: GameState): Chip[] {
+  if (!sc.impeachCase || !before.impeachCase || !after.impeachCase) return [];
+  const d = caseForecast(sc, after).yes - caseForecast(sc, before).yes;
+  if (!d) return [];
+  const mine = before.playerSide === prosecutorOf(sc.impeachCase);
+  return [{ label: '예상 찬성', delta: d, good: mine ? d > 0 : d < 0 }];
+}
+
 /**
  * 플레이어 결정 하나를 「나의 선택」 기록으로.
  * 아침 사건·법안 보고는 고른 것의 효과로 센다 — 마지막 보고 뒤엔 동료가 바로 움직여 전후 차이에 남의 몫이 섞이므로.
@@ -459,6 +468,33 @@ export function noteChoice(sc: Scenario, before: GameState, after: GameState, cm
       const t = sc.talks?.find((x) => x.id === cmd.talkId);
       return t ? make('talk', t.topic, diff(), { about: t.who.title, billId: t.bill }) : undefined;
     }
+    // 탄핵소추(S04) — 사유 고르기·사실 확인·발의·표결 요구·지연·변론
+    case 'caseDraft':
+    case 'caseProbe':
+    case 'caseArgue': {
+      const g = sc.impeachCase?.grounds.find((x) => x.id === cmd.groundId);
+      if (!g) return undefined;
+      const verb = cmd.type === 'caseDraft' ? (cmd.on ? '소추 사유에 넣기' : '소추 사유에서 빼기') : cmd.type === 'caseProbe' ? '사실 확인' : '헌재 변론';
+      return make('case', `${verb} — ${g.label}`, [...diff(), ...caseYesChip(sc, before, after)]);
+    }
+    case 'caseFile':
+    case 'caseCall':
+    case 'caseDelay': {
+      const title = cmd.type === 'caseFile' ? '탄핵소추안 발의' : cmd.type === 'caseCall' ? '표결을 요구' : '표결을 미루려 함';
+      return make('case', title, [...diff(), ...caseYesChip(sc, before, after)]);
+    }
+    case 'answerSurprise': {
+      const c = liveSurprise(sc, before);
+      const ch = c ? eventChoices(c, me, before.playerRole)[cmd.index] : undefined;
+      return c && ch ? make('surprise', ch.label, diff(), { about: c.title }) : undefined;
+    }
+    case 'visit': {
+      const m = memberById(sc, cmd.memberId);
+      const a = approachById(sc, cmd.approach);
+      return m && a ? make('visit', a.label, diff(), { about: `${memberLabel(sc, m)} 의원`, billId: cmd.billId }) : undefined;
+    }
+    case 'campaign':
+      return make('campaign', `${regionName(sc, cmd.region)} 유세`, diff(), { about: '총선' });
     default:
       return undefined;
   }
@@ -469,4 +505,4 @@ export function withNote(s: GameState, note: ChoiceNote | undefined): GameState 
   return note ? { ...s, journal: [...(s.journal ?? []), note] } : s;
 }
 
-export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담' };
+export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담', case: '탄핵소추', surprise: '돌발', visit: '의원', campaign: '유세' };
