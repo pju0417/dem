@@ -1874,7 +1874,29 @@ export interface VoteRecord {
   breakdown: { ruling: number; ally: number; independent: number; opposition: number; defectors: number; swing?: number };
 }
 
+/**
+ * 플레이어가 한 결정 하나와 그 자리에서 바뀐 것 — 결산·결말의 「나의 선택 → 결과」.
+ * 화면(store)이 결정마다 채우는 표시용 기록이고, 엔진 규칙은 읽지 않는다.
+ */
+export interface ChoiceNote {
+  day: number;
+  /** 아침 사건 / 법안 보고 / 행동 / 이슈 대응 / 면담 */
+  kind: 'event' | 'brief' | 'act' | 'issue' | 'talk';
+  /** 고른 것 */
+  title: string;
+  /** 무엇에 대한 선택이었나 (사건 제목·법안 이름·면담 상대) */
+  about?: string;
+  /** 법안에 대한 선택이면 그 법안 — 결과(가결·보류…)를 이어 보여 준다 */
+  billId?: string;
+  /** 그 자리에서 바뀐 수치 — 큰 것부터 몇 개 (good: 나에게 유리) */
+  chips: { label: string; delta: number; good: boolean }[];
+  /** 나에게 얼마나 유리했나(+)·불리했나(−) — 결말에서 「크게 움직인 선택」을 고를 때 */
+  score: number;
+}
+
 export interface GameState {
+  /** 나의 선택 기록 (화면이 채움, 없을 수 있음) */
+  journal?: ChoiceNote[];
   scenarioId: string;
   /** 난이도 모드 (없으면 standard) */
   mode?: GameMode;

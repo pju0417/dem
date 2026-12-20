@@ -8,7 +8,8 @@ import { identity } from '../identity';
 import { ActionPanel } from '../components/ActionPanel';
 import { MediaMeter } from '../components/IssueBoard';
 import { BillList } from '../components/BillList';
-import { AgendaHub, BriefModal, TeammateReport } from '../components/Briefing';
+import { AgendaHub, BriefModal } from '../components/Briefing';
+import { TodayChoices } from '../components/Choices';
 import { BillInfo } from '../components/BillInfo';
 import { TalkModal } from '../components/Talk';
 import { MeetingModal } from '../components/Meeting';
@@ -94,7 +95,6 @@ function PartyGauges({ s, side, dim, party }: { s: GameState; side: Side; dim?: 
             label={g.label}
             icon={g.icon}
             hint={party && g.key === 'approval' ? '당 지지율 — 총선 득표에 들어갑니다' : g.key === 'approval' ? '오늘 밤 예상 지지율 — 중도 신뢰·지지층 결집이 오르면 함께 오르고, 저녁 뉴스에서 확정' : g.hint}
-            tag={!party && g.key === 'approval' && s.phase !== 'evening' ? '오늘 밤 예상' : undefined}
             value={party ? p.gauges[g.key] : g.key === 'approval' ? approvalPreview(s, side) : p.gauges[g.key]}
             base={party ? base?.[`party.${g.key}`]?.value : baseOf(g.key)}
             color={p.color}
@@ -410,26 +410,34 @@ function DayReport({ sc, s, rows, color, onBack, onNext, last }: {
       </motion.div>
       <span className="ml-3 text-xs font-bold text-ink-400">오늘 나에게 <span className="text-good">유리 {good}</span> · <span className="text-bad">불리 {bad}</span></span>
 
-      <SessionProgress sc={sc} s={s} color={color} />
+      {/* 맨 위는 「내가 고른 것 → 무엇이 바뀌었나」. 남이 한 일·세부 수치는 접어 둔다 */}
+      <TodayChoices sc={sc} s={s} />
 
-      {events.length > 0 && (
-        <section className="mt-5">
-          <ReportHead>📰 오늘 무슨 일이 있었나</ReportHead>
-          <WhoLines sc={sc} s={s} lines={events} useSide={false} />
-        </section>
-      )}
+      <SessionProgress sc={sc} s={s} color={color} />
 
       <section className="mt-5">
         <ReportHead>📊 오늘 아침과 비교</ReportHead>
         {scored.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-sm text-ink-400">큰 변화 없는 하루였습니다.</p>}
         {bigRows.length > 0 && <ChangeRows rows={bigRows} color={color} rival={rival} />}
-        {groups.map((g) => (
-          <div key={g.title} className="mt-3">
-            <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
-            <ChangeRows rows={g.rows} color={color} rival={rival} />
-          </div>
-        ))}
       </section>
+
+      {(events.length > 0 || groups.length > 0) && (
+        <details className="group mt-4 rounded-xl border border-white/10 bg-black/20" data-testid="day-details">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-black text-ink-300 hover:text-paper">
+            <span>자세히 — 남이 한 일{groups.length > 0 ? ' · 수치 전부' : ''}</span>
+            <span className="transition group-open:rotate-180">▾</span>
+          </summary>
+          <div className="px-3 pb-3">
+            {events.length > 0 && <WhoLines sc={sc} s={s} lines={events} useSide={false} />}
+            {groups.map((g) => (
+              <div key={g.title} className="mt-3">
+                <div className="mb-1.5 text-xs font-black text-ink-400">{g.title}</div>
+                <ChangeRows rows={g.rows} color={color} rival={rival} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
 
       <Tomorrow sc={sc} s={s} last={last} />
 
@@ -629,8 +637,6 @@ export function Main() {
   const sc = scenarioOf(s);
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
-  // 접어 둘 때는 내가 한 일을 빼고(이미 안다) 상대·동료·사건 중 최근 3건만
-  const shownLog = today.filter((l) => whoDid(s, l, false).who !== 'me').slice(-3);
   // 언론 대응을 맡은 역할에게만 「불리한 이슈」 알림 — 동료 몫이면 배지를 달지 않는다
   const issuesAgainstMe = playerHandlesMedia(sc, s) ? s.issues.filter((i) => issueById(sc, i.id)?.against === s.playerSide).length : 0;
 
@@ -652,14 +658,14 @@ export function Main() {
             <span className="block text-[12px] font-black tracking-[0.14em] text-lamp-dim">오늘의 기록</span>
             {!logOpen && (
               <span className="block text-xs text-ink-400">
-                {today.length === 0 ? "아직 없음" : `${shownLog.length < today.length ? `최근 남이 한 일 ${shownLog.length}건 · ` : ""}전체 ${today.length}건 펼치기`}
+                {today.length === 0 ? "아직 없음" : `${today.length}건 — 펼쳐 보기`}
               </span>
             )}
           </span>
           {today.length > 0 && <span className={`text-ink-300 transition ${logOpen ? 'rotate-180' : ''}`}>▾</span>}
         </button>
         <ul className="space-y-1 text-xs text-ink-300">
-          {(logOpen ? today : shownLog).map((l, i) => {
+          {(logOpen ? today : []).map((l, i) => {
             const w = whoDid(s, l, false);
             const tag = whoTag(w.who, identity(sc, s).nonpartisan, s.playerSide);
             const c = w.who === 'rival' ? s.parties[otherSide(s.playerSide)].color : w.who === 'ally' ? s.parties.ally.color : w.who === 'none' ? undefined : me.color;
@@ -800,7 +806,6 @@ export function Main() {
 
       <EventModal sc={sc} s={s} />
       <BriefModal sc={sc} s={s} />
-      <TeammateReport sc={sc} s={s} />
       <EveningModal sc={sc} s={s} />
       <ChapterCard sc={sc} s={s} />
       <ChapterInterlude sc={sc} s={s} />

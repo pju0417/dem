@@ -6,6 +6,7 @@ import { chapterStart } from '../../store/saves';
 import { diffRows, metrics, QUADRANT_LABEL } from '../feedback';
 import { Button, Modal } from './common';
 import { ChangeRows } from './Guide';
+import { ChapterChoices } from './Choices';
 
 /** 헤더용: 「1장」 */
 export function ChapterTag({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -117,10 +118,12 @@ export function ChapterInterlude({ sc, s }: { sc: Scenario; s: GameState }) {
             ))}
           </section>
 
+          <ChapterChoices sc={sc} s={s} fromDay={idx > 0 ? chapterEndDay(sc, idx - 1) + 1 : 1} />
+
           {rows.length > 0 && (
             <section className="mt-5">
               <h3 className="mb-2 text-[12px] font-black tracking-[0.14em] text-lamp-dim">📊 장 첫날 아침과 비교</h3>
-              <ChangeRows rows={rows} color={color} rival={rival} limit={8} />
+              <ChangeRows rows={rows} color={color} rival={rival} limit={5} />
             </section>
           )}
 

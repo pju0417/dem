@@ -11,6 +11,7 @@ import { Hemicycle } from '../components/Hemicycle';
 import { EpilogueFilm, SeatReveal } from '../components/Epilogue';
 import { Button, Panel, SectionTitle, thresholds } from '../components/common';
 import { Questions } from '../components/Modes';
+import { JourneyChoices } from '../components/Choices';
 import { NightEnding } from './NightEnding';
 import { RegionMap, REGIONS } from '../components/RegionMap';
 
@@ -138,15 +139,23 @@ export function Ending() {
         {(sc.byElection || sc.budget) && <RegionForecast sc={sc} s={s} />}
 
         <section className="mt-10">
-          <SectionTitle>나의 결정과 결과</SectionTitle>
-          <ol className="mt-3 space-y-1.5 border-l-2 border-lamp/30 pl-4 text-sm">
-            {timeline.map((l, i) => (
-              <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
-                <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
-                <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
-              </li>
-            ))}
-          </ol>
+          <SectionTitle>나의 선택이 가져온 것</SectionTitle>
+          <JourneyChoices sc={sc} s={s} />
+          {/* 날짜별 전체 기록은 접어 둔다 — 기록이 없는 예전 저장이면 펼쳐 둔다 */}
+          <details className="group mt-4 rounded-xl border border-white/10 bg-black/20" open={!s.journal?.length}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-black text-ink-300 hover:text-paper">
+              <span>날짜별 전체 기록 {timeline.length}건</span>
+              <span className="transition group-open:rotate-180">▾</span>
+            </summary>
+            <ol className="space-y-1.5 border-l-2 border-lamp/30 pb-3 pl-4 pr-3 text-sm">
+              {timeline.map((l, i) => (
+                <li key={i} className={`relative ${toneFor(s, l) === 'bad' ? 'text-bad' : toneFor(s, l) === 'good' ? 'text-good' : 'text-ink-300'}`}>
+                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-lamp/70" />
+                  <span className="mr-2 text-xs font-black text-lamp-dim">D{l.day}</span>{l.text}
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
 
         <Questions sc={sc} />

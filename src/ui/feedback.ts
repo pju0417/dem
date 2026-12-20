@@ -4,7 +4,7 @@
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
-import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
+import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
 export interface Chip {
   label: string;
@@ -405,3 +405,68 @@ export function toneFor(s: GameState, l: { tone?: 'good' | 'bad' | 'neutral'; si
   if (!l.side || l.side === s.playerSide || !l.tone || l.tone === 'neutral') return l.tone;
   return l.tone === 'good' ? 'bad' : 'good';
 }
+
+/** 큰 것부터: 지지율·성과·정당성을 먼저, 나머지는 크기순 */
+function rankChips(chips: Chip[]): ChoiceNote['chips'] {
+  const key = (c: Chip) => (/^(지지율|예상 성과|예상 정당성)$/.test(c.label) ? 100 : 0) + Math.abs(c.delta ?? 0);
+  return chips
+    .filter((c): c is Chip & { delta: number } => !!c.delta)
+    .sort((a, b) => key(b) - key(a))
+    .slice(0, 4)
+    .map((c) => ({ label: c.label, delta: c.delta, good: c.good }));
+}
+
+/** 나에게 유리한 정도 — 성과·정당성은 결말을 가르니 두 배 */
+function chipScore(chips: Chip[]): number {
+  return chips.reduce((n, c) => n + (c.good ? 1 : -1) * Math.abs(c.delta ?? 0) * (/성과|정당성/.test(c.label) ? 2 : 1), 0);
+}
+
+/**
+ * 플레이어 결정 하나를 「나의 선택」 기록으로.
+ * 아침 사건·법안 보고는 고른 것의 효과로 센다 — 마지막 보고 뒤엔 동료가 바로 움직여 전후 차이에 남의 몫이 섞이므로.
+ * 행동·이슈 대응·면담은 그 결정 직후의 수치 차이로 센다(여론 반응까지 포함).
+ */
+export function noteChoice(sc: Scenario, before: GameState, after: GameState, cmd: Command): ChoiceNote | undefined {
+  if (after === before) return undefined;
+  const me = before.playerSide;
+  const day = before.day;
+  const diff = () => diffChips(metrics(sc, before), metrics(sc, after));
+  const make = (kind: ChoiceNote['kind'], title: string, chips: Chip[], extra: Partial<ChoiceNote> = {}): ChoiceNote => ({ day, kind, title, chips: rankChips(chips), score: chipScore(chips), ...extra });
+  switch (cmd.type) {
+    case 'chooseEvent': {
+      const ev = sc.events.find((e) => e.id === before.currentEventId);
+      const c = ev ? eventChoices(ev, me, before.playerRole)[cmd.index] : undefined;
+      return c && ev ? make('event', c.label, effectChips(c.effects, me, me, sc), { about: ev.title }) : undefined;
+    }
+    case 'brief': {
+      const c = sc.briefing?.[me].choices[cmd.index];
+      const bill = sc.bills.find((b) => b.id === cmd.billId);
+      return c && bill ? make('brief', c.label, effectChips(briefEffects(c, bill), me, me, sc), { about: bill.title, billId: bill.id }) : undefined;
+    }
+    case 'act': {
+      const a = sc.actions.find((x) => x.id === cmd.actionId);
+      if (!a) return undefined;
+      const opt = cmd.option ? a.options?.find((o) => o.id === cmd.option)?.label : undefined;
+      const bill = cmd.billId ? sc.bills.find((b) => b.id === cmd.billId) : undefined;
+      return make('act', a.label.replace('⚠ ', '') + (opt ? ` — ${opt}` : ''), diff(), { about: bill?.title, billId: bill?.id });
+    }
+    case 'respondIssue': {
+      const iss = sc.issues?.find((i) => i.id === cmd.issueId);
+      const r = iss?.responses[me][cmd.index];
+      return r && iss ? make('issue', r.label, diff(), { about: iss.title }) : undefined;
+    }
+    case 'talk': {
+      const t = sc.talks?.find((x) => x.id === cmd.talkId);
+      return t ? make('talk', t.topic, diff(), { about: t.who.title, billId: t.bill }) : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** 기록에 덧붙인다 (같은 결정을 두 번 넣지 않게 새 배열로) */
+export function withNote(s: GameState, note: ChoiceNote | undefined): GameState {
+  return note ? { ...s, journal: [...(s.journal ?? []), note] } : s;
+}
+
+export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담' };
