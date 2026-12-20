@@ -463,3 +463,24 @@ describe('내 선택 → 결과 (picks · nightImpact)', () => {
     expect(nightShortfall(sc, passed)).toEqual([]);
   });
 });
+
+describe('행동 카드 한 줄 설명 (brief)', () => {
+  it('모든 행동에 한 줄 설명이 있고, 폰 카드 한 줄에 들어간다(22자 이하)', () => {
+    for (const mode of [undefined, 'student', 'adult'] as const) {
+      const c = getScenario('s06-martial-law', mode).night!;
+      for (const a of c.actions) {
+        expect(a.brief, `${mode ?? '기본'} ${a.id}`).toBeTruthy();
+        expect([...a.brief!].length, `${mode ?? '기본'} ${a.id}: ${a.brief}`).toBeLessThanOrEqual(22);
+      }
+    }
+  });
+  it('학생용은 설명을 바꾼 행동이면 한 줄도 해요체로 바꾼다', () => {
+    const base = getScenario('s06-martial-law').night!;
+    const stu = getScenario('s06-martial-law', 'student').night!;
+    for (const a of stu.actions) {
+      const b = base.actions.find((x) => x.id === a.id)!;
+      if (a.description !== b.description) expect(a.brief, a.id).not.toBe(b.brief);
+    }
+  });
+});
+
