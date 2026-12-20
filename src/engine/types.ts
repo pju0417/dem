@@ -1631,6 +1631,8 @@ export interface NightAction {
   /** 쓸 수 있는 역할 (없으면 모두) */
   roles?: string[];
   label: string;
+  /** 카드에 쓰는 한 줄 (없으면 description). 전체 설명은 고를 거리 창에 */
+  brief?: string;
   description: string;
   minutes: number;
   /** 이 장소에서만 */
