@@ -254,7 +254,7 @@ export function WhoLines({ sc, s, lines, skip, useSide = true, className = '' }:
   );
 }
 
-const RESULT_HEAD: Record<DecisionResult['kind'], string> = { event: '아침 결정의 결과', act: '행동의 결과', issue: '이슈 대응의 결과' };
+const RESULT_HEAD: Record<DecisionResult['kind'], string> = { act: '행동의 결과', issue: '이슈 대응의 결과' };
 
 /** 결정 하나하나의 결과 — 가운데 창 */
 export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
@@ -393,7 +393,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
       title: '선택의 결과를 읽는 법',
       body: (
         <>
-          <p>선택지의 효과는 <b className="text-paper">미리 보여 주지 않습니다</b>. 글을 읽고 판단하세요 — 고른 뒤 결과 창에서 무엇이 바뀌었는지 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록</span>(이득)·<span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨강</span>(손해)으로 알려 줍니다. 큰 홍보 카드엔 <b className="text-bad">역풍</b>이 있을 수 있고, 같은 카드를 되풀이하면 반응이 시듭니다.</p>
+          <p>선택지의 효과는 <b className="text-paper">미리 보여 주지 않습니다</b>. 글을 읽고 판단하세요 — 행동은 고른 뒤 결과 창에서, 아침 선택은 그날 결산의 「오늘 나의 선택」에서 무엇이 바뀌었는지 <span className="rounded border border-good/30 bg-good/10 px-1 text-good">초록</span>(이득)·<span className="rounded border border-bad/30 bg-bad/10 px-1 text-bad">빨강</span>(손해)으로 알려 줍니다. 큰 홍보 카드엔 <b className="text-bad">역풍</b>이 있을 수 있고, 같은 카드를 되풀이하면 반응이 시듭니다.</p>
           <p className="mt-2">행동을 쓰면 오른쪽 위에 <b className="text-paper">결과 카드</b>가 뜨고, 저녁 뉴스에서 <b className="text-paper">오늘의 결산</b>을 보여 줍니다. 면담 요청이 오면 <b className="text-paper">🗣 만나서 대화로</b> 법안 표를 움직일 수 있습니다. 막히면 <b className="text-paper">{who.role?.aide ?? '보좌관'}</b>의 조언을 보세요.</p>
           <p className="mt-2 text-ink-400">⚠ 절차 밖 행동과 🕶 비공개 거래는 효과가 크지만, 들키거나 역풍을 맞으면 특수 엔딩으로 갑니다.</p>
         </>
