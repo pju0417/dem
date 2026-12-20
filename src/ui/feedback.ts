@@ -3,6 +3,7 @@
  * 엔진 효과 경로를 사람이 읽는 이름으로 바꾸고, 상태 전후 차이를 칩으로 만든다.
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
+import { arcById, optionsFor, optionText, CHECK, nomineeById, askById, chapterTransition, currentChapter, promiseKindsFor, sceneById } from '../engine';
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
@@ -495,6 +496,68 @@ export function noteChoice(sc: Scenario, before: GameState, after: GameState, cm
     }
     case 'campaign':
       return make('campaign', `${regionName(sc, cmd.region)} 유세`, diff(), { about: '총선' });
+    // ── S01 심화판 장치 ──
+    case 'meeting': {
+      const x = before.meeting ? sceneById(sc, before.meeting.sceneId) : undefined;
+      const c = x?.choices[cmd.index];
+      return c ? make('meeting', c.label, diff(), { about: x!.speaker }) : undefined;
+    }
+    case 'budget': {
+      const a = askById(sc, cmd.askId);
+      return a ? make('budget', `${cmd.put ? '예산안에 넣기' : '예산안에서 빼기'} — ${a.label}`, diff(), { about: `${regionName(sc, a.region)} 예산` }) : undefined;
+    }
+    case 'budgetNote':
+      return make('budget', '⚠ 쪽지 예산', diff(), { about: `${regionName(sc, cmd.region)} 지역 사업` });
+    case 'hearingProbe':
+    case 'hearingFocus': {
+      const n = nomineeById(sc, cmd.nomineeId);
+      const d = n?.doubts.find((x) => x.id === cmd.doubtId);
+      if (!n || !d) return undefined;
+      const verb = cmd.type === 'hearingProbe' ? '사실 확인' : me === HEARING_ATTACKER ? '청문회 집중 질의' : '해명 준비';
+      return make('hearing', `${verb} — ${d.label}`, diff(), { about: n.office });
+    }
+    case 'hearingReport':
+    case 'hearingDecide':
+    case 'impeach':
+    case 'inquiry': {
+      const n = nomineeById(sc, cmd.nomineeId);
+      if (!n) return undefined;
+      const title =
+        cmd.type === 'hearingReport' ? (cmd.adopt ? '경과보고서 채택' : '경과보고서 채택 거부')
+          : cmd.type === 'hearingDecide' ? (cmd.appoint ? '임명' : '지명 철회')
+          : cmd.type === 'impeach' ? '탄핵소추 발의' : '국정조사 요구';
+      return make('hearing', title, diff(), { about: n.office });
+    }
+    case 'impeachRally':
+      return make('hearing', me === HEARING_ATTACKER ? '「양심에 따른 표결」 호소' : '탄핵소추 반대 당론 단속', diff(), { about: '탄핵소추 표결' });
+    case 'walkout': {
+      const bill = sc.bills.find((b) => b.id === cmd.billId);
+      return bill ? make('act', cmd.on ? '표결 때 퇴장' : '퇴장 거두기', diff(), { about: bill.title, billId: bill.id }) : undefined;
+    }
+    case 'scandal': {
+      const x = before.scandals?.find((y) => y.id === cmd.arcId);
+      const arc = arcById(sc, cmd.arcId);
+      if (!x || !arc) return undefined;
+      const o = cmd.option === CHECK ? undefined : optionsFor(sc, x, me).find((y) => y.id === cmd.option);
+      const label = cmd.option === CHECK ? '사실 확인' : o ? optionText(o, before.playerRole).label : undefined;
+      return label ? make('scandal', label, diff(), { about: arc.title }) : undefined;
+    }
+    case 'keepPromise': {
+      const p = before.promises?.find((x) => x.id === cmd.promiseId);
+      const k = p ? promiseKindsFor(sc, p.side).find((x) => x.id === p.kind) : undefined;
+      const m = p ? memberById(sc, p.memberId) : undefined;
+      return k ? make('promise', `약속 지킴 — ${k.label}`, diff(), { about: m ? `${memberLabel(sc, m)} 의원` : undefined, billId: p!.billId }) : undefined;
+    }
+    case 'prologue': {
+      const c = sc.prologue?.chairs.choices[me][cmd.chair];
+      const bills = cmd.priorities.map((id) => sc.bills.find((b) => b.id === id)?.title).filter(Boolean).join('·');
+      return c ? make('plan', c.label, diff(), { about: `원 구성 · 우선 과제 ${bills}` }) : undefined;
+    }
+    case 'chooseTransition': {
+      const ch = currentChapter(sc, before);
+      const c = ch ? chapterTransition(ch, me, before.playerRole)?.choices[cmd.index] : undefined;
+      return c ? make('plan', c.label, diff(), { about: `${ch!.title.split('·')[0].trim()} 마무리` }) : undefined;
+    }
     default:
       return undefined;
   }
@@ -505,4 +568,4 @@ export function withNote(s: GameState, note: ChoiceNote | undefined): GameState 
   return note ? { ...s, journal: [...(s.journal ?? []), note] } : s;
 }
 
-export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담', case: '탄핵소추', surprise: '돌발', visit: '의원', campaign: '유세' };
+export const CHOICE_KIND: Record<ChoiceNote['kind'], string> = { event: '아침', brief: '법안', act: '행동', issue: '이슈', talk: '면담', case: '탄핵소추', surprise: '돌발', visit: '의원', campaign: '유세', meeting: '회의', budget: '예산', hearing: '청문회', scandal: '의혹', promise: '약속', plan: '방향' };

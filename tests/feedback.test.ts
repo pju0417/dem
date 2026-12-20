@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getScenario } from '../src/data/scenarios';
 import { reduce } from '../src/engine';
 import { createGame } from './start';
-import { actionChips, advise, describePath, diffChips, effectChips, metrics, noteChoice, withNote } from '../src/ui/feedback';
-import type { Command, GameState } from '../src/engine';
+import { actionChips, advise, CHOICE_KIND, describePath, diffChips, effectChips, metrics, noteChoice, withNote } from '../src/ui/feedback';
+import { sceneById, slotsFor, type Command, type GameState } from '../src/engine';
 
 const sc = getScenario('s01-majority');
 
@@ -91,5 +91,57 @@ describe('나의 선택 기록 — S04 탄핵소추 결정', () => {
     expect(notes.map((x) => x.title)).toEqual([`소추 사유에 넣기 — ${ground.label}`, `사실 확인 — ${ground.label}`]);
     // 사유를 넣으면 예상 찬성이 바뀐다 — 소추하는 쪽(야당)에게 늘면 유리
     expect(notes[0].chips.find((c) => c.label === '예상 찬성')).toMatchObject({ good: true });
+  });
+});
+
+describe('나의 선택 기록 — 심화판 장치', () => {
+  const adult = getScenario('s01-majority', 'adult');
+  // 한 판을 굴리며 심화판 결정(원 구성·장 전환·청문회·의혹·예산)을 될 때마다 해 본다
+  function playAdult(role: string) {
+    const r = adult.roles!.find((x) => x.id === role)!;
+    let s: GameState = createGame(adult, r.side, 7, { role });
+    const go = (c: Command) => { const n = reduce(adult, s, c); if (n === s) return false; s = withNote(n, noteChoice(adult, s, n, c)); return true; };
+    for (let g = 0; g < 400 && s.phase !== 'ended'; g++) {
+      if (s.phase === 'prologue') {
+        const ids = adult.bills.filter((b) => b.weight[s.playerSide] > 0).slice(0, adult.prologue!.priorities.count).map((b) => b.id);
+        go({ type: 'prologue', priorities: ids, chair: 0 });
+      } else if (s.phase === 'interlude') go({ type: 'chooseTransition', index: 0 });
+      else if (s.phase === 'morning') s.currentEventId ? go({ type: 'chooseEvent', index: 0 }) : go({ type: 'brief', billId: s.briefs![0], index: 0 });
+      else if (s.phase === 'evening') go({ type: 'nextDay' });
+      else if (s.phase === 'strategy') {
+        if (s.meeting) { go({ type: 'meeting', index: 0 }); continue; }
+        for (const n of adult.hearing?.nominees ?? []) for (const d of n.doubts) go({ type: 'hearingProbe', nomineeId: n.id, doubtId: d.id });
+        for (const x of s.scandals ?? []) go({ type: 'scandal', arcId: x.id, option: 'check' });
+        for (const a of adult.budget?.asks ?? []) if (a.owner === s.playerSide) go({ type: 'budget', askId: a.id, put: true });
+        go({ type: 'endStrategy' });
+      } else go({ type: 'endStrategy' });
+    }
+    return s;
+  }
+
+  it('심화판 결정도 기록되고, 모든 기록에 이름과 종류 꼬리표가 있다', () => {
+    const kinds = new Set<string>();
+    for (const role of ['o_floor', 'r_floor']) {
+      const s = playAdult(role);
+      for (const n of s.journal ?? []) {
+        expect(n.title, `${role} ${n.kind}`).toBeTruthy();
+        expect(CHOICE_KIND[n.kind], n.kind).toBeTruthy();
+        kinds.add(n.kind);
+      }
+    }
+    for (const k of ['plan', 'hearing']) expect(kinds, k).toContain(k);
+    expect(['scandal', 'budget'].some((k) => kinds.has(k)), [...kinds].join(',')).toBe(true);
+  });
+
+  it('회의 장면에서 고른 것은 말한 사람과 함께 남는다', () => {
+    const r = adult.roles!.find((x) => x.id === 'r_leader')!;
+    let s: GameState = createGame(adult, r.side, 3, { role: r.id });
+    for (let g = 0; g < 20 && s.phase === 'morning'; g++) s = s.currentEventId ? reduce(adult, s, { type: 'chooseEvent', index: 0 }) : reduce(adult, s, { type: 'brief', billId: s.briefs![0], index: 0 });
+    const f = slotsFor(adult, s).find((x) => x.at === 540)!;
+    s = reduce(adult, s, { type: 'attend', slotId: f.id });
+    expect(s.meeting).toBeDefined();
+    const x = sceneById(adult, s.meeting!.sceneId)!;
+    const n = noteChoice(adult, s, reduce(adult, s, { type: 'meeting', index: 0 }), { type: 'meeting', index: 0 })!;
+    expect(n).toMatchObject({ kind: 'meeting', title: x.choices[0].label, about: x.speaker });
   });
 });

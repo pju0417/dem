@@ -376,14 +376,15 @@ function ActionCard({ a, odds, color, onPick, chips, fog }: { a: NightAction; od
       whileHover={{ y: -2 }}
       data-action={a.id}
       onClick={onPick}
-      className={`panel flex min-h-24 flex-col gap-1 p-4 text-left transition-colors ${a.outOfProcedure ? 'border-bad/50' : ''}`}
+      className={`panel flex min-h-16 flex-col gap-1 p-4 text-left transition-colors ${a.outOfProcedure ? 'border-bad/50' : ''}`}
       style={a.outOfProcedure ? { background: 'linear-gradient(180deg, rgb(224 87 107 / 0.12), transparent)' } : { boxShadow: `inset 3px 0 0 ${color}` }}
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`font-black leading-snug ${a.outOfProcedure ? 'text-bad' : 'text-paper'}`}>{a.label}</span>
         <span className="shrink-0 rounded-md bg-black/40 px-1.5 py-0.5 font-mono text-xs font-black text-lamp">⏱ {a.minutes}분</span>
       </div>
-      <p className="text-xs leading-relaxed text-ink-300">{a.description}</p>
+      {/* 카드에는 한 줄만 — 긴 설명은 고를 거리 창에서 */}
+      <p className="line-clamp-1 text-xs leading-relaxed text-ink-300" title={a.description}>{a.brief ?? a.description}</p>
       {chips && <Chips chips={chips} />}
       {risky && (
         <p className="mt-auto pt-1 text-xs font-bold text-ink-400">
