@@ -1,6 +1,7 @@
 /**
  * 플레이 안내·피드백 UI — 목표(성과·정당성), 효과 미리보기, 결과 카드, 보좌관 조언, 첫 플레이 안내.
  */
+import { BgmControls, hasBgm } from './Bgm';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { hhmm, otherSide, playerParty, previewEnding, prosecutorOf, type Side, type GameState, type Scenario } from '../../engine';
@@ -428,6 +429,7 @@ export function HelpModal({ sc, s, onLeave }: { sc: Scenario; s: GameState; onLe
           </Button>
         </div>
         {!sc.forceEffects && !sc.difficulty?.lockEffects && <EffectsToggle />}
+        {onLeave && hasBgm(sc.id) && <BgmControls className="mt-3" />}
         <GlossaryButton sc={sc} className="mt-3 flex w-full" />
         {onLeave && <SavesRow />}
         {onLeave && (
