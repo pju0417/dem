@@ -10,6 +10,7 @@ import { Button, ConfirmModal, Modal, Panel, SectionTitle } from '../components/
 import { GlossaryButton, GlossaryModal } from '../components/Modes';
 import { SavesButton } from '../components/Saves';
 import { HelpModal } from '../components/Guide';
+import { BgmButton } from '../components/Bgm';
 import { markShown, nightShot, notShown, VoteScene } from '../components/VoteScene';
 
 type Tab = 'act' | 'status';
@@ -96,6 +97,7 @@ export function NightMain() {
           <div className="flex shrink-0 items-center gap-1.5">
             <GlossaryButton sc={sc} className="hidden sm:flex" />
             <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open" className="hidden h-11 sm:flex min-w-11 items-center justify-center gap-1 rounded-full border border-white/15 bg-black/40 px-3 text-sm font-black text-lamp hover:border-lamp/60">🕰<span>기록</span></button>
+            <BgmButton scenarioId={sc.id} className="hidden sm:block" />
             <SavesButton className="flex" />
             {sc.tutorial && (
               <button onClick={openTutorial} aria-label="도움말" data-testid="help" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-lg font-black text-lamp hover:border-lamp/60">?</button>
@@ -119,6 +121,7 @@ export function NightMain() {
         </nav>
           {/* 폰에서는 머리가 좁아 기록 단추를 탭 줄에 둔다 */}
           <button onClick={() => setLogOpen(true)} aria-label="오늘 밤의 기록" data-testid="night-log-open-tab" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-black text-ink-400 hover:text-lamp sm:hidden">🕰</button>
+          <BgmButton scenarioId={sc.id} className="sm:hidden" tab />
         </div>
       </header>
 
