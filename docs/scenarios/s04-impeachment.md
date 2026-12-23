@@ -13,7 +13,7 @@
 | UI | `Main` + `ImpeachCase` `Members` `Chapters` · 역할 고르기 `RoleSelect` |
 | 테스트 | `impeachcase` `impeachcore` · `engine`·`members`의 S04 묶음 |
 | 시뮬 | `SCEN=s04 npx tsx scripts/simulate.ts 100` — 역할 짝마다 greedy HH 균형 판정이 끝에 나온다 |
-| 그림 | `s04-impeachment/…` 슬롯 |
+| 그림 | `s04-impeachment/…` 슬롯을 모두 채움. 목록은 `docs/ART_SLOTS.md` |
 | 배경음악 | `src/assets/bgm/s04-impeachment.mp3` (1:01, 되풀이 — 재생기는 공통 `Bgm`) |
 
 **남은 일** (2026-12-20 화면 단순화 배포 뒤 다시 정리, 위가 먼저)

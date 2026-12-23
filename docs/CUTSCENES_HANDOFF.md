@@ -310,27 +310,9 @@ Party colors only teal #1F8A8A, purple #7B5EA7, amber #D98E04, grey #8A8A8A — 
 | `s04-impeachment/cut-chapter-ch3` | Back of election campaign posters on a night street wall, rain. |
 | `s04-impeachment/cut-chapter-ch4` | Empty seats of a constitutional court hearing hall, nine chairs, cold light. |
 
-### 5-2. 이미 등록됐지만 비어 있는 그림 — 83장
+### 5-2. 이미 등록된 그림 — 모두 채워짐
 
-브리프·크기는 `docs/ART_SLOTS.md` 표에 슬롯마다 있다(⬜ 표시). 브리프를 프롬프트 본문으로 쓰고 §5-0 앞머리를 붙인다. 우선순위 순서는 다음과 같다.
-
-| 순위 | 묶음 | 수 | 크기 | 지금 화면 |
-|---|---|---|---|---|
-| 1 | S04 아침 사건 카드 `s04-impeachment/event-E15`~`E18` | 4 | 1200×675 | 본회의장 배경(`bg-chamber`)으로 대신 나온다 |
-| 2 | S06 장면 카드 `s06-martial-law/beat-*` | 22 | 1200×600 (2:1) | 색 플레이스홀더 |
-| 3 | 돌발 이벤트 창 `s01-majority/surprise-*`, `s04-impeachment/surprise-*` | 10 + 9 | 1200×675 | 색 플레이스홀더 |
-| 4 | 행동 카드 `s01-majority/action-*`, `s04-impeachment/action-*` | 2 + 36 | 480×320 (3:2) | 색 플레이스홀더 |
-
-> 앞선 대화의 「본회의장 배경으로 대신 나오는 사건 그림 13장」은 S01 E11~E23이었다. 이 13장은 2026-12-20(커밋 945a768)에 모두 채워졌다. 지금 대신 나오는 사건 그림은 위 S04 4장뿐이다.
-
-1순위 4장의 프롬프트 초안이다(앞머리 + 아래, 1200×675).
-
-| 파일 | 사건 | 프롬프트 초안 |
-|---|---|---|
-| `src/assets/art/s04-impeachment/event-E15.webp` | 헌법학자들 성명 — 엇갈린 견해 | Two separate groups of scholars at two lecterns in a dim university auditorium, split composition with a dark gap in the middle, papers in hands, seen from behind and side, no faces. |
-| `src/assets/art/s04-impeachment/event-E16.webp` | 외신의 시선 — 「민주주의의 시험대」 | Foreign correspondents' cameras and microphones on tripods facing a fictional domed parliament at dusk, a world map glow on a monitor in the foreground, no readable text. |
-| `src/assets/art/s04-impeachment/event-E17.webp` | 첫 투표 세대 — 투표 독려 캠페인 | Young first-time voters seen from behind on a campus plaza at evening, holding blank placards and phones, a ballot-box shaped installation, hopeful warm light. |
-| `src/assets/art/s04-impeachment/event-E18.webp` | 결정 앞 「승복」 공방 | Two empty podiums facing each other across a dark room with microphones, a constitutional court building silhouette through the window, tense cold light. |
+등록된 슬롯 540개는 2026-12-22(커밋 4daef6c)에 모두 채워졌다(`docs/ART_SLOTS.md` 540/540). 남은 그림 일은 §5-1의 새 컷씬용 그림뿐이다. 이미 있는 그림을 다시 그릴 때는 `docs/ART_SLOTS.md`의 브리프를 프롬프트 본문으로 쓰고 §5-0 앞머리를 붙인다.
 
 ## 6. 배경음악과 컷씬
 
