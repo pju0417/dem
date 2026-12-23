@@ -42,7 +42,8 @@ export function NightEnding() {
 
   return (
     <div className="relative min-h-screen">
-      <BgmButton scenarioId={sc.id} className="fixed right-3 top-3 z-40" />
+      {/* BgmButton 바깥 틀이 relative라 fixed는 한 겹 밖에 준다 */}
+      <div className="fixed right-3 top-3 z-40"><BgmButton scenarioId={sc.id} /></div>
       <Art id={`${sc.id}/ending-${ending.id}`} tint={good ? color : '#8a2f3d'} size="1600×900" className="h-[62vh] min-h-96 w-full">
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/20 via-ink-950/50 to-ink-950" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-5 pb-6">

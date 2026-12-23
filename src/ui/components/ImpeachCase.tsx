@@ -8,7 +8,7 @@ import { useGame } from '../../store/gameStore';
 import { ConfirmModal } from './common';
 import { CostTag } from './Clock';
 import { ALLY_LINE } from '../feedback';
-import { josa } from '../../engine/josa';
+import { josa, signed } from '../../engine/josa';
 
 type Ask = { title: string; body: string; label: string; run: () => void };
 
@@ -100,19 +100,19 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
               {st.stage === 'draft' && handsOn && <span className="absolute inset-y-[-3px] w-0.5 bg-lamp" style={{ left: `${(f.propose / total) * 100}%` }} />}
             </div>
             {!handsOn && (
-              <button onClick={() => setShowDetail(!showDetail)} aria-expanded={showDetail} data-testid="case-parts" className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[11px] text-ink-400">
+              <button onClick={() => setShowDetail(!showDetail)} aria-expanded={showDetail} data-testid="case-parts" className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[12px] text-ink-400">
                 <span>{leadsAlly ? <>{s.parties.ally.name} 찬성 약 <b className="text-paper">{f.parts.ally}</b>표{st.allyLine ? ` (당론: ${ALLY_LINE[st.allyLine]})` : ''} · </> : ''}표 내역 {showDetail ? '접기' : '보기'}</span>
                 <span className={`transition ${showDetail ? 'rotate-180' : ''}`}>▾</span>
               </button>
             )}
-            {(handsOn || showDetail) && <div className="text-[11px] leading-relaxed text-ink-300">
+            {(handsOn || showDetail) && <div className="text-[12px] leading-relaxed text-ink-300">
               {s.parties[P].name} {f.parts.prosecutor}{f.parts.defect > 0 && ` (이탈 ${f.parts.defect})`} · {s.parties.ally.name} {f.parts.ally}{st.allyLine && <b className="text-paper" data-testid="case-ally-line">{` (당론: ${ALLY_LINE[st.allyLine]})`}</b>} · 무소속·기타 약 {f.parts.independent}
-              {f.parts.push !== 0 && ` · 설득 ${f.parts.push > 0 ? '+' : ''}${f.parts.push}`}
+              {f.parts.push !== 0 && ` · 설득 ${signed(f.parts.push)}`}
               {cfg.vote.pushCap !== undefined && (st.push.yes >= cfg.vote.pushCap || st.push.no >= cfg.vote.pushCap) && <b className="text-lamp">{` (설득은 한쪽에 ${cfg.vote.pushCap}표까지 — 더 움직이지 않음)`}</b>}
-              {f.parts.members !== 0 && ` · 의원 명부 ${f.parts.members > 0 ? '+' : ''}${f.parts.members}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
+              {f.parts.members !== 0 && ` · 의원 명부 ${signed(f.parts.members)}`} · 명분 {caseStrength(sc, s)} — 무기명이라 ±{cfg.vote.noise} 흔들림
             </div>}
             {st.stage === 'filed' && nightsLeft !== undefined && (
-              <div className="mt-1 text-[11px] font-black text-lamp">
+              <div className="mt-1 text-[12px] font-black text-lamp">
                 {voteWindow(sc, s) ? (nightsLeft === 0 ? '오늘 밤이 마지막 표결 기회' : `표결 기한까지 ${nightsLeft + 1}일 밤`) : '내일부터 표결할 수 있다'}
                 {st.callTonight && ' · 오늘 밤 표결 요구됨'}
                 {st.delayTonight && ' · 오늘 밤 지연 시도'}
@@ -193,8 +193,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
                       {g.label}{' '}
                       {g.severity > 0 && <span className="text-bad" aria-label={`중대성 ${g.severity}`}>{'●'.repeat(g.severity)}</span>}
                     </div>
-                    <div className="text-[11px] text-ink-400">{g.blurb}</div>
-                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] font-bold text-ink-300">
+                    <div className="text-[12px] text-ink-400">{g.blurb}</div>
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] font-bold text-ink-300">
                       <span>명분 +{g.pull}</span>
                       {!g.judiciable ? <span className="text-bad">헌재 판단 대상 아님</span> : <span>{known === undefined ? '사실 여부 모름' : known ? '사실로 보인다' : '근거가 약하다'}</span>}
                       {gs.evidence > 0 && <span>증거 {gs.evidence}</span>}
@@ -224,8 +224,8 @@ export function CasePanel({ sc, s }: { sc: Scenario; s: GameState }) {
             );
           })}
         </ul>}
-        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[11px] text-ink-400">사유는 {josa(s.parties[P].name, '이')} 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
-        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[11px] text-ink-400">{josa(s.parties[D].name, '은')} 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
+        {groundsOpen && !prosecutor && st.stage === 'draft' && <p className="mt-2 text-[12px] text-ink-400">사유는 {josa(s.parties[P].name, '이')} 고릅니다. ✓ 표시가 지금 넣은 사유입니다.</p>}
+        {groundsOpen && st.stage !== 'draft' && <p className="mt-2 text-[12px] text-ink-400">{josa(s.parties[D].name, '은')} 자기 쪽 일이라 사유가 사실인지 처음부터 압니다.</p>}
       </div>
 
       <ElectionBox sc={sc} s={s} />
@@ -262,7 +262,7 @@ export function CaseSteps({ sc, s }: { sc: Scenario; s: GameState }) {
     { k: '헌재', d: `${cfg.court.day}일째`, on: st.stage === 'passed' && !st.court },
   ];
   return (
-    <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[11px] font-bold" data-testid="case-steps">
+    <ol className="mt-2 grid grid-cols-4 gap-1 text-center text-[12px] font-bold" data-testid="case-steps">
       {steps.map((x) => (
         <li key={x.k} className={`rounded-lg px-1 py-1.5 ${x.on ? 'bg-lamp/15 text-lamp' : 'bg-white/[0.03] text-ink-400'}`}>
           <div className="font-black">{x.k}</div>
@@ -296,8 +296,8 @@ export function ElectionBox({ sc, s }: { sc: Scenario; s: GameState }) {
               <span className="flex-1 font-bold text-paper">{p.name}</span>
               <span className="tabular-nums text-ink-400">{e.before[r]} →</span>
               <b className="w-10 text-right tabular-nums text-paper">{e.after[r]}</b>
-              <span className={`w-10 text-right text-[11px] font-black tabular-nums ${d > 0 ? 'text-good' : d < 0 ? 'text-bad' : 'text-ink-400'}`}>{d > 0 ? `+${d}` : d}</span>
-              <span className="w-12 text-right text-[11px] tabular-nums text-ink-400">{Math.round(e.share[r] * 100)}%</span>
+              <span className={`w-10 text-right text-[12px] font-black tabular-nums ${d > 0 ? 'text-good' : d < 0 ? 'text-bad' : 'text-ink-400'}`}>{signed(d)}</span>
+              <span className="w-12 text-right text-[12px] tabular-nums text-ink-400">{Math.round(e.share[r] * 100)}%</span>
             </li>
           );
         })}

@@ -39,3 +39,6 @@ export function josa(word: string, j: string): string {
 export function bracket(title: string): string {
   return `「${title.replace(/"([^"]*)"/g, '‘$1’')}」`;
 }
+
+/** 부호 붙인 숫자 — 플러스는 「+」, 마이너스는 「−」(U+2212). 0은 그대로 */
+export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : `${n}`);

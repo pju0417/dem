@@ -1,3 +1,4 @@
+import { signed } from '../../engine/josa';
 import { forecastBill, memberSwing, oppositionLine, strikeChance, walkoutOpen, type Bill, type GameState, type Scenario } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
@@ -47,12 +48,12 @@ export function Forecast({ sc, s, bill, compact }: { sc: Scenario; s: GameState;
       {cell('필버 종결', f.cloture.yes, f.cloture.needed)}
       {swing !== 0 && (
         <span className={`rounded-md px-1.5 py-0.5 font-black ${swing * (s.playerSide === 'ruling' ? 1 : -1) > 0 ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`}>
-          면담으로 움직인 표 {swing > 0 ? `+${swing}` : swing}
+          면담으로 움직인 표 {signed(swing)}
         </span>
       )}
       {people !== 0 && (
         <span className={`rounded-md px-1.5 py-0.5 font-black ${people * (s.playerSide === 'ruling' ? 1 : -1) > 0 ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'}`}>
-          👥 의원 {people > 0 ? `+${people}` : people}
+          👥 의원 {signed(people)}
         </span>
       )}
     </span>
@@ -163,7 +164,7 @@ function Body({ sc, s, b, color, onClose, me }: { sc: Scenario; s: GameState; b:
           <p className="mt-2 text-xs leading-relaxed text-ink-400">
             {ruling.name} {f.vote.breakdown.ruling}표{f.vote.breakdown.defectors ? `(이탈 ${f.vote.breakdown.defectors})` : ''} · {s.parties.ally.name} {f.vote.breakdown.ally} · 무소속 약 {f.vote.breakdown.independent}
             {` · ${opp.name} ${f.vote.breakdown.opposition}${s.bills[b.id].amended ? '' : { block: '(당론 반대)', watch: '(자유투표)', amend: '', support: '(당론 찬성)' }[oppositionLine(s, b)]}`}
-            {f.vote.breakdown.swing ? ` · 면담·의원 설득으로 움직인 표 ${f.vote.breakdown.swing > 0 ? '+' : ''}${f.vote.breakdown.swing}` : ''}
+            {f.vote.breakdown.swing ? ` · 면담·의원 설득으로 움직인 표 ${signed(f.vote.breakdown.swing)}` : ''}
             <br />무소속 표는 기댓값입니다. 당내 결속·협력정당 관계·중도 신뢰·면담에 따라 표가 움직입니다.
           </p>
           )}

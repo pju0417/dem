@@ -22,3 +22,12 @@ describe('josa — 받침에 따른 조사', () => {
     expect(josa('찬성 151', '로')).toBe('찬성 151로');
   });
 });
+
+import { signed } from '../src/engine/josa';
+describe('부호 붙인 숫자', () => {
+  it('마이너스는 「−」(U+2212), 플러스는 「+」, 0은 그대로', () => {
+    expect(signed(3)).toBe('+3');
+    expect(signed(-41)).toBe('−41');
+    expect(signed(0)).toBe('0');
+  });
+});

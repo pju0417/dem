@@ -500,7 +500,7 @@ function StatusPanel() {
           </ul>
         {watch.length > 0 && (
           <div className="mt-3 space-y-1.5" data-testid="night-watch">
-            <div className="text-[11px] font-black tracking-[0.14em] text-ink-400">지켜볼 흐름 — 내 손 밖</div>
+            <div className="text-[12px] font-black tracking-[0.14em] text-ink-400">지켜볼 흐름 — 내 손 밖</div>
             {watch.map((t) => {
               const { pct, color } = tone(t);
               return (

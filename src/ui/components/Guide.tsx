@@ -1,6 +1,7 @@
 /**
  * 플레이 안내·피드백 UI — 목표(성과·정당성), 효과 미리보기, 결과 카드, 보좌관 조언, 첫 플레이 안내.
  */
+import { signed } from '../../engine/josa';
 import { BgmControls, hasBgm } from './Bgm';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type CSSProperties } from 'react';
@@ -29,7 +30,7 @@ export function EffectChips({ chips: all, className = '', size = 'sm', always }:
           className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-bold leading-tight ${size === 'md' ? 'text-xs' : 'text-[12px]'} ${c.good ? 'border-good/30 bg-good/10 text-good' : 'border-bad/30 bg-bad/10 text-bad'}`}
         >
           {c.label}
-          {c.delta !== undefined && <b className="tabular-nums">{c.delta > 0 ? `+${c.delta}` : c.delta}</b>}
+          {c.delta !== undefined && <b className="tabular-nums">{signed(c.delta)}</b>}
         </span>
       ))}
     </span>
