@@ -302,8 +302,8 @@
             "when": [
               {
                 "path": "impeachCase.stage",
-                "op": "==",
-                "value": "filed"
+                "op": "!=",
+                "value": "draft"
               }
             ],
             "reward": [
