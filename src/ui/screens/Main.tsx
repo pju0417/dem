@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { scenarioOf } from '../../data/scenarios';
-import { approvalPreview, dayLabel, STAGE_WORD, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
+import { approvalPreview, scenesOn, dayLabel, STAGE_WORD, caseForecast, lastVoteNight, seatTotal, voteWindow, sessionClosed, sessionEndDay, atChapterBreak, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, eventBody, eventChoices, type GameState, type Phase, type Scenario, type Side } from '../../engine';
 import { useGame } from '../../store/gameStore';
 import { Art } from '../art/Art';
 import { identity } from '../identity';
@@ -26,6 +26,7 @@ import { ClockChip, DayPlan } from '../components/Clock';
 import { MemberModal, MemberRoster } from '../components/Members';
 import { SurpriseBanner, SurpriseModal } from '../components/Surprise';
 import { ScandalBoard } from '../components/Scandals';
+import { SceneView } from '../components/Scenes';
 import { ByElectionPanel } from '../components/ByElection';
 import { BudgetPanel } from '../components/Budget';
 import { HearingPanel } from '../components/Hearing';
@@ -212,6 +213,12 @@ function VoteBoard({ sc, s }: { sc: Scenario; s: GameState }) {
   const today = s.votes.filter((v) => v.day === s.day);
   const stalled = sc.bills.filter((b) => s.bills[b.id].status === 'filibuster' && !today.some((v) => v.billId === b.id));
   if (today.length === 0 && stalled.length === 0) {
+    // 법안이 없는 시나리오(탄핵소추) — 밤사이 표결이 잡혔으면 그것을 알리고, 아니면 줄을 비운다
+    if (sc.bills.length === 0) {
+      return s.impeachCase?.callTonight
+        ? <p className="rounded-lg border border-lamp/30 bg-lamp/5 px-3 py-2 text-xs font-bold text-lamp">🏛 오늘 밤 본회의에서 {sc.impeachCase?.office} 탄핵소추안을 표결합니다 — 결과는 내일 아침에 나옵니다.</p>
+        : null;
+    }
     return <p className="rounded-lg bg-black/25 px-3 py-2 text-xs text-ink-400">🏛 오늘 본회의 표결 없음 — 상정된 법안이 없었습니다.</p>;
   }
   return (
@@ -673,10 +680,13 @@ export function Main() {
   const { game: s, dispatch, goTitle, openTutorial } = useGame();
   const [tab, setTab] = useState<'situation' | 'bills' | 'actions'>('actions');
   const [direct, setDirect] = useState(false);
+  // 장면 진행(시나리오가 켰을 때) — 「자세히 보기」를 누르면 기존 화면으로
+  const [detail, setDetail] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   if (!s) return null;
   const sc = scenarioOf(s);
+  const guided = scenesOn(sc, s) && !detail;
   const me = s.parties[s.playerSide];
   const today = s.log.filter((l) => l.day === s.day);
   // 언론 대응을 맡은 역할에게만 「불리한 이슈」 알림 — 동료 몫이면 배지를 달지 않는다
@@ -727,7 +737,7 @@ export function Main() {
 
   const endTurn = (
     <Button className="w-full text-base" shine color={me.color} disabled={s.phase !== 'strategy'} onClick={() => dispatch({ type: 'endStrategy' })}>
-      {sc.clock ? '오늘 일 마치기 — 저녁 뉴스로 ▶' : '전략 회의 마치고 본회의 열기 ▶'}
+      {sc.clock || guided ? '오늘 일 마치기 — 저녁 뉴스로 ▶' : '전략 회의 마치고 본회의 열기 ▶'}
     </Button>
   );
 
@@ -794,8 +804,22 @@ export function Main() {
         </div>
       </header>
 
+      {/* 장면 진행: 판세 한 줄과 지금 장면 하나 */}
+      {guided && (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <SceneView sc={sc} s={s} end={endTurn} onDetail={() => setDetail(true)} />
+        </div>
+      )}
+      {scenesOn(sc, s) && detail && (
+        <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pt-3">
+          <button onClick={() => setDetail(false)} data-testid="scene-back" className="flex min-h-11 w-full items-center justify-center rounded-xl border border-lamp/40 bg-lamp/10 px-3 text-sm font-black text-lamp">
+            ◀ 장면으로 돌아가기
+          </button>
+        </div>
+      )}
+
       {/* 모바일·아이패드 세로: 탭 — 탭마다 스크롤 위치를 따로 기억한다 */}
-      <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+      <div className={`min-h-0 flex-1 flex-col lg:hidden ${guided ? 'hidden' : 'flex'}`}>
         <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pt-3">
           <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1" role="tablist">
             {([['situation', '🏛 상황'], ['bills', sc.impeachCase ? '⚖ 소추' : '📜 법안'], ['actions', sc.aides ? '🗓 일정' : '🃏 행동']] as const).map(([k, label]) => (
@@ -830,7 +854,7 @@ export function Main() {
       </div>
 
       {/* PC: 3단 — 단마다 따로 스크롤 */}
-      <div className="mx-auto hidden min-h-0 w-full max-w-7xl flex-1 grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 lg:grid">
+      <div className={`mx-auto hidden min-h-0 w-full max-w-7xl flex-1 grid-cols-[1fr_1.2fr_1.05fr] gap-4 px-4 ${guided ? '' : 'lg:grid'}`}>
         <section className="min-h-0 overflow-y-auto overscroll-contain py-4 pr-1" data-testid="col-bills">
           <SectionTitle className="mb-2">{sc.impeachCase ? '탄핵소추 서류철' : '법안 서류철'}</SectionTitle>
           {sc.impeachCase ? <CasePanel sc={sc} s={s} /> : <BillList sc={sc} s={s} />}

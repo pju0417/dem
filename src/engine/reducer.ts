@@ -1,3 +1,4 @@
+import { chooseScene, sceneNow as sceneNowWith } from './scenes';
 import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note } from './budget';
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
 import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, inquire, probe, rally, report } from './hearing';
@@ -556,6 +557,11 @@ export function reduce(sc: Scenario, prev: GameState, cmd: Command): GameState {
       if (!caseProbe(sc, s, cmd.groundId)) return prev;
       break;
     }
+    case 'scene': {
+      // 장면의 선택지 — 묶인 명령을 차례로 실행한다 (각 명령이 난수 상태를 이어 쓴다)
+      const next = chooseScene(sc, prev, cmd.sceneId, cmd.index, (st, c) => reduce(sc, st, c));
+      return next ?? prev;
+    }
     case 'caseFile': {
       if (!file(sc, s)) return prev;
       break;
@@ -717,3 +723,6 @@ export function affordTalk(sc: Scenario, s: GameState, t: TalkCard): boolean {
 export function affordResponse(sc: Scenario, s: GameState, r: IssueResponse): boolean {
   return sc.clock ? !!s.clock && canSpend(sc, s, issueCost(sc, s, r)) : r.apCost <= s.ap;
 }
+
+/** 지금 보여 줄 장면 (장면 진행이 꺼져 있거나 오늘 장면을 다 골랐으면 undefined) */
+export const sceneNow = (sc: Scenario, s: GameState) => sceneNowWith(sc, s, (st, c) => reduce(sc, st, c));

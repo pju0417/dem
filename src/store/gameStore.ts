@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createGame, reduce, type Command, type GameMode, type GameState, type Side } from '../engine';
+import { createGame, fillScene, reduce, sceneFacts, sceneNow, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, noteChoice, withNote, type Change, type Metrics } from '../ui/feedback';
 import { askPersist, CHECKPOINTS, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
@@ -182,6 +182,22 @@ export const useGame = create<Store>((set, get) => ({
         talkId: cmd.talkId,
         lines: next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side })),
         rows: diffRows(metrics(sc, game), metrics(sc, next)),
+      };
+    }
+    // 장면의 선택지 — 고른 직후 무엇이 바뀌었는지 바로 보여 준다
+    if (cmd.type === 'scene' && next !== game) {
+      const picked = sceneNow(sc, game)?.options.find((o) => o.index === cmd.index)?.option;
+      const facts = sceneFacts(sc, game);
+      const after = sceneFacts(sc, next);
+      const moved = typeof facts.yes === 'number' && typeof after.yes === 'number' && facts.yes !== after.yes;
+      patch.result = {
+        id: ++resultSeq,
+        kind: 'act',
+        title: fillScene(picked?.label ?? '선택', facts),
+        lines: next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side })),
+        rows: diffRows(metrics(sc, game), metrics(sc, next)),
+        later: next.impeachCase?.callTonight && !game.impeachCase?.callTonight ? '표결은 오늘 밤 — 결과는 내일 아침에 나옵니다.'
+          : moved ? `예상 찬성 ${facts.yes}표 → ${after.yes}표 (가결선 ${after.needed}표)` : undefined,
       };
     }
     // 아침 사건은 결과 창을 띄우지 않는다 — 바로 다음 보고로 이어지고, 무엇이 바뀌었는지는 하루 결산의 「오늘 나의 선택」에

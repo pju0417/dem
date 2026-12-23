@@ -508,6 +508,8 @@ export interface Scenario {
   hearing?: HearingConfig;
   /** 탄핵 정국 (AP 모드) */
   impeachCase?: ImpeachCaseConfig;
+  /** 장면 진행 — 전략 단계를 상황별 선택지로 이어 간다 (없으면 기존 화면) */
+  scenes?: ScenesConfig;
   /** 장 중간 총선 */
   election?: ElectionConfig;
 }
@@ -2004,6 +2006,8 @@ export interface GameState {
   budget?: BudgetState;
   hearing?: HearingState;
   impeachCase?: CaseState;
+  /** 장면 진행 — 오늘 몇 번째 장면까지 골랐나 */
+  scene?: { day: number; step: number };
   election?: ElectionState;
   /** 재적 — 총선으로 바뀐 뒤 (없으면 시나리오 totalSeats) */
   totalSeats?: number;
@@ -2052,6 +2056,7 @@ export type Command =
   | { type: 'impeachRally' }
   | { type: 'caseDraft'; groundId: string; on: boolean }
   | { type: 'caseProbe'; groundId: string }
+  | { type: 'scene'; sceneId: string; index: number }
   | { type: 'caseFile' }
   | { type: 'caseCall' }
   | { type: 'caseDelay' }
@@ -2144,4 +2149,44 @@ export interface PrologueConfig {
     choices: Record<Side, PrologueChoice[]>;
     outcomes: PrologueOutcome[];
   };
+}
+
+// ── 장면 진행 ──
+
+export interface SceneOption {
+  label: string;
+  /** 선택지 아래 한 줄 — 무엇을 얻고 잃는지 */
+  hint?: string;
+  /** 위험한 선택 표시 */
+  risk?: boolean;
+  /** 이 선택지가 보이는 조건 (`scene.gap` 같은 계산값도 쓸 수 있다) */
+  when?: Condition[];
+  /** 차례로 실행할 명령 — 하나라도 통하지 않으면 선택지가 숨는다. 비우면 「넘어간다」 */
+  do: Command[];
+}
+
+export interface SceneDef {
+  id: string;
+  /** 하루 중 몇 번째 장면인가 (0부터) */
+  slot: number;
+  roles?: string[];
+  when?: Condition[];
+  /** 장면 머리 — 「낮」 「밤」 같은 때 */
+  kicker?: string;
+  title: string;
+  /** 보좌관이 하는 말. {gap} {yes} {needed} {nights} 등 계산값 틀 */
+  text: string;
+  options: SceneOption[];
+}
+
+export interface ScenesConfig {
+  /** 장면 진행으로 하는 역할 (없으면 모두) */
+  roles?: string[];
+  /** 장면 진행으로 하는 날 [부터, 까지] (없으면 전부) */
+  days?: [number, number];
+  /** 하루 장면 수 */
+  slots: number;
+  /** 한 장면에 보여 줄 선택지 수 (기본 4, 「넘어간다」 제외) */
+  maxOptions?: number;
+  list: SceneDef[];
 }

@@ -3732,5 +3732,1364 @@
         }
       ]
     }
+  },
+  "scenes": {
+    "roles": [
+      "o_floor"
+    ],
+    "days": [
+      1,
+      6
+    ],
+    "slots": 2,
+    "maxOptions": 4,
+    "list": [
+      {
+        "id": "o_floor_day_grounds",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.grounds",
+            "op": "<=",
+            "value": 0
+          }
+        ],
+        "kicker": "낮 · 원내대표실",
+        "title": "무엇으로 소추할 것인가",
+        "text": "원내대표님, 소추안에 넣을 사유부터 정하셔야 합니다. 사유가 많을수록 바른길당 표가 모입니다. 다만 사실이 아니거나 헌법재판소가 판단하지 않는 사유는 나중에 「무리한 소추」로 돌아옵니다. 발의는 {fileFrom}일째부터 할 수 있습니다.",
+        "options": [
+          {
+            "label": "선거 중립 위반 하나에 집중하고, 사실인지부터 확인한다",
+            "hint": "좁지만 단단하게 — 표는 덜 모인다",
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseProbe",
+                "groundId": "G1"
+              }
+            ]
+          },
+          {
+            "label": "법 위반 두 가지를 넣는다 — 선거 중립 위반, 선관위 결정 폄하",
+            "hint": "표와 근거 사이의 균형",
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": true
+              }
+            ]
+          },
+          {
+            "label": "국정 혼란·경제 실정까지 넓게 넣는다",
+            "hint": "표는 모이지만 헌재가 판단하지 않는 사유 — 정당성이 깎인다",
+            "risk": true,
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseDraft",
+                "groundId": "G5",
+                "on": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_file",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.canFile",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "scene.lastFileDay",
+            "op": "!=",
+            "value": true
+          }
+        ],
+        "kicker": "낮 · 국회",
+        "title": "오늘 발의할 것인가",
+        "text": "소추안을 낼 수 있습니다. 지금 사유는 {grounds}가지, 예상 찬성은 {yes}표입니다(가결선 {needed}표). 발의하면 내일부터 {voteNights}일 밤 안에 표결해야 하고, 넘기면 폐기됩니다. 발의는 {fileTo}일째까지 할 수 있습니다.",
+        "options": [
+          {
+            "label": "오늘 발의한다",
+            "hint": "시계가 돌기 시작한다 — 표결 기한 {voteNights}일 밤",
+            "do": [
+              {
+                "type": "caseFile"
+              }
+            ]
+          },
+          {
+            "label": "하루 미루고 바른길당부터 만난다",
+            "hint": "표를 다진 뒤 낸다 — 법률 검토도 함께",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "하루 미루고 당 안의 이견부터 정리한다",
+            "hint": "의원총회와 공동 발의자 회의 — 이탈표를 줄인다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "「사과하면 거둔다」 — 출구부터 열어 둔다",
+            "hint": "망설이던 표와 중도가 움직인다 — 강경 지지층은 실망한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_offramp"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_file_last",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.canFile",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "scene.lastFileDay",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "kicker": "낮 · 국회",
+        "title": "발의할 수 있는 마지막 날",
+        "text": "오늘이 소추안을 낼 수 있는 마지막 날입니다. 지금 사유는 {grounds}가지, 예상 찬성은 {yes}표입니다(가결선 {needed}표). 오늘 내지 않으면 소추는 없던 일이 됩니다.",
+        "options": [
+          {
+            "label": "발의한다",
+            "hint": "내일부터 {voteNights}일 밤 안에 표결",
+            "do": [
+              {
+                "type": "caseFile"
+              }
+            ]
+          },
+          {
+            "label": "내지 않는다 — 「사과하면 거둔다」는 말을 남긴다",
+            "hint": "소추를 접는다. 정당성은 오르지만 지지층이 크게 실망한다",
+            "risk": true,
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_offramp"
+              },
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "내지 않는다 — 당을 수습한다",
+            "hint": "소추를 접고 의원총회를 연다",
+            "risk": true,
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_draft",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          }
+        ],
+        "kicker": "낮 · 원내대표실",
+        "title": "소추안을 다듬는다",
+        "text": "지금 사유는 {grounds}가지, 예상 찬성은 {yes}표입니다(가결선 {needed}표). 발의는 {fileFrom}일째부터 {fileTo}일째까지 할 수 있습니다. 오늘 낮에는 무엇을 하시겠습니까?",
+        "options": [
+          {
+            "label": "바른길당 지도부를 만나고, 법률 검토를 한다",
+            "hint": "62석이 열쇠 — 공조를 다진다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "의원총회로 당론을 묶고, 공동 발의자를 모은다",
+            "hint": "이탈표를 줄인다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "대정부 질문으로 위반을 따지고, 무소속 의원을 만난다",
+            "hint": "중도에 근거를 보여 주고 표를 더한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_question"
+              },
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_short",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "scene.gap",
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "kicker": "낮 · 국회",
+        "title": "{gap}표가 모자랍니다",
+        "text": "예상 찬성 {yes}표, 가결선 {needed}표입니다. 표결 기한은 오늘 밤을 포함해 {nights}일 밤 남았습니다. 어디서 표를 채우시겠습니까?",
+        "options": [
+          {
+            "label": "바른길당 지도부를 만난다",
+            "hint": "62석이 열쇠 — 공동 발의자 회의도 함께 연다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "무소속·군소 의원을 한 명씩 만난다",
+            "hint": "표가 바로 붙는다 — 「표 사냥」 비판이 나올 수 있다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              },
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "당 안의 이탈부터 막는다",
+            "hint": "의원총회와 법률 검토 — 우리 표를 지킨다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "「사과하면 거둔다」 — 출구를 열어 망설이는 표를 부른다",
+            "hint": "표와 정당성이 오른다 — 강경 지지층은 실망한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_offramp"
+              },
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_enough",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "kicker": "낮 · 국회",
+        "title": "표는 찼습니다",
+        "text": "예상 찬성 {yes}표로 가결선 {needed}표를 넘겼습니다. 다만 무기명 투표라 ±{noise}표는 흔들립니다. 표결 기한은 {nights}일 밤 남았습니다. 오늘 낮에는 무엇을 하시겠습니까?",
+        "options": [
+          {
+            "label": "표를 굳힌다",
+            "hint": "공동 발의자 회의와 의원총회 — 흔들림에 대비한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              },
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "명분을 다진다",
+            "hint": "법률 검토와 대정부 질문 — 가결 뒤 역풍에 대비한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              },
+              {
+                "type": "act",
+                "actionId": "o_question"
+              }
+            ]
+          },
+          {
+            "label": "바른길당과 무소속을 한 번 더 만난다",
+            "hint": "여유 표를 더 만든다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_filed",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          }
+        ],
+        "kicker": "낮 · 국회",
+        "title": "표결을 앞두고",
+        "text": "소추안은 발의됐습니다. 예상 찬성 {yes}표, 가결선 {needed}표입니다. 표결은 내일 밤부터 할 수 있습니다.",
+        "options": [
+          {
+            "label": "바른길당 지도부를 만난다",
+            "hint": "62석이 열쇠",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "당 안의 이탈부터 막는다",
+            "hint": "의원총회와 법률 검토",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_passed",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "passed"
+            ]
+          }
+        ],
+        "kicker": "낮 · 원내대표실",
+        "title": "가결 이후",
+        "text": "소추안이 가결됐습니다. 대통령의 직무는 멈췄고, 이제 헌법재판소와 총선이 남았습니다. 「너무 나갔다」는 역풍이 불고 있습니다.",
+        "options": [
+          {
+            "label": "헌재 심판을 준비한다",
+            "hint": "법률 검토와 사실 확인 — 헌재는 증거만 본다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              },
+              {
+                "type": "act",
+                "actionId": "o_question"
+              }
+            ]
+          },
+          {
+            "label": "당을 추스른다",
+            "hint": "의원총회 — 역풍에 흔들리는 의원들을 붙든다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "소추 사유 「선거 중립 위반 발언」의 증거를 더 모은다",
+            "hint": "헌재에서 인정받을 사유를 늘린다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G1.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G1"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "소추 사유 「선관위 결정 폄하」의 증거를 더 모은다",
+            "hint": "헌재에서 인정받을 사유를 늘린다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G2"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "소추 사유 「재신임 국민투표 제안」의 증거를 더 모은다",
+            "hint": "헌재에서 인정받을 사유를 늘린다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G3"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "소추 사유 「측근 비리 연루」의 증거를 더 모은다",
+            "hint": "헌재에서 인정받을 사유를 늘린다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G4"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_day_after",
+        "slot": 0,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "failed",
+              "lapsed",
+              "dropped"
+            ]
+          }
+        ],
+        "kicker": "낮 · 원내대표실",
+        "title": "소추가 무산된 뒤",
+        "text": "소추안은 통과하지 못했습니다. 당 안에서는 책임을 묻는 목소리가 나옵니다. 총선까지 당을 어떻게 끌고 가시겠습니까?",
+        "options": [
+          {
+            "label": "의원총회를 열어 당을 수습한다",
+            "hint": "흩어진 당을 다시 묶는다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "대정부 질문으로 견제를 이어 간다",
+            "hint": "탄핵이 아니어도 따질 것은 따진다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_question"
+              },
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "바른길당과의 공조는 이어 간다",
+            "hint": "총선 뒤를 본다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              },
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_vote_last",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "scene.nights",
+            "op": "<=",
+            "value": 1
+          }
+        ],
+        "kicker": "밤 · 본회의장",
+        "title": "마지막 밤",
+        "text": "오늘이 표결할 수 있는 마지막 밤입니다. 예상 찬성 {yes}표, 가결선 {needed}표. 무기명이라 ±{noise}표는 흔들립니다. 표결하지 않으면 소추안은 폐기됩니다.",
+        "options": [
+          {
+            "label": "표결한다",
+            "hint": "가결선을 넘긴 표로 들어간다",
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": "<=",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ]
+          },
+          {
+            "label": "그래도 표결한다",
+            "hint": "지금 {gap}표가 모자란다 — 부결될 가능성이 크다",
+            "risk": true,
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ]
+          },
+          {
+            "label": "표결하지 않는다 — 폐기를 받아들인다",
+            "hint": "부결보다는 상처가 작다. 소추는 여기서 끝난다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_vote",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "kicker": "밤 · 본회의장",
+        "title": "오늘 밤 표결할 것인가",
+        "text": "예상 찬성 {yes}표, 가결선 {needed}표입니다. 무기명이라 ±{noise}표는 흔들립니다. 표결 기한은 오늘을 포함해 {nights}일 밤 남았습니다.",
+        "options": [
+          {
+            "label": "오늘 밤 표결한다",
+            "hint": "가결선을 넘긴 표로 들어간다",
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": "<=",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ]
+          },
+          {
+            "label": "오늘 밤 표결한다",
+            "hint": "지금 {gap}표가 모자란다 — 부결되면 소추는 끝난다",
+            "risk": true,
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ]
+          },
+          {
+            "label": "하루 더 모은다 — 바른길당 지도부를 만난다",
+            "hint": "남은 밤이 하루 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              }
+            ]
+          },
+          {
+            "label": "하루 더 모은다 — 무소속 의원을 만난다",
+            "hint": "남은 밤이 하루 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              }
+            ]
+          },
+          {
+            "label": "하루 더 모은다 — 공동 발의자 회의",
+            "hint": "남은 밤이 하루 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "하루 더 모은다 — 의원총회로 이탈을 막는다",
+            "hint": "남은 밤이 하루 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "오늘은 표결하지 않고 지켜본다",
+            "hint": "남은 밤이 하루 준다",
+            "do": []
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_folded",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.lastFileDay",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "kicker": "밤 · 원내대표실",
+        "title": "소추를 접은 밤",
+        "text": "발의 기한이 오늘로 끝납니다. 소추안은 내지 않았습니다. 지지층에게, 그리고 당 안에 무슨 말을 남기시겠습니까?",
+        "options": [
+          {
+            "label": "의원총회에서 이유를 설명한다",
+            "hint": "당을 묶는다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "법률 검토 결과를 공개한다",
+            "hint": "「무리하지 않았다」는 명분을 남긴다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "대정부 질문으로 견제는 이어 간다",
+            "hint": "중도에 근거를 보여 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_question"
+              }
+            ]
+          },
+          {
+            "label": "오늘은 여기까지 한다",
+            "hint": "남은 힘을 아낀다",
+            "do": []
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_draft",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          }
+        ],
+        "kicker": "밤 · 원내대표실",
+        "title": "밤 — 한 가지만 더",
+        "text": "오늘 한 가지를 더 할 수 있습니다. 지금 사유는 {grounds}가지, 예상 찬성은 {yes}표입니다(가결선 {needed}표).",
+        "options": [
+          {
+            "label": "근거가 없던 「선거 중립 위반 발언」을 사유에서 뺀다",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G1.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G1.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G1",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": false
+              }
+            ]
+          },
+          {
+            "label": "근거가 없던 「선관위 결정 폄하」를 사유에서 뺀다",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G2.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G2",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": false
+              }
+            ]
+          },
+          {
+            "label": "근거가 없던 「재신임 국민투표 제안」을 사유에서 뺀다",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G3.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G3",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G3",
+                "on": false
+              }
+            ]
+          },
+          {
+            "label": "근거가 없던 「측근 비리 연루」를 사유에서 뺀다",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G4.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G4",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G4",
+                "on": false
+              }
+            ]
+          },
+          {
+            "label": "넣은 사유 「선거 중립 위반 발언」이 사실인지 확인한다",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G1.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G1"
+              }
+            ]
+          },
+          {
+            "label": "넣은 사유 「선관위 결정 폄하」가 사실인지 확인한다",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G2"
+              }
+            ]
+          },
+          {
+            "label": "「선관위 결정 폄하」를 사유에 더한다",
+            "hint": "바른길당 표가 조금 더 모인다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": true
+              }
+            ]
+          },
+          {
+            "label": "「재신임 국민투표 제안」을 사유에 더한다",
+            "hint": "표가 더 모인다 — 사실인지는 확인해 봐야 안다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G3",
+                "on": true
+              }
+            ]
+          },
+          {
+            "label": "「측근 비리 연루」를 사유에 더한다",
+            "hint": "표는 크게 모이지만 근거가 약할 수 있다",
+            "risk": true,
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G4",
+                "on": true
+              }
+            ]
+          },
+          {
+            "label": "넣은 사유 「재신임 국민투표 제안」이 사실인지 확인한다",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G3"
+              }
+            ]
+          },
+          {
+            "label": "넣은 사유 「측근 비리 연루」가 사실인지 확인한다",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G4"
+              }
+            ]
+          },
+          {
+            "label": "바른길당 지도부를 만난다",
+            "hint": "62석이 열쇠 — 공조를 다진다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              }
+            ]
+          },
+          {
+            "label": "의원총회로 당론을 묶는다",
+            "hint": "이탈표를 줄인다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "오늘은 여기까지 한다",
+            "hint": "남은 힘을 아낀다",
+            "do": []
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_filed",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          }
+        ],
+        "kicker": "밤 · 국회",
+        "title": "발의한 날 밤",
+        "text": "소추안이 본회의에 보고됐습니다. 표결은 내일 밤부터 할 수 있습니다. 예상 찬성 {yes}표, 가결선 {needed}표. 오늘 밤 한 가지를 더 할 수 있습니다.",
+        "options": [
+          {
+            "label": "바른길당 지도부를 만난다",
+            "hint": "62석이 열쇠",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              }
+            ]
+          },
+          {
+            "label": "무소속·군소 의원을 만난다",
+            "hint": "표가 바로 붙는다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              }
+            ]
+          },
+          {
+            "label": "공동 발의자 회의를 연다",
+            "hint": "표결 일정을 맞춘다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "의원총회로 당론을 묶는다",
+            "hint": "이탈표를 줄인다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "오늘은 여기까지 한다",
+            "hint": "남은 힘을 아낀다",
+            "do": []
+          }
+        ]
+      },
+      {
+        "id": "o_floor_night_after",
+        "slot": 1,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "passed",
+              "failed",
+              "lapsed",
+              "dropped"
+            ]
+          }
+        ],
+        "kicker": "밤 · 원내대표실",
+        "title": "밤 — 한 가지만 더",
+        "text": "하루가 저뭅니다. 오늘 밤 한 가지를 더 할 수 있습니다.",
+        "options": [
+          {
+            "label": "공동 발의자들을 다독인다",
+            "hint": "지지층을 붙든다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ]
+          },
+          {
+            "label": "의원총회를 연다",
+            "hint": "당을 묶는다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ]
+          },
+          {
+            "label": "법률 검토 회의를 한다",
+            "hint": "정당성을 다진다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ]
+          },
+          {
+            "label": "대정부 질문에 나선다",
+            "hint": "중도에 근거를 보여 준다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_question"
+              }
+            ]
+          },
+          {
+            "label": "오늘은 여기까지 한다",
+            "hint": "남은 힘을 아낀다",
+            "do": []
+          }
+        ]
+      }
+    ]
   }
 }
