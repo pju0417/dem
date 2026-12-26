@@ -2007,7 +2007,7 @@ export interface GameState {
   hearing?: HearingState;
   impeachCase?: CaseState;
   /** 장면 진행 — 오늘 몇 번째 장면까지 골랐나 */
-  scene?: { day: number; step: number };
+  scene?: { day: number; step: number; done?: string[] };
   election?: ElectionState;
   /** 재적 — 총선으로 바뀐 뒤 (없으면 시나리오 totalSeats) */
   totalSeats?: number;
@@ -2153,8 +2153,16 @@ export interface PrologueConfig {
 
 // ── 장면 진행 ──
 
+/** 장면 속 한 줄 — who가 없으면 지문(서술) */
+export interface SceneLine {
+  who?: string;
+  text: string;
+}
+
 export interface SceneOption {
   label: string;
+  /** 고른 뒤 이어지는 반응 — 상대의 말과 지문 */
+  reply?: SceneLine[];
   /** 선택지 아래 한 줄 — 무엇을 얻고 잃는지 */
   hint?: string;
   /** 위험한 선택 표시 */
@@ -2167,8 +2175,16 @@ export interface SceneOption {
 
 export interface SceneDef {
   id: string;
-  /** 하루 중 몇 번째 장면인가 (0부터) */
-  slot: number;
+  /** 하루 중 몇 번째 장면인가 (0부터) — 차례로 나오는 장면 */
+  slot?: number;
+  /** 고르는 장면 — 그날 할 수 있는 일 목록에 나오고, 플레이어가 골라 들어간다 (행동력을 쓴다) */
+  menu?: boolean;
+  /** 목록에 보이는 한 줄 — 누구를 만나 무엇을 하는가 */
+  blurb?: string;
+  /** 장소·때 */
+  place?: string;
+  /** 장면의 대화·지문 (선택지 앞) */
+  lines?: SceneLine[];
   roles?: string[];
   when?: Condition[];
   /** 장면 머리 — 「낮」 「밤」 같은 때 */
@@ -2184,8 +2200,12 @@ export interface ScenesConfig {
   roles?: string[];
   /** 장면 진행으로 하는 날 [부터, 까지] (없으면 전부) */
   days?: [number, number];
-  /** 하루 장면 수 */
+  /** 하루 장면 수 (차례로 나오는 장면) */
   slots: number;
+  /** 이 날들은 「고르는 장면」으로 — 그날 할 일을 플레이어가 고른다 [부터, 까지] */
+  menuDays?: [number, number];
+  /** 하루를 여는 지문 — 조건이 맞는 첫 줄 */
+  intros?: { when?: Condition[]; text: string }[];
   /** 한 장면에 보여 줄 선택지 수 (기본 4, 「넘어간다」 제외) */
   maxOptions?: number;
   list: SceneDef[];

@@ -346,6 +346,7 @@
 - **계산값:** 조건 경로 `scene.*`와 글 틀 `{…}`로 쓴다 — `yes` `needed` `gap` `over` `grounds` `canFile` `window` `nights` `lastFileDay` `known_<사유 id>` 등(`sceneFacts`).
 - **명령:** `{ type: 'scene', sceneId, index }`. 상태 `scene: { day, step }`. 엔진 `src/engine/scenes.ts`.
 - **화면:** `SceneView`(`src/ui/components/Scenes.tsx`) — 판세 한 줄(모자란 표·남은 기한), 지금 장면 하나, 「자세히 보기」(기존 상황·서류철·모든 카드 화면으로, 「장면으로 돌아가기」로 복귀). 고른 직후 결과 창에 바뀐 수치와 「예상 찬성 176표 → 183표」가 나온다. 장면을 다 고르면 「오늘 일 마치기」.
+- **고르는 장면(역할극, `menuDays`):** 이 날들에는 차례로 나오는 장면 대신 「어디로 갈 것인가」 목록이 나온다. `menu: true`인 장면이 `place`·`blurb`와 드는 행동력(◆)과 함께 뜨고, 플레이어가 골라 들어간다. 장면 안은 `lines`(지문과 인물의 말) → 선택지(내 대사) → `reply`(상대의 반응) 순서. 행동력이 남는 동안 여러 곳에 갈 수 있고, 간 곳은 그날 다시 나오지 않는다(`scene.done`). 하루를 여는 지문은 `intros`. 결과는 창 없이 장면 안에서 보여 주고 수치는 「무엇이 달라졌나」에 접어 둔다. 엔진 `sceneMenu`·`menuDay`·`sceneIntro`.
 - **범위(시범):** S04 새솔당 원내대표, 1~2장(1~6일째). 다른 역할과 7일째부터는 기존 화면.
 
 ## 5. 시나리오별 설계 → `docs/scenarios/`

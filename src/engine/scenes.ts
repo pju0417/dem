@@ -62,6 +62,12 @@ function ok(sc: Scenario, s: GameState, cs: Condition[] | undefined, facts: Reco
   });
 }
 
+/** 오늘은 「고르는 장면」의 날인가 */
+export function menuDay(sc: Scenario, s: GameState): boolean {
+  const d = sc.scenes?.menuDays;
+  return !!d && scenesOn(sc, s) && s.day >= d[0] && s.day <= d[1];
+}
+
 /** 선택지의 명령을 차례로 실행한 결과 — 하나라도 통하지 않으면 undefined (고를 수 없는 선택지) */
 export function runOption(s: GameState, o: SceneOption, run: Run): GameState | undefined {
   let cur = s;
@@ -83,12 +89,12 @@ export interface SceneNow {
 /** 지금 보여 줄 장면 — 조건이 맞는 첫 장면. 고를 것이 「넘어간다」뿐이면 다음 후보로 */
 export function sceneNow(sc: Scenario, s: GameState, run: Run): SceneNow | undefined {
   const cfg = sc.scenes;
-  if (!cfg || !scenesOn(sc, s) || s.phase !== 'strategy') return undefined;
+  if (!cfg || !scenesOn(sc, s) || s.phase !== 'strategy' || menuDay(sc, s)) return undefined;
   const step = sceneStep(s);
   if (step >= cfg.slots) return undefined;
   const facts = sceneFacts(sc, s);
   for (const scene of cfg.list) {
-    if (scene.slot !== step) continue;
+    if (scene.menu || scene.slot !== step) continue;
     if (scene.roles && !scene.roles.includes(s.playerRole ?? '')) continue;
     if (!ok(sc, s, scene.when, facts)) continue;
     const all = scene.options
@@ -103,14 +109,52 @@ export function sceneNow(sc: Scenario, s: GameState, run: Run): SceneNow | undef
   return undefined;
 }
 
+export interface MenuScene extends SceneNow {
+  /** 이 장면에 드는 행동력 (선택지 중 가장 많이 드는 것) */
+  cost: number;
+}
+
+/** 오늘 고를 수 있는 장면들 — 조건이 맞고, 오늘 아직 하지 않았고, 지금 행동력으로 고를 선택지가 있는 것 */
+export function sceneMenu(sc: Scenario, s: GameState, run: Run): MenuScene[] {
+  const cfg = sc.scenes;
+  if (!cfg || s.phase !== 'strategy' || !menuDay(sc, s)) return [];
+  const facts = sceneFacts(sc, s);
+  const done = s.scene?.day === s.day ? s.scene.done ?? [] : [];
+  const out: MenuScene[] = [];
+  for (const scene of cfg.list) {
+    if (!scene.menu || done.includes(scene.id)) continue;
+    if (scene.roles && !scene.roles.includes(s.playerRole ?? '')) continue;
+    if (!ok(sc, s, scene.when, facts)) continue;
+    let cost = 0;
+    const options = scene.options
+      .map((option, index) => ({ index, option }))
+      .filter(({ option }) => {
+        if (!ok(sc, s, option.when, facts)) return false;
+        const r = runOption(s, option, run);
+        if (r) cost = Math.max(cost, s.ap - r.ap);
+        return !!r;
+      });
+    if (options.some((x) => x.option.do.length > 0)) out.push({ scene, options, facts, cost });
+  }
+  return out;
+}
+
 /** 장면에서 고르기 — 통하지 않으면 undefined */
 export function chooseScene(sc: Scenario, s: GameState, sceneId: string, index: number, run: Run): GameState | undefined {
-  const now = sceneNow(sc, s, run);
+  const now = menuDay(sc, s) ? sceneMenu(sc, s, run).find((m) => m.scene.id === sceneId) : sceneNow(sc, s, run);
   const pick = now?.options.find((x) => x.index === index);
   if (!now || now.scene.id !== sceneId || !pick) return undefined;
   const next = structuredClone(runOption(s, pick.option, run)!);
-  next.scene = { day: s.day, step: sceneStep(s) + 1 };
+  const done = s.scene?.day === s.day ? s.scene.done ?? [] : [];
+  next.scene = { day: s.day, step: sceneStep(s) + 1, done: [...done, sceneId] };
   return next;
+}
+
+/** 하루를 여는 지문 */
+export function sceneIntro(sc: Scenario, s: GameState): string | undefined {
+  const facts = sceneFacts(sc, s);
+  const hit = sc.scenes?.intros?.find((x) => ok(sc, s, x.when, facts));
+  return hit && fillScene(hit.text, facts);
 }
 
 /** 글 틀 채우기 — {gap} {yes} … */

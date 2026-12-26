@@ -266,8 +266,8 @@ export function ResultModal({ sc, s }: { sc: Scenario; s: GameState }) {
   const good = r ? r.rows.filter((x) => x.good).length : 0;
   const bad = r ? r.rows.length - good : 0;
   return (
-    <Modal open={!!r}>
-      {r && (
+    <Modal open={!!r && !r.inline}>
+      {r && !r.inline && (
         <div data-testid="result">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black tracking-[0.2em] text-lamp-dim">{RESULT_HEAD[r.kind]}</span>

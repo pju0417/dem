@@ -34,5 +34,6 @@ export {
   voteWindow, lastVoteNight, casePerformance, playerDoes as casePlayerDoes, caseOpVenue, STAGE_WORD, type CaseForecast,
 } from './impeachCase';
 export { electionOn, electionShares, electionSeats, electionOutlook, caseSwingOf } from './election';
-export { scenesOn, sceneStep, sceneFacts, fillScene, type SceneNow } from './scenes';
-export { sceneNow } from './reducer';
+export { scenesOn, menuDay, sceneStep, sceneFacts, sceneIntro, fillScene, type SceneNow, type MenuScene } from './scenes';
+export { sceneNow, sceneMenu } from './reducer';
+export type { SceneLine } from './types';

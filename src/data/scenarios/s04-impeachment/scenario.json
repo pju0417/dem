@@ -3745,6 +3745,1041 @@
     "maxOptions": 4,
     "list": [
       {
+        "id": "rp_grounds",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.grounds",
+            "op": "<=",
+            "value": 0
+          }
+        ],
+        "place": "원내대표실 · 오전",
+        "title": "소추안 초안",
+        "blurb": "수석부대표, 법률지원단장과 소추 사유를 정한다",
+        "lines": [
+          {
+            "text": "탁자 위에 선관위 결정문과 빈 소추안 양식이 놓여 있다."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "사유를 뭘로 잡을지부터 정하셔야 합니다. 많이 넣을수록 바른길당이 따라오기 쉽습니다."
+          },
+          {
+            "who": "법률지원단장",
+            "text": "저는 반대입니다. 헌법재판소는 법 위반만 봅니다. 국정을 잘못했다는 말은 거기서 한 줄도 읽히지 않습니다. 사실이 아닌 사유가 하나라도 섞이면 전체가 무리한 소추로 보입니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "선거 중립 위반 하나로 갑니다. 그게 사실인지 오늘 안에 확인해 주세요.",
+            "hint": "좁지만 단단하게 — 표는 덜 모인다",
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseProbe",
+                "groundId": "G1"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "그게 맞습니다. 저녁까지 자료를 맞춰 보겠습니다."
+              },
+              {
+                "text": "수석부대표는 명단을 다시 들여다본다. 표가 걱정인 얼굴이다."
+              }
+            ]
+          },
+          {
+            "label": "법 위반 두 가지를 넣읍시다. 선거 중립 위반, 그리고 선관위 결정을 깎아내린 발언.",
+            "hint": "표와 근거 사이의 균형",
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "그 정도면 바른길당도 명분이 섭니다."
+              },
+              {
+                "who": "법률지원단장",
+                "text": "두 번째 것은 확인이 더 필요합니다. 시간이 나면 제게 맡겨 주십시오."
+              }
+            ]
+          },
+          {
+            "label": "국정 혼란과 경제 실정까지 넣읍시다. 국민이 화난 건 그쪽입니다.",
+            "hint": "표는 모이지만 헌재가 판단하지 않는 사유 — 정당성이 깎인다",
+            "risk": true,
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": true
+              },
+              {
+                "type": "caseDraft",
+                "groundId": "G5",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "표는 확실히 모일 겁니다."
+              },
+              {
+                "text": "법률지원단장은 대답 없이 펜을 내려놓는다."
+              },
+              {
+                "who": "법률지원단장",
+                "text": "기록에는 제가 반대했다고 남겨 주십시오."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_file",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.canFile",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "place": "국회 의안과",
+        "title": "발의",
+        "blurb": "탄핵소추안을 낸다 — 내면 {voteNights}일 밤 안에 표결해야 한다",
+        "lines": [
+          {
+            "text": "의안과 창구 앞. 서류 봉투에는 사유 {grounds}가지와 발의자 명단이 들어 있다."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "내면 되돌릴 수 없습니다. 내일부터 {voteNights}일 밤 안에 표결해야 하고, 넘기면 폐기입니다. 지금 예상 찬성은 {yes}표, 가결선은 {needed}표입니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "냅시다.",
+            "hint": "시계가 돌기 시작한다",
+            "do": [
+              {
+                "type": "caseFile"
+              }
+            ],
+            "reply": [
+              {
+                "text": "접수 도장이 찍힌다. 복도에 있던 기자들이 한꺼번에 일어선다."
+              },
+              {
+                "who": "보좌관",
+                "text": "속보가 나갔습니다. 한결당이 긴급 의원총회를 소집했습니다."
+              }
+            ]
+          },
+          {
+            "label": "아직입니다. 봉투는 도로 넣어 두세요.",
+            "hint": "발의는 {fileTo}일째까지 할 수 있다",
+            "do": [],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "알겠습니다. 발의할 수 있는 날은 {fileTo}일째까지입니다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_drop",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          }
+        ],
+        "place": "원내대표실",
+        "title": "근거 없는 사유",
+        "blurb": "자료가 없던 사유를 뺄지 정한다",
+        "lines": [
+          {
+            "who": "법률지원단장",
+            "text": "확인해 보니 뒷받침할 자료가 없는 사유가 있습니다. 그대로 두면 헌재에서 우리 발목을 잡습니다."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "빼면 표가 줄어듭니다. 지금 예상 찬성이 {yes}표입니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "선거 중립 위반 발언 — 뺍시다.",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G1.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G1.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G1",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G1",
+                "on": false
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "옳은 결정입니다. 남은 사유는 제가 책임지고 다듬겠습니다."
+              },
+              {
+                "text": "수석부대표는 명단에서 이름 몇 개에 물음표를 친다."
+              }
+            ]
+          },
+          {
+            "label": "선관위 결정을 깎아내린 발언 — 뺍시다.",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G2.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G2",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": false
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "옳은 결정입니다. 남은 사유는 제가 책임지고 다듬겠습니다."
+              },
+              {
+                "text": "수석부대표는 명단에서 이름 몇 개에 물음표를 친다."
+              }
+            ]
+          },
+          {
+            "label": "재신임 국민투표를 꺼낸 일 — 뺍시다.",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G3.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G3",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G3",
+                "on": false
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "옳은 결정입니다. 남은 사유는 제가 책임지고 다듬겠습니다."
+              },
+              {
+                "text": "수석부대표는 명단에서 이름 몇 개에 물음표를 친다."
+              }
+            ]
+          },
+          {
+            "label": "측근 비리에 관여했다는 주장 — 뺍시다.",
+            "hint": "표는 조금 줄지만 헌재에서 무너질 일이 없다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "==",
+                "value": true
+              },
+              {
+                "path": "impeachCase.grounds.G4.truth",
+                "op": "==",
+                "value": false
+              },
+              {
+                "path": "scene.known_G4",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G4",
+                "on": false
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "옳은 결정입니다. 남은 사유는 제가 책임지고 다듬겠습니다."
+              },
+              {
+                "text": "수석부대표는 명단에서 이름 몇 개에 물음표를 친다."
+              }
+            ]
+          },
+          {
+            "label": "그대로 둡니다. 지금은 표가 먼저입니다.",
+            "hint": "헌재에서 「무리한 소추」로 돌아올 수 있다",
+            "do": [],
+            "reply": [
+              {
+                "text": "법률지원단장은 서류를 덮는다. 더 말하지 않는다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_more",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          },
+          {
+            "path": "scene.grounds",
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "place": "원내대표실",
+        "title": "사유를 더 넣을 것인가",
+        "blurb": "소추안에 사유를 더한다 — 표는 모이고, 따질 것도 늘어난다",
+        "lines": [
+          {
+            "who": "원내수석부대표",
+            "text": "지금 사유는 {grounds}가지, 예상 찬성은 {yes}표입니다. 가결선은 {needed}표고요. 사유를 더 넣으면 망설이는 쪽이 움직입니다."
+          },
+          {
+            "who": "법률지원단장",
+            "text": "넣는 만큼 헌재에서 따져야 할 것도 늘어납니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "선관위 결정을 깎아내린 발언을 넣읍시다.",
+            "hint": "바른길당 표가 조금 더 모인다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G2",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "넣었습니다. 바른길당 쪽에 바로 알리겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "재신임 국민투표를 꺼낸 일도 넣읍시다.",
+            "hint": "표가 더 모인다 — 사실인지는 확인해 봐야 안다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G3",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "법리로 다툴 만한 사유입니다. 다만 자료는 따로 확인해야 합니다."
+              }
+            ]
+          },
+          {
+            "label": "측근 비리에 대통령이 관여했다는 것까지 넣읍시다.",
+            "hint": "표는 크게 모이지만 근거가 약할 수 있다",
+            "risk": true,
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G4",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "이건 파급이 큽니다. 표는 올 겁니다."
+              },
+              {
+                "who": "법률지원단장",
+                "text": "지금 손에 쥔 건 주장뿐입니다. 꼭 확인하고 가셔야 합니다."
+              }
+            ]
+          },
+          {
+            "label": "국정 혼란과 경제 실정을 넣읍시다.",
+            "hint": "표는 모이지만 헌재가 판단하지 않는 사유 — 정당성이 깎인다",
+            "risk": true,
+            "when": [
+              {
+                "path": "impeachCase.grounds.G5.drafted",
+                "op": "!=",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseDraft",
+                "groundId": "G5",
+                "on": true
+              }
+            ],
+            "reply": [
+              {
+                "text": "법률지원단장이 고개를 젓는다."
+              },
+              {
+                "who": "법률지원단장",
+                "text": "그건 탄핵 사유가 아니라 선거에서 물을 일입니다."
+              }
+            ]
+          },
+          {
+            "label": "아니요, 이대로 갑니다.",
+            "do": [],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "알겠습니다. 있는 사유를 단단하게 만들겠습니다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_probe",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft",
+              "filed"
+            ]
+          }
+        ],
+        "place": "법률지원단 회의실",
+        "title": "사실 확인",
+        "blurb": "법률지원단장에게 사유의 근거를 확인시킨다",
+        "lines": [
+          {
+            "text": "회의실 벽에 기사 스크랩과 발언록이 붙어 있다."
+          },
+          {
+            "who": "법률지원단장",
+            "text": "사유마다 자료를 맞춰 볼 수 있습니다. 다만 하나를 제대로 보는 데 한나절이 갑니다. 어느 것부터 볼까요?"
+          }
+        ],
+        "options": [
+          {
+            "label": "선거 중립 위반 발언부터 봐 주세요.",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G1.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G1"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "정리되는 대로 바로 올리겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "선관위 결정을 깎아내린 발언부터 봐 주세요.",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G2.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G2"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "정리되는 대로 바로 올리겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "재신임 국민투표를 꺼낸 일부터 봐 주세요.",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G3.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G3"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "정리되는 대로 바로 올리겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "측근 비리에 관여했다는 주장부터 봐 주세요.",
+            "hint": "사실이 아닌 사유는 헌재에서 무너진다",
+            "when": [
+              {
+                "path": "impeachCase.grounds.G4.drafted",
+                "op": "==",
+                "value": true
+              }
+            ],
+            "do": [
+              {
+                "type": "caseProbe",
+                "groundId": "G4"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "정리되는 대로 바로 올리겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "사유 전체의 법리를 다듬어 주세요.",
+            "hint": "당이 뭉치고 정당성이 조금 오른다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_legal"
+              }
+            ],
+            "reply": [
+              {
+                "who": "법률지원단장",
+                "text": "조문과 사실관계를 한 줄씩 다시 맞추겠습니다."
+              },
+              {
+                "text": "회의는 밤늦게까지 이어진다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_ally",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft",
+              "filed"
+            ]
+          }
+        ],
+        "place": "국회 앞 식당 · 저녁",
+        "title": "바른길당 원내대표와의 저녁",
+        "blurb": "바른길당 원내대표를 만난다 — 62석의 향방",
+        "lines": [
+          {
+            "text": "방은 조용하고, 상대는 먼저 와 있다."
+          },
+          {
+            "who": "바른길당 원내대표",
+            "text": "우리 당이 한 덩어리가 아닌 건 아시지요. 대통령과 갈라선 사람도 있고, 아직 정이 남은 사람도 있습니다. 탄핵까지 가야 하느냐는 말이 매일 나옵니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "끝까지 함께 가 주십시오. 표결 날까지 제가 매일 찾아뵙겠습니다.",
+            "hint": "바른길당 표가 모인다 — 한결당과는 더 멀어진다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_ally"
+              }
+            ],
+            "reply": [
+              {
+                "who": "바른길당 원내대표",
+                "text": "그 말씀은 의원들에게 그대로 전하겠습니다. 한결당 쪽에서는 이제 우리를 보지도 않겠군요."
+              }
+            ]
+          },
+          {
+            "label": "대통령이 사과하면 거두겠다는 말을 함께 냅시다. 그래야 망설이는 분들이 움직입니다.",
+            "hint": "망설이던 표와 중도가 움직인다 — 강경 지지층은 실망한다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_offramp"
+              }
+            ],
+            "reply": [
+              {
+                "who": "바른길당 원내대표",
+                "text": "그거라면 우리 쪽 온건파도 따라올 겁니다."
+              },
+              {
+                "text": "식당을 나서자 전화가 울린다. 강경파 의원이다. 지금 흥정을 하자는 거냐고 묻는다."
+              }
+            ]
+          },
+          {
+            "label": "오늘은 말씀을 듣기만 하겠습니다.",
+            "do": [],
+            "reply": [
+              {
+                "who": "바른길당 원내대표",
+                "text": "듣는 원내대표는 오랜만입니다. 다음에는 답을 가지고 오십시오."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_caucus",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft"
+            ]
+          }
+        ],
+        "place": "국회 · 의원총회장",
+        "title": "의원총회",
+        "blurb": "우리 당 의원들을 모은다 — 이탈할 사람이 있다",
+        "lines": [
+          {
+            "text": "자리는 찼지만 눈을 마주치지 않는 의원이 몇 있다."
+          },
+          {
+            "who": "초선 의원",
+            "text": "원내대표님, 저는 솔직히 걱정입니다. 총선이 코앞인데 탄핵이 맞습니까."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "(낮은 목소리로) 저런 분이 일곱쯤 됩니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "당론으로 정합니다. 반대하실 분은 지금 이 자리에서 말씀하십시오.",
+            "hint": "당이 묶인다 — 소신 발언이 밖으로 샐 수 있다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ],
+            "reply": [
+              {
+                "text": "잠깐의 침묵 뒤 박수가 나온다. 초선 의원은 고개를 숙인다."
+              },
+              {
+                "who": "원내수석부대표",
+                "text": "묶였습니다. 밖으로 새는 말은 제가 막아 보겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "강요하지 않겠습니다. 뜻이 같은 분은 발의자 명단에 이름을 올려 주십시오.",
+            "hint": "이름을 올린 사람은 표결 날에도 온다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ],
+            "reply": [
+              {
+                "text": "명단이 돌기 시작한다. 한 줄씩 이름이 늘어난다."
+              },
+              {
+                "who": "원내수석부대표",
+                "text": "이름을 올린 사람은 표결 날에도 옵니다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_count",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          }
+        ],
+        "place": "원내대표실",
+        "title": "표 점검",
+        "blurb": "수석부대표와 표를 센다 — 예상 찬성 {yes} / 가결선 {needed}",
+        "lines": [
+          {
+            "text": "수석부대표가 이름마다 동그라미와 세모를 친 명단을 내려놓는다."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "예상 찬성 {yes}표입니다. 가결선은 {needed}표. 무기명이라 그날 {noise}표쯤은 어디로 갈지 모릅니다. 어디를 더 챙길까요?"
+          }
+        ],
+        "options": [
+          {
+            "label": "발의자들을 다시 모아 주세요. 표결 날 한 명도 빠지면 안 됩니다.",
+            "hint": "우리 표를 굳힌다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_signers"
+              }
+            ],
+            "reply": [
+              {
+                "who": "원내수석부대표",
+                "text": "한 분씩 전화를 돌리겠습니다. 지역에 내려간 분들도 올라오게 하겠습니다."
+              }
+            ]
+          },
+          {
+            "label": "의원총회를 소집하세요. 우리 쪽 이탈부터 막습니다.",
+            "hint": "당이 묶인다 — 소신 발언이 밖으로 샐 수 있다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_caucus"
+              }
+            ],
+            "reply": [
+              {
+                "text": "한 시간 뒤 의원총회가 열린다. 반대하던 의원 둘이 뒷줄에서 팔짱을 끼고 있다."
+              },
+              {
+                "who": "원내수석부대표",
+                "text": "저 두 분은 제가 따로 만나겠습니다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_floor",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "draft",
+              "filed"
+            ]
+          }
+        ],
+        "place": "본회의장 · 오후",
+        "title": "오후 본회의",
+        "blurb": "본회의에서 직접 따지거나, 복도에서 무소속 의원들을 만난다",
+        "lines": [
+          {
+            "text": "국무총리가 답변석에 앉아 있다. 뒤쪽 복도에는 무소속 의원 몇이 모여 있다."
+          },
+          {
+            "who": "보좌관",
+            "text": "질문 순서를 받아 놓았습니다. 직접 나서셔도 되고, 그 시간에 복도 쪽을 챙기셔도 됩니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "제가 질문하겠습니다. 선관위 결정문부터 읽어 드리지요.",
+            "hint": "중도에 근거를 보여 준다 — 「망신 주기」로 보일 수 있다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_question"
+              }
+            ],
+            "reply": [
+              {
+                "text": "결정문을 읽는 동안 본회의장이 조용해진다. 국무총리는 유감이라는 말을 되풀이한다."
+              }
+            ]
+          },
+          {
+            "label": "질문은 다른 의원께 맡기고, 저는 복도로 나가겠습니다.",
+            "hint": "무소속 표가 붙는다 — 「표 사냥」이라는 말이 나올 수 있다",
+            "do": [
+              {
+                "type": "act",
+                "actionId": "o_swing"
+              }
+            ],
+            "reply": [
+              {
+                "who": "무소속 중진 의원",
+                "text": "표결에 들어가기는 할 겁니다. 어느 쪽인지는 그날 봅시다."
+              },
+              {
+                "text": "그는 웃으며 악수를 길게 한다."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rp_vote",
+        "menu": true,
+        "roles": [
+          "o_floor"
+        ],
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "in",
+            "value": [
+              "filed"
+            ]
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "place": "본회의장 앞 · 밤",
+        "title": "오늘 밤 표결할 것인가",
+        "blurb": "의장실에 표결을 요구한다 — 기한은 오늘 포함 {nights}일 밤",
+        "lines": [
+          {
+            "text": "본회의장 문 앞에 의원들이 모여 있다."
+          },
+          {
+            "who": "당 대표",
+            "text": "오늘 밤에 갑시다. 더 끌면 우리 쪽에서 먼저 샙니다."
+          },
+          {
+            "who": "원내수석부대표",
+            "text": "예상 찬성 {yes}표, 가결선 {needed}표입니다. 표결할 수 있는 밤은 오늘을 포함해 {nights}일입니다."
+          }
+        ],
+        "options": [
+          {
+            "label": "올립니다. 의장실에 표결을 요구하세요.",
+            "hint": "가결선을 넘긴 표로 들어간다",
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": "<=",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ],
+            "reply": [
+              {
+                "text": "의장실로 요구서가 올라간다. 표결은 오늘 밤, 결과는 내일 아침에 나온다."
+              }
+            ]
+          },
+          {
+            "label": "{gap}표가 모자라도 올립니다. 오늘 밤 표결합니다.",
+            "hint": "부결되면 소추는 끝난다",
+            "risk": true,
+            "when": [
+              {
+                "path": "scene.gap",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "type": "caseCall"
+              }
+            ],
+            "reply": [
+              {
+                "text": "수석부대표가 무언가 말하려다 입을 다문다. 의장실로 요구서가 올라간다. 결과는 내일 아침에 나온다."
+              }
+            ]
+          },
+          {
+            "label": "오늘은 아닙니다. 하루 더 모읍니다.",
+            "hint": "남은 밤이 하루 준다",
+            "do": [],
+            "reply": [
+              {
+                "text": "당 대표는 말없이 돌아선다."
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "o_floor_day_grounds",
         "slot": 0,
         "roles": [
@@ -5089,6 +6124,77 @@
             "do": []
           }
         ]
+      }
+    ],
+    "menuDays": [
+      1,
+      3
+    ],
+    "intros": [
+      {
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "==",
+            "value": "draft"
+          },
+          {
+            "path": "scene.day",
+            "op": "<=",
+            "value": 1
+          }
+        ],
+        "text": "2월 넷째 주. 선관위 결정이 나온 아침부터 원내대표실 전화가 쉬지 않고 울린다. 대통령의 사과는 없었다. 무엇을 할지는 당신이 정한다."
+      },
+      {
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "==",
+            "value": "filed"
+          },
+          {
+            "path": "scene.window",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "text": "소추안은 본회의에 보고됐다. 표결할 수 있는 밤은 오늘을 포함해 {nights}일. 복도마다 표를 세는 사람들이 서 있다."
+      },
+      {
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "==",
+            "value": "filed"
+          }
+        ],
+        "text": "소추안이 접수됐다. 표결은 내일 밤부터 할 수 있다. 오늘은 표를 다지는 날이다."
+      },
+      {
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "==",
+            "value": "draft"
+          },
+          {
+            "path": "scene.canFile",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "text": "{day}일째 아침. 소추안은 아직 서랍 안에 있다. 낼 수 있는 날은 {fileTo}일째까지다."
+      },
+      {
+        "when": [
+          {
+            "path": "impeachCase.stage",
+            "op": "==",
+            "value": "draft"
+          }
+        ],
+        "text": "{day}일째 아침. 소추안은 아직 초안이다."
       }
     ]
   }

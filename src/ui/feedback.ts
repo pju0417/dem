@@ -4,7 +4,7 @@
  * (게임 규칙은 엔진에 있다 — 여기는 해석·표시만)
  */
 import { bracket, josa } from '../engine/josa';
-import { arcById, optionsFor, optionText, CHECK, nomineeById, askById, chapterTransition, currentChapter, promiseKindsFor, sceneById, sceneNow, fillScene } from '../engine';
+import { arcById, optionsFor, optionText, CHECK, nomineeById, askById, chapterTransition, currentChapter, promiseKindsFor, sceneById, sceneNow, sceneMenu, menuDay, fillScene } from '../engine';
 import { actionLock, actorParty, buried, moodOf, baseMoodOf, baseMiss, toneLabel, verdictOf, type PartyRole, hearingStep, impeachForecast, HEARING_ATTACKER, caseOn, caseForecast, casePlayerDoes, prosecutorOf, voteWindow, lastVoteNight, draftedGrounds } from '../engine';
 import { affordTalk, budgetAgreeShare, budgetAgreed, budgetOpen, budgetSatisfied, campaignOpen, roleCanCampaign, seatOutlook, sessionClosed, canAttend, upcomingSlots, dayEnd, deadlineOf, duration, hhmm, approvalPreview, availableTalks, issueById, otherSide, playerHandlesMedia, playerParty, playerRole, previewEnding, roleAllows, venueOf, briefEffects, eventChoices, liveSurprise, memberById, approachById, memberLabel, regionName, type ChoiceNote, type Command, type Action, type Effect, type GameState, type Role, type Scenario, type Side } from '../engine';
 
@@ -478,7 +478,7 @@ export function noteChoice(sc: Scenario, before: GameState, after: GameState, cm
     }
     // 장면 진행 — 고른 선택지 하나를 한 줄로 (묶인 명령을 따로 적지 않는다)
     case 'scene': {
-      const now = sceneNow(sc, before);
+      const now = menuDay(sc, before) ? sceneMenu(sc, before).find((m) => m.scene.id === cmd.sceneId) : sceneNow(sc, before);
       const o = now?.options.find((x) => x.index === cmd.index)?.option;
       if (!now || !o) return undefined;
       const isCase = o.do.some((c) => c.type.startsWith('case'));

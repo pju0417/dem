@@ -1,4 +1,4 @@
-import { chooseScene, sceneNow as sceneNowWith } from './scenes';
+import { chooseScene, sceneMenu as sceneMenuWith, sceneNow as sceneNowWith } from './scenes';
 import { aiBudgetDay, budgetDeadline, budgetVote, initBudget, moveBudget, note } from './budget';
 import { aiCampaigns, campaign, countByElection, initByElection, newCampaignDay } from './byelection';
 import { aiHearingDay, decide, focus, hearingMorning, hearingNight, impeach, inquire, probe, rally, report } from './hearing';
@@ -726,3 +726,5 @@ export function affordResponse(sc: Scenario, s: GameState, r: IssueResponse): bo
 
 /** 지금 보여 줄 장면 (장면 진행이 꺼져 있거나 오늘 장면을 다 골랐으면 undefined) */
 export const sceneNow = (sc: Scenario, s: GameState) => sceneNowWith(sc, s, (st, c) => reduce(sc, st, c));
+/** 오늘 고를 수 있는 장면들 (「고르는 장면」의 날) */
+export const sceneMenu = (sc: Scenario, s: GameState) => sceneMenuWith(sc, s, (st, c) => reduce(sc, st, c));

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createGame, fillScene, reduce, sceneFacts, sceneNow, type Command, type GameMode, type GameState, type Side } from '../engine';
+import { createGame, fillScene, menuDay, reduce, sceneFacts, sceneMenu, sceneNow, type SceneLine, type Command, type GameMode, type GameState, type Side } from '../engine';
 import { getScenario, scenarioModes, scenarioOf } from '../data/scenarios';
 import { diffRows, metrics, noteChoice, withNote, type Change, type Metrics } from '../ui/feedback';
 import { askPersist, CHECKPOINTS, clearCheckpoints, writeChapterStart, clearSlot, pushCheckpoint, readSlot, writeSlot, type SaveFile, type SlotId } from './saves';
@@ -18,6 +18,10 @@ export interface DecisionResult {
   rows: Change[];
   /** 결과가 저녁에 나오는 행동이면 그 안내 */
   later?: string;
+  /** 장면 안에서 보여 주는 결과 — 창을 띄우지 않는다 */
+  inline?: boolean;
+  /** 고른 뒤 이어지는 반응 (장면 진행) */
+  reply?: SceneLine[];
 }
 
 /** 방금 끝난 면담의 결과 — 대화 창 안에서 보여 준다 */
@@ -186,7 +190,8 @@ export const useGame = create<Store>((set, get) => ({
     }
     // 장면의 선택지 — 고른 직후 무엇이 바뀌었는지 바로 보여 준다
     if (cmd.type === 'scene' && next !== game) {
-      const picked = sceneNow(sc, game)?.options.find((o) => o.index === cmd.index)?.option;
+      const inline = menuDay(sc, game);
+      const picked = (inline ? sceneMenu(sc, game).find((m) => m.scene.id === cmd.sceneId) : sceneNow(sc, game))?.options.find((o) => o.index === cmd.index)?.option;
       const facts = sceneFacts(sc, game);
       const after = sceneFacts(sc, next);
       const moved = typeof facts.yes === 'number' && typeof after.yes === 'number' && facts.yes !== after.yes;
@@ -194,6 +199,8 @@ export const useGame = create<Store>((set, get) => ({
         id: ++resultSeq,
         kind: 'act',
         title: fillScene(picked?.label ?? '선택', facts),
+        inline,
+        reply: picked?.reply?.map((l) => ({ ...l, text: fillScene(l.text, facts) })),
         lines: next.log.slice(game.log.length).map((l) => ({ text: l.text, tone: l.tone, byTeammate: l.byTeammate, side: l.side })),
         rows: diffRows(metrics(sc, game), metrics(sc, next)),
         later: next.impeachCase?.callTonight && !game.impeachCase?.callTonight ? '표결은 오늘 밤 — 결과는 내일 아침에 나옵니다.'
